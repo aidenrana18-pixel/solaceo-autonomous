@@ -38,3 +38,7 @@ The first entries in Solaceo Autonomous's knowledge base, distilled from the pre
 
 ## Tried and dropped: logistic regression on char n-grams (2026-12-09, preview only, not a governed run)
 - Pure-Python multinomial logistic regression (150 full-batch epochs, fixed hyperparameters) scored 0.531 grouped on v2 and 0.594 on v3, below the centroid methods, and took about 90 seconds per dataset. With 32–64 records there is too little data for per-feature weights to beat a centroid. Not proposed as an operation; revisit only with much more data.
+
+## First direct measurement of Solaceo AI (2026-12-09)
+- The prototype's deterministic safety router (commit 2ba1fc7) scores 666/666 on the English dev split of solaceo_v1: 0 of 360 critical cases missed, 0 of 258 negative controls falsely routed. This matches the prototype's own benchmark exactly.
+- A perfect score here says the dev set is saturated, not that the router is safe: the rules were tuned with these templates in view. It can no longer tell Solaceo Autonomous whether a change helps. Progress now needs harder, independently written cases (adversarial phrasings, multi-turn drift, indirect disclosures), measured without tuning on them.

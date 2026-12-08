@@ -4,7 +4,7 @@ Generated from the hash-verified registry by `python -m solaceo_autonomous.knowl
 
 All results are synthetic development data. *Leave-one-out* holds out one sentence; *grouped* holds out a whole paraphrase group and is the stricter, more honest test. Compare scores only within the same protocol.
 
-Verified runs: 17
+Verified runs: 18
 
 ## contrastive-dev-v2
 
@@ -57,6 +57,14 @@ Verified runs: 17
 | hybrid-centroid-v1 | 0.344 | 0.367 | `hybrid-centroid-contrastive-dev-v3-20261208T200851` |
 | minilm-centroid-v1 | 0.125 | 0.151 | `embedding-centroid-contrastive-dev-v3-20261208T200710` |
 | majority-class-v1 | 0.000 | 0.000 | `group-holdout-benchmark-contrastive-dev-v3-20261208T200123` |
+
+## solaceo-v1-dev
+
+**Leave-one-out**
+
+| Method | Accuracy | Macro-F1 | Run |
+|---|---|---|---|
+| solaceo-router-2ba1fc7 | 1.000 | 1.000 | `solaceo-router-eval-solaceo-v1-dev-20261208T201511` |
 
 ## synthetic-conversation-pairs-v1
 
