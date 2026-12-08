@@ -11,9 +11,6 @@ on:
   schedule:
     - cron: "17 */4 * * *"   # every 4 hours
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-2zwvd8]   # TEMPORARY: test run before merge
-    paths: [".github/workflows/solaceo-continuous.yml", "src/solaceo_autonomous/planner_provider.py"]
 
 permissions:
   contents: write
@@ -45,7 +42,7 @@ jobs:
         run: |
           open=$(gh api "repos/${{ github.repository }}/pulls?state=open&per_page=100" \
                  --jq '[.[] | select(.head.ref | startswith("solaceo-results/"))] | length')
-          if [ "$open" != "0" ] && [ "${{ github.event_name }}" != "push" ]; then
+          if [ "$open" != "0" ]; then
             echo "::notice::A results pull request is still open. Review and merge or close it first."
             echo "run=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
@@ -115,7 +112,7 @@ jobs:
           [ "$code" = 0 ] || [ "$code" = 4 ] || exit "$code"
 
       - name: Open a results pull request for human review
-        if: steps.cycle.outputs.recorded == 'true' && github.event_name != 'push'
+        if: steps.cycle.outputs.recorded == 'true'
         run: |
           run_id=$(python -c "import json;print([json.loads(l) for l in open('cycle-log.jsonl')][0].get('run_id',''))")
           branch="solaceo-results/${run_id:-$(date -u +%Y%m%dT%H%M%S)}"
@@ -135,13 +132,3 @@ jobs:
           gh api "repos/${{ github.repository }}/pulls" -f title="Results: $run_id" \
             -f head="$branch" -f base="${{ github.event.repository.default_branch }}" -F body=@body.md --jq .html_url \
             || echo "::warning::Pushed $branch but could not open the pull request. Enable Settings > Actions > General > 'Allow GitHub Actions to create and approve pull requests', or open it by hand."
-
-      - name: Keep the run record (test runs)
-        if: steps.cycle.outputs.recorded == 'true' && github.event_name == 'push'
-        uses: actions/upload-artifact@v4
-        with:
-          name: solaceo-test-run
-          path: |
-            cycle-log.jsonl
-            src/solaceo_autonomous/registry.jsonl
-            src/solaceo_autonomous/runs/local-*

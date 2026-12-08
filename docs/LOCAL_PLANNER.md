@@ -82,4 +82,23 @@ approved, then waits for a human. It cannot grow its own permissions.
 
 `--planner ladder --dataset <id>` runs the same loop with no model at all. Pass `--dataset` with a model planner too, to plan from the latest verified run on that dataset; without it the planner uses the latest run overall, which may be on a dataset the operations cannot use.
 
-To run it on a free cloud VM instead of a Mac, see `deploy/oracle/README.md`.
+## Running on GitHub Actions (no machine needed)
+
+`.github/workflows/solaceo-continuous.yml` runs one governed cycle every 4 hours on a
+GitHub runner, with Ollama and `qwen3:4b` installed fresh each time. Tested 2026-12-08:
+the model drafted a proposal that passed every check and the cycle ran
+`nearest_centroid_bow_v1` in about 9 minutes of runner time.
+
+- Each cycle's record comes back as a `solaceo-results/<run-id>` pull request. Merge it to
+  add the finding to the knowledge base, or close it to discard. The next cycle waits
+  until that pull request is merged or closed, so the hash chain never forks.
+- It skips without starting the model when no approved operation is left on the dataset.
+- **Kill switch:** set the repository variable `SOLACEO_KILL_SWITCH` to `on`
+  (Settings > Secrets and variables > Actions > Variables), or disable the workflow.
+- **Settings:** repository variables `SOLACEO_DATASET`, `SOLACEO_GOAL`, `SOLACEO_LOCAL_MODEL`.
+- For it to open pull requests, tick *Allow GitHub Actions to create and approve pull
+  requests* under Settings > Actions > General. Otherwise it pushes the branch and warns.
+- **Cost:** private repos get about 2,000 free minutes a month. A cycle uses about 10, a
+  skipped run about 1.
+
+To run it on a free cloud VM instead, see `deploy/oracle/README.md`.
