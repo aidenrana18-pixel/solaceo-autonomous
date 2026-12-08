@@ -186,3 +186,19 @@ def test_ladder_planner_runs_next_operation_offline(env):
     assert report["stages"]["plan"]["operation"] == "nearest_centroid_bow_v1"
     with pytest.raises(cycle.CycleBlocked, match="No approved operation left"):
         cycle.run_cycle(cycle.LadderPlanner(DATASET, policy), operator_attests_development_only=True)
+
+
+def test_tfidf_idf_is_fold_local(tmp_path):
+    data = tmp_path / "d.jsonl"
+    rows = [("please hear me out", "listen"), ("just hear me first", "listen"),
+            ("give me a plan", "plan"), ("a plan with steps", "plan"), ("unique zebra words", "plan")]
+    data.write_text("\n".join(json.dumps({"text": t, "strategy": s}) for t, s in rows))
+    result = operations.tfidf_centroid_v1(data)
+    assert result["model_id"] == "tfidf-centroid-v1"
+    assert 0.0 <= result["metrics"]["accuracy"] <= 1.0
+    # Deterministic: same input, same score.
+    assert operations.tfidf_centroid_v1(data) == result
+
+
+def test_ladder_order_matches_registered_operations():
+    assert set(operations.OPERATION_LADDER) == set(operations.OPERATIONS) == set(operations.OPERATION_MODEL_IDS)

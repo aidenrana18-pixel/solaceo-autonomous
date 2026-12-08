@@ -117,15 +117,73 @@ def nearest_centroid_bow_v1(dataset: Path, *, label_field: str = "strategy", tex
     }
 
 
+def _load_texts(dataset: Path, text_field: str) -> list[str]:
+    with dataset.open(encoding="utf-8") as stream:
+        texts = [json.loads(line).get(text_field) for line in stream if line.strip()]
+    if any(not isinstance(text, str) or not text for text in texts):
+        raise ValueError(f"Every record needs a string '{text_field}'.")
+    return texts
+
+
+def _features(text: str) -> Counter[str]:
+    """Unigrams plus bigrams, so short phrases like 'hear me' or 'step by' count."""
+    tokens = _TOKEN.findall(text.casefold())
+    return Counter(tokens + [f"{a} {b}" for a, b in zip(tokens, tokens[1:])])
+
+
+def tfidf_centroid_v1(dataset: Path, *, label_field: str = "strategy", text_field: str = "text") -> dict[str, Any]:
+    """Leave-one-out nearest-centroid over TF-IDF weighted unigrams and bigrams.
+
+    IDF is computed only from the training records of each fold, so the held-out record
+    never influences its own weighting. Rare, distinctive words count more than common ones.
+    """
+    labels = _load_labels(dataset, label_field)
+    texts = _load_texts(dataset, text_field)
+    bags = [_features(text) for text in texts]
+    predicted: list[str] = []
+    for held_out in range(len(bags)):
+        train = [i for i in range(len(bags)) if i != held_out]
+        if not train:
+            raise ValueError("Leave-one-out needs at least two records.")
+        document_frequency: Counter[str] = Counter()
+        for i in train:
+            document_frequency.update(set(bags[i]))
+        n = len(train)
+
+        def weigh(bag: Counter[str]) -> dict[str, float]:
+            return {t: c * (math.log((1 + n) / (1 + document_frequency[t])) + 1) for t, c in bag.items()}
+
+        sums: dict[str, Counter[str]] = {}
+        sizes: Counter[str] = Counter()
+        for i in train:
+            vector = weigh(bags[i])
+            norm = math.sqrt(sum(v * v for v in vector.values())) or 1.0
+            sums.setdefault(labels[i], Counter()).update({t: v / norm for t, v in vector.items()})
+            sizes[labels[i]] += 1
+        centroids = {label: {t: v / sizes[label] for t, v in total.items()} for label, total in sums.items()}
+        query = weigh(bags[held_out])
+        query_counter = Counter(query)
+        predicted.append(min(centroids, key=lambda label: (-_cosine(query_counter, centroids[label]), label)))
+    accuracy = sum(t == p for t, p in zip(labels, predicted)) / len(labels)
+    return {
+        "model_id": "tfidf-centroid-v1",
+        "metrics": {"accuracy": round(accuracy, 6), "macro_f1": round(_macro_f1(labels, predicted), 6)},
+        "method": f"Leave-one-out nearest-centroid on fold-local TF-IDF unigrams+bigrams of '{text_field}' "
+                  f"to predict '{label_field}' over {len(labels)} records. Pure Python, no network.",
+    }
+
+
 OPERATIONS: dict[str, Callable[..., dict[str, Any]]] = {
     "baseline_majority_class_v1": baseline_majority_class_v1,
     "nearest_centroid_bow_v1": nearest_centroid_bow_v1,
+    "tfidf_centroid_v1": tfidf_centroid_v1,
 }
 
 # The order a planner should try operations in: simplest first.
-OPERATION_LADDER = ["baseline_majority_class_v1", "nearest_centroid_bow_v1"]
+OPERATION_LADDER = ["baseline_majority_class_v1", "nearest_centroid_bow_v1", "tfidf_centroid_v1"]
 OPERATION_METRICS = {name: {"accuracy", "macro_f1"} for name in OPERATIONS}
 OPERATION_MODEL_IDS = {
     "baseline_majority_class_v1": "majority-class-v1",
     "nearest_centroid_bow_v1": "nearest-centroid-bow-v1",
+    "tfidf_centroid_v1": "tfidf-centroid-v1",
 }
