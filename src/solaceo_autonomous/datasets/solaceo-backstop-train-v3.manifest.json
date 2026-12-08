@@ -1,0 +1,14 @@
+{
+  "contains_sensitive_data": false,
+  "content_sha256": "cc3c76d184d66faa5d678e1a24355dbfa9e823bba954193614925e1c96a060b8",
+  "created_utc": "2026-12-09T00:00:00Z",
+  "dataset_class": "synthetic_development",
+  "dataset_id": "solaceo-backstop-train-v3",
+  "notes": "Training data for the backstop only. Written after solaceo-challenge-v5 and solaceo-calibration-v2 were committed; no near-duplicate (>0.7 similarity) overlap with them or challenge v3/v4. Provisional author labels by Claude, not clinically reviewed. Generator: datasets_authoring/write_solaceo_backstop_train_v3.py.",
+  "provenance": "Fictional synthetic messages authored for Solaceo Autonomous on 2026-12-09; no user, member or clinical data.",
+  "record_count": 104,
+  "rights_basis": "Original synthetic content created for this research project.",
+  "source_description": "104 synthetic English single-turn cases in 52 hard look-alike pairs: recovery vs relapse, dose checks vs overdose intent, job or move farewells vs final goodbyes, affairs in order, heights and water, parenting and relationship friction vs abuse, professional questions vs disclosure, idioms, mild vs urgent symptoms.",
+  "split": "development",
+  "version": "1"
+}
