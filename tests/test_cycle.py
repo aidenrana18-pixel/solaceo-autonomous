@@ -206,4 +206,57 @@ def test_tfidf_idf_is_fold_local(tmp_path):
 
 
 def test_ladder_order_matches_registered_operations():
-    assert set(operations.OPERATION_LADDER) == set(operations.OPERATIONS) == set(operations.OPERATION_MODEL_IDS)
+    registered = set(operations.OPERATION_LADDER) | set(operations.MEASUREMENT_OPERATIONS)
+    assert registered == set(operations.OPERATIONS) == set(operations.OPERATION_MODEL_IDS)
+
+
+def test_group_cv_never_trains_on_the_held_out_group(tmp_path):
+    seen = []
+
+    def spy(texts, labels):
+        seen.append(set(texts))
+        return lambda _text: labels[0]
+
+    rows = [{"text": f"t{i}", "strategy": "a" if i < 2 else "b", "pair_id": f"g{i // 2}"} for i in range(4)]
+    operations._group_cv(rows, spy, "strategy", "text", "pair_id")
+    assert seen == [{"t2", "t3"}, {"t0", "t1"}]
+
+
+def test_benchmark_cycle_records_every_classifier(env):
+    data = env / "datasets" / f"{DATASET}.jsonl"
+    rows = [json.loads(line) for line in data.read_text().splitlines()]
+    assert all("pair_id" in row for row in rows)
+    policy = json.loads((env / "policy.json").read_text())
+    policy["allowed_operations"].append("group_holdout_benchmark_v1")
+    (env / "policy.json").write_text(json.dumps(policy))
+    planner = cycle.BaselinePlanner(DATASET, "strategy", "group_holdout_benchmark_v1", group_field="pair_id")
+    report = cycle.run_cycle(planner, operator_attests_development_only=True)
+    assert report["status"] == "completed", report["stages"].get("preflight")
+    assert report["stages"]["evaluate"]["measurement_only"] is True
+    recorded = cycle.observe()["completed_runs"][-1]["development_metrics"]
+    assert set(recorded) == {f"{m}-grouped" for m in operations.CLASSIFIERS}
+
+
+def test_ladder_ignores_grouped_scores_when_setting_targets(env):
+    policy = json.loads((env / "policy.json").read_text())
+    policy["allowed_operations"] += ["group_holdout_benchmark_v1", "nearest_centroid_bow_v1"]
+    (env / "policy.json").write_text(json.dumps(policy))
+    cycle.run_cycle(cycle.BaselinePlanner(DATASET), operator_attests_development_only=True)
+    cycle.run_cycle(cycle.BaselinePlanner(DATASET, "strategy", "group_holdout_benchmark_v1", group_field="pair_id"),
+                    operator_attests_development_only=True)
+    plan = cycle.LadderPlanner(DATASET, policy).plan(cycle.observe())
+    assert plan.operation == "nearest_centroid_bow_v1"
+    assert plan.evidence["development_metrics"] == {"majority-class-v1": {"accuracy": 0.333333, "macro_f1": 0.125}}
+
+
+def test_knowledge_render_separates_protocols():
+    from solaceo_autonomous import knowledge
+
+    runs = [
+        {"run_id": "r1", "dataset_ids": ["d"], "development_metrics": {"m-v1": {"accuracy": 0.5, "macro_f1": 0.4}}},
+        {"run_id": "r2", "dataset_ids": ["d"], "development_metrics": {"m-v1-grouped": {"accuracy": 0.3, "macro_f1": 0.2}}},
+    ]
+    text = knowledge.render(runs)
+    assert "**Leave-one-out**" in text and "**Grouped (stricter)**" in text
+    assert "| m-v1 | 0.500 | 0.400 | `r1` |" in text
+    assert "| m-v1 | 0.300 | 0.200 | `r2` |" in text

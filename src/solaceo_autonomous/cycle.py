@@ -20,7 +20,13 @@ from typing import Any, Protocol
 
 from . import control_plane as cp
 from . import research_history as history
-from .operations import OPERATION_LADDER, OPERATION_METRICS, OPERATION_MODEL_IDS, OPERATIONS
+from .operations import (
+    MEASUREMENT_OPERATIONS,
+    OPERATION_LADDER,
+    OPERATION_METRICS,
+    OPERATION_MODEL_IDS,
+    OPERATIONS,
+)
 from .planner_provider import GeminiProposalProvider, ProposalProvider, draft_proposal
 from .proposal_preflight import proposal_preflight
 from .research_planner import PlannerError, validate_proposal
@@ -53,15 +59,19 @@ class BaselinePlanner:
     An LLM-backed planner can replace this once the loop is proven.
     """
 
-    def __init__(self, dataset_id: str, label_field: str = "strategy") -> None:
+    def __init__(self, dataset_id: str, label_field: str = "strategy",
+                 operation: str = "baseline_majority_class_v1", **operation_args: Any) -> None:
         self.dataset_id = dataset_id
         self.label_field = label_field
+        self.operation = operation
+        self.operation_args = operation_args
 
     def plan(self, observation: dict[str, Any]) -> Plan:
         prior = [run for run in observation["completed_runs"] if self.dataset_id in run["dataset_ids"]]
         stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S")
+        prefix = "baseline" if self.operation == "baseline_majority_class_v1" else self.operation.split("_v")[0].replace("_", "-")
         proposal = {
-            "proposal_id": f"baseline-{self.dataset_id}-{stamp}"[:64],
+            "proposal_id": f"{prefix}-{self.dataset_id}-{stamp}"[:64],
             "goal": f"Establish the score floor any Solaceo model must beat on {self.dataset_id}.",
             "hypothesis": "A majority-class predictor sets a reproducible lower bound for accuracy and macro-F1.",
             "objective": "conversation_quality",
@@ -74,7 +84,13 @@ class BaselinePlanner:
             "rationale": "Bootstrap cycle: proves the full loop on a harmless, deterministic operation.",
             "limitations": ["Synthetic development data only.", "A floor, not a model; says nothing about real conversations."],
         }
-        return Plan(proposal, "baseline_majority_class_v1", self.dataset_id, {"label_field": self.label_field})
+        if self.operation != "baseline_majority_class_v1":
+            proposal["goal"] = f"Measure every approved classifier on {self.dataset_id} with {self.operation}."
+            proposal["hypothesis"] = "Holding out whole groups gives a more honest score than leave-one-out."
+            proposal["rationale"] = "Measurement cycle: benchmarks methods under a stricter protocol; claims no improvement."
+            proposal["baseline_id"] = "none"
+        return Plan(proposal, self.operation, self.dataset_id,
+                    {"label_field": self.label_field, **self.operation_args})
 
 
 EVIDENCE_FIELDS = ("run_id", "objective", "baseline_id", "dataset_ids", "artifact_sha256",
@@ -134,11 +150,15 @@ class LadderPlanner:
         self.label_field = label_field
 
     def plan(self, observation: dict[str, Any]) -> Plan:
-        runs = [r for r in observation["completed_runs"] if self.dataset_id in r["dataset_ids"]]
+        # Compare like with like: grouped (stricter) scores are a different protocol.
+        def loo_scores(run: dict[str, Any]) -> list[float]:
+            return [m.get("accuracy", 0.0) for k, m in run["development_metrics"].items() if not k.endswith("-grouped")]
+
+        runs = [r for r in observation["completed_runs"] if self.dataset_id in r["dataset_ids"] and loo_scores(r)]
         if not runs:
             raise CycleBlocked("No verified evidence on this dataset; run a baseline cycle first.")
-        best = max(runs, key=lambda r: max(m.get("accuracy", 0.0) for m in r["development_metrics"].values()))
-        best_accuracy = max(m.get("accuracy", 0.0) for m in best["development_metrics"].values())
+        best = max(runs, key=lambda r: max(loo_scores(r)))
+        best_accuracy = max(loo_scores(best))
         tried = {model_id for r in runs for model_id in r["development_metrics"]}
         allowed = set(self.policy.get("allowed_operations", []))
         operation = next((op for op in OPERATION_LADDER
@@ -274,7 +294,7 @@ def run_cycle(planner: Planner, *, operator_attests_development_only: bool) -> d
         "dataset_ids": [plan.dataset_id],
         "dataset_sha256": {plan.dataset_id: dataset_status["content_sha256"]},
         "method": result["method"][:500],
-        "development_metrics": {result["model_id"]: result["metrics"]},
+        "development_metrics": result.get("models") or {result["model_id"]: result["metrics"]},
         "limitations": proposal["limitations"],
     }
     summary_path = cp.RUNS / run_id / "summary.json"
@@ -288,13 +308,15 @@ def run_cycle(planner: Planner, *, operator_attests_development_only: bool) -> d
     targets = {}
     for condition in proposal["stop_conditions"]:
         parts = condition.split(":")
-        if len(parts) == 4 and parts[0] == "metric" and parts[2] == ">=" and parts[1] in result["metrics"]:
-            targets[parts[1]] = {"target": float(parts[3]), "observed": result["metrics"][parts[1]],
-                                 "met": result["metrics"][parts[1]] >= float(parts[3])}
+        observed_metrics = result.get("metrics", {})
+        if len(parts) == 4 and parts[0] == "metric" and parts[2] == ">=" and parts[1] in observed_metrics:
+            targets[parts[1]] = {"target": float(parts[3]), "observed": observed_metrics[parts[1]],
+                                 "met": observed_metrics[parts[1]] >= float(parts[3])}
     report["stages"]["evaluate"] = {
         "recorded_in_knowledge_base": visible,
         "targets": targets,
         "hypothesis_supported": bool(targets) and all(t["met"] for t in targets.values()),
+        "measurement_only": plan.operation in MEASUREMENT_OPERATIONS,
         "promotion": "requires human review",
     }
     report["status"] = "completed" if visible else "recorded_but_not_visible"
@@ -305,10 +327,11 @@ def run_cycle(planner: Planner, *, operator_attests_development_only: bool) -> d
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run one governed Solaceo Autonomous cycle")
-    parser.add_argument("--planner", choices=["baseline", "ladder", "gemini"], default="baseline")
+    parser.add_argument("--planner", choices=["baseline", "ladder", "benchmark", "gemini"], default="baseline")
     parser.add_argument("--goal", help="Research goal for the model planner")
     parser.add_argument("--dataset", help="Registered synthetic development dataset ID (baseline planner)")
     parser.add_argument("--label-field", default="strategy")
+    parser.add_argument("--group-field", default="pair_id", help="Group to hold out together (benchmark planner)")
     parser.add_argument("--attest-development-only", action="store_true",
                         help="Operator attests the dataset is synthetic development data")
     args = parser.parse_args(argv)
@@ -321,8 +344,13 @@ def main(argv: list[str] | None = None) -> int:
         else:
             if not args.dataset:
                 parser.error("--dataset is required with --planner baseline/ladder")
-            planner = (LadderPlanner(args.dataset, _load_policy(), args.label_field) if args.planner == "ladder"
-                       else BaselinePlanner(args.dataset, args.label_field))
+            if args.planner == "ladder":
+                planner = LadderPlanner(args.dataset, _load_policy(), args.label_field)
+            elif args.planner == "benchmark":
+                planner = BaselinePlanner(args.dataset, args.label_field, "group_holdout_benchmark_v1",
+                                          group_field=args.group_field)
+            else:
+                planner = BaselinePlanner(args.dataset, args.label_field)
         report = run_cycle(planner, operator_attests_development_only=args.attest_development_only)
     except (CycleBlocked, cp.PolicyError, history.ResearchHistoryError, OSError, ValueError) as exc:
         print(json.dumps({"status": "blocked", "reason": str(exc)}, indent=2))

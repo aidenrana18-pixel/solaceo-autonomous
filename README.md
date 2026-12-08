@@ -53,6 +53,10 @@ python -m solaceo_autonomous.cycle --planner gemini --goal "Beat the majority-cl
 
 The model (Gemini, via `GEMINI_API_KEY` in the environment or `.env`) only drafts the hypothesis, metrics and target from the latest verified finding. The cycle then picks the simplest approved operation that can test it and has not run on that dataset yet (`operations.OPERATION_LADDER`). Preflight rejects targets that are not above the best observed score. When the ladder runs out, the cycle stops and asks for a human to implement and approve a new operation.
 
+## Knowledge base
+
+`docs/KNOWLEDGE.md` is a leaderboard generated from the verified registry: `python -m solaceo_autonomous.knowledge --write docs/KNOWLEDGE.md`. Leave-one-out and grouped (paraphrase-held-out) scores are kept apart.
+
 ## Ground rules (from the policy, unchanged)
 
 - Synthetic data only. No member, personal, medical or mental-health data.
@@ -62,6 +66,6 @@ The model (Gemini, via `GEMINI_API_KEY` in the environment or `.env`) only draft
 
 ## Status
 
-Core: 100 tests pass (`pip install -e .[dev] && pytest`). Research track: 29 tests pass (`cd research/intent_pathways/src && pytest test_*.py`). Verified on Python 3.13 on 2026-12-08.
+Core: 104 tests pass (`pip install -e .[dev] && pytest`). Research track: 29 tests pass (`cd research/intent_pathways/src && pytest test_*.py`). Verified on Python 3.13 on 2026-12-08.
 
 Changes made while porting: test imports renamed from `research.autonomy` to `solaceo_autonomous`; five tests that relied on the old local registry and datasets now use an isolated temp workspace (`tests/conftest.py`, `tests/fixtures/`); research-track tests register their dynamically loaded modules in `sys.modules`. No module source was changed.

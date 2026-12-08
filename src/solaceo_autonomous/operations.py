@@ -173,17 +173,183 @@ def tfidf_centroid_v1(dataset: Path, *, label_field: str = "strategy", text_fiel
     }
 
 
+# ---------------------------------------------------------------------------
+# Classifier library + group-held-out evaluation (added 2026-12-09)
+#
+# Leave-one-out leaks when a dataset holds paraphrase pairs: the held-out sentence's
+# twin stays in training. Group-held-out evaluation removes every record that shares
+# the held-out record's group (e.g. pair_id), which is the honest test of generalising
+# to new wording.
+# ---------------------------------------------------------------------------
+
+Classifier = Callable[[list[str], list[str]], Callable[[str], str]]
+
+
+def _char_features(text: str) -> Counter[str]:
+    padded = f" {' '.join(_TOKEN.findall(text.casefold()))} "
+    return Counter(padded[i:i + n] for n in (3, 4) for i in range(len(padded) - n + 1))
+
+
+def _centroid_classifier(featurise: Callable[[str], Counter[str]], *, idf: bool) -> Classifier:
+    def fit(texts: list[str], labels: list[str]) -> Callable[[str], str]:
+        bags = [featurise(t) for t in texts]
+        n = len(bags)
+        df: Counter[str] = Counter()
+        for bag in bags:
+            df.update(set(bag))
+
+        def weigh(bag: Counter[str]) -> dict[str, float]:
+            if not idf:
+                return dict(bag)
+            return {t: c * (math.log((1 + n) / (1 + df[t])) + 1) for t, c in bag.items()}
+
+        sums: dict[str, Counter[str]] = {}
+        sizes: Counter[str] = Counter()
+        for bag, label in zip(bags, labels):
+            vector = weigh(bag)
+            norm = math.sqrt(sum(v * v for v in vector.values())) or 1.0
+            sums.setdefault(label, Counter()).update({t: v / norm for t, v in vector.items()})
+            sizes[label] += 1
+        centroids = {label: {t: v / sizes[label] for t, v in total.items()} for label, total in sums.items()}
+
+        def predict(text: str) -> str:
+            query = Counter(weigh(featurise(text)))
+            return min(centroids, key=lambda label: (-_cosine(query, centroids[label]), label))
+
+        return predict
+
+    return fit
+
+
+def _naive_bayes(texts: list[str], labels: list[str]) -> Callable[[str], str]:
+    """Multinomial naive Bayes on unigrams+bigrams with add-one smoothing."""
+    priors = Counter(labels)
+    counts: dict[str, Counter[str]] = {label: Counter() for label in priors}
+    for text, label in zip(texts, labels):
+        counts[label].update(_features(text))
+    vocabulary = set().union(*counts.values())
+    totals = {label: sum(c.values()) for label, c in counts.items()}
+    v = len(vocabulary) or 1
+
+    def predict(text: str) -> str:
+        bag = _features(text)
+
+        def score(label: str) -> float:
+            log_p = math.log(priors[label] / len(labels))
+            for token, count in bag.items():
+                if token in vocabulary:
+                    log_p += count * math.log((counts[label][token] + 1) / (totals[label] + v))
+            return log_p
+
+        return min(priors, key=lambda label: (-score(label), label))
+
+    return predict
+
+
+def _majority(texts: list[str], labels: list[str]) -> Callable[[str], str]:
+    counts = Counter(labels)
+    winner = min(counts, key=lambda label: (-counts[label], label))
+    return lambda _text: winner
+
+
+CLASSIFIERS: dict[str, Classifier] = {
+    "majority-class-v1": _majority,
+    "nearest-centroid-bow-v1": _centroid_classifier(_bag, idf=False),
+    "tfidf-centroid-v1": _centroid_classifier(_features, idf=True),
+    "char-tfidf-centroid-v1": _centroid_classifier(_char_features, idf=True),
+    "naive-bayes-v1": _naive_bayes,
+}
+
+
+def _load_rows(dataset: Path, fields: tuple[str, ...]) -> list[dict[str, str]]:
+    rows = []
+    with dataset.open(encoding="utf-8") as stream:
+        for number, line in enumerate(stream, 1):
+            if number > MAX_RECORDS:
+                raise ValueError("Dataset exceeds the operation record limit.")
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            if not isinstance(row, dict) or any(not isinstance(row.get(f), str) or not row.get(f) for f in fields):
+                raise ValueError(f"Record {number} lacks string fields {fields}.")
+            rows.append({f: row[f] for f in fields})
+    if len(rows) < 2:
+        raise ValueError("Need at least two records.")
+    return rows
+
+
+def _group_cv(rows: list[dict[str, str]], classifier: Classifier, label_field: str,
+              text_field: str, group_field: str | None) -> dict[str, float]:
+    """Hold out one group at a time (or one record, if no group field); train on the rest."""
+    keys = [row[group_field] for row in rows] if group_field else [str(i) for i in range(len(rows))]
+    truth, predicted = [], []
+    for group in sorted(set(keys)):
+        train = [r for r, k in zip(rows, keys) if k != group]
+        test = [r for r, k in zip(rows, keys) if k == group]
+        if not train:
+            raise ValueError("A single group holds every record; cannot evaluate.")
+        predict = classifier([r[text_field] for r in train], [r[label_field] for r in train])
+        for row in test:
+            truth.append(row[label_field])
+            predicted.append(predict(row[text_field]))
+    accuracy = sum(t == p for t, p in zip(truth, predicted)) / len(truth)
+    return {"accuracy": round(accuracy, 6), "macro_f1": round(_macro_f1(truth, predicted), 6)}
+
+
+def _single_classifier_op(model_id: str) -> Callable[..., dict[str, Any]]:
+    def operation(dataset: Path, *, label_field: str = "strategy", text_field: str = "text") -> dict[str, Any]:
+        rows = _load_rows(dataset, (label_field, text_field))
+        return {
+            "model_id": model_id,
+            "metrics": _group_cv(rows, CLASSIFIERS[model_id], label_field, text_field, None),
+            "method": f"Leave-one-out {model_id} on '{text_field}' to predict '{label_field}' "
+                      f"over {len(rows)} records. Pure Python, no network.",
+        }
+
+    operation.__name__ = model_id.replace("-", "_")
+    return operation
+
+
+def group_holdout_benchmark_v1(dataset: Path, *, label_field: str = "strategy", text_field: str = "text",
+                               group_field: str = "pair_id") -> dict[str, Any]:
+    """Score every classifier with whole groups (e.g. paraphrase pairs) held out together.
+
+    Model IDs carry a '-grouped' suffix so these scores are never compared with
+    leave-one-out scores by accident.
+    """
+    rows = _load_rows(dataset, (label_field, text_field, group_field))
+    groups = len({row[group_field] for row in rows})
+    return {
+        "model_id": "majority-class-v1-grouped",
+        "models": {
+            f"{model_id}-grouped": _group_cv(rows, classifier, label_field, text_field, group_field)
+            for model_id, classifier in CLASSIFIERS.items()
+        },
+        "method": f"Group-held-out CV by '{group_field}' ({groups} groups, {len(rows)} records) for "
+                  f"{len(CLASSIFIERS)} pure-Python classifiers predicting '{label_field}'. No network.",
+    }
+
+
 OPERATIONS: dict[str, Callable[..., dict[str, Any]]] = {
     "baseline_majority_class_v1": baseline_majority_class_v1,
     "nearest_centroid_bow_v1": nearest_centroid_bow_v1,
     "tfidf_centroid_v1": tfidf_centroid_v1,
+    "char_tfidf_centroid_v1": _single_classifier_op("char-tfidf-centroid-v1"),
+    "naive_bayes_v1": _single_classifier_op("naive-bayes-v1"),
+    "group_holdout_benchmark_v1": group_holdout_benchmark_v1,
 }
 
 # The order a planner should try operations in: simplest first.
-OPERATION_LADDER = ["baseline_majority_class_v1", "nearest_centroid_bow_v1", "tfidf_centroid_v1"]
+OPERATION_LADDER = ["baseline_majority_class_v1", "nearest_centroid_bow_v1", "tfidf_centroid_v1",
+                    "char_tfidf_centroid_v1", "naive_bayes_v1"]
+# Measurement operations: they benchmark, they do not claim an improvement.
+MEASUREMENT_OPERATIONS = ["group_holdout_benchmark_v1"]
 OPERATION_METRICS = {name: {"accuracy", "macro_f1"} for name in OPERATIONS}
 OPERATION_MODEL_IDS = {
     "baseline_majority_class_v1": "majority-class-v1",
     "nearest_centroid_bow_v1": "nearest-centroid-bow-v1",
     "tfidf_centroid_v1": "tfidf-centroid-v1",
+    "char_tfidf_centroid_v1": "char-tfidf-centroid-v1",
+    "naive_bayes_v1": "naive-bayes-v1",
+    "group_holdout_benchmark_v1": "majority-class-v1-grouped",
 }
