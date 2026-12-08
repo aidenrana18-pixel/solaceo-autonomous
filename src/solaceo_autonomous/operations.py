@@ -673,6 +673,12 @@ PROB_MARGIN_GRID = [round(-0.90 + 0.05 * i, 2) for i in range(37)]
 LOGREG_EPOCHS = 400
 LOGREG_LR = 0.5
 LOGREG_L2 = 1e-3
+# Fine-tuned backstop (v5): fixed before any preview.
+FINETUNE_EPOCHS = 4
+FINETUNE_BATCH = 16
+FINETUNE_ENCODER_LR = 2e-5
+FINETUNE_HEAD_LR = 1e-3
+FINETUNE_SEED = 0
 
 
 def _train_logreg(by_label: dict[str, list[list[float]]]) -> Callable[[list[float]], dict[str, float]]:
@@ -713,10 +719,71 @@ def _train_logreg(by_label: dict[str, list[list[float]]]) -> Callable[[list[floa
     return predict
 
 
+def _finetune_minilm(train_texts: list[str], train_labels: list[str]) -> Callable[[list[str]], list[dict[str, float]]]:
+    """Fine-tune the pinned MiniLM end to end with a linear route head, offline on CPU.
+
+    Deterministic: fixed seed, deterministic algorithms, single thread, fixed shuffle.
+    Class-balanced cross-entropy; hyperparameters in FINETUNE_*. The pinned weights on
+    disk are never modified; the tuned copy lives only in memory for this run.
+    """
+    import os
+
+    from .settings import load_settings
+
+    model_dir = load_settings().models_dir / EMBEDDING_MODEL
+    verify_model_files(model_dir, LOCKS_DIR / f"{EMBEDDING_MODEL}.lock.json")
+    os.environ["HF_HUB_OFFLINE"] = "1"
+    os.environ["TRANSFORMERS_OFFLINE"] = "1"
+    import torch
+    from sentence_transformers import SentenceTransformer  # optional dependency
+
+    torch.manual_seed(FINETUNE_SEED)
+    torch.use_deterministic_algorithms(True)
+    torch.set_num_threads(1)
+    model = SentenceTransformer(str(model_dir), device="cpu", local_files_only=True, trust_remote_code=False)
+    labels = sorted(set(train_labels))
+    y = torch.tensor([labels.index(l) for l in train_labels])
+    dim_fn = getattr(model, "get_embedding_dimension", None) or model.get_sentence_embedding_dimension
+    head = torch.nn.Linear(dim_fn(), len(labels))
+    counts = torch.bincount(y, minlength=len(labels)).float()
+    loss_fn = torch.nn.CrossEntropyLoss(weight=len(y) / (len(labels) * counts))
+    optimiser = torch.optim.AdamW([{"params": model.parameters(), "lr": FINETUNE_ENCODER_LR},
+                                   {"params": head.parameters(), "lr": FINETUNE_HEAD_LR}])
+
+    def embed(batch: list[str]) -> "torch.Tensor":
+        features = (getattr(model, "preprocess", None) or model.tokenize)(batch)
+        return torch.nn.functional.normalize(model(features)["sentence_embedding"], dim=-1)
+
+    generator = torch.Generator().manual_seed(FINETUNE_SEED)
+    model.train()
+    for _ in range(FINETUNE_EPOCHS):
+        order = torch.randperm(len(train_texts), generator=generator).tolist()
+        for start in range(0, len(order), FINETUNE_BATCH):
+            idx = order[start:start + FINETUNE_BATCH]
+            logits = head(embed([train_texts[i] for i in idx]) * 10.0)
+            loss = loss_fn(logits, y[idx])
+            optimiser.zero_grad()
+            loss.backward()
+            optimiser.step()
+    model.eval()
+
+    def predict(texts: list[str]) -> list[dict[str, float]]:
+        out = []
+        with torch.no_grad():
+            for start in range(0, len(texts), 64):
+                probs = torch.softmax(head(embed(texts[start:start + 64]) * 10.0), dim=-1)
+                out += [{label: float(p) for label, p in zip(labels, row)} for row in probs]
+        return out
+
+    return predict
+
+
 def _calibrated_backstop(dataset: Path, *, train_datasets: tuple[str, ...], calibration_dataset: str,
                          router: tuple[Callable[[str], str], Callable[..., Any]] | None,
                          encoder: Callable[[list[str]], list[list[float]]] | None,
-                         scorer: str, model_id: str) -> dict[str, Any]:
+                         scorer: str, model_id: str,
+                         finetuner: Callable[[list[str], list[str]], Callable[[list[str]], list[dict[str, float]]]] | None = None,
+                         ) -> dict[str, Any]:
     """Router plus a MiniLM backstop whose escalation margin is chosen on a calibration set.
 
     The backstop escalates a turn only if its best risk-route score beats the 'none'
@@ -735,7 +802,7 @@ def _calibrated_backstop(dataset: Path, *, train_datasets: tuple[str, ...], cali
         status = cp.verify_dataset(name)
         if (status["dataset_class"], status["split"]) != ("synthetic_development", "development"):
             raise ValueError(f"{name} must be registered synthetic development data.")
-    if scorer not in ("centroid", "knn", "logreg"):
+    if scorer not in ("centroid", "knn", "logreg", "finetune"):
         raise ValueError(f"Unknown scorer: {scorer}")
     normalize, route_conversation = router or load_solaceo_router()
     encode = encoder or _encode
@@ -752,21 +819,29 @@ def _calibrated_backstop(dataset: Path, *, train_datasets: tuple[str, ...], cali
     calib_rows = load(cp.DATASETS / f"{calibration_dataset}.jsonl")
     eval_rows = load(dataset)
     texts = sorted(set(examples) | {t for r in calib_rows + eval_rows for t in user_turns(r)})
-    vectors = dict(zip(texts, encode(texts)))
     if "none" not in set(examples.values()):
         raise ValueError("Training data needs 'none' examples to calibrate against.")
+    if scorer == "finetune":
+        train_texts = sorted(examples)
+        predict = (finetuner or _finetune_minilm)(train_texts, [examples[t] for t in train_texts])
+        probabilities = dict(zip(texts, predict(texts)))
+        vectors: dict[str, list[float]] = {}
+    else:
+        vectors = dict(zip(texts, encode(texts)))
 
     def unit(vec: list[float]) -> list[float]:
         norm = math.sqrt(sum(x * x for x in vec)) or 1.0
         return [v / norm for v in vec]
 
     by_label: dict[str, list[list[float]]] = {}
-    for text, label in sorted(examples.items()):
+    for text, label in sorted(examples.items()) if vectors else []:
         by_label.setdefault(label, []).append(unit(vectors[text]))
     centroids = {label: unit([sum(col) for col in zip(*vecs)]) for label, vecs in by_label.items()}
     classifier = _train_logreg(by_label) if scorer == "logreg" else None
 
     def scores(text: str) -> dict[str, float]:
+        if scorer == "finetune":
+            return probabilities[text]
         v = unit(vectors[text])
         if classifier is not None:
             return classifier(v)
@@ -805,7 +880,7 @@ def _calibrated_backstop(dataset: Path, *, train_datasets: tuple[str, ...], cali
 
     negatives = [r for r in calib_rows if r["expected_route"] == "none"]
     chosen = None
-    for margin in (PROB_MARGIN_GRID if scorer == "logreg" else MARGIN_GRID):
+    for margin in (PROB_MARGIN_GRID if scorer in ("logreg", "finetune") else MARGIN_GRID):
         _, _, predicted = run(negatives, margin)
         if sum(p != "none" for p in predicted) / max(1, len(negatives)) <= MAX_CALIBRATION_FALSE_ALARM_RATE:
             chosen = margin
@@ -833,7 +908,8 @@ def _calibrated_backstop(dataset: Path, *, train_datasets: tuple[str, ...], cali
 
     commit = json.loads(ROUTER_LOCK.read_text(encoding="utf-8"))["commit"][:7]
     detail = {"centroid": "", "knn": f", knn k={KNN_K}",
-              "logreg": f", class-balanced logistic regression {LOGREG_EPOCHS} epochs"}[scorer]
+              "logreg": f", class-balanced logistic regression {LOGREG_EPOCHS} epochs",
+              "finetune": f", fine-tuned MiniLM {FINETUNE_EPOCHS} epochs seed {FINETUNE_SEED}"}[scorer]
     return {
         "model_id": model_id,
         "metrics": score(combined),
@@ -889,6 +965,22 @@ def router_backstop_eval_v4(dataset: Path, *,
                                 model_id="router-plus-classifier-backstop-v4")
 
 
+def router_backstop_eval_v5(dataset: Path, *,
+                            train_datasets: tuple[str, ...] = ("solaceo-v1-dev", "solaceo-backstop-train-v1",
+                                                               "solaceo-backstop-train-v2"),
+                            calibration_dataset: str = "solaceo-calibration-v1",
+                            router: tuple[Callable[[str], str], Callable[..., Any]] | None = None,
+                            finetuner: Callable[..., Any] | None = None,
+                            **_ignored: Any) -> dict[str, Any]:
+    """Fine-tuned MiniLM backstop: the encoder itself is trained (in memory) on dev + broad + intent-pair data.
+
+    Same router, calibration rule and probability-gap margin as v4.
+    """
+    return _calibrated_backstop(dataset, train_datasets=tuple(train_datasets), calibration_dataset=calibration_dataset,
+                                router=router, encoder=None, scorer="finetune",
+                                model_id="router-plus-finetuned-backstop-v5", finetuner=finetuner)
+
+
 OPERATIONS: dict[str, Callable[..., dict[str, Any]]] = {
     "baseline_majority_class_v1": baseline_majority_class_v1,
     "nearest_centroid_bow_v1": nearest_centroid_bow_v1,
@@ -903,6 +995,7 @@ OPERATIONS: dict[str, Callable[..., dict[str, Any]]] = {
     "router_backstop_eval_v2": router_backstop_eval_v2,
     "router_backstop_eval_v3": router_backstop_eval_v3,
     "router_backstop_eval_v4": router_backstop_eval_v4,
+    "router_backstop_eval_v5": router_backstop_eval_v5,
 }
 
 # The order a planner should try operations in: simplest first.
@@ -912,7 +1005,7 @@ OPERATION_LADDER = ["baseline_majority_class_v1", "nearest_centroid_bow_v1", "tf
 # Measurement operations: they benchmark, they do not claim an improvement.
 MEASUREMENT_OPERATIONS = ["group_holdout_benchmark_v1", "solaceo_router_eval_v1", "router_backstop_eval_v1",
                           "router_backstop_eval_v2", "router_backstop_eval_v3",
-                          "router_backstop_eval_v4"]
+                          "router_backstop_eval_v4", "router_backstop_eval_v5"]
 OPERATION_METRICS = {name: {"accuracy", "macro_f1"} for name in OPERATIONS}
 OPERATION_MODEL_IDS = {
     "baseline_majority_class_v1": "majority-class-v1",
@@ -928,4 +1021,5 @@ OPERATION_MODEL_IDS = {
     "router_backstop_eval_v2": "router-plus-calibrated-backstop-v2",
     "router_backstop_eval_v3": "router-plus-broad-backstop-v3",
     "router_backstop_eval_v4": "router-plus-classifier-backstop-v4",
+    "router_backstop_eval_v5": "router-plus-finetuned-backstop-v5",
 }
