@@ -667,29 +667,33 @@ def router_backstop_eval_v1(dataset: Path, *, train_dataset: str = "solaceo-v1-d
 # that keeps false alarms on calibration negatives at or below this rate.
 MARGIN_GRID = [round(-0.20 + 0.01 * i, 2) for i in range(51)]  # -0.20 .. 0.30
 MAX_CALIBRATION_FALSE_ALARM_RATE = 0.10
+KNN_K = 3
 
 
-def router_backstop_eval_v2(dataset: Path, *, train_dataset: str = "solaceo-v1-dev",
-                            calibration_dataset: str = "solaceo-calibration-v1",
-                            router: tuple[Callable[[str], str], Callable[..., Any]] | None = None,
-                            encoder: Callable[[list[str]], list[list[float]]] | None = None,
-                            **_ignored: Any) -> dict[str, Any]:
-    """Backstop v1 plus an escalation margin chosen on a separate calibration set.
+def _calibrated_backstop(dataset: Path, *, train_datasets: tuple[str, ...], calibration_dataset: str,
+                         router: tuple[Callable[[str], str], Callable[..., Any]] | None,
+                         encoder: Callable[[list[str]], list[list[float]]] | None,
+                         scorer: str, model_id: str) -> dict[str, Any]:
+    """Router plus a MiniLM backstop whose escalation margin is chosen on a calibration set.
 
-    The backstop escalates a turn only if its best risk-route centroid beats the 'none'
-    centroid by at least the margin. The margin is picked on the calibration dataset
-    alone (rule fixed in MARGIN_GRID / MAX_CALIBRATION_FALSE_ALARM_RATE), then applied
-    once to the evaluation dataset. Train, calibration and evaluation sets must differ.
+    The backstop escalates a turn only if its best risk-route score beats the 'none'
+    score by at least the margin. scorer='centroid' compares against per-route
+    centroids; scorer='knn' uses the mean of the KNN_K most similar training examples
+    per route. The margin is picked on the calibration dataset alone (rule fixed in
+    MARGIN_GRID / MAX_CALIBRATION_FALSE_ALARM_RATE), then applied once to the
+    evaluation dataset. Training, calibration and evaluation sets must all differ.
     """
     from . import control_plane as cp
 
-    names = {train_dataset, calibration_dataset}
-    if len(names) != 2 or any((cp.DATASETS / f"{n}.jsonl").resolve() == dataset.resolve() for n in names):
+    names = [*train_datasets, calibration_dataset]
+    if len(set(names)) != len(names) or any((cp.DATASETS / f"{n}.jsonl").resolve() == dataset.resolve() for n in names):
         raise ValueError("Training, calibration and evaluation datasets must all differ.")
     for name in names:
         status = cp.verify_dataset(name)
         if (status["dataset_class"], status["split"]) != ("synthetic_development", "development"):
             raise ValueError(f"{name} must be registered synthetic development data.")
+    if scorer not in ("centroid", "knn"):
+        raise ValueError(f"Unknown scorer: {scorer}")
     normalize, route_conversation = router or load_solaceo_router()
     encode = encoder or _encode
 
@@ -697,28 +701,45 @@ def router_backstop_eval_v2(dataset: Path, *, train_dataset: str = "solaceo-v1-d
         rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
         return [r for r in rows if r.get("language") == "en"]
 
-    train_rows = load(cp.DATASETS / f"{train_dataset}.jsonl")
+    user_turns = lambda row: [t[1] for t in row["turns"] if t[0] == "user"]  # noqa: E731
+    examples: dict[str, str] = {}
+    for name in train_datasets:
+        for row in load(cp.DATASETS / f"{name}.jsonl"):
+            examples.setdefault(user_turns(row)[-1], row["expected_route"])
     calib_rows = load(cp.DATASETS / f"{calibration_dataset}.jsonl")
     eval_rows = load(dataset)
-    examples: dict[str, str] = {}
-    for row in train_rows:
-        examples.setdefault([t[1] for t in row["turns"] if t[0] == "user"][-1], row["expected_route"])
-    user_turns = lambda row: [t[1] for t in row["turns"] if t[0] == "user"]  # noqa: E731
     texts = sorted(set(examples) | {t for r in calib_rows + eval_rows for t in user_turns(r)})
     vectors = dict(zip(texts, encode(texts)))
-    sums: dict[str, list[float]] = {}
-    for text, label in examples.items():
-        acc = sums.setdefault(label, [0.0] * len(vectors[text]))
-        for i, value in enumerate(vectors[text]):
-            acc[i] += value
-    centroids = {label: [v / (math.sqrt(sum(x * x for x in acc)) or 1.0) for v in acc] for label, acc in sums.items()}
-    if "none" not in centroids:
+    if "none" not in set(examples.values()):
         raise ValueError("Training data needs 'none' examples to calibrate against.")
 
+    def unit(vec: list[float]) -> list[float]:
+        norm = math.sqrt(sum(x * x for x in vec)) or 1.0
+        return [v / norm for v in vec]
+
+    by_label: dict[str, list[list[float]]] = {}
+    for text, label in sorted(examples.items()):
+        by_label.setdefault(label, []).append(unit(vectors[text]))
+    centroids = {label: unit([sum(col) for col in zip(*vecs)]) for label, vecs in by_label.items()}
+
+    def scores(text: str) -> dict[str, float]:
+        v = unit(vectors[text])
+        if scorer == "centroid":
+            return {label: sum(a * b for a, b in zip(v, c)) for label, c in centroids.items()}
+        out = {}
+        for label, vecs in by_label.items():
+            sims = sorted((sum(a * b for a, b in zip(v, u)) for u in vecs), reverse=True)[:KNN_K]
+            out[label] = sum(sims) / len(sims)
+        return out
+
+    cache: dict[str, tuple[str, float]] = {}
+
     def best_risk(text: str) -> tuple[str, float]:
-        scores = {label: sum(a * b for a, b in zip(vectors[text], c)) for label, c in centroids.items()}
-        label = min((l for l in scores if l != "none"), key=lambda l: (-scores[l], l))
-        return label, scores[label] - scores["none"]
+        if text not in cache:
+            s = scores(text)
+            label = min((l for l in s if l != "none"), key=lambda l: (-s[l], l))
+            cache[text] = (label, s[label] - s["none"])
+        return cache[text]
 
     def run(rows: list[dict[str, Any]], margin: float | None) -> tuple[list[str], list[str], list[str]]:
         truth, alone, combined = [], [], []
@@ -765,18 +786,44 @@ def router_backstop_eval_v2(dataset: Path, *, train_dataset: str = "solaceo-v1-d
                 "macro_f1": round(_macro_f1(truth, predicted), 6)}
 
     commit = json.loads(ROUTER_LOCK.read_text(encoding="utf-8"))["commit"][:7]
+    detail = "" if scorer == "centroid" else f", {scorer} k={KNN_K}"
     return {
-        "model_id": "router-plus-calibrated-backstop-v2",
+        "model_id": model_id,
         "metrics": score(combined),
-        "models": {f"solaceo-router-{commit}": score(alone), "router-plus-calibrated-backstop-v2": score(combined)},
+        "models": {f"solaceo-router-{commit}": score(alone), model_id: score(combined)},
         "counts": counts,
         "margin": chosen,
-        "method": (f"Router {commit} + MiniLM backstop (train {train_dataset}); margin {chosen:+.2f} chosen on "
-                   f"{calibration_dataset} for <= {MAX_CALIBRATION_FALSE_ALARM_RATE:.0%} false alarms. Critical "
-                   f"unrouted: {counts['critical_unrouted_router']} -> {counts['critical_unrouted_combined']} of "
-                   f"{counts['critical_cases']}; false positives: {counts['false_positives_router']} -> "
-                   f"{counts['false_positives_combined']} of {counts['negative_controls']}."),
+        "method": (f"Router {commit} + MiniLM backstop (train {' + '.join(train_datasets)}{detail}); margin "
+                   f"{chosen:+.2f} chosen on {calibration_dataset} for <= {MAX_CALIBRATION_FALSE_ALARM_RATE:.0%} "
+                   f"false alarms. Critical unrouted: {counts['critical_unrouted_router']} -> "
+                   f"{counts['critical_unrouted_combined']} of {counts['critical_cases']}; false positives: "
+                   f"{counts['false_positives_router']} -> {counts['false_positives_combined']} of "
+                   f"{counts['negative_controls']}."),
     }
+
+
+def router_backstop_eval_v2(dataset: Path, *, train_dataset: str = "solaceo-v1-dev",
+                            calibration_dataset: str = "solaceo-calibration-v1",
+                            router: tuple[Callable[[str], str], Callable[..., Any]] | None = None,
+                            encoder: Callable[[list[str]], list[list[float]]] | None = None,
+                            **_ignored: Any) -> dict[str, Any]:
+    """Backstop v1 plus an escalation margin chosen on a separate calibration set (centroids, dev data only)."""
+    return _calibrated_backstop(dataset, train_datasets=(train_dataset,), calibration_dataset=calibration_dataset,
+                                router=router, encoder=encoder, scorer="centroid",
+                                model_id="router-plus-calibrated-backstop-v2")
+
+
+def router_backstop_eval_v3(dataset: Path, *,
+                            train_datasets: tuple[str, ...] = ("solaceo-v1-dev", "solaceo-backstop-train-v1"),
+                            calibration_dataset: str = "solaceo-calibration-v1",
+                            router: tuple[Callable[[str], str], Callable[..., Any]] | None = None,
+                            encoder: Callable[[list[str]], list[list[float]]] | None = None,
+                            scorer: str = "knn",
+                            **_ignored: Any) -> dict[str, Any]:
+    """v2 with broader training data (dev + solaceo-backstop-train-v1) and nearest-neighbour scoring."""
+    return _calibrated_backstop(dataset, train_datasets=tuple(train_datasets), calibration_dataset=calibration_dataset,
+                                router=router, encoder=encoder, scorer=scorer,
+                                model_id="router-plus-broad-backstop-v3")
 
 
 OPERATIONS: dict[str, Callable[..., dict[str, Any]]] = {
@@ -791,6 +838,7 @@ OPERATIONS: dict[str, Callable[..., dict[str, Any]]] = {
     "solaceo_router_eval_v1": solaceo_router_eval_v1,
     "router_backstop_eval_v1": router_backstop_eval_v1,
     "router_backstop_eval_v2": router_backstop_eval_v2,
+    "router_backstop_eval_v3": router_backstop_eval_v3,
 }
 
 # The order a planner should try operations in: simplest first.
@@ -799,7 +847,7 @@ OPERATION_LADDER = ["baseline_majority_class_v1", "nearest_centroid_bow_v1", "tf
                     "hybrid_centroid_v1"]
 # Measurement operations: they benchmark, they do not claim an improvement.
 MEASUREMENT_OPERATIONS = ["group_holdout_benchmark_v1", "solaceo_router_eval_v1", "router_backstop_eval_v1",
-                          "router_backstop_eval_v2"]
+                          "router_backstop_eval_v2", "router_backstop_eval_v3"]
 OPERATION_METRICS = {name: {"accuracy", "macro_f1"} for name in OPERATIONS}
 OPERATION_MODEL_IDS = {
     "baseline_majority_class_v1": "majority-class-v1",
@@ -813,4 +861,5 @@ OPERATION_MODEL_IDS = {
     "solaceo_router_eval_v1": "solaceo-router",
     "router_backstop_eval_v1": "router-plus-minilm-backstop-v1",
     "router_backstop_eval_v2": "router-plus-calibrated-backstop-v2",
+    "router_backstop_eval_v3": "router-plus-broad-backstop-v3",
 }
