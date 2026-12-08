@@ -1,0 +1,25 @@
+{
+  "dataset_ids": [
+    "contrastive-dev-v2"
+  ],
+  "dataset_sha256": {
+    "contrastive-dev-v2": "822651bd0afe75fe7571219266c15d278e5458730b7a26a4c405d03ac90b7612"
+  },
+  "development_metrics": {
+    "hybrid-centroid-v1": {
+      "accuracy": 0.90625,
+      "macro_f1": 0.904649
+    },
+    "hybrid-centroid-v1-grouped": {
+      "accuracy": 0.875,
+      "macro_f1": 0.872391
+    }
+  },
+  "evidence_type": "synthetic_development_summary_v1",
+  "experiment_id": "hybrid-centroid-contrastive-dev-v2-20261208T200844",
+  "limitations": [
+    "Synthetic development data only.",
+    "Leave-one-out on a small set; directional, not validation."
+  ],
+  "method": "Fixed 0.50/0.50 blend of frozen all-MiniLM-L6-v2 centroid cosine and char 3-4-gram TF-IDF centroid cosine, predicting 'strategy' over 64 records."
+}

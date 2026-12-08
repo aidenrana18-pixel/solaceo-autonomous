@@ -30,3 +30,8 @@ The first entries in Solaceo Autonomous's knowledge base, distilled from the pre
 - On contrastive-dev-v2, frozen MiniLM embeddings are the new best: 0.828 grouped (was TF-IDF 0.703) and 0.859 leave-one-out.
 - On contrastive-dev-v3 they collapse: 0.125 grouped, 0.469 leave-one-out, below every lexical method. v3 is scenario-matched (each scenario has all four strategies), so general-purpose embeddings cluster by *topic* (the deadline, the move) rather than by *what the person wants* (listening, a plan, an explanation). This matches the old project's matched-scenario finding.
 - Implication for Solaceo AI: off-the-shelf sentence similarity is not a reliable signal for response strategy. Next candidates: combine lexical cue features with embeddings, or remove the topic component (e.g. subtract per-scenario means) before classifying.
+
+## From the hybrid cycles (2026-12-09)
+- Blending MiniLM with char n-gram TF-IDF (fixed 50/50) is the best method on contrastive-dev-v2: 0.875 grouped, 0.906 leave-one-out.
+- On contrastive-dev-v3 it recovers part of the embedding collapse (0.344 grouped vs 0.125) but is still far below char TF-IDF alone (0.750). The topic signal in embeddings actively hurts when topics are shared across strategies.
+- Working hypothesis for the next step: strategy is carried by wording cues ("hear me out", "steps", "explain"), not topic. Methods should either drop topic information or be trained to ignore it; a fixed blend can't do that.

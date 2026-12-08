@@ -1,0 +1,92 @@
+{
+  "run_id": "hybrid-centroid-contrastive-dev-v2-20261208T200844",
+  "stages": {
+    "evaluate": {
+      "hypothesis_supported": false,
+      "measurement_only": false,
+      "promotion": "requires human review",
+      "recorded_in_knowledge_base": true,
+      "targets": {
+        "accuracy": {
+          "met": false,
+          "observed": 0.90625,
+          "target": 0.9594
+        }
+      }
+    },
+    "execute": {
+      "elapsed_seconds": 4.283,
+      "method": "Fixed 0.50/0.50 blend of frozen all-MiniLM-L6-v2 centroid cosine and char 3-4-gram TF-IDF centroid cosine, predicting 'strategy' over 64 records.",
+      "metrics": {
+        "accuracy": 0.90625,
+        "macro_f1": 0.904649
+      },
+      "model_id": "hybrid-centroid-v1",
+      "models": {
+        "hybrid-centroid-v1": {
+          "accuracy": 0.90625,
+          "macro_f1": 0.904649
+        },
+        "hybrid-centroid-v1-grouped": {
+          "accuracy": 0.875,
+          "macro_f1": 0.872391
+        }
+      },
+      "operation": "hybrid_centroid_v1"
+    },
+    "observe": {
+      "completed_runs": 15,
+      "datasets": [
+        "contrastive-dev-v2",
+        "contrastive-dev-v3",
+        "synthetic-conversation-pairs-v1"
+      ]
+    },
+    "plan": {
+      "operation": "hybrid_centroid_v1",
+      "proposal": {
+        "baseline_id": "none",
+        "dataset_class": "synthetic_development",
+        "dataset_version": "contrastive-dev-v2",
+        "goal": "Beat the best verified accuracy on contrastive-dev-v2.",
+        "hypothesis": "hybrid_centroid_v1 raises accuracy to at least 0.9594, above the best verified 0.8594.",
+        "limitations": [
+          "Synthetic development data only.",
+          "Leave-one-out on a small set; directional, not validation."
+        ],
+        "metrics": [
+          "accuracy",
+          "macro_f1"
+        ],
+        "objective": "conversation_quality",
+        "proposal_id": "hybrid-centroid-contrastive-dev-v2-20261208T200844",
+        "rationale": "Next untried approved operation after verified run embedding-centroid-contrastive-dev-v2-20261208T200704.",
+        "split": "development",
+        "stop_conditions": [
+          "metric:accuracy:>=:0.9594",
+          "guard:dataset_integrity"
+        ]
+      }
+    },
+    "preflight": {
+      "blockers": [],
+      "status": "ready",
+      "warnings": []
+    },
+    "record": {
+      "artifact_path": "runs/hybrid-centroid-contrastive-dev-v2-20261208T200844/summary.json",
+      "artifact_sha256": "6879b619afbfa85610e7c1221366bf08a450efd2648ab6bca3517b8bfc3a2c45",
+      "completed": true,
+      "execution_enabled": false,
+      "run_id": "hybrid-centroid-contrastive-dev-v2-20261208T200844"
+    },
+    "register": {
+      "manifest_sha256": "417f4727b93cdd31477858c44e03edf65bb031f1480a29f1bfdf54c1b8b631f2",
+      "manifest_valid": true,
+      "registry_match": true,
+      "run_id": "hybrid-centroid-contrastive-dev-v2-20261208T200844"
+    }
+  },
+  "started_utc": "2026-12-08T20:08:44.150263+00:00",
+  "status": "completed"
+}

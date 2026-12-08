@@ -1,0 +1,22 @@
+{
+  "baseline_id": "none",
+  "created_utc": "2026-12-08T20:08:51.001500Z",
+  "dataset_class": "synthetic_development",
+  "dataset_ids": [
+    "contrastive-dev-v3"
+  ],
+  "dataset_version": "contrastive-dev-v3",
+  "experiment_id": "hybrid-centroid-contrastive-dev-v3-20261208T200851",
+  "hypothesis": "hybrid_centroid_v1 raises accuracy to at least 0.9125, above the best verified 0.8125.",
+  "metrics": [
+    "accuracy",
+    "macro_f1"
+  ],
+  "notes": "Cycle operation: hybrid_centroid_v1",
+  "objective": "conversation_quality",
+  "split": "development",
+  "stop_conditions": [
+    "metric:accuracy:>=:0.9125",
+    "guard:dataset_integrity"
+  ]
+}
