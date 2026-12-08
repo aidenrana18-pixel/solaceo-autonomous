@@ -1,0 +1,21 @@
+{
+  "model_id": "sentence-transformers/all-MiniLM-L6-v2",
+  "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+  "license": "apache-2.0",
+  "source_url": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2",
+  "model_card_reviewed": true,
+  "embedding_dimension": 384,
+  "maximum_sequence_length_wordpieces": 256,
+  "intended_use": "English sentence and short-paragraph similarity, retrieval and clustering",
+  "training_data_note": "Model card reports more than one billion sentence pairs, including Reddit comments, S2ORC, Stack Exchange, MS MARCO and other public datasets.",
+  "known_limitations": [
+    "General-purpose English model, not trained or validated specifically for mental-health conversations.",
+    "Model-card license metadata is Apache-2.0, but upstream training-data provenance and rights have not been independently audited by Solaceo.",
+    "Model-card training corpus includes Reddit comments and other broad-domain sources; domain and style mismatch must be evaluated.",
+    "Short context limit; longer conversations require an explicit chunking strategy and must not be silently truncated."
+  ],
+  "research_only": true,
+  "network_downloads_permitted": false,
+  "approval_status": "approved_for_local_research",
+  "approval_note": "Owner explicitly approved model-weight acquisition and installation of the isolated Python research dependencies on 2026-12-06. Approval is limited to this pinned artifact and local synthetic-data evaluation. CPU-only execution; runtime remains offline. No fine-tuning, provider inference, production integration, production code or safety-policy changes, permissions changes, or deployment are authorized."
+}

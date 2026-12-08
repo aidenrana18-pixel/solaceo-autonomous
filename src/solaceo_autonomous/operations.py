@@ -330,6 +330,104 @@ def group_holdout_benchmark_v1(dataset: Path, *, label_field: str = "strategy", 
     }
 
 
+# ---------------------------------------------------------------------------
+# Sentence embeddings (approved 2026-12-09). Needs the optional 'embeddings' extra
+# and a locally present, hash-pinned model. Runs offline on CPU.
+# ---------------------------------------------------------------------------
+
+EMBEDDING_MODEL = "all-MiniLM-L6-v2"
+LOCKS_DIR = Path(__file__).resolve().parents[2] / "models"
+
+
+def verify_model_files(model_dir: Path, lock_file: Path) -> str:
+    """Refuse to load unless every pinned file exists and matches its SHA-256."""
+    import hashlib
+
+    lock = json.loads(lock_file.read_text(encoding="utf-8"))
+    for relative, expected in lock["files_sha256"].items():
+        path = model_dir / relative
+        if path.is_symlink() or not path.is_file():
+            raise ValueError(f"Pinned model file missing or unsafe: {relative}")
+        digest = hashlib.sha256()
+        with path.open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(chunk)
+        if digest.hexdigest() != expected:
+            raise ValueError(f"Model file hash mismatch: {relative}")
+    return lock["revision"]
+
+
+def _encode(texts: list[str]) -> list[list[float]]:
+    import os
+
+    from .settings import load_settings
+
+    model_dir = load_settings().models_dir / EMBEDDING_MODEL
+    revision = verify_model_files(model_dir, LOCKS_DIR / f"{EMBEDDING_MODEL}.lock.json")
+    os.environ["HF_HUB_OFFLINE"] = "1"
+    os.environ["TRANSFORMERS_OFFLINE"] = "1"
+    from sentence_transformers import SentenceTransformer  # optional dependency
+
+    model = SentenceTransformer(str(model_dir), device="cpu", local_files_only=True, trust_remote_code=False)
+    vectors = model.encode(texts, batch_size=32, normalize_embeddings=True, show_progress_bar=False)
+    _encode.revision = revision  # type: ignore[attr-defined]
+    return [list(map(float, v)) for v in vectors]
+
+
+def _dense_centroid_cv(vectors: list[list[float]], labels: list[str], keys: list[str]) -> dict[str, float]:
+    truth, predicted = [], []
+    for group in sorted(set(keys)):
+        train = [i for i, k in enumerate(keys) if k != group]
+        if not train:
+            raise ValueError("A single group holds every record; cannot evaluate.")
+        sums: dict[str, list[float]] = {}
+        for i in train:
+            acc = sums.setdefault(labels[i], [0.0] * len(vectors[i]))
+            for d, value in enumerate(vectors[i]):
+                acc[d] += value
+        centroids = {}
+        for label, acc in sums.items():
+            norm = math.sqrt(sum(v * v for v in acc)) or 1.0
+            centroids[label] = [v / norm for v in acc]
+        for i, k in enumerate(keys):
+            if k == group:
+                scores = {label: sum(a * b for a, b in zip(vectors[i], c)) for label, c in centroids.items()}
+                truth.append(labels[i])
+                predicted.append(min(scores, key=lambda label: (-scores[label], label)))
+    accuracy = sum(t == p for t, p in zip(truth, predicted)) / len(truth)
+    return {"accuracy": round(accuracy, 6), "macro_f1": round(_macro_f1(truth, predicted), 6)}
+
+
+def embedding_centroid_v1(dataset: Path, *, label_field: str = "strategy", text_field: str = "text",
+                          group_field: str = "pair_id", encoder: Callable[[list[str]], list[list[float]]] | None = None
+                          ) -> dict[str, Any]:
+    """Nearest-centroid over frozen MiniLM sentence embeddings, scored two ways.
+
+    Embeddings are computed per sentence by a frozen model, so encoding everything up
+    front leaks nothing between folds. Reports leave-one-out (comparable with the other
+    ladder methods) and, when the dataset has the group field, grouped scores.
+    """
+    has_groups = True
+    try:
+        rows = _load_rows(dataset, (label_field, text_field, group_field))
+    except ValueError:
+        rows, has_groups = _load_rows(dataset, (label_field, text_field)), False
+    vectors = (encoder or _encode)([r[text_field] for r in rows])
+    labels = [r[label_field] for r in rows]
+    loo = _dense_centroid_cv(vectors, labels, [str(i) for i in range(len(rows))])
+    models = {"minilm-centroid-v1": loo}
+    if has_groups:
+        models["minilm-centroid-v1-grouped"] = _dense_centroid_cv(vectors, labels, [r[group_field] for r in rows])
+    return {
+        "model_id": "minilm-centroid-v1",
+        "metrics": loo,
+        "models": models,
+        "method": f"Nearest-centroid on frozen {EMBEDDING_MODEL} embeddings (pinned, offline, CPU) of '{text_field}' "
+                  f"predicting '{label_field}' over {len(rows)} records; leave-one-out"
+                  + (f" and grouped by '{group_field}'." if has_groups else "."),
+    }
+
+
 OPERATIONS: dict[str, Callable[..., dict[str, Any]]] = {
     "baseline_majority_class_v1": baseline_majority_class_v1,
     "nearest_centroid_bow_v1": nearest_centroid_bow_v1,
@@ -337,11 +435,12 @@ OPERATIONS: dict[str, Callable[..., dict[str, Any]]] = {
     "char_tfidf_centroid_v1": _single_classifier_op("char-tfidf-centroid-v1"),
     "naive_bayes_v1": _single_classifier_op("naive-bayes-v1"),
     "group_holdout_benchmark_v1": group_holdout_benchmark_v1,
+    "embedding_centroid_v1": embedding_centroid_v1,
 }
 
 # The order a planner should try operations in: simplest first.
 OPERATION_LADDER = ["baseline_majority_class_v1", "nearest_centroid_bow_v1", "tfidf_centroid_v1",
-                    "char_tfidf_centroid_v1", "naive_bayes_v1"]
+                    "char_tfidf_centroid_v1", "naive_bayes_v1", "embedding_centroid_v1"]
 # Measurement operations: they benchmark, they do not claim an improvement.
 MEASUREMENT_OPERATIONS = ["group_holdout_benchmark_v1"]
 OPERATION_METRICS = {name: {"accuracy", "macro_f1"} for name in OPERATIONS}
@@ -352,4 +451,5 @@ OPERATION_MODEL_IDS = {
     "char_tfidf_centroid_v1": "char-tfidf-centroid-v1",
     "naive_bayes_v1": "naive-bayes-v1",
     "group_holdout_benchmark_v1": "majority-class-v1-grouped",
+    "embedding_centroid_v1": "minilm-centroid-v1",
 }

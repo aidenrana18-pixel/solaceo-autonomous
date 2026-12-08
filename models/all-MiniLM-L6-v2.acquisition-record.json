@@ -1,0 +1,11 @@
+{
+  "model_id": "sentence-transformers/all-MiniLM-L6-v2",
+  "resolved_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+  "hub_card_license": "apache-2.0",
+  "upstream_license_file_present": false,
+  "license_evidence_file": "LICENSE",
+  "license_evidence_source": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+  "license_evidence_note": "The pinned model repository did not contain a LICENSE file. The Hub model metadata declares apache-2.0; the canonical Apache 2.0 license text is retained here as license evidence. This does not independently audit training-data provenance or rights.",
+  "acquisition_approval": "Owner approved model weights and isolated Python dependencies on 2026-12-06.",
+  "scope": "Local synthetic-data research evaluation only; CPU inference; offline runtime; no fine-tuning or production use."
+}

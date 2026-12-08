@@ -35,6 +35,8 @@ class Settings:
     policy_file: Path = PACKAGE_DIR / "policy.json"
     docker_bin: Path = Path("/Users/aiden/.docker/bin/docker")
     openssl_bin: Path = Path("/opt/homebrew/bin/openssl")
+    # Local model weights (never committed). Each model dir is checked against models/<name>.lock.json.
+    models_dir: Path = Path("/Users/aiden/Downloads/solaceo-bedrock-prototype/research/autonomy/models")
 
     @property
     def evaluator_public_key(self) -> Path:

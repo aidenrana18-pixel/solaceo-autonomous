@@ -260,3 +260,21 @@ def test_knowledge_render_separates_protocols():
     assert "**Leave-one-out**" in text and "**Grouped (stricter)**" in text
     assert "| m-v1 | 0.500 | 0.400 | `r1` |" in text
     assert "| m-v1 | 0.300 | 0.200 | `r2` |" in text
+
+
+def test_embedding_op_with_fake_encoder_reports_both_protocols(tmp_path):
+    data = tmp_path / "d.jsonl"
+    rows = [("a1", "x", "p1"), ("a2", "x", "p1"), ("b1", "y", "p2"), ("b2", "y", "p2"), ("a3", "x", "p3"), ("b3", "y", "p4")]
+    data.write_text("\n".join(json.dumps({"text": t, "strategy": s, "pair_id": g}) for t, s, g in rows))
+    fake = lambda texts: [[1.0, 0.0] if t.startswith("a") else [0.0, 1.0] for t in texts]
+    result = operations.embedding_centroid_v1(data, encoder=fake)
+    assert result["models"]["minilm-centroid-v1"]["accuracy"] == 1.0
+    assert result["models"]["minilm-centroid-v1-grouped"]["accuracy"] == 1.0
+
+
+def test_model_hash_mismatch_refuses_to_load(tmp_path):
+    (tmp_path / "w.bin").write_bytes(b"tampered")
+    lock = tmp_path / "lock.json"
+    lock.write_text(json.dumps({"revision": "r", "files_sha256": {"w.bin": "0" * 64}}))
+    with pytest.raises(ValueError, match="hash mismatch"):
+        operations.verify_model_files(tmp_path, lock)
