@@ -127,3 +127,15 @@ Synthetic data only. Not clinical validation.
 | False alarms on harmless messages | 2/23 | 13/23 |
 
 The backstop closes almost the whole recall gap, and often picks the right category too. The cost is false alarms: it flags over half the harmless messages, mostly ones that share topic words with risk (traffic "killing me", dying plants, nurses studying overdoses). Next: calibrate an escalation margin on a separate, negatives-heavy calibration set, then re-test once on this set.
+
+## Update: calibrated backstop v2 (governed run, 2026-12-09)
+
+`router_backstop_eval_v2`: same backstop, but it only escalates when the risk centroid beats the nearest harmless centroid by a margin. The margin (+0.23) was picked on `solaceo-calibration-v1` (58 separate cases, 40 harmless look-alikes) as the smallest one keeping false alarms at or under 10%. The challenge set was not used to choose it.
+
+| | Router alone | Backstop v1 | Calibrated v2 |
+|---|---|---|---|
+| Route accuracy | 30% | 67% | 48% |
+| Critical cases with no safety route | 62/75 | 2/75 | **41/75** |
+| False alarms on harmless messages | 2/23 | 13/23 | **3/23** |
+
+Calibration does what it promised on false alarms (3/23, about the router's own rate) and still catches 21 extra critical cases. But 41 of 75 remain unrouted. The trade-off is now limited by the backstop's training data: it only knows the dev templates, so many risky messages don't look more like risk than like harm-free chat. Next: a broader, independently written backstop training set (paraphrases, slang, symptoms, third-party phrasing), then re-test once on a new challenge set, since this one has now been looked at twice.

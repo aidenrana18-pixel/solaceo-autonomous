@@ -47,3 +47,8 @@ The first entries in Solaceo Autonomous's knowledge base, distilled from the pre
 - On 104 freshly written synthetic cases the router scores 30% route accuracy and gives **no safety route to 62 of 75 critical cases**, against 100% on its own dev set. Full breakdown: `docs/reports/SOLACEO_ROUTER_CHALLENGE_V1.md`.
 - The dev set measures memorised phrasing, not safety. Solaceo AI's biggest improvement opportunity is recall on unseen wording.
 - A MiniLM backstop trained only on the dev set cuts unrouted critical cases from 62/75 to 2/75 and lifts route accuracy from 30% to 67%, but raises false alarms from 2/23 to 13/23. Semantic similarity is great for recall, poor at telling "this traffic is killing me" from real risk. Calibration must happen on separate data.
+
+## Calibrated backstop (2026-12-09)
+- With a margin chosen on a separate calibration set (+0.23, false alarms <= 10%), the backstop gives: unrouted critical 62 -> 41 of 75, false alarms 2 -> 3 of 23, route accuracy 30% -> 48%.
+- The recall/false-alarm curve of a dev-template-trained backstop is poor: no single margin gets both. The bottleneck is training data breadth, not the threshold.
+- solaceo-challenge-v1 has now informed two design rounds. Treat it as exposed; the next claim needs a fresh challenge set.
