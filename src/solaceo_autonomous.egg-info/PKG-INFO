@@ -1,0 +1,17 @@
+Metadata-Version: 2.4
+Name: solaceo-autonomous
+Version: 0.1.0
+Summary: Governed self-improvement engine for Solaceo AI
+Requires-Python: >=3.12
+Provides-Extra: dev
+Requires-Dist: pytest>=8; extra == "dev"
+Requires-Dist: ruff; extra == "dev"
+Requires-Dist: mypy; extra == "dev"
+Provides-Extra: embeddings
+Requires-Dist: sentence-transformers>=3.4; extra == "embeddings"
+Requires-Dist: torch; extra == "embeddings"
+Provides-Extra: research
+Requires-Dist: numpy; extra == "research"
+Requires-Dist: scikit-learn; extra == "research"
+Requires-Dist: sentence-transformers; extra == "research"
+Requires-Dist: torch; extra == "research"

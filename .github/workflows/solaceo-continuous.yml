@@ -1,0 +1,134 @@
+# Runs one governed Solaceo Autonomous cycle on a schedule, planned by a free local model
+# (Ollama on the runner; no API key). Results come back as a pull request for a human
+# to review and merge; nothing is written to main by this workflow.
+#
+# Stop it:   Settings > Secrets and variables > Actions > Variables: SOLACEO_KILL_SWITCH = on
+#            (or Actions > Solaceo continuous > Disable workflow).
+# Settings:  repository variables SOLACEO_DATASET, SOLACEO_GOAL, SOLACEO_LOCAL_MODEL.
+name: Solaceo continuous
+
+on:
+  schedule:
+    - cron: "17 */4 * * *"   # every 4 hours
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: solaceo-continuous
+  cancel-in-progress: false
+
+env:
+  SOLACEO_DATASET: ${{ vars.SOLACEO_DATASET || 'synthetic-conversation-pairs-v1' }}
+  SOLACEO_GOAL: ${{ vars.SOLACEO_GOAL || 'Beat the best verified accuracy on this dataset.' }}
+  SOLACEO_LOCAL_MODEL: ${{ vars.SOLACEO_LOCAL_MODEL || 'qwen3:4b' }}
+  SOLACEO_LOCAL_MODEL_TIMEOUT: "900"
+  SOLACEO_KERNEL_DIR: ${{ github.workspace }}/../solaceo-kernel
+  SOLACEO_MODELS_DIR: ${{ github.workspace }}/../solaceo-models
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  cycle:
+    if: vars.SOLACEO_KILL_SWITCH != 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Wait for review of the previous results
+        id: gate
+        run: |
+          open=$(gh api "repos/${{ github.repository }}/pulls?state=open&per_page=100" \
+                 --jq '[.[] | select(.head.ref | startswith("solaceo-results/"))] | length')
+          if [ "$open" != "0" ]; then
+            echo "::notice::A results pull request is still open. Review and merge or close it first."
+            echo "run=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          mkdir -p "$SOLACEO_KERNEL_DIR"
+          echo "run=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-python@v5
+        if: steps.gate.outputs.run == 'true'
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Check there is approved work left
+        if: steps.gate.outputs.run == 'true'
+        id: pending
+        run: |
+          pip install -q -e .
+          set +e; python -m solaceo_autonomous.continuous --pending --dataset "$SOLACEO_DATASET"; code=$?; set -e
+          if [ "$code" = 4 ]; then
+            echo "::notice::Every approved operation has run on $SOLACEO_DATASET. A human needs to approve a new one or change SOLACEO_DATASET."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          elif [ "$code" = 0 ]; then echo "run=true" >> "$GITHUB_OUTPUT"
+          else exit "$code"; fi
+
+      - name: Install embeddings support and the pinned MiniLM model
+        if: steps.pending.outputs.run == 'true'
+        run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q -e ".[embeddings]"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          from huggingface_hub import hf_hub_download
+          from solaceo_autonomous.operations import verify_model_files
+          lock_path = Path("models/all-MiniLM-L6-v2.lock.json")
+          lock = json.loads(lock_path.read_text())
+          target = Path(os.environ["SOLACEO_MODELS_DIR"]) / "all-MiniLM-L6-v2"
+          for name in lock["files_sha256"]:
+              hf_hub_download(lock["model_id"], name, revision=lock["revision"], local_dir=target)
+          print("verified revision", verify_model_files(target, lock_path))
+          PY
+
+      - name: Start Ollama and pull the model
+        if: steps.pending.outputs.run == 'true'
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          for _ in $(seq 30); do curl -fsS http://127.0.0.1:11434/api/tags >/dev/null && break; sleep 2; done
+          ollama pull "$SOLACEO_LOCAL_MODEL"
+          python -m solaceo_autonomous.planner_provider --check
+
+      - name: Run one governed cycle
+        if: steps.pending.outputs.run == 'true'
+        id: cycle
+        run: |
+          set +e
+          python -m solaceo_autonomous.continuous --planner local --goal "$SOLACEO_GOAL" \
+            --dataset "$SOLACEO_DATASET" --max-cycles 1 --max-consecutive-failures 1 \
+            --interval-minutes 1 --attest-development-only | tee cycle-log.jsonl
+          code=${PIPESTATUS[0]}; set -e
+          {
+            echo "### Solaceo cycle"
+            echo '```'; cat cycle-log.jsonl; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          while read -r line; do echo "::notice title=cycle::$line"; done < cycle-log.jsonl
+          git status --porcelain -- src/solaceo_autonomous/registry.jsonl | grep -q . \
+            && echo "recorded=true" >> "$GITHUB_OUTPUT" || echo "recorded=false" >> "$GITHUB_OUTPUT"
+          [ "$code" = 0 ] || [ "$code" = 4 ] || exit "$code"
+
+      - name: Open a results pull request for human review
+        if: steps.cycle.outputs.recorded == 'true'
+        run: |
+          run_id=$(python -c "import json;print([json.loads(l) for l in open('cycle-log.jsonl')][0].get('run_id',''))")
+          branch="solaceo-results/${run_id:-$(date -u +%Y%m%dT%H%M%S)}"
+          git config user.name "solaceo-continuous[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add src/solaceo_autonomous/registry.jsonl src/solaceo_autonomous/runs
+          git commit -q -m "Record governed cycle $run_id (offline planner, $SOLACEO_LOCAL_MODEL)"
+          git push -q origin "$branch"
+          {
+            echo "One governed cycle ran on GitHub Actions with the offline planner (\`$SOLACEO_LOCAL_MODEL\`)."
+            echo "Dataset: \`$SOLACEO_DATASET\`. Development evidence only; nothing is promoted."
+            echo; echo "Review the run record, then merge to add it to the knowledge base, or close to discard."
+            echo "The next scheduled cycle waits until this is merged or closed."
+            echo; echo '```'; cat cycle-log.jsonl; echo '```'
+          } > body.md
+          gh api "repos/${{ github.repository }}/pulls" -f title="Results: $run_id" \
+            -f head="$branch" -f base="${{ github.event.repository.default_branch }}" -F body=@body.md --jq .html_url \
+            || echo "::warning::Pushed $branch but could not open the pull request. Enable Settings > Actions > General > 'Allow GitHub Actions to create and approve pull requests', or open it by hand."

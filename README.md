@@ -29,6 +29,7 @@ src/solaceo_autonomous/   governance, planning, evaluation core and the cycle ru
 src/solaceo_sandbox/      operator-only isolated execution: watchdog, secure runner, signing (see sandbox/README.md)
 sandbox/                  container image, build script and network isolation config
 tests/                    tests for the core modules
+deploy/oracle/            run the continuous loop on a free Oracle Cloud VM
 research/intent_pathways/ the one research track carried forward (latest v1.3/v1.4 only)
 docs/                     architecture, keep/discard record, learnings, roadmap, reference docs
 ```
@@ -53,6 +54,14 @@ python -m solaceo_autonomous.cycle --planner gemini --goal "Beat the majority-cl
 
 The model (Gemini, via `GEMINI_API_KEY` in the environment or `.env`) only drafts the hypothesis, metrics and target from the latest verified finding. The cycle then picks the simplest approved operation that can test it and has not run on that dataset yet (`operations.OPERATION_LADDER`). Preflight rejects targets that are not above the best observed score. When the ladder runs out, the cycle stops and asks for a human to implement and approve a new operation.
 
+To plan with a free, offline model instead, run [Ollama](https://ollama.com) on the same machine and use `--planner local`. To keep going cycle after cycle, use the continuous runner, which checks the kill switch before every cycle and stops when it needs a human:
+
+```
+python -m solaceo_autonomous.continuous --planner local --goal "..." --dataset <id> --interval-minutes 60 --attest-development-only
+```
+
+The local model goes through the same checks as Gemini and gets no extra authority. See `docs/LOCAL_PLANNER.md`.
+
 ## Knowledge base
 
 `docs/KNOWLEDGE.md` is a leaderboard generated from the verified registry: `python -m solaceo_autonomous.knowledge --write docs/KNOWLEDGE.md`. Leave-one-out and grouped (paraphrase-held-out) scores are kept apart.
@@ -66,6 +75,6 @@ The model (Gemini, via `GEMINI_API_KEY` in the environment or `.env`) only draft
 
 ## Status
 
-Core: 104 tests pass (`pip install -e .[dev] && pytest`). Research track: 29 tests pass (`cd research/intent_pathways/src && pytest test_*.py`). Verified on Python 3.13 on 2026-12-08.
+Core: 126 tests pass (`pip install -e .[dev] && pytest`). Research track: 29 tests pass (`cd research/intent_pathways/src && pytest test_*.py`). Verified on Python 3.13 on 2026-12-08.
 
 Changes made while porting: test imports renamed from `research.autonomy` to `solaceo_autonomous`; five tests that relied on the old local registry and datasets now use an isolated temp workspace (`tests/conftest.py`, `tests/fixtures/`); research-track tests register their dynamically loaded modules in `sys.modules`. No module source was changed.
