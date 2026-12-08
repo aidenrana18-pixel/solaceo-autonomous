@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from solaceo_autonomous import control_plane as cp
+from solaceo_autonomous import research_history as history
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -24,4 +25,6 @@ def workspace(tmp_path, monkeypatch):
     monkeypatch.setattr(cp, "DATASETS", tmp_path / "datasets")
     monkeypatch.setattr(cp, "REGISTRY", registry)
     monkeypatch.setattr(cp, "DATASET_REGISTRY", registry)
+    monkeypatch.setattr(history, "ROOT", tmp_path)
+    monkeypatch.setattr(history, "REGISTRY", registry)
     return tmp_path

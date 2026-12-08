@@ -3,14 +3,16 @@ from __future__ import annotations
 import json, os, subprocess
 from datetime import datetime, timezone
 from pathlib import Path
+from solaceo_autonomous.settings import load_settings, openssl
+
 from . import host_candidate_watchdog as wd
 
-KERNEL = Path('/Users/aiden/Solaceo-Immutable-Kernel')
+KERNEL = load_settings().kernel_dir
 PRIVATE = KERNEL / 'host-watchdog-audit-ed25519.pem'
 PUBLIC = KERNEL / 'host-watchdog-audit-ed25519.pub.pem'
 PAYLOAD = KERNEL / 'host-watchdog-audit-checkpoint.json'
 SIGNATURE = KERNEL / 'host-watchdog-audit-checkpoint.sig'
-OPENSSL = '/opt/homebrew/bin/openssl'
+OPENSSL = openssl()
 
 def checkpoint() -> dict:
     chain = wd.verify_audit_chain()

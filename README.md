@@ -25,12 +25,25 @@ This repository is a clean restart (2026-12-08) built from the earlier `solaceo-
 ## Layout
 
 ```
-src/solaceo_autonomous/   governance, planning and evaluation core (standard library, Python 3.12)
-sandbox/                  isolated execution: watchdog, secure runner, Dockerfile, network isolation (macOS-specific, see sandbox/README.md)
+src/solaceo_autonomous/   governance, planning, evaluation core and the cycle runner (standard library, Python 3.12+)
+src/solaceo_sandbox/      operator-only isolated execution: watchdog, secure runner, signing (see sandbox/README.md)
+sandbox/                  container image, build script and network isolation config
 tests/                    tests for the core modules
 research/intent_pathways/ the one research track carried forward (latest v1.3/v1.4 only)
 docs/                     architecture, keep/discard record, learnings, roadmap, reference docs
 ```
+
+## Configuration
+
+Machine-specific paths (kernel dir, exchange dir, evaluator key, Docker, OpenSSL, policy file) live in one place: `src/solaceo_autonomous/settings.py`. Override them with `solaceo.toml` (copy `solaceo.example.toml`) or `SOLACEO_<NAME>` environment variables. Defaults match the original Mac layout.
+
+## Running a cycle
+
+```
+python -m solaceo_autonomous.cycle --dataset <registered-dataset-id> --attest-development-only
+```
+
+One cycle observes the verified registry, plans one experiment, preflights it against `policy.json` and the kill switch, registers it, runs one fixed operation from `operations.py`, records the signed-off summary, and checks that the next cycle can see the new finding. The first operation is `baseline_majority_class_v1`: the score floor any model has to beat. It only runs once a human adds it to `policy.json`.
 
 ## Ground rules (from the policy, unchanged)
 
@@ -41,6 +54,6 @@ docs/                     architecture, keep/discard record, learnings, roadmap,
 
 ## Status
 
-Core: 84 tests pass (`pip install -e .[dev] && pytest`). Research track: 29 tests pass (`cd research/intent_pathways/src && pytest test_*.py`). Verified on Python 3.13 on 2026-12-08.
+Core: 92 tests pass (`pip install -e .[dev] && pytest`). Research track: 29 tests pass (`cd research/intent_pathways/src && pytest test_*.py`). Verified on Python 3.13 on 2026-12-08.
 
 Changes made while porting: test imports renamed from `research.autonomy` to `solaceo_autonomous`; five tests that relied on the old local registry and datasets now use an isolated temp workspace (`tests/conftest.py`, `tests/fixtures/`); research-track tests register their dynamically loaded modules in `sys.modules`. No module source was changed.

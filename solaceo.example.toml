@@ -1,0 +1,10 @@
+# Copy to solaceo.toml (git-ignored) and edit for this machine.
+# Any value can also be set with an environment variable, e.g. SOLACEO_KERNEL_DIR.
+[paths]
+kernel_dir = "/Users/aiden/Solaceo-Immutable-Kernel"
+exchange_dir = "/Users/Shared/solaceo-exchange"
+workspace_dir = "/Users/Shared/SolaceoResearchWorkspace"
+evaluator_private_key = "/Users/Solaceo-evaluator/.solaceo-evaluator/keys/evaluator_ed25519.pem"
+docker_bin = "/Users/aiden/.docker/bin/docker"
+openssl_bin = "/opt/homebrew/bin/openssl"
+# policy_file defaults to src/solaceo_autonomous/policy.json

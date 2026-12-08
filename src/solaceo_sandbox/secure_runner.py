@@ -13,8 +13,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-KERNEL = Path("/Users/aiden/Solaceo-Immutable-Kernel")
-WORKSPACE = Path("/Users/Shared/SolaceoResearchWorkspace")
+from solaceo_autonomous.settings import load_settings
+
+KERNEL = load_settings().kernel_dir
+WORKSPACE = load_settings().workspace_dir
 CANDIDATE = WORKSPACE / "candidate"
 SCRATCH = WORKSPACE / "scratch"
 KERNEL_HARNESS = KERNEL / "harness"

@@ -2,8 +2,9 @@
 """UID 503 recomputation and signing handoff. Emits experiment_result only."""
 import hashlib, importlib.util, json, os, stat, subprocess, sys, tempfile
 from pathlib import Path
-ROOT=Path("/Users/Shared/solaceo-exchange")
-KEY=Path("/Users/Solaceo-evaluator/.solaceo-evaluator/keys/evaluator_ed25519.pem")
+from solaceo_autonomous.settings import load_settings, openssl
+ROOT=load_settings().exchange_dir
+KEY=load_settings().evaluator_private_key
 PUB=ROOT/"feed/evaluator_ed25519.pub.pem"
 EVAL=ROOT/"bin/immutable_evaluator.py"
 EVAL_SHA="df0fabe3b4273fbac9bb5f192fb41452ca502dd19c52362af2d8ba80128d6734"
@@ -14,7 +15,7 @@ PINNED_SPLIT_SHA="4e38f796c5f1751f6e47c84289efdd3a684412e2042a2206db296632e68bae
 FULL_DATASET=ROOT/"inputs/contrastive-dev-v3.jsonl"
 SPLIT_ADAPTER=ROOT/"bin/prediction_split_adapter.py"
 LABELS=("action_planning","clarify","grounded_explanation","reflective_listening")
-OPENSSL="/opt/homebrew/bin/openssl" if Path("/opt/homebrew/bin/openssl").exists() else "/usr/bin/openssl"
+OPENSSL=openssl()
 def fail(s): raise SystemExit("REJECTED: "+s)
 def read(p,limit):
  p=Path(p)

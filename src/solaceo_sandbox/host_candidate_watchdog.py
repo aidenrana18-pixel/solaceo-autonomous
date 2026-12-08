@@ -16,21 +16,25 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-DOCKER = "/Users/aiden/.docker/bin/docker"
+from solaceo_autonomous.settings import load_settings
+
+_S = load_settings()
+
+DOCKER = str(_S.docker_bin)
 IMAGE = "solaceo-secure-candidate@sha256:7244196f6c565b7b5434a729ee5e969cbd3c15da43ceee1560ba0c48f511dd59"
-EXCHANGE = Path("/Users/Shared/solaceo-exchange")
+EXCHANGE = _S.exchange_dir
 INPUT = EXCHANGE / "inputs"
 OUTPUT = EXCHANGE / "runs"
-POLICY = Path("/Users/aiden/Downloads/solaceo-bedrock-prototype/research/autonomy/policy.json")
+POLICY = _S.policy_file
 OPERATION_ID = "pivot_dedicated_encoder_lora_v1"
 WALL_SECONDS = 180
 MEMORY_BYTES = 2 * 1024**3
 NANO_CPUS = 2_000_000_000
 PIDS_LIMIT = 128
 MAX_OUTPUT_BYTES = 100 * 1024**2
-LOG = Path("/Users/aiden/Solaceo-Immutable-Kernel/host-watchdog-audit.jsonl")
-CHAIN_LOG = Path("/Users/aiden/Solaceo-Immutable-Kernel/host-watchdog-audit-chain.jsonl")
-KILL_SWITCH = Path("/Users/aiden/Solaceo-Immutable-Kernel/STOP_CANDIDATE_EXECUTION")
+LOG = _S.kernel_dir / "host-watchdog-audit.jsonl"
+CHAIN_LOG = _S.kernel_dir / "host-watchdog-audit-chain.jsonl"
+KILL_SWITCH = _S.kernel_dir / "STOP_CANDIDATE_EXECUTION"
 
 
 class WatchdogBlocked(RuntimeError):

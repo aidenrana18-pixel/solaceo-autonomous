@@ -12,7 +12,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from .artifact_staging_contract import ArtifactContractError, validate_bundle
+from solaceo_autonomous.artifact_staging_contract import ArtifactContractError, validate_bundle
 
 MAX_FILES = 100
 MAX_TOTAL_BYTES = 100 * 1024 * 1024

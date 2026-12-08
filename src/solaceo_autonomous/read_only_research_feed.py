@@ -11,13 +11,16 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
+
+from .settings import load_settings
+from .settings import openssl as _openssl
 from typing import Any
 
 SHA_RE = re.compile(r"^[a-f0-9]{64}$")
 ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{2,63}$")
 ALLOWED_STATES = {"independently_verified", "rejected"}
 # Production trust anchor: DER-encoded Ed25519 public-key SHA-256 fingerprint.
-PINNED_EVALUATOR_PUBLIC_KEY = Path("/Users/Shared/solaceo-exchange/feed/evaluator_ed25519.pub.pem")
+PINNED_EVALUATOR_PUBLIC_KEY = load_settings().evaluator_public_key
 PINNED_EVALUATOR_PUBLIC_KEY_DER_SHA256 = "a488e0ad1bf25fbab1cc6cb8f78466afb0b1efabf15d27e233a12ff3630763f0"
 
 
@@ -56,7 +59,7 @@ def verify_and_project(record_path: str | Path, signature_path: str | Path,
         raise ResearchFeedError("invalid evaluation SHA-256")
     if record.get("verifier_id") != "solaceo-immutable-kernel-ed25519-v1":
         raise ResearchFeedError("untrusted verifier identity")
-    openssl = "/opt/homebrew/bin/openssl" if Path("/opt/homebrew/bin/openssl").exists() else (shutil.which("openssl") or "openssl")
+    openssl = _openssl()
     with tempfile.NamedTemporaryFile(prefix="solaceo-feed-verify-", delete=True) as canonical_file:
         canonical_file.write(_canonical(record))
         canonical_file.flush()
@@ -85,7 +88,7 @@ def verify_production_and_project(record_path: str | Path, signature_path: str |
     key_file = PINNED_EVALUATOR_PUBLIC_KEY
     if key_file.is_symlink() or not key_file.is_file():
         raise ResearchFeedError("pinned evaluator public key is missing or unsafe")
-    openssl = "/opt/homebrew/bin/openssl" if Path("/opt/homebrew/bin/openssl").exists() else (shutil.which("openssl") or "openssl")
+    openssl = _openssl()
     try:
         exported = subprocess.run(
             [openssl, "pkey", "-pubin", "-in", str(key_file), "-outform", "DER"],

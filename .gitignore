@@ -6,3 +6,5 @@ __pycache__/
 runs/
 registry.jsonl
 *.lock
+solaceo.toml
+proposals/
