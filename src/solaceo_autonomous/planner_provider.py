@@ -453,14 +453,19 @@ class OllamaProposalProvider(BoundedProposalProvider):
         return {"provider_id": self.provider_id, "reachable": True, "model_available": wanted in names}
 
     def _request_text(self, prompt: str) -> str:
+        return self.complete_json_text(prompt, PROPOSAL_JSON_SCHEMA, max_tokens=1200)
+
+    def complete_json_text(self, prompt: str, schema: dict[str, Any], *, max_tokens: int = 1200,
+                           temperature: float = 0.2) -> str:
+        """One schema-constrained completion. Returns raw JSON text for the caller to validate."""
         body = {
             "model": self.model,
             "messages": [{"role": "user", "content": prompt}],
             "stream": False,
-            "format": PROPOSAL_JSON_SCHEMA,
+            "format": schema,
             # Reasoning models (e.g. qwen3) would otherwise spend the budget thinking.
             "think": False,
-            "options": {"temperature": 0.2, "num_predict": 1200, "num_ctx": 8192},
+            "options": {"temperature": temperature, "num_predict": max_tokens, "num_ctx": 8192},
         }
         envelope = self._post("/api/chat", body, timeout=self.timeout_seconds)
         try:
