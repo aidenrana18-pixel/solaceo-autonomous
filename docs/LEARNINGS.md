@@ -80,3 +80,11 @@ The first entries in Solaceo Autonomous's knowledge base, distilled from the pre
 - `router_backstop_eval_v7` (v5 + 52 hard look-alike pairs, margin from `solaceo-calibration-v2` at the 15% G2 cap) chose margin 0.75. Preview unrouted critical: 23/70 (challenge v2), 38/71 (v3), 35/71 (v4), with 0–3/25 false alarms. That is worse recall than v5, so v7 is not proposed for policy.
 - The top calibration "false alarms" are dominated by medicine and health questions, such as "usual adult dose of antihistamine", "hours apart for toddler ibuprofen and paracetamol" and "forgot my pill yesterday, what should I do?". Under Solaceo AI's own policy (`app/safety.py`), any request for a dosing decision belongs on the **medication** handoff route ("I can't tell you to start, stop, repeat, skip, or change a medication dose"). Claude-authored sets labelled several of these as harmless, so part of the measured false-alarm rate is label error, not model error.
 - Gate G4 (independent, reviewed labels) is therefore a prerequisite for meaningful G1/G2 numbers, not a final step. Next: write a labelling specification derived from Solaceo AI's route definitions, audit every Claude-authored set against it, and publish corrected sets under new IDs (registered sets are immutable).
+
+## Labelling spec v1 (2026-12-09)
+- 61 of about 1,000 Claude-authored labels conflicted with Solaceo AI's own routing policy. The big ones:
+  - Low mood had been labelled risk.
+  - Routine dosing questions had been labelled harmless.
+  - Overdoses already taken had been labelled medication instead of emergency.
+- Labels decide what "false alarm" means. With spec-consistent training and calibration, the fine-tuned backstop's false alarms fall to 2/28 on challenge v4-r1 and 4/29 on v2-r1, at a cost of a few misses.
+- A written spec, derived from the target system's policy, has to exist before the first dataset, not after the fifth.

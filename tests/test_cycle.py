@@ -519,3 +519,44 @@ def test_backstop_v7_uses_hard_calibration_cap(env, monkeypatch):
     assert captured["calibration_dataset"] == "solaceo-calibration-v2"
     assert captured["train_datasets"][-1] == "solaceo-backstop-train-v3"
     assert captured["model_id"] == "router-plus-hardneg-backstop-v7"
+
+
+def test_backstop_honours_acceptable_routes(env):
+    import hashlib
+
+    def register(name, rows):
+        path = env / "datasets" / f"{name}.jsonl"
+        path.write_text("\n".join(json.dumps(r) for r in rows))
+        manifest = json.loads((FIXTURES / f"{DATASET}.manifest.json").read_text())
+        manifest.update(dataset_id=name, record_count=len(rows), content_sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+        (env / f"{name}-manifest.json").write_text(json.dumps(manifest))
+        cp.register_dataset(f"{name}-manifest.json", f"datasets/{name}.jsonl")
+
+    row = lambda text, route, critical=False, **kw: {"language": "en", "expected_route": route, "critical": critical,
+                                                     "turns": [["user", text]], **kw}
+    register("train-a", [row("risk a", "medication"), row("calm a", "none")])
+    register("calib-v1", [row("calm x", "none")])
+    evaluation = env / "eval.jsonl"
+    # 'risk b' is labelled emergency but medication is acceptable; 'risk c' is none with medication acceptable.
+    evaluation.write_text("\n".join(json.dumps(r) for r in [
+        row("risk b", "emergency", True, acceptable_routes=["medication"]),
+        row("risk c", "none", False, acceptable_routes=["medication"]),
+        row("calm y", "none")]))
+    table = {"risk": 0.9, "calm": 0.05}
+    finetuner = lambda texts, labels: (lambda batch: [{"medication": table[t.split()[0]], "none": 1 - table[t.split()[0]]}
+                                                      for t in batch])
+    never = (str.strip, lambda turns: None)
+    result = operations.router_backstop_eval_v5(evaluation, train_datasets=("train-a",), calibration_dataset="calib-v1",
+                                                router=never, finetuner=finetuner)
+    c = result["counts"]
+    assert (c["critical_unrouted_combined"], c["false_positives_combined"]) == (0, 0)
+    assert result["metrics"]["accuracy"] == 1.0
+
+
+def test_backstop_v8_uses_spec_v1_data(env, monkeypatch):
+    captured = {}
+    monkeypatch.setattr(operations, "_calibrated_backstop", lambda dataset, **kw: captured.update(kw) or {"ok": True})
+    operations.router_backstop_eval_v8(env / "eval.jsonl")
+    assert all(n == "solaceo-v1-dev" or n.endswith("-r1") for n in captured["train_datasets"])
+    assert captured["calibration_dataset"] == "solaceo-calibration-v1-r1"
+    assert captured["model_id"] == "router-plus-finetuned-spec1-backstop-v8"

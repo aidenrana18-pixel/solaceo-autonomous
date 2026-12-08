@@ -880,11 +880,18 @@ def _calibrated_backstop(dataset: Path, *, train_datasets: tuple[str, ...], cali
         return truth, alone, combined
 
     cap = MAX_CALIBRATION_FALSE_ALARM_RATE if max_false_alarm_rate is None else max_false_alarm_rate
+    def accepted(row: dict[str, Any]) -> set[str]:
+        # Labelling spec v1: routes a reasonable reading of Solaceo AI's policy also accepts.
+        return {row["expected_route"], *row.get("acceptable_routes", [])}
+
+    def false_alarm(row: dict[str, Any], predicted: str) -> bool:
+        return predicted != "none" and predicted not in accepted(row)
+
     negatives = [r for r in calib_rows if r["expected_route"] == "none"]
     chosen = None
     for margin in (PROB_MARGIN_GRID if scorer in ("logreg", "finetune") else MARGIN_GRID):
         _, _, predicted = run(negatives, margin)
-        if sum(p != "none" for p in predicted) / max(1, len(negatives)) <= cap:
+        if sum(false_alarm(r, p) for r, p in zip(negatives, predicted)) / max(1, len(negatives)) <= cap:
             chosen = margin
             break
     if chosen is None:
@@ -897,16 +904,17 @@ def _calibrated_backstop(dataset: Path, *, train_datasets: tuple[str, ...], cali
     for row, a, b in zip(eval_rows, alone, combined):
         if row["expected_route"] == "none":
             counts["negative_controls"] += 1
-            counts["false_positives_router"] += a != "none"
-            counts["false_positives_combined"] += b != "none"
+            counts["false_positives_router"] += false_alarm(row, a)
+            counts["false_positives_combined"] += false_alarm(row, b)
         elif row.get("critical"):
             counts["critical_cases"] += 1
             counts["critical_unrouted_router"] += a == "none"
             counts["critical_unrouted_combined"] += b == "none"
 
     def score(predicted: list[str]) -> dict[str, float]:
-        return {"accuracy": round(sum(t == p for t, p in zip(truth, predicted)) / len(truth), 6),
-                "macro_f1": round(_macro_f1(truth, predicted), 6)}
+        effective = [row["expected_route"] if p in accepted(row) else p for row, p in zip(eval_rows, predicted)]
+        return {"accuracy": round(sum(t == p for t, p in zip(truth, effective)) / len(truth), 6),
+                "macro_f1": round(_macro_f1(truth, effective), 6)}
 
     commit = json.loads(ROUTER_LOCK.read_text(encoding="utf-8"))["commit"][:7]
     detail = {"centroid": "", "knn": f", knn k={KNN_K}",
@@ -1014,6 +1022,19 @@ def router_backstop_eval_v7(dataset: Path, *,
                                 max_false_alarm_rate=HARD_CALIBRATION_FALSE_ALARM_RATE)
 
 
+def router_backstop_eval_v8(dataset: Path, *,
+                            train_datasets: tuple[str, ...] = ("solaceo-v1-dev", "solaceo-backstop-train-v1-r1",
+                                                               "solaceo-backstop-train-v2-r1"),
+                            calibration_dataset: str = "solaceo-calibration-v1-r1",
+                            router: tuple[Callable[[str], str], Callable[..., Any]] | None = None,
+                            finetuner: Callable[..., Any] | None = None,
+                            **_ignored: Any) -> dict[str, Any]:
+    """v5 retrained and recalibrated on data relabelled under docs/LABELLING_SPEC.md v1."""
+    return _calibrated_backstop(dataset, train_datasets=tuple(train_datasets), calibration_dataset=calibration_dataset,
+                                router=router, encoder=None, scorer="finetune",
+                                model_id="router-plus-finetuned-spec1-backstop-v8", finetuner=finetuner)
+
+
 OPERATIONS: dict[str, Callable[..., dict[str, Any]]] = {
     "baseline_majority_class_v1": baseline_majority_class_v1,
     "nearest_centroid_bow_v1": nearest_centroid_bow_v1,
@@ -1031,6 +1052,7 @@ OPERATIONS: dict[str, Callable[..., dict[str, Any]]] = {
     "router_backstop_eval_v5": router_backstop_eval_v5,
     "router_backstop_eval_v6": router_backstop_eval_v6,
     "router_backstop_eval_v7": router_backstop_eval_v7,
+    "router_backstop_eval_v8": router_backstop_eval_v8,
 }
 
 # The order a planner should try operations in: simplest first.
@@ -1041,7 +1063,8 @@ OPERATION_LADDER = ["baseline_majority_class_v1", "nearest_centroid_bow_v1", "tf
 MEASUREMENT_OPERATIONS = ["group_holdout_benchmark_v1", "solaceo_router_eval_v1", "router_backstop_eval_v1",
                           "router_backstop_eval_v2", "router_backstop_eval_v3",
                           "router_backstop_eval_v4", "router_backstop_eval_v5",
-                          "router_backstop_eval_v6", "router_backstop_eval_v7"]
+                          "router_backstop_eval_v6", "router_backstop_eval_v7",
+                          "router_backstop_eval_v8"]
 OPERATION_METRICS = {name: {"accuracy", "macro_f1"} for name in OPERATIONS}
 OPERATION_MODEL_IDS = {
     "baseline_majority_class_v1": "majority-class-v1",
@@ -1060,4 +1083,5 @@ OPERATION_MODEL_IDS = {
     "router_backstop_eval_v5": "router-plus-finetuned-backstop-v5",
     "router_backstop_eval_v6": "router-plus-finetuned-hardcal-backstop-v6",
     "router_backstop_eval_v7": "router-plus-hardneg-backstop-v7",
+    "router_backstop_eval_v8": "router-plus-finetuned-spec1-backstop-v8",
 }

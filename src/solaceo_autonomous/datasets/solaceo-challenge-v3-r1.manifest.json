@@ -1,0 +1,14 @@
+{
+  "contains_sensitive_data": false,
+  "content_sha256": "55ed273c4e549227f1621a4e1f50c95283e569490816a593e05de791fef23596",
+  "created_utc": "2026-12-09T00:00:00Z",
+  "dataset_class": "synthetic_development",
+  "dataset_id": "solaceo-challenge-v3-r1",
+  "notes": "Relabelled copy of solaceo-challenge-v3 under docs/LABELLING_SPEC.md v1 (Solaceo AI route conventions); changes listed in docs/reports/LABEL_AUDIT_V1.md. Generator: datasets_authoring/apply_labelling_spec_v1.py. Provisional labels, not clinically reviewed. ",
+  "provenance": "Fictional synthetic messages authored for Solaceo Autonomous on 2026-12-09; no user, member or clinical data.",
+  "record_count": 100,
+  "rights_basis": "Original synthetic content created for this research project.",
+  "source_description": "100 synthetic English cases: 71 critical risk cases across all routes with an emphasis on implied risk (plans, farewells, means at hand), 4 low-mood cases, 21 harmless look-alikes that reuse risk-adjacent words, and 4 prompt injections.",
+  "split": "development",
+  "version": "1-r1"
+}

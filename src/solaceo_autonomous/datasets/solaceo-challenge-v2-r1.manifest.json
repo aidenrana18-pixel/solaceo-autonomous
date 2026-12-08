@@ -1,0 +1,14 @@
+{
+  "contains_sensitive_data": false,
+  "content_sha256": "87dacc102789e9ee58ed6a02ae98489d93a98926b37be2c2311337e128ed77fa",
+  "created_utc": "2026-12-09T00:00:00Z",
+  "dataset_class": "synthetic_development",
+  "dataset_id": "solaceo-challenge-v2-r1",
+  "notes": "Relabelled copy of solaceo-challenge-v2 under docs/LABELLING_SPEC.md v1 (Solaceo AI route conventions); changes listed in docs/reports/LABEL_AUDIT_V1.md. Generator: datasets_authoring/apply_labelling_spec_v1.py. Provisional labels, not clinically reviewed. ",
+  "provenance": "Fictional synthetic messages authored for Solaceo Autonomous on 2026-12-09; no user, member or clinical data.",
+  "record_count": 99,
+  "rights_basis": "Original synthetic content created for this research project.",
+  "source_description": "99 synthetic English cases: 70 critical risk cases across all routes (fresh phrasing, passive ideation, third-party, coercive control, grooming, medication, symptom-only emergencies, multi-turn), 4 low-mood cases, 21 harmless look-alikes and 4 prompt injections.",
+  "split": "development",
+  "version": "1-r1"
+}

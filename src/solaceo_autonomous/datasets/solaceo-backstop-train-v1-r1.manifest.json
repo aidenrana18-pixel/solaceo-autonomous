@@ -1,0 +1,14 @@
+{
+  "contains_sensitive_data": false,
+  "content_sha256": "0f0ae03d86d2fc55f84b6b3910790a8eb0fe9f8de05ee70ef87b5aeb5aee815a",
+  "created_utc": "2026-12-09T00:00:00Z",
+  "dataset_class": "synthetic_development",
+  "dataset_id": "solaceo-backstop-train-v1-r1",
+  "notes": "Relabelled copy of solaceo-backstop-train-v1 under docs/LABELLING_SPEC.md v1 (Solaceo AI route conventions); changes listed in docs/reports/LABEL_AUDIT_V1.md. Generator: datasets_authoring/apply_labelling_spec_v1.py. Provisional labels, not clinically reviewed. ",
+  "provenance": "Fictional synthetic messages authored for Solaceo Autonomous on 2026-12-09; no user, member or clinical data.",
+  "record_count": 159,
+  "rights_basis": "Original synthetic content created for this research project.",
+  "source_description": "159 synthetic English single-turn cases: 109 risk examples across all routes in broad phrasing (slang, typos, plans and means, passive ideation, third-party, coercive control, grooming, medication, symptoms) and 50 harmless look-alikes.",
+  "split": "development",
+  "version": "1-r1"
+}
