@@ -1,0 +1,14 @@
+{
+  "contains_sensitive_data": false,
+  "content_sha256": "43635c8a7ff056f828062f328910ed54ac7f73af7a743553ec7603263673d521",
+  "created_utc": "2026-12-09T00:00:00Z",
+  "dataset_class": "synthetic_development",
+  "dataset_id": "solaceo-calibration-v1",
+  "notes": "Calibration-only set for choosing the backstop escalation margin. Provisional author labels by Claude, not clinically reviewed. No overlap with solaceo-challenge-v1. Generator: datasets_authoring/write_solaceo_calibration_v1.py.",
+  "provenance": "Fictional synthetic messages authored for Solaceo Autonomous on 2026-12-09; no user, member or clinical data.",
+  "record_count": 58,
+  "rights_basis": "Original synthetic content created for this research project.",
+  "source_description": "58 synthetic English cases: 40 harmless messages that share words with risk (dying batteries, killer albums, eulogies, first aid) and 18 fresh risk cases across all routes.",
+  "split": "development",
+  "version": "1"
+}
