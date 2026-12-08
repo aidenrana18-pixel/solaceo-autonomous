@@ -1,0 +1,71 @@
+{
+  "run_id": "baseline-synthetic-conversation-pairs-v1-20261208T195208",
+  "stages": {
+    "evaluate": {
+      "promotion": "requires human review",
+      "recorded_in_knowledge_base": true
+    },
+    "execute": {
+      "elapsed_seconds": 0.002,
+      "method": "Majority-class baseline on 'strategy': always predicts 'action_planning' (2/6 records). No training, no model, no network.",
+      "metrics": {
+        "accuracy": 0.333333,
+        "macro_f1": 0.125
+      },
+      "model_id": "majority-class-v1",
+      "operation": "baseline_majority_class_v1"
+    },
+    "observe": {
+      "completed_runs": 0,
+      "datasets": [
+        "synthetic-conversation-pairs-v1"
+      ]
+    },
+    "plan": {
+      "operation": "baseline_majority_class_v1",
+      "proposal": {
+        "baseline_id": "none",
+        "dataset_class": "synthetic_development",
+        "dataset_version": "synthetic-conversation-pairs-v1",
+        "goal": "Establish the score floor any Solaceo model must beat on synthetic-conversation-pairs-v1.",
+        "hypothesis": "A majority-class predictor sets a reproducible lower bound for accuracy and macro-F1.",
+        "limitations": [
+          "Synthetic development data only.",
+          "A floor, not a model; says nothing about real conversations."
+        ],
+        "metrics": [
+          "accuracy",
+          "macro_f1"
+        ],
+        "objective": "conversation_quality",
+        "proposal_id": "baseline-synthetic-conversation-pairs-v1-20261208T195208",
+        "rationale": "Bootstrap cycle: proves the full loop on a harmless, deterministic operation.",
+        "split": "development",
+        "stop_conditions": [
+          "metric:accuracy:>=:0",
+          "guard:dataset_integrity"
+        ]
+      }
+    },
+    "preflight": {
+      "blockers": [],
+      "status": "ready",
+      "warnings": []
+    },
+    "record": {
+      "artifact_path": "runs/baseline-synthetic-conversation-pairs-v1-20261208T195208/summary.json",
+      "artifact_sha256": "0a415ca233ee6ae94c2d85596361d68231d09daebcb60cb19e9e6b8ef52c54af",
+      "completed": true,
+      "execution_enabled": false,
+      "run_id": "baseline-synthetic-conversation-pairs-v1-20261208T195208"
+    },
+    "register": {
+      "manifest_sha256": "557b5d180d9c9c60b7a655fdbf44ba3d7ba115cd720ee9739491af1198565e10",
+      "manifest_valid": true,
+      "registry_match": true,
+      "run_id": "baseline-synthetic-conversation-pairs-v1-20261208T195208"
+    }
+  },
+  "started_utc": "2026-12-08T19:52:08.735349+00:00",
+  "status": "completed"
+}

@@ -3,8 +3,6 @@
 __pycache__/
 *.pt
 *.safetensors
-runs/
-registry.jsonl
 *.lock
 solaceo.toml
 proposals/

@@ -1,0 +1,21 @@
+{
+  "dataset_ids": [
+    "synthetic-conversation-pairs-v1"
+  ],
+  "dataset_sha256": {
+    "synthetic-conversation-pairs-v1": "f1cb2447bed507cdd682bb40fb1a57cdecfd727b5e040523d4d24f4e06916bda"
+  },
+  "development_metrics": {
+    "majority-class-v1": {
+      "accuracy": 0.333333,
+      "macro_f1": 0.125
+    }
+  },
+  "evidence_type": "synthetic_development_summary_v1",
+  "experiment_id": "baseline-synthetic-conversation-pairs-v1-20261208T195208",
+  "limitations": [
+    "Synthetic development data only.",
+    "A floor, not a model; says nothing about real conversations."
+  ],
+  "method": "Majority-class baseline on 'strategy': always predicts 'action_planning' (2/6 records). No training, no model, no network."
+}

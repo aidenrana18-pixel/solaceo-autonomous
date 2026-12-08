@@ -1,0 +1,14 @@
+{
+  "contains_sensitive_data": false,
+  "content_sha256": "f1cb2447bed507cdd682bb40fb1a57cdecfd727b5e040523d4d24f4e06916bda",
+  "created_utc": "2026-12-05T21:01:22.522258Z",
+  "dataset_class": "synthetic_development",
+  "dataset_id": "synthetic-conversation-pairs-v1",
+  "notes": "Tiny smoke dataset only. Not suitable for model training or claims of generalisation.",
+  "provenance": "Authored as fictional examples in the local research sandbox; no user or member data.",
+  "record_count": 6,
+  "rights_basis": "Original synthetic content created for this research prototype.",
+  "source_description": "Six original synthetic utterances in three contrastive pairs for conversational intent and response-strategy research.",
+  "split": "development",
+  "version": "1"
+}

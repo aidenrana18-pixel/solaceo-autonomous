@@ -1,0 +1,6 @@
+{"id":"pair-001-a","text":"I want someone to listen before offering advice.","intent":"emotional_support","strategy":"reflective_listening","pair_id":"pair-001"}
+{"id":"pair-001-b","text":"Can you give me three practical steps to organise my week?","intent":"practical_planning","strategy":"action_planning","pair_id":"pair-001"}
+{"id":"pair-002-a","text":"I'm not sure what I need yet. Can you help me work it out?","intent":"clarification","strategy":"clarify","pair_id":"pair-002"}
+{"id":"pair-002-b","text":"Please explain the difference between these two options.","intent":"information_request","strategy":"grounded_explanation","pair_id":"pair-002"}
+{"id":"pair-003-a","text":"I changed my mind. I would rather talk through the problem than make a plan.","intent":"preference_change","strategy":"reflective_listening","pair_id":"pair-003"}
+{"id":"pair-003-b","text":"Actually, let's turn this into a short checklist I can follow.","intent":"preference_change","strategy":"action_planning","pair_id":"pair-003"}
