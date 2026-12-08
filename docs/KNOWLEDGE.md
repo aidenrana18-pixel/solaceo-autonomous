@@ -4,7 +4,7 @@ Generated from the hash-verified registry by `python -m solaceo_autonomous.knowl
 
 All results are synthetic development data. *Leave-one-out* holds out one sentence; *grouped* holds out a whole paraphrase group and is the stricter, more honest test. Compare scores only within the same protocol.
 
-Verified runs: 13
+Verified runs: 15
 
 ## contrastive-dev-v2
 
@@ -12,6 +12,7 @@ Verified runs: 13
 
 | Method | Accuracy | Macro-F1 | Run |
 |---|---|---|---|
+| minilm-centroid-v1 | 0.859 | 0.856 | `embedding-centroid-contrastive-dev-v2-20261208T200704` |
 | char-tfidf-centroid-v1 | 0.750 | 0.749 | `char-tfidf-centroid-contrastive-dev-v2-20261208T200115` |
 | tfidf-centroid-v1 | 0.703 | 0.709 | `tfidf-centroid-contrastive-dev-v2-20261208T195746` |
 | naive-bayes-v1 | 0.703 | 0.709 | `naive-bayes-contrastive-dev-v2-20261208T200116` |
@@ -22,6 +23,7 @@ Verified runs: 13
 
 | Method | Accuracy | Macro-F1 | Run |
 |---|---|---|---|
+| minilm-centroid-v1 | 0.828 | 0.823 | `embedding-centroid-contrastive-dev-v2-20261208T200704` |
 | tfidf-centroid-v1 | 0.703 | 0.705 | `group-holdout-benchmark-contrastive-dev-v2-20261208T200118` |
 | char-tfidf-centroid-v1 | 0.672 | 0.665 | `group-holdout-benchmark-contrastive-dev-v2-20261208T200118` |
 | naive-bayes-v1 | 0.641 | 0.642 | `group-holdout-benchmark-contrastive-dev-v2-20261208T200118` |
@@ -38,6 +40,7 @@ Verified runs: 13
 | char-tfidf-centroid-v1 | 0.812 | 0.806 | `char-tfidf-centroid-contrastive-dev-v3-20261208T200119` |
 | tfidf-centroid-v1 | 0.781 | 0.761 | `tfidf-centroid-contrastive-dev-v3-20261208T195747` |
 | naive-bayes-v1 | 0.750 | 0.754 | `naive-bayes-contrastive-dev-v3-20261208T200121` |
+| minilm-centroid-v1 | 0.469 | 0.470 | `embedding-centroid-contrastive-dev-v3-20261208T200710` |
 | majority-class-v1 | 0.250 | 0.100 | `baseline-contrastive-dev-v3-20261208T195410` |
 
 **Grouped (stricter)**
@@ -48,6 +51,7 @@ Verified runs: 13
 | nearest-centroid-bow-v1 | 0.750 | 0.730 | `group-holdout-benchmark-contrastive-dev-v3-20261208T200123` |
 | tfidf-centroid-v1 | 0.656 | 0.647 | `group-holdout-benchmark-contrastive-dev-v3-20261208T200123` |
 | naive-bayes-v1 | 0.625 | 0.629 | `group-holdout-benchmark-contrastive-dev-v3-20261208T200123` |
+| minilm-centroid-v1 | 0.125 | 0.151 | `embedding-centroid-contrastive-dev-v3-20261208T200710` |
 | majority-class-v1 | 0.000 | 0.000 | `group-holdout-benchmark-contrastive-dev-v3-20261208T200123` |
 
 ## synthetic-conversation-pairs-v1

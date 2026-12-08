@@ -25,3 +25,8 @@ The first entries in Solaceo Autonomous's knowledge base, distilled from the pre
 - No single method wins everywhere. Grouped leaders: TF-IDF on v2 (0.703); char n-gram TF-IDF and bag-of-words on v3 (0.750). Naive Bayes trails on both.
 - The ladder's +0.1 target was not met by any method beyond the first learned one; pure-Python lexical methods look saturated around 0.70–0.75 grouped. The next gain likely needs semantic representations (embeddings), which require an approved model download.
 - Datasets are tiny (32–64 records). Treat every number here as directional.
+
+## From the MiniLM embedding cycles (2026-12-09)
+- On contrastive-dev-v2, frozen MiniLM embeddings are the new best: 0.828 grouped (was TF-IDF 0.703) and 0.859 leave-one-out.
+- On contrastive-dev-v3 they collapse: 0.125 grouped, 0.469 leave-one-out, below every lexical method. v3 is scenario-matched (each scenario has all four strategies), so general-purpose embeddings cluster by *topic* (the deadline, the move) rather than by *what the person wants* (listening, a plan, an explanation). This matches the old project's matched-scenario finding.
+- Implication for Solaceo AI: off-the-shelf sentence similarity is not a reliable signal for response strategy. Next candidates: combine lexical cue features with embeddings, or remove the topic component (e.g. subtract per-scenario means) before classifying.

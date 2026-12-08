@@ -1,0 +1,25 @@
+{
+  "dataset_ids": [
+    "contrastive-dev-v2"
+  ],
+  "dataset_sha256": {
+    "contrastive-dev-v2": "822651bd0afe75fe7571219266c15d278e5458730b7a26a4c405d03ac90b7612"
+  },
+  "development_metrics": {
+    "minilm-centroid-v1": {
+      "accuracy": 0.859375,
+      "macro_f1": 0.855727
+    },
+    "minilm-centroid-v1-grouped": {
+      "accuracy": 0.828125,
+      "macro_f1": 0.822657
+    }
+  },
+  "evidence_type": "synthetic_development_summary_v1",
+  "experiment_id": "embedding-centroid-contrastive-dev-v2-20261208T200704",
+  "limitations": [
+    "Synthetic development data only.",
+    "Leave-one-out on a small set; directional, not validation."
+  ],
+  "method": "Nearest-centroid on frozen all-MiniLM-L6-v2 embeddings (pinned, offline, CPU) of 'text' predicting 'strategy' over 64 records; leave-one-out and grouped by 'pair_id'."
+}

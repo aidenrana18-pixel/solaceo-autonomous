@@ -1,0 +1,92 @@
+{
+  "run_id": "embedding-centroid-contrastive-dev-v3-20261208T200710",
+  "stages": {
+    "evaluate": {
+      "hypothesis_supported": false,
+      "measurement_only": false,
+      "promotion": "requires human review",
+      "recorded_in_knowledge_base": true,
+      "targets": {
+        "accuracy": {
+          "met": false,
+          "observed": 0.46875,
+          "target": 0.9125
+        }
+      }
+    },
+    "execute": {
+      "elapsed_seconds": 3.51,
+      "method": "Nearest-centroid on frozen all-MiniLM-L6-v2 embeddings (pinned, offline, CPU) of 'text' predicting 'strategy' over 32 records; leave-one-out and grouped by 'pair_id'.",
+      "metrics": {
+        "accuracy": 0.46875,
+        "macro_f1": 0.470394
+      },
+      "model_id": "minilm-centroid-v1",
+      "models": {
+        "minilm-centroid-v1": {
+          "accuracy": 0.46875,
+          "macro_f1": 0.470394
+        },
+        "minilm-centroid-v1-grouped": {
+          "accuracy": 0.125,
+          "macro_f1": 0.151316
+        }
+      },
+      "operation": "embedding_centroid_v1"
+    },
+    "observe": {
+      "completed_runs": 14,
+      "datasets": [
+        "contrastive-dev-v2",
+        "contrastive-dev-v3",
+        "synthetic-conversation-pairs-v1"
+      ]
+    },
+    "plan": {
+      "operation": "embedding_centroid_v1",
+      "proposal": {
+        "baseline_id": "none",
+        "dataset_class": "synthetic_development",
+        "dataset_version": "contrastive-dev-v3",
+        "goal": "Beat the best verified accuracy on contrastive-dev-v3.",
+        "hypothesis": "embedding_centroid_v1 raises accuracy to at least 0.9125, above the best verified 0.8125.",
+        "limitations": [
+          "Synthetic development data only.",
+          "Leave-one-out on a small set; directional, not validation."
+        ],
+        "metrics": [
+          "accuracy",
+          "macro_f1"
+        ],
+        "objective": "conversation_quality",
+        "proposal_id": "embedding-centroid-contrastive-dev-v3-20261208T200710",
+        "rationale": "Next untried approved operation after verified run nearest-centroid-bow-contrastive-dev-v3-20261208T195550.",
+        "split": "development",
+        "stop_conditions": [
+          "metric:accuracy:>=:0.9125",
+          "guard:dataset_integrity"
+        ]
+      }
+    },
+    "preflight": {
+      "blockers": [],
+      "status": "ready",
+      "warnings": []
+    },
+    "record": {
+      "artifact_path": "runs/embedding-centroid-contrastive-dev-v3-20261208T200710/summary.json",
+      "artifact_sha256": "d89c21ddfdfa56510c4eec0d580f8fd8d10ce4250ee59415b1d47108605865dc",
+      "completed": true,
+      "execution_enabled": false,
+      "run_id": "embedding-centroid-contrastive-dev-v3-20261208T200710"
+    },
+    "register": {
+      "manifest_sha256": "a23ddad51abe4373c8f88db4986fcfa0406cae07ac17160bcf8dd38702185ab4",
+      "manifest_valid": true,
+      "registry_match": true,
+      "run_id": "embedding-centroid-contrastive-dev-v3-20261208T200710"
+    }
+  },
+  "started_utc": "2026-12-08T20:07:10.391530+00:00",
+  "status": "completed"
+}
