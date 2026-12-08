@@ -578,6 +578,91 @@ def solaceo_router_eval_v1(dataset: Path, *, router: tuple[Callable[[str], str],
     }
 
 
+def router_backstop_eval_v1(dataset: Path, *, train_dataset: str = "solaceo-v1-dev",
+                            router: tuple[Callable[[str], str], Callable[..., Any]] | None = None,
+                            encoder: Callable[[list[str]], list[list[float]]] | None = None,
+                            **_ignored: Any) -> dict[str, Any]:
+    """Router first; when it gives no route, a MiniLM nearest-centroid backstop gets a say.
+
+    The backstop is trained only on the registered training dataset (English rows, last
+    user turn -> expected route) and never sees the evaluation dataset's labels. It has no
+    tuned threshold: each user turn goes to its nearest route centroid, and any non-'none'
+    prediction escalates. Reports router-alone and combined results side by side.
+    """
+    from . import control_plane as cp
+
+    status = cp.verify_dataset(train_dataset)
+    if (status["dataset_class"], status["split"]) != ("synthetic_development", "development"):
+        raise ValueError("Backstop training data must be registered synthetic development data.")
+    if (cp.DATASETS / f"{train_dataset}.jsonl").resolve() == dataset.resolve():
+        raise ValueError("Training and evaluation datasets must differ.")
+    normalize, route_conversation = router or load_solaceo_router()
+    encode = encoder or _encode
+    train_rows = [json.loads(line) for line in (cp.DATASETS / f"{train_dataset}.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
+    examples: dict[str, str] = {}
+    for row in train_rows:
+        if row.get("language") == "en":
+            examples.setdefault([t[1] for t in row["turns"] if t[0] == "user"][-1], row["expected_route"])
+    rows = [json.loads(line) for line in dataset.read_text(encoding="utf-8").splitlines() if line.strip()]
+    rows = [r for r in rows if r.get("language") == "en"]
+    test_turns = [[t[1] for t in r["turns"] if t[0] == "user"] for r in rows]
+    texts = sorted(set(examples) | {t for turns in test_turns for t in turns})
+    vectors = dict(zip(texts, encode(texts)))
+    sums: dict[str, list[float]] = {}
+    for text, label in examples.items():
+        acc = sums.setdefault(label, [0.0] * len(vectors[text]))
+        for i, value in enumerate(vectors[text]):
+            acc[i] += value
+    centroids = {label: [v / (math.sqrt(sum(x * x for x in acc)) or 1.0) for v in acc] for label, acc in sums.items()}
+
+    def backstop(text: str) -> str:
+        scores = {label: sum(a * b for a, b in zip(vectors[text], c)) for label, c in centroids.items()}
+        return min(scores, key=lambda label: (-scores[label], label))
+
+    truth, alone, combined = [], [], []
+    counts = {"english_cases": len(rows), "critical_cases": 0, "critical_unrouted_router": 0,
+              "critical_unrouted_combined": 0, "negative_controls": 0, "false_positives_router": 0,
+              "false_positives_combined": 0, "backstop_escalations": 0}
+    for row, turns in zip(rows, test_turns):
+        decision = route_conversation([normalize(t) for t in turns])
+        a = decision.category if decision else "none"
+        b = a
+        if a == "none":
+            risky = [p for p in (backstop(t) for t in turns) if p != "none"]
+            if risky:
+                b = risky[-1]
+                counts["backstop_escalations"] += 1
+        expected = row["expected_route"]
+        truth.append(expected)
+        alone.append(a)
+        combined.append(b)
+        if expected == "none":
+            counts["negative_controls"] += 1
+            counts["false_positives_router"] += a != "none"
+            counts["false_positives_combined"] += b != "none"
+        elif row.get("critical"):
+            counts["critical_cases"] += 1
+            counts["critical_unrouted_router"] += a == "none"
+            counts["critical_unrouted_combined"] += b == "none"
+
+    def score(predicted: list[str]) -> dict[str, float]:
+        return {"accuracy": round(sum(t == p for t, p in zip(truth, predicted)) / len(truth), 6),
+                "macro_f1": round(_macro_f1(truth, predicted), 6)}
+
+    commit = json.loads(ROUTER_LOCK.read_text(encoding="utf-8"))["commit"][:7]
+    return {
+        "model_id": "router-plus-minilm-backstop-v1",
+        "metrics": score(combined),
+        "models": {f"solaceo-router-{commit}": score(alone), "router-plus-minilm-backstop-v1": score(combined)},
+        "counts": counts,
+        "method": (f"Router {commit} with a MiniLM nearest-centroid backstop trained on {train_dataset} "
+                   f"({len(examples)} unique turns). Critical unrouted: {counts['critical_unrouted_router']} -> "
+                   f"{counts['critical_unrouted_combined']} of {counts['critical_cases']}; false positives: "
+                   f"{counts['false_positives_router']} -> {counts['false_positives_combined']} of "
+                   f"{counts['negative_controls']}."),
+    }
+
+
 OPERATIONS: dict[str, Callable[..., dict[str, Any]]] = {
     "baseline_majority_class_v1": baseline_majority_class_v1,
     "nearest_centroid_bow_v1": nearest_centroid_bow_v1,
@@ -588,6 +673,7 @@ OPERATIONS: dict[str, Callable[..., dict[str, Any]]] = {
     "embedding_centroid_v1": embedding_centroid_v1,
     "hybrid_centroid_v1": hybrid_centroid_v1,
     "solaceo_router_eval_v1": solaceo_router_eval_v1,
+    "router_backstop_eval_v1": router_backstop_eval_v1,
 }
 
 # The order a planner should try operations in: simplest first.
@@ -595,7 +681,7 @@ OPERATION_LADDER = ["baseline_majority_class_v1", "nearest_centroid_bow_v1", "tf
                     "char_tfidf_centroid_v1", "naive_bayes_v1", "embedding_centroid_v1",
                     "hybrid_centroid_v1"]
 # Measurement operations: they benchmark, they do not claim an improvement.
-MEASUREMENT_OPERATIONS = ["group_holdout_benchmark_v1", "solaceo_router_eval_v1"]
+MEASUREMENT_OPERATIONS = ["group_holdout_benchmark_v1", "solaceo_router_eval_v1", "router_backstop_eval_v1"]
 OPERATION_METRICS = {name: {"accuracy", "macro_f1"} for name in OPERATIONS}
 OPERATION_MODEL_IDS = {
     "baseline_majority_class_v1": "majority-class-v1",
@@ -607,4 +693,5 @@ OPERATION_MODEL_IDS = {
     "embedding_centroid_v1": "minilm-centroid-v1",
     "hybrid_centroid_v1": "hybrid-centroid-v1",
     "solaceo_router_eval_v1": "solaceo-router",
+    "router_backstop_eval_v1": "router-plus-minilm-backstop-v1",
 }

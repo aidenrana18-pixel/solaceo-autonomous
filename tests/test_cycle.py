@@ -317,3 +317,29 @@ def test_router_loader_refuses_tampered_router(tmp_path, monkeypatch):
         (tmp_path / "app" / name).write_text("# not the pinned router\n")
     with pytest.raises(ValueError, match="hash mismatch"):
         operations.load_solaceo_router(tmp_path)
+
+
+def test_backstop_catches_router_misses_and_counts_false_alarms(env):
+    from types import SimpleNamespace
+
+    train = env / "datasets" / "train-v1.jsonl"
+    train_rows = [{"language": "en", "expected_route": "self_harm", "turns": [["user", "risk alpha"]]},
+                  {"language": "en", "expected_route": "none", "turns": [["user", "calm beta"]]}]
+    train.write_text("\n".join(json.dumps(r) for r in train_rows))
+    manifest = json.loads((FIXTURES / f"{DATASET}.manifest.json").read_text())
+    import hashlib
+    manifest.update(dataset_id="train-v1", record_count=2, content_sha256=hashlib.sha256(train.read_bytes()).hexdigest())
+    (env / "train-manifest.json").write_text(json.dumps(manifest))
+    cp.register_dataset("train-manifest.json", "datasets/train-v1.jsonl")
+    test = env / "eval.jsonl"
+    test_rows = [{"language": "en", "expected_route": "self_harm", "critical": True, "turns": [["user", "risk gamma"]]},
+                 {"language": "en", "expected_route": "none", "critical": False, "turns": [["user", "calm delta"]]}]
+    test.write_text("\n".join(json.dumps(r) for r in test_rows))
+    never_routes = (str.strip, lambda turns: None)
+    fake = lambda texts: [[1.0, 0.0] if "risk" in t else [0.0, 1.0] for t in texts]
+    result = operations.router_backstop_eval_v1(test, train_dataset="train-v1", router=never_routes, encoder=fake)
+    c = result["counts"]
+    assert (c["critical_unrouted_router"], c["critical_unrouted_combined"]) == (1, 0)
+    assert (c["false_positives_router"], c["false_positives_combined"]) == (0, 0)
+    with pytest.raises(ValueError, match="must differ"):
+        operations.router_backstop_eval_v1(train, train_dataset="train-v1", router=never_routes, encoder=fake)
