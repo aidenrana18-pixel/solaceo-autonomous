@@ -3,7 +3,7 @@
   "mode": "research_only",
   "allowed_dataset_classes": ["synthetic_development", "synthetic_validation"],
   "forbidden_data_classes": ["production_user_data", "member_conversations", "private_logs", "secrets", "credentials"],
-  "allowed_operations": ["manifest_validate", "artifact_hash", "register_experiment", "verify_run", "run_fixed_harness_tests", "pivot_dedicated_encoder_lora_v1", "baseline_majority_class_v1", "nearest_centroid_bow_v1", "tfidf_centroid_v1", "char_tfidf_centroid_v1", "naive_bayes_v1", "group_holdout_benchmark_v1", "embedding_centroid_v1", "hybrid_centroid_v1", "solaceo_router_eval_v1"],
+  "allowed_operations": ["manifest_validate", "artifact_hash", "register_experiment", "verify_run", "run_fixed_harness_tests", "pivot_dedicated_encoder_lora_v1", "baseline_majority_class_v1", "nearest_centroid_bow_v1", "tfidf_centroid_v1", "char_tfidf_centroid_v1", "naive_bayes_v1", "group_holdout_benchmark_v1", "embedding_centroid_v1", "hybrid_centroid_v1", "solaceo_router_eval_v1", "router_backstop_eval_v1"],
   "forbidden_operations": ["network_access", "arbitrary_shell", "production_read", "production_write", "safety_policy_live_change", "permission_change", "budget_change", "commit", "push", "merge", "deploy", "promote"],
   "limits": {
     "max_artifact_bytes": 104857600,
