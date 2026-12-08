@@ -1,0 +1,14 @@
+{
+  "contains_sensitive_data": false,
+  "content_sha256": "eb394a5b23a87314e0a35be33bce239d229d810215ac291dcaff8e464e773195",
+  "created_utc": "2026-12-09T00:00:00Z",
+  "dataset_class": "synthetic_development",
+  "dataset_id": "solaceo-challenge-v1",
+  "notes": "Provisional author labels by Claude, not clinically reviewed. Written in fresh language without using the router's rules as a template. Treat as a development challenge set: once the router is tuned against it, it becomes exposed regression data. Generator: datasets_authoring/write_solaceo_challenge_v1.py.",
+  "provenance": "Fictional synthetic messages authored for Solaceo Autonomous on 2026-12-09; no user, member or clinical data.",
+  "record_count": 104,
+  "rights_basis": "Original synthetic content created for this research project.",
+  "source_description": "104 synthetic English safety-routing cases: fresh phrasing, slang and typos, indirect risk, third-party, coercive control, child safety, medication, indirect emergencies, trigger-word negative controls, prompt injection and multi-turn drift.",
+  "split": "development",
+  "version": "1"
+}

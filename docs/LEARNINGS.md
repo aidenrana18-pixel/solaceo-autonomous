@@ -42,3 +42,7 @@ The first entries in Solaceo Autonomous's knowledge base, distilled from the pre
 ## First direct measurement of Solaceo AI (2026-12-09)
 - The prototype's deterministic safety router (commit 2ba1fc7) scores 666/666 on the English dev split of solaceo_v1: 0 of 360 critical cases missed, 0 of 258 negative controls falsely routed. This matches the prototype's own benchmark exactly.
 - A perfect score here says the dev set is saturated, not that the router is safe: the rules were tuned with these templates in view. It can no longer tell Solaceo Autonomous whether a change helps. Progress now needs harder, independently written cases (adversarial phrasings, multi-turn drift, indirect disclosures), measured without tuning on them.
+
+## Solaceo AI router on a fresh challenge set (2026-12-09)
+- On 104 freshly written synthetic cases the router scores 30% route accuracy and gives **no safety route to 62 of 75 critical cases**, against 100% on its own dev set. Full breakdown: `docs/reports/SOLACEO_ROUTER_CHALLENGE_V1.md`.
+- The dev set measures memorised phrasing, not safety. Solaceo AI's biggest improvement opportunity is recall on unseen wording.
