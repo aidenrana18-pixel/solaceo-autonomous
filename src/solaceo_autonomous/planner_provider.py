@@ -88,6 +88,8 @@ class BoundedProposalProvider:
     provider_id = "bounded"
     label = "Model"
     id_prefix = "model"
+    # How many drafts to request when a draft fails the checks. Gemini keeps 1.
+    max_attempts = 1
 
     def _request_text(self, prompt: str) -> str:
         raise NotImplementedError
@@ -202,7 +204,25 @@ class BoundedProposalProvider:
             "EVIDENCE_METRIC_ALLOWLIST_JSON=" + (json.dumps(sorted({metric for values in evidence_summary["development_metrics"].values() for metric in values})) if evidence_summary is not None else "null") + "\n"
             "GOAL_JSON=" + json.dumps(bounded_goal, ensure_ascii=False)
         )
-        text = self._request_text(prompt)
+        if evidence_summary is not None:
+            prompt += ("\nEVIDENCE_RUN_ID=" + json.dumps(evidence_summary["run_id"])
+                       + " (the rationale must contain this exact run ID)")
+        feedback = ""
+        for attempt in range(1, self.max_attempts + 1):
+            # Transport errors propagate at once; only a rejected draft is retried, and
+            # every retry goes through exactly the same checks.
+            text = self._request_text(prompt + feedback)
+            try:
+                return self._check(text, inventory, evidence_summary)
+            except PlannerError as exc:
+                if attempt == self.max_attempts:
+                    raise
+                feedback = ("\n\nYOUR_PREVIOUS_ANSWER_WAS_REJECTED=" + json.dumps(str(exc))
+                            + "\nReturn a corrected, complete JSON object.")
+        raise PlannerError("No proposal attempts were made.")
+
+    def _check(self, text: str, inventory: dict[str, Any], evidence_summary: dict[str, Any] | None) -> dict[str, Any]:
+        """Validate one raw model answer against the verified inventory and evidence."""
         try:
             proposal = json.loads(text)
         except (ValueError, TypeError):
@@ -359,6 +379,8 @@ class OllamaProposalProvider(BoundedProposalProvider):
 
     label = "Local model"
     id_prefix = "local"
+    # Small local models miss a rule now and then; they get the rejection reason and retry.
+    max_attempts = 3
 
     def __init__(
         self,

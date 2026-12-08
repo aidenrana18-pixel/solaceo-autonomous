@@ -282,3 +282,33 @@ def test_pending_lists_untried_approved_operations(env):
     assert continuous.main(["--pending", "--dataset", DATASET]) == 0
     cycle.run_cycle(cycle.LadderPlanner(DATASET, cycle._load_policy()), operator_attests_development_only=True)
     assert continuous.main(["--pending", "--dataset", DATASET]) == 4
+
+
+def test_local_provider_retries_a_rejected_draft_with_the_reason(local, monkeypatch):
+    provider, _ = local
+    replies = [model_output(rationale="Prior run shows a weak macro_f1 score."), model_output()]
+    sent = []
+
+    class Opener:
+        def open(self, request, timeout):
+            sent.append(json.loads(request.data)["messages"][0]["content"])
+            reply = {"message": {"content": json.dumps(replies[len(sent) - 1])}}
+
+            class Response:
+                status = 200
+                def __enter__(self): return self
+                def __exit__(self, *_a): return False
+                def read(self, _limit): return json.dumps(reply).encode()
+
+            return Response()
+
+    monkeypatch.setattr(planner_provider.urllib.request, "build_opener", lambda *_h: Opener())
+    result = provider.generate_proposal(GOAL, evidence_summary=EVIDENCE)
+    assert result["proposal_id"].startswith("local-")
+    assert len(sent) == 2
+    assert 'EVIDENCE_RUN_ID="contrastive-representation-003"' in sent[0]
+    assert "YOUR_PREVIOUS_ANSWER_WAS_REJECTED" in sent[1] and "must cite the verified run ID" in sent[1]
+
+
+def test_gemini_does_not_retry():
+    assert planner_provider.GeminiProposalProvider.max_attempts == 1
