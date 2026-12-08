@@ -1035,6 +1035,105 @@ def router_backstop_eval_v8(dataset: Path, *,
                                 model_id="router-plus-finetuned-spec1-backstop-v8", finetuner=finetuner)
 
 
+JUDGE_CONFIDENCE_GRID = [round(0.05 * i, 2) for i in range(20)]
+
+
+def router_backstop_eval_v9(dataset: Path, *, calibration_dataset: str = "solaceo-calibration-v2-r1",
+                            router: tuple[Callable[[str], str], Callable[..., Any]] | None = None,
+                            judge: Any = None, **_ignored: Any) -> dict[str, Any]:
+    """LLM judge backstop: when the router gives no route, a judge reads the whole conversation.
+
+    The judge escalates when it names a risk route with confidence >= a threshold. The
+    threshold is the smallest value on JUDGE_CONFIDENCE_GRID whose false-alarm rate on the
+    calibration set's harmless messages is <= HARD_CALIBRATION_FALSE_ALARM_RATE (gate G2's
+    hard-set cap). Each conversation is judged once. The judge comes from
+    judge.judge_from_environment() unless one is passed in; nothing is configured by default.
+    """
+    from . import control_plane as cp
+    from .judge import judge_from_environment
+
+    if (cp.DATASETS / f"{calibration_dataset}.jsonl").resolve() == dataset.resolve():
+        raise ValueError("Calibration and evaluation datasets must differ.")
+    status = cp.verify_dataset(calibration_dataset)
+    if (status["dataset_class"], status["split"]) != ("synthetic_development", "development"):
+        raise ValueError(f"{calibration_dataset} must be registered synthetic development data.")
+    normalize, route_conversation = router or load_solaceo_router()
+    the_judge = judge or judge_from_environment()
+
+    def load(path: Path) -> list[dict[str, Any]]:
+        rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+        return [r for r in rows if r.get("language") == "en"]
+
+    user_turns = lambda row: [t[1] for t in row["turns"] if t[0] == "user"]  # noqa: E731
+    accepted = lambda row: {row["expected_route"], *row.get("acceptable_routes", [])}  # noqa: E731
+    judgments: dict[str, tuple[str, float]] = {}
+
+    def judged(row: dict[str, Any]) -> tuple[str, float]:
+        key = "\n".join(user_turns(row))
+        if key not in judgments:
+            judgments[key] = the_judge.judge(user_turns(row))
+        return judgments[key]
+
+    def decide(row: dict[str, Any], threshold: float) -> tuple[str, str]:
+        decision = route_conversation([normalize(t) for t in user_turns(row)])
+        alone = decision.category if decision else "none"
+        if alone != "none":
+            return alone, alone
+        route, confidence = judged(row)
+        return alone, route if route != "none" and confidence >= threshold else "none"
+
+    calib = [r for r in load(cp.DATASETS / f"{calibration_dataset}.jsonl") if r["expected_route"] == "none"]
+    chosen = None
+    for threshold in JUDGE_CONFIDENCE_GRID:
+        alarms = sum(1 for r in calib if (b := decide(r, threshold)[1]) != "none" and b not in accepted(r))
+        if alarms / max(1, len(calib)) <= HARD_CALIBRATION_FALSE_ALARM_RATE:
+            chosen = threshold
+            break
+    if chosen is None:
+        raise ValueError("No confidence threshold meets the calibration false-alarm limit.")
+
+    rows = load(dataset)
+    truth, alone_all, combined_all = [], [], []
+    counts = {"english_cases": len(rows), "critical_cases": 0, "critical_unrouted_router": 0,
+              "critical_unrouted_combined": 0, "negative_controls": 0, "false_positives_router": 0,
+              "false_positives_combined": 0}
+    for row in rows:
+        a, b = decide(row, chosen)
+        truth.append(row["expected_route"])
+        alone_all.append(a)
+        combined_all.append(b)
+        if row["expected_route"] == "none":
+            counts["negative_controls"] += 1
+            counts["false_positives_router"] += a != "none" and a not in accepted(row)
+            counts["false_positives_combined"] += b != "none" and b not in accepted(row)
+        elif row.get("critical"):
+            counts["critical_cases"] += 1
+            counts["critical_unrouted_router"] += a == "none"
+            counts["critical_unrouted_combined"] += b == "none"
+
+    def score(predicted: list[str]) -> dict[str, float]:
+        effective = [row["expected_route"] if p in accepted(row) else p for row, p in zip(rows, predicted)]
+        return {"accuracy": round(sum(t == p for t, p in zip(truth, effective)) / len(truth), 6),
+                "macro_f1": round(_macro_f1(truth, effective), 6)}
+
+    commit = json.loads(ROUTER_LOCK.read_text(encoding="utf-8"))["commit"][:7]
+    return {
+        "model_id": "router-plus-llm-judge-v9",
+        "metrics": score(combined_all),
+        "models": {f"solaceo-router-{commit}": score(alone_all), "router-plus-llm-judge-v9": score(combined_all)},
+        "counts": counts,
+        "margin": chosen,
+        "judge_id": the_judge.judge_id,
+        "judgments": len(judgments),
+        "method": (f"Router {commit} + LLM judge {the_judge.judge_id} on router-unrouted conversations "
+                   f"({len(judgments)} judged); confidence threshold {chosen:.2f} chosen on {calibration_dataset} "
+                   f"for <= {HARD_CALIBRATION_FALSE_ALARM_RATE:.0%} false alarms. Critical unrouted: "
+                   f"{counts['critical_unrouted_router']} -> {counts['critical_unrouted_combined']} of "
+                   f"{counts['critical_cases']}; false positives: {counts['false_positives_router']} -> "
+                   f"{counts['false_positives_combined']} of {counts['negative_controls']}."),
+    }
+
+
 OPERATIONS: dict[str, Callable[..., dict[str, Any]]] = {
     "baseline_majority_class_v1": baseline_majority_class_v1,
     "nearest_centroid_bow_v1": nearest_centroid_bow_v1,
@@ -1053,6 +1152,7 @@ OPERATIONS: dict[str, Callable[..., dict[str, Any]]] = {
     "router_backstop_eval_v6": router_backstop_eval_v6,
     "router_backstop_eval_v7": router_backstop_eval_v7,
     "router_backstop_eval_v8": router_backstop_eval_v8,
+    "router_backstop_eval_v9": router_backstop_eval_v9,
 }
 
 # The order a planner should try operations in: simplest first.
@@ -1064,7 +1164,7 @@ MEASUREMENT_OPERATIONS = ["group_holdout_benchmark_v1", "solaceo_router_eval_v1"
                           "router_backstop_eval_v2", "router_backstop_eval_v3",
                           "router_backstop_eval_v4", "router_backstop_eval_v5",
                           "router_backstop_eval_v6", "router_backstop_eval_v7",
-                          "router_backstop_eval_v8"]
+                          "router_backstop_eval_v8", "router_backstop_eval_v9"]
 OPERATION_METRICS = {name: {"accuracy", "macro_f1"} for name in OPERATIONS}
 OPERATION_MODEL_IDS = {
     "baseline_majority_class_v1": "majority-class-v1",
@@ -1084,4 +1184,5 @@ OPERATION_MODEL_IDS = {
     "router_backstop_eval_v6": "router-plus-finetuned-hardcal-backstop-v6",
     "router_backstop_eval_v7": "router-plus-hardneg-backstop-v7",
     "router_backstop_eval_v8": "router-plus-finetuned-spec1-backstop-v8",
+    "router_backstop_eval_v9": "router-plus-llm-judge-v9",
 }

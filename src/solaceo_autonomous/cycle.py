@@ -89,7 +89,12 @@ class BaselinePlanner:
             "rationale": "Bootstrap cycle: proves the full loop on a harmless, deterministic operation.",
             "limitations": ["Synthetic development data only.", "A floor, not a model; says nothing about real conversations."],
         }
-        if self.operation == "router_backstop_eval_v8":
+        if self.operation == "router_backstop_eval_v9":
+            proposal["goal"] = f"Test whether an LLM judge behind the router catches implied risk on {self.dataset_id} within the G2 false-alarm cap."
+            proposal["hypothesis"] = "A judge that reads the whole conversation catches calm, implied plans that small encoders miss."
+            proposal["rationale"] = "Measurement cycle: router plus local LLM judge vs router alone; changes nothing in Solaceo AI."
+            proposal["baseline_id"] = "none"
+        elif self.operation == "router_backstop_eval_v8":
             proposal["goal"] = f"Measure the fine-tuned backstop on {self.dataset_id} with training, calibration and test labels that follow Solaceo AI's routing policy."
             proposal["hypothesis"] = "Training and calibrating on spec-consistent labels lowers false alarms without losing most of v5's recall."
             proposal["rationale"] = "Measurement cycle: spec-v1 backstop vs router alone; changes nothing in Solaceo AI or the pinned weights."
@@ -383,7 +388,7 @@ def run_cycle(planner: Planner, *, operator_attests_development_only: bool) -> d
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run one governed Solaceo Autonomous cycle")
-    parser.add_argument("--planner", choices=["baseline", "ladder", "benchmark", "router", "backstop", "backstop2", "backstop3", "backstop4", "backstop5", "backstop6", "backstop7", "backstop8", "gemini", "local"], default="baseline")
+    parser.add_argument("--planner", choices=["baseline", "ladder", "benchmark", "router", "backstop", "backstop2", "backstop3", "backstop4", "backstop5", "backstop6", "backstop7", "backstop8", "backstop9", "gemini", "local"], default="baseline")
     parser.add_argument("--goal", help="Research goal for the model planner")
     parser.add_argument("--dataset", help="Registered synthetic development dataset ID (baseline planner)")
     parser.add_argument("--label-field", default="strategy")
@@ -404,6 +409,8 @@ def main(argv: list[str] | None = None) -> int:
                 parser.error("--dataset is required with --planner baseline/ladder")
             if args.planner == "ladder":
                 planner = LadderPlanner(args.dataset, _load_policy(), args.label_field)
+            elif args.planner == "backstop9":
+                planner = BaselinePlanner(args.dataset, args.label_field, "router_backstop_eval_v9")
             elif args.planner == "backstop8":
                 planner = BaselinePlanner(args.dataset, args.label_field, "router_backstop_eval_v8")
             elif args.planner == "backstop7":
