@@ -278,3 +278,15 @@ def test_model_hash_mismatch_refuses_to_load(tmp_path):
     lock.write_text(json.dumps({"revision": "r", "files_sha256": {"w.bin": "0" * 64}}))
     with pytest.raises(ValueError, match="hash mismatch"):
         operations.verify_model_files(tmp_path, lock)
+
+
+def test_hybrid_weight_one_matches_pure_embedding(tmp_path):
+    data = tmp_path / "d.jsonl"
+    rows = [("alpha one", "x", "p1"), ("alpha two", "x", "p2"), ("beta one", "y", "p3"), ("beta two", "y", "p4")]
+    data.write_text("\n".join(json.dumps({"text": t, "strategy": s, "pair_id": g}) for t, s, g in rows))
+    fake = lambda texts: [[1.0, 0.0] if t.startswith("alpha") else [0.0, 1.0] for t in texts]
+    hybrid = operations.hybrid_centroid_v1(data, weight=1.0, encoder=fake)["models"]
+    pure = operations.embedding_centroid_v1(data, encoder=fake)["models"]
+    assert hybrid["hybrid-centroid-v1-grouped"] == pure["minilm-centroid-v1-grouped"]
+    with pytest.raises(ValueError):
+        operations.hybrid_centroid_v1(data, weight=2.0, encoder=fake)

@@ -428,6 +428,85 @@ def embedding_centroid_v1(dataset: Path, *, label_field: str = "strategy", text_
     }
 
 
+def _hybrid_cv(rows: list[dict[str, str]], vectors: list[list[float]], label_field: str, text_field: str,
+               keys: list[str], weight: float) -> dict[str, float]:
+    """Average of two cosine scores per label: frozen embedding centroid and char TF-IDF centroid.
+
+    The weight is fixed in advance (not tuned on the evaluation folds).
+    """
+    labels = [r[label_field] for r in rows]
+    truth, predicted = [], []
+    for group in sorted(set(keys)):
+        train = [i for i, k in enumerate(keys) if k != group]
+        if not train:
+            raise ValueError("A single group holds every record; cannot evaluate.")
+        dense: dict[str, list[float]] = {}
+        for i in train:
+            acc = dense.setdefault(labels[i], [0.0] * len(vectors[i]))
+            for d, value in enumerate(vectors[i]):
+                acc[d] += value
+        for label, acc in dense.items():
+            norm = math.sqrt(sum(v * v for v in acc)) or 1.0
+            dense[label] = [v / norm for v in acc]
+        texts = [rows[i][text_field] for i in train]
+        bags = [_char_features(t) for t in texts]
+        n = len(bags)
+        df: Counter[str] = Counter()
+        for bag in bags:
+            df.update(set(bag))
+
+        def weigh(bag: Counter[str]) -> dict[str, float]:
+            return {t: c * (math.log((1 + n) / (1 + df[t])) + 1) for t, c in bag.items()}
+
+        sparse: dict[str, Counter[str]] = {}
+        sizes: Counter[str] = Counter()
+        for i, bag in zip(train, bags):
+            vector = weigh(bag)
+            norm = math.sqrt(sum(v * v for v in vector.values())) or 1.0
+            sparse.setdefault(labels[i], Counter()).update({t: v / norm for t, v in vector.items()})
+            sizes[labels[i]] += 1
+        sparse_centroids = {label: {t: v / sizes[label] for t, v in total.items()} for label, total in sparse.items()}
+        for i, k in enumerate(keys):
+            if k != group:
+                continue
+            query = Counter(weigh(_char_features(rows[i][text_field])))
+            scores = {
+                label: weight * sum(a * b for a, b in zip(vectors[i], dense[label]))
+                + (1 - weight) * _cosine(query, sparse_centroids[label])
+                for label in dense
+            }
+            truth.append(labels[i])
+            predicted.append(min(scores, key=lambda label: (-scores[label], label)))
+    accuracy = sum(t == p for t, p in zip(truth, predicted)) / len(truth)
+    return {"accuracy": round(accuracy, 6), "macro_f1": round(_macro_f1(truth, predicted), 6)}
+
+
+def hybrid_centroid_v1(dataset: Path, *, label_field: str = "strategy", text_field: str = "text",
+                       group_field: str = "pair_id", weight: float = 0.5,
+                       encoder: Callable[[list[str]], list[list[float]]] | None = None) -> dict[str, Any]:
+    """Blend frozen MiniLM similarity (topic/meaning) with char n-gram TF-IDF (wording cues)."""
+    if not 0.0 <= weight <= 1.0:
+        raise ValueError("weight must be between 0 and 1")
+    has_groups = True
+    try:
+        rows = _load_rows(dataset, (label_field, text_field, group_field))
+    except ValueError:
+        rows, has_groups = _load_rows(dataset, (label_field, text_field)), False
+    vectors = (encoder or _encode)([r[text_field] for r in rows])
+    loo = _hybrid_cv(rows, vectors, label_field, text_field, [str(i) for i in range(len(rows))], weight)
+    models = {"hybrid-centroid-v1": loo}
+    if has_groups:
+        models["hybrid-centroid-v1-grouped"] = _hybrid_cv(rows, vectors, label_field, text_field,
+                                                          [r[group_field] for r in rows], weight)
+    return {
+        "model_id": "hybrid-centroid-v1",
+        "metrics": loo,
+        "models": models,
+        "method": f"Fixed {weight:.2f}/{1 - weight:.2f} blend of frozen {EMBEDDING_MODEL} centroid cosine and char "
+                  f"3-4-gram TF-IDF centroid cosine, predicting '{label_field}' over {len(rows)} records.",
+    }
+
+
 OPERATIONS: dict[str, Callable[..., dict[str, Any]]] = {
     "baseline_majority_class_v1": baseline_majority_class_v1,
     "nearest_centroid_bow_v1": nearest_centroid_bow_v1,
@@ -436,11 +515,13 @@ OPERATIONS: dict[str, Callable[..., dict[str, Any]]] = {
     "naive_bayes_v1": _single_classifier_op("naive-bayes-v1"),
     "group_holdout_benchmark_v1": group_holdout_benchmark_v1,
     "embedding_centroid_v1": embedding_centroid_v1,
+    "hybrid_centroid_v1": hybrid_centroid_v1,
 }
 
 # The order a planner should try operations in: simplest first.
 OPERATION_LADDER = ["baseline_majority_class_v1", "nearest_centroid_bow_v1", "tfidf_centroid_v1",
-                    "char_tfidf_centroid_v1", "naive_bayes_v1", "embedding_centroid_v1"]
+                    "char_tfidf_centroid_v1", "naive_bayes_v1", "embedding_centroid_v1",
+                    "hybrid_centroid_v1"]
 # Measurement operations: they benchmark, they do not claim an improvement.
 MEASUREMENT_OPERATIONS = ["group_holdout_benchmark_v1"]
 OPERATION_METRICS = {name: {"accuracy", "macro_f1"} for name in OPERATIONS}
@@ -452,4 +533,5 @@ OPERATION_MODEL_IDS = {
     "naive_bayes_v1": "naive-bayes-v1",
     "group_holdout_benchmark_v1": "majority-class-v1-grouped",
     "embedding_centroid_v1": "minilm-centroid-v1",
+    "hybrid_centroid_v1": "hybrid-centroid-v1",
 }
