@@ -12,9 +12,6 @@ on:
   schedule:
     - cron: "0 20 * * *"
   workflow_dispatch:
-  push:
-    branches: [claude/discovery-179676591228027]   # TEMPORARY: dry-run test before merge
-    paths: [".github/workflows/solaceo-daily.yml"]
 
 permissions:
   contents: write
@@ -31,7 +28,7 @@ env:
   SOLACEO_KERNEL_DIR: ${{ github.workspace }}/../solaceo-kernel
   GH_TOKEN: ${{ github.token }}
   REPO: ${{ github.repository }}
-  DRY_RUN: ${{ github.event_name == 'push' }}
+  DRY_RUN: "false"
 
 jobs:
   daily:
