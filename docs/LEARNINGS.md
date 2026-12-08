@@ -64,3 +64,9 @@ The first entries in Solaceo Autonomous's knowledge base, distilled from the pre
 - A trained head barely beats nearest neighbours: the frozen MiniLM embedding encodes topic, not intent. Implied self-harm plans are missed (11/13) while harmless farewells and recovery messages are flagged.
 - Held-back difficulty varies a lot between sets (v4: 12/70 on challenge v2, 36/71 on v3). Report each set separately and never average them into one claim.
 - Next lever is model capacity for intent (LLM judge or fine-tuned encoder), not more paraphrases or a different head.
+
+## Fine-tuned MiniLM with intent pairs (2026-12-09)
+- On held-back `solaceo-challenge-v4`, fine-tuning MiniLM in memory on dev, the broad set and 46 topic-matched intent pairs leaves **7 of 71** critical cases unrouted. The frozen-embedding classifier leaves 21/71 and the router alone 68/71. False alarms are 5/25, against 3/25 for the frozen classifier.
+- Topic-matched pairs plus end-to-end tuning are what finally move the model from topic to intent. Better heads on frozen embeddings did not.
+- Calibrating on 40 easy negatives under-estimates false alarms on topic-matched look-alikes: 10% target, 20–28% observed. The calibration set must contain the same kind of hard negatives as the deployment.
+- Remaining misses are mostly calm, implied self-harm plans. They are the hardest category, and the one where human review of labels matters most.

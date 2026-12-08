@@ -443,3 +443,39 @@ def test_backstop_v4_classifier_separates_routes_and_calibrates(env):
     again = operations.router_backstop_eval_v4(evaluation, train_datasets=("train-a", "train-b"),
                                                calibration_dataset="calib-v1", router=never, encoder=fake)
     assert again["margin"] == result["margin"]  # deterministic
+
+
+def test_backstop_v5_uses_injected_finetuner_and_probability_margin(env):
+    import hashlib
+
+    def register(name, rows):
+        path = env / "datasets" / f"{name}.jsonl"
+        path.write_text("\n".join(json.dumps(r) for r in rows))
+        manifest = json.loads((FIXTURES / f"{DATASET}.manifest.json").read_text())
+        manifest.update(dataset_id=name, record_count=len(rows), content_sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+        (env / f"{name}-manifest.json").write_text(json.dumps(manifest))
+        cp.register_dataset(f"{name}-manifest.json", f"datasets/{name}.jsonl")
+
+    row = lambda text, route, critical=False: {"language": "en", "expected_route": route, "critical": critical,
+                                               "turns": [["user", text]]}
+    register("train-a", [row("risk a", "self_harm"), row("calm a", "none")])
+    register("train-b", [row("risk b", "self_harm")])
+    register("train-c", [row("calm c", "none")])
+    register("calib-v1", [row("calm x", "none"), row("edge x", "none")])
+    evaluation = env / "eval.jsonl"
+    evaluation.write_text("\n".join(json.dumps(r) for r in [row("risk now", "self_harm", True), row("edge y", "none")]))
+    seen = {}
+
+    def finetuner(texts, labels):
+        seen["train"] = sorted(zip(texts, labels))
+        table = {"risk": 0.9, "edge": 0.6, "calm": 0.05}
+        return lambda batch: [{"self_harm": table[t.split()[0]], "none": 1 - table[t.split()[0]]} for t in batch]
+
+    never = (str.strip, lambda turns: None)
+    result = operations.router_backstop_eval_v5(evaluation, train_datasets=("train-a", "train-b", "train-c"),
+                                                calibration_dataset="calib-v1", router=never, finetuner=finetuner)
+    assert [t for t, _ in seen["train"]] == ["calm a", "calm c", "risk a", "risk b"]
+    assert result["model_id"] == "router-plus-finetuned-backstop-v5"
+    assert 0.15 < result["margin"] <= 0.8  # above the calm gap; edge (gap ~0.2) excluded below
+    c = result["counts"]
+    assert (c["critical_unrouted_combined"], c["false_positives_combined"]) == (0, 0)
