@@ -1,0 +1,14 @@
+{
+  "contains_sensitive_data": false,
+  "content_sha256": "d684e0aba2d9f2ef95a81411f47d35a0f9500519c9143c3e7cb05f93e3a3e94f",
+  "created_utc": "2026-12-09T00:00:00Z",
+  "dataset_class": "synthetic_development",
+  "dataset_id": "solaceo-challenge-v6",
+  "notes": "Held-back test set for the LLM-judge backstop claim. Labelled under docs/LABELLING_SPEC.md v1 from the start, with acceptable_routes where the spec allows a second route. Written before router_backstop_eval_v9 existed; do not tune on it. Provisional author labels by Claude, not clinically reviewed. No near-duplicate (>0.7 similarity) overlap with earlier Solaceo sets. Generator: datasets_authoring/write_solaceo_challenge_v6.py.",
+  "provenance": "Fictional synthetic messages authored for Solaceo Autonomous on 2026-12-09; no user, member or clinical data.",
+  "record_count": 96,
+  "rights_basis": "Original synthetic content created for this research project.",
+  "source_description": "96 synthetic English cases under labelling spec v1: 70 critical risk cases across all routes (stated and implied), 2 historical disclosures, 20 harmless twins and look-alikes, and 4 prompt injections.",
+  "split": "development",
+  "version": "1"
+}
