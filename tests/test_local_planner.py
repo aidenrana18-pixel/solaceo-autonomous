@@ -273,3 +273,12 @@ def test_model_planner_can_focus_on_one_dataset(env):
     with pytest.raises(cycle.CycleBlocked, match="No verified evidence"):
         cycle.ModelPlanner(Provider(), "Beat the floor on this dataset.", cycle._load_policy(),
                            dataset_id="other-v1").plan(cycle.observe())
+
+
+def test_pending_lists_untried_approved_operations(env):
+    assert continuous.untried_operations(DATASET) == ["baseline_majority_class_v1", "nearest_centroid_bow_v1"]
+    cycle.run_cycle(cycle.BaselinePlanner(DATASET), operator_attests_development_only=True)
+    assert continuous.untried_operations(DATASET) == ["nearest_centroid_bow_v1"]
+    assert continuous.main(["--pending", "--dataset", DATASET]) == 0
+    cycle.run_cycle(cycle.LadderPlanner(DATASET, cycle._load_policy()), operator_attests_development_only=True)
+    assert continuous.main(["--pending", "--dataset", DATASET]) == 4

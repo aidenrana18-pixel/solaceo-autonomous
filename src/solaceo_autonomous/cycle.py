@@ -269,7 +269,6 @@ def preflight(plan: Plan, observation: dict[str, Any], policy: dict[str, Any]) -
 
 
 def run_cycle(planner: Planner, *, operator_attests_development_only: bool) -> dict[str, Any]:
-    started = time.monotonic()
     report: dict[str, Any] = {"started_utc": datetime.now(UTC).isoformat(), "stages": {}}
     policy = _load_policy()
 
@@ -315,8 +314,11 @@ def run_cycle(planner: Planner, *, operator_attests_development_only: bool) -> d
     report["stages"]["register"] = cp.verify_run(run_id)
 
     dataset_path = cp.DATASETS / f"{plan.dataset_id}.jsonl"
+    # The policy wall-clock limit applies to the approved operation itself. Planning time
+    # (a slow local model on a CPU runner) has its own timeout in the provider.
+    execution_started = time.monotonic()
     result = OPERATIONS[plan.operation](dataset_path, **plan.operation_args)
-    elapsed = time.monotonic() - started
+    elapsed = time.monotonic() - execution_started
     if elapsed > int(policy["limits"]["max_wall_seconds"]):
         raise CycleBlocked("Cycle exceeded the policy wall-clock limit; result discarded.")
     report["stages"]["execute"] = {"operation": plan.operation, "elapsed_seconds": round(elapsed, 3), **result}

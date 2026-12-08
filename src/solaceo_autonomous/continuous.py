@@ -36,6 +36,20 @@ from .settings import load_settings
 NEEDS_HUMAN = "No approved operation left"
 
 
+def untried_operations(dataset_id: str) -> list[str]:
+    """Approved ladder operations not yet run on this dataset: the work left for the loop.
+
+    Lets a scheduler skip starting a model when there is nothing left to try.
+    """
+    from .operations import OPERATION_LADDER, OPERATION_MODEL_IDS
+
+    policy = cycle._load_policy()
+    runs = [r for r in cycle.observe()["completed_runs"] if dataset_id in r["dataset_ids"]]
+    tried = {model_id for run in runs for model_id in run["development_metrics"]}
+    allowed = set(policy.get("allowed_operations", []))
+    return [op for op in OPERATION_LADDER if op in allowed and OPERATION_MODEL_IDS[op] not in tried]
+
+
 def kill_switch_engaged() -> bool:
     return (load_settings().kernel_dir / cycle.KILL_SWITCH_NAME).exists()
 
@@ -148,7 +162,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--max-consecutive-failures", type=int, default=3)
     parser.add_argument("--attest-development-only", action="store_true",
                         help="Operator attests the datasets are synthetic development data")
+    parser.add_argument("--pending", action="store_true",
+                        help="Only print the approved operations not yet run on --dataset; exit 4 if none")
     args = parser.parse_args(argv)
+    if args.pending:
+        if not args.dataset:
+            parser.error("--pending needs --dataset")
+        pending = untried_operations(args.dataset)
+        print(json.dumps({"dataset": args.dataset, "untried_operations": pending,
+                          "kill_switch_engaged": kill_switch_engaged()}))
+        return 0 if pending else 4
     if args.interval_minutes < 1:
         parser.error("--interval-minutes must be at least 1")
     if args.max_cycles < 0 or args.max_consecutive_failures < 1:
