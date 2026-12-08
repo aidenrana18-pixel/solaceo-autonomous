@@ -1,0 +1,21 @@
+{
+  "dataset_ids": [
+    "contrastive-dev-v2"
+  ],
+  "dataset_sha256": {
+    "contrastive-dev-v2": "822651bd0afe75fe7571219266c15d278e5458730b7a26a4c405d03ac90b7612"
+  },
+  "development_metrics": {
+    "tfidf-centroid-v1": {
+      "accuracy": 0.703125,
+      "macro_f1": 0.708642
+    }
+  },
+  "evidence_type": "synthetic_development_summary_v1",
+  "experiment_id": "tfidf-centroid-contrastive-dev-v2-20261208T195746",
+  "limitations": [
+    "Synthetic development data only.",
+    "Leave-one-out on a small set; directional, not validation."
+  ],
+  "method": "Leave-one-out nearest-centroid on fold-local TF-IDF unigrams+bigrams of 'text' to predict 'strategy' over 64 records. Pure Python, no network."
+}

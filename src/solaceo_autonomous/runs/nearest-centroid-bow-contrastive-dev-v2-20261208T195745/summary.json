@@ -1,0 +1,21 @@
+{
+  "dataset_ids": [
+    "contrastive-dev-v2"
+  ],
+  "dataset_sha256": {
+    "contrastive-dev-v2": "822651bd0afe75fe7571219266c15d278e5458730b7a26a4c405d03ac90b7612"
+  },
+  "development_metrics": {
+    "nearest-centroid-bow-v1": {
+      "accuracy": 0.59375,
+      "macro_f1": 0.6
+    }
+  },
+  "evidence_type": "synthetic_development_summary_v1",
+  "experiment_id": "nearest-centroid-bow-contrastive-dev-v2-20261208T195745",
+  "limitations": [
+    "Synthetic development data only.",
+    "Leave-one-out on a small set; directional, not validation."
+  ],
+  "method": "Leave-one-out nearest-centroid on bag-of-words 'text' to predict 'strategy' over 64 records; 0 label(s) have a single example. Pure Python, no network."
+}

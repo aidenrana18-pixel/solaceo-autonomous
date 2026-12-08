@@ -1,0 +1,81 @@
+{
+  "run_id": "tfidf-centroid-contrastive-dev-v2-20261208T195746",
+  "stages": {
+    "evaluate": {
+      "hypothesis_supported": true,
+      "promotion": "requires human review",
+      "recorded_in_knowledge_base": true,
+      "targets": {
+        "accuracy": {
+          "met": true,
+          "observed": 0.703125,
+          "target": 0.6937
+        }
+      }
+    },
+    "execute": {
+      "elapsed_seconds": 0.051,
+      "method": "Leave-one-out nearest-centroid on fold-local TF-IDF unigrams+bigrams of 'text' to predict 'strategy' over 64 records. Pure Python, no network.",
+      "metrics": {
+        "accuracy": 0.703125,
+        "macro_f1": 0.708642
+      },
+      "model_id": "tfidf-centroid-v1",
+      "operation": "tfidf_centroid_v1"
+    },
+    "observe": {
+      "completed_runs": 5,
+      "datasets": [
+        "contrastive-dev-v2",
+        "contrastive-dev-v3",
+        "synthetic-conversation-pairs-v1"
+      ]
+    },
+    "plan": {
+      "operation": "tfidf_centroid_v1",
+      "proposal": {
+        "baseline_id": "none",
+        "dataset_class": "synthetic_development",
+        "dataset_version": "contrastive-dev-v2",
+        "goal": "Beat the best verified accuracy on contrastive-dev-v2.",
+        "hypothesis": "tfidf_centroid_v1 raises accuracy to at least 0.6937, above the best verified 0.5938.",
+        "limitations": [
+          "Synthetic development data only.",
+          "Leave-one-out on a small set; directional, not validation."
+        ],
+        "metrics": [
+          "accuracy",
+          "macro_f1"
+        ],
+        "objective": "conversation_quality",
+        "proposal_id": "tfidf-centroid-contrastive-dev-v2-20261208T195746",
+        "rationale": "Next untried approved operation after verified run nearest-centroid-bow-contrastive-dev-v2-20261208T195745.",
+        "split": "development",
+        "stop_conditions": [
+          "metric:accuracy:>=:0.6937",
+          "guard:dataset_integrity"
+        ]
+      }
+    },
+    "preflight": {
+      "blockers": [],
+      "status": "ready",
+      "warnings": []
+    },
+    "record": {
+      "artifact_path": "runs/tfidf-centroid-contrastive-dev-v2-20261208T195746/summary.json",
+      "artifact_sha256": "4a33e5d43e8581a4ca6d8687a3c9774117e5ca469a076277cd090268763c8152",
+      "completed": true,
+      "execution_enabled": false,
+      "run_id": "tfidf-centroid-contrastive-dev-v2-20261208T195746"
+    },
+    "register": {
+      "manifest_sha256": "503a5626cdcdf4e7613ef5a146ecfc2ccd3562f20c046574e50eb11955a28c7c",
+      "manifest_valid": true,
+      "registry_match": true,
+      "run_id": "tfidf-centroid-contrastive-dev-v2-20261208T195746"
+    }
+  },
+  "started_utc": "2026-12-08T19:57:46.316675+00:00",
+  "status": "completed"
+}

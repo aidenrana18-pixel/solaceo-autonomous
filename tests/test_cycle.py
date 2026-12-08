@@ -18,7 +18,11 @@ def env(workspace, monkeypatch):
     shutil.copy(FIXTURES / f"{DATASET}.manifest.json", workspace / "manifest-in.json")
     cp.register_dataset("manifest-in.json", f"datasets/{DATASET}.jsonl")
     policy = json.loads((settings.PACKAGE_DIR / "policy.json").read_text())
-    policy["allowed_operations"].append("baseline_majority_class_v1")
+    # Tests start from only the baseline operation and add others explicitly, so they
+    # do not depend on which operations the real policy has approved.
+    policy["allowed_operations"] = [
+        op for op in policy["allowed_operations"] if op not in operations.OPERATIONS
+    ] + ["baseline_majority_class_v1"]
     (workspace / "policy.json").write_text(json.dumps(policy))
     (workspace / "kernel").mkdir()
     monkeypatch.setenv("SOLACEO_POLICY_FILE", str(workspace / "policy.json"))
@@ -181,6 +185,7 @@ def test_ladder_planner_runs_next_operation_offline(env):
     cycle.run_cycle(cycle.BaselinePlanner(DATASET), operator_attests_development_only=True)
     policy = json.loads((env / "policy.json").read_text())
     policy["allowed_operations"].append("nearest_centroid_bow_v1")
+    (env / "policy.json").write_text(json.dumps(policy))
     report = cycle.run_cycle(cycle.LadderPlanner(DATASET, policy), operator_attests_development_only=True)
     assert report["status"] == "completed", report["stages"].get("preflight")
     assert report["stages"]["plan"]["operation"] == "nearest_centroid_bow_v1"
