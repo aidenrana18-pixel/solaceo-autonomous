@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Solaceo Research Experiment Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["experiment_id", "hypothesis", "objective", "dataset_class", "dataset_version", "split", "baseline_id", "metrics", "stop_conditions", "created_utc"],
+  "properties": {
+    "experiment_id": {"type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{2,63}$"},
+    "hypothesis": {"type": "string", "minLength": 12, "maxLength": 2000},
+    "objective": {"type": "string", "enum": ["retrieval", "representation", "conversation_quality", "calibration", "continual_learning", "planning", "safety_regression"]},
+    "dataset_class": {"type": "string", "enum": ["synthetic_development", "synthetic_validation"]},
+    "dataset_version": {"type": "string", "minLength": 1, "maxLength": 128},
+    "dataset_ids": {"type": "array", "minItems": 1, "maxItems": 100, "uniqueItems": true, "items": {"type": "string", "minLength": 3, "maxLength": 64}},
+    "split": {"type": "string", "enum": ["development", "validation"]},
+    "baseline_id": {"type": "string", "minLength": 1, "maxLength": 128},
+    "metrics": {"type": "array", "minItems": 1, "maxItems": 100, "items": {"type": "string", "minLength": 1, "maxLength": 512}},
+    "stop_conditions": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1, "maxLength": 512}},
+    "created_utc": {"type": "string", "format": "date-time"},
+    "seed": {"type": "integer", "minimum": 0},
+    "notes": {"type": "string", "maxLength": 4000}
+  }
+}

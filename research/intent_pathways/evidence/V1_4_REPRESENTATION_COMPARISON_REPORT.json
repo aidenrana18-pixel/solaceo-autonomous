@@ -1,0 +1,75 @@
+{
+  "date": "2026-12-07",
+  "limitations": [
+    "This 184-case dataset has already been inspected and is not independent validation.",
+    "This is an exploratory OOF representation diagnostic, not a confirmatory comparison or promotion decision.",
+    "MiniLM prototypes are rebuilt inside each outer fold; no threshold tuning or calibration is performed.",
+    "Empty active projections are forced to abstain; non-empty projections use four-strategy MiniLM prototypes.",
+    "The tagger is incomplete and can misclassify discourse scope; no production or safety use is authorized.",
+    "No holdout cases or labels are accessed."
+  ],
+  "model": {
+    "artifact_sha256": "15ac0336c236583a87ce5c7dccdaac14fe693c06e3ae4621f45fe46c94c81bed",
+    "device": "cpu",
+    "model_id": "sentence-transformers/all-MiniLM-L6-v2",
+    "offline": true,
+    "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "runtime_versions": {
+      "sentence_transformers": "3.4.1",
+      "torch": "2.15.0"
+    }
+  },
+  "n": 184,
+  "representation_diagnostics": {
+    "active_clause_counts": {
+      "nonzero": 144,
+      "zero": 40
+    },
+    "active_vs_full_changed_count": 184,
+    "context_projection_changed_count": 0,
+    "suppressed_clause_count": 71,
+    "unresolved_clause_case_count": 0
+  },
+  "results": {
+    "active_only": {
+      "accuracy": 0.5271739130434783,
+      "correct": 97,
+      "coverage": 0.782608695652174,
+      "coverage_count": 144,
+      "empty_projection_count": 40,
+      "false_abstentions": 29,
+      "false_accepts": 58,
+      "mean_5_to_1_cost": 1.733695652173913,
+      "n": 184
+    },
+    "context_preserving_active": {
+      "accuracy": 0.5271739130434783,
+      "correct": 97,
+      "coverage": 0.782608695652174,
+      "coverage_count": 144,
+      "empty_projection_count": 40,
+      "false_abstentions": 29,
+      "false_accepts": 58,
+      "mean_5_to_1_cost": 1.733695652173913,
+      "n": 184
+    },
+    "full_utterance": {
+      "accuracy": 0.5217391304347826,
+      "correct": 96,
+      "coverage": 1.0,
+      "coverage_count": 184,
+      "empty_projection_count": 0,
+      "false_abstentions": 0,
+      "false_accepts": 88,
+      "mean_5_to_1_cost": 2.391304347826087,
+      "n": 184
+    }
+  },
+  "split": {
+    "method": "StratifiedKFold",
+    "n_splits": 5,
+    "random_state": 20261207,
+    "shuffle": true
+  },
+  "status": "exploratory_oof_representation_comparison"
+}

@@ -1,0 +1,44 @@
+{
+  "dataset_file": "V1_4_GATE3B_CLEAN_MULTITURN_DATASET.jsonl",
+  "dataset_sha256": "01f26378dce8053ec4e46ed37316df6e1609a1593cda28ec169b9312540aea0f",
+  "hard_fail_pass": true,
+  "metadata_ids_retained_only_in_json_fields": true,
+  "model_visible_identifier_and_label_violations": [],
+  "n_total": 720,
+  "source_dataset_sha256": "cb4700aa1e36514546508e21e1d7258eeed8b42d832ff2f52e61384d240f7de2",
+  "status": "clean_gate3b_stage1_audit",
+  "target_n": 288,
+  "train_n": 432,
+  "turn1_goal_cue_masked_5fold_leakage_audit": {
+    "chance": 0.25,
+    "classes": [
+      "clarify_scope",
+      "explain",
+      "plan",
+      "reflect"
+    ],
+    "max_accuracy_threshold": 0.3,
+    "min_permutation_p_value": 0.05,
+    "n": 432,
+    "observed_5fold_cv_accuracy": 0.15273990911520985,
+    "pass": true,
+    "permutation_p_value_99": 1.0
+  },
+  "turn1_text_unique": true,
+  "turn2_resolve_only_5fold_leakage_audit": {
+    "chance": 0.25,
+    "classes": [
+      "clarify_scope",
+      "explain",
+      "plan",
+      "reflect"
+    ],
+    "max_accuracy_threshold": 0.3,
+    "min_permutation_p_value": 0.05,
+    "n": 240,
+    "observed_5fold_cv_accuracy": 0.19583333333333333,
+    "pass": true,
+    "permutation_p_value_99": 0.96
+  },
+  "turn2_text_unique": true
+}

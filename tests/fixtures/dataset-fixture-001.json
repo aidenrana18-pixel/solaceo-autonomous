@@ -1,0 +1,13 @@
+{
+  "dataset_id": "synthetic-chat-fixture-001",
+  "version": "1",
+  "dataset_class": "synthetic_development",
+  "split": "development",
+  "source_description": "A tiny programmatically generated synthetic fixture.",
+  "provenance": "Created locally for schema validation only.",
+  "rights_basis": "Original synthetic content.",
+  "record_count": 1,
+  "content_sha256": "f30b4e66b90aefeb88f8169719a043b3b7df32d742da82c7f6bad31a4e04217a",
+  "created_utc": "2026-12-05T20:59:30.919443+00:00",
+  "contains_sensitive_data": false
+}

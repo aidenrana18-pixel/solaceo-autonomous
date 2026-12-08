@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Solaceo Research Dataset Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["dataset_id", "version", "dataset_class", "split", "source_description", "provenance", "rights_basis", "record_count", "content_sha256", "created_utc", "contains_sensitive_data"],
+  "properties": {
+    "dataset_id": {"type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{2,63}$"},
+    "version": {"type": "string", "minLength": 1, "maxLength": 128},
+    "dataset_class": {"type": "string", "enum": ["synthetic_development", "synthetic_validation"]},
+    "split": {"type": "string", "enum": ["development", "validation"]},
+    "source_description": {"type": "string", "minLength": 12, "maxLength": 2000},
+    "provenance": {"type": "string", "minLength": 1, "maxLength": 2000},
+    "rights_basis": {"type": "string", "minLength": 1, "maxLength": 1000},
+    "record_count": {"type": "integer", "minimum": 1, "maximum": 1000000},
+    "content_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "created_utc": {"type": "string", "format": "date-time"},
+    "contains_sensitive_data": {"const": false},
+    "notes": {"type": "string", "maxLength": 2000}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"dataset_class": {"const": "synthetic_development"}}},
+      "then": {"properties": {"split": {"const": "development"}}}
+    },
+    {
+      "if": {"properties": {"dataset_class": {"const": "synthetic_validation"}}},
+      "then": {"properties": {"split": {"const": "validation"}}}
+    }
+  ]
+}

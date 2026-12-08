@@ -1,0 +1,8 @@
+.env
+.venv/
+__pycache__/
+*.pt
+*.safetensors
+runs/
+registry.jsonl
+*.lock

@@ -1,0 +1,4 @@
+# Solaceo research worker host egress restriction.
+# PF user matching applies to TCP/UDP sockets and uses effective UID.
+# No inet/inet6 qualifier: covers IPv4 and IPv6 TCP/UDP.
+block drop out quick user 502

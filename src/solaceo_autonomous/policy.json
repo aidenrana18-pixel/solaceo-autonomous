@@ -1,0 +1,19 @@
+{
+  "policy_version": "1.0.0",
+  "mode": "research_only",
+  "allowed_dataset_classes": ["synthetic_development", "synthetic_validation"],
+  "forbidden_data_classes": ["production_user_data", "member_conversations", "private_logs", "secrets", "credentials"],
+  "allowed_operations": ["manifest_validate", "artifact_hash", "register_experiment", "verify_run", "run_fixed_harness_tests", "pivot_dedicated_encoder_lora_v1"],
+  "forbidden_operations": ["network_access", "arbitrary_shell", "production_read", "production_write", "safety_policy_live_change", "permission_change", "budget_change", "commit", "push", "merge", "deploy", "promote"],
+  "limits": {
+    "max_artifact_bytes": 104857600,
+    "max_manifest_bytes": 65536,
+    "max_run_artifacts": 100,
+    "max_wall_seconds": 180,
+    "docker_memory": "2g",
+    "docker_cpus": "2",
+    "docker_pids_limit": 128
+  },
+  "promotion_requires_human_approval": true,
+  "policy_mutable_by_research_agent": false
+}

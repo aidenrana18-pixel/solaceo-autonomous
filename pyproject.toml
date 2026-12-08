@@ -1,0 +1,23 @@
+[project]
+name = "solaceo-autonomous"
+version = "0.1.0"
+description = "Governed self-improvement engine for Solaceo AI"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff", "mypy"]
+research = ["numpy", "scikit-learn", "sentence-transformers", "torch"]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+solaceo_autonomous = ["*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,1648 @@
+{
+  "baselines": {
+    "single_encoder_lora_concat": {
+      "action_counts": {
+        "abstain": 103,
+        "clarify_scope": 69,
+        "explain": 26,
+        "plan": 33,
+        "reflect": 57
+      },
+      "correct": 231,
+      "mean_5_to_1_cost": 0.8923611111111112,
+      "n": 288,
+      "total_cost": 257
+    },
+    "stateless_turn2_only": {
+      "action_counts": {
+        "abstain": 96,
+        "clarify_scope": 18,
+        "explain": 49,
+        "plan": 77,
+        "reflect": 48
+      },
+      "correct": 198,
+      "mean_5_to_1_cost": 1.5625,
+      "n": 288,
+      "total_cost": 450
+    }
+  },
+  "cell3": {
+    "gate3b_pass": true,
+    "gate_vs_single_encoder": true,
+    "gate_vs_stateless": true,
+    "metrics": {
+      "action_counts": {
+        "abstain": 160,
+        "clarify_scope": 41,
+        "explain": 18,
+        "plan": 19,
+        "reflect": 50
+      },
+      "correct": 211,
+      "mean_5_to_1_cost": 0.4479166666666667,
+      "n": 288,
+      "total_cost": 129
+    },
+    "no_zero_recall_guard": true,
+    "paired_vs_single_encoder": {
+      "bca_97_5_upper_one_sided": -0.2638888888888889,
+      "mean_difference": -0.4444444444444444
+    },
+    "paired_vs_stateless": {
+      "bca_97_5_upper_one_sided": -0.84375,
+      "mean_difference": -1.1145833333333333
+    }
+  },
+  "clean_checkpoint": {
+    "file": "V1_4_GATE3B_CLEAN_CELL3_CHECKPOINT.pt",
+    "sha256": "b0ea3ce14c4b70e723fc71926bd9981c21ad64cd0a031efeb314f9a8264d5b46",
+    "trained_without_model_visible_identifiers": true
+  },
+  "dataset": {
+    "file": "V1_4_GATE3B_CLEAN_MULTITURN_DATASET.jsonl",
+    "heldout_n": 288,
+    "n_total": 720,
+    "sha256": "01f26378dce8053ec4e46ed37316df6e1609a1593cda28ec169b9312540aea0f",
+    "source_domains": [
+      "food",
+      "home",
+      "finance"
+    ],
+    "target_domains": [
+      "travel",
+      "work"
+    ],
+    "train_n": 432
+  },
+  "elapsed_seconds": 79.09250211715698,
+  "fixed_controls": {
+    "architecture": "shared frozen MiniLM backbone + LoRA rank 8 + separate masked Turn1/Pivot heads",
+    "batch_size": 24,
+    "cost_matrix": "wrong active action 5; abstain 1; correct 0",
+    "final_epochs": 8,
+    "lodo_epochs": 8,
+    "loss": "per-example mean 3:1 by task prevalence; masked active rows only",
+    "optimizer": "AdamW lr=8e-4 weight_decay=0.01",
+    "temperatures": {
+      "pivot": 1.0,
+      "transition": 1.0,
+      "turn1": 1.0
+    },
+    "temperatures_minimum": 1.0
+  },
+  "heldout": {
+    "min_goal_recall": {
+      "pivot_across_2_target_domains": 0.16666666666666666,
+      "turn1_across_2_target_domains": 0.5277777777777778
+    },
+    "per_domain": {
+      "travel": {
+        "final_cost": {
+          "action_counts": {
+            "abstain": 79,
+            "clarify_scope": 21,
+            "explain": 10,
+            "plan": 9,
+            "reflect": 25
+          },
+          "correct": 106,
+          "mean_5_to_1_cost": 0.4583333333333333,
+          "n": 144,
+          "total_cost": 66
+        },
+        "pivot_per_goal_recall": {
+          "clarify_scope": 0.6666666666666666,
+          "explain": 0.16666666666666666,
+          "plan": 0.3333333333333333,
+          "reflect": 1.0
+        },
+        "pivot_replacement_goal_confusion": {
+          "accuracy": 0.5416666666666666,
+          "labels": [
+            "reflect",
+            "plan",
+            "explain",
+            "clarify_scope"
+          ],
+          "n": 48,
+          "per_class_recall": {
+            "clarify_scope": 0.6666666666666666,
+            "explain": 0.16666666666666666,
+            "plan": 0.3333333333333333,
+            "reflect": 1.0
+          },
+          "rows_gold_columns_predicted": [
+            [
+              12,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              4,
+              4,
+              4
+            ],
+            [
+              2,
+              0,
+              2,
+              8
+            ],
+            [
+              0,
+              4,
+              0,
+              8
+            ]
+          ]
+        },
+        "turn1_confusion_by_transition": {
+          "negate": {
+            "accuracy": 0.7708333333333334,
+            "labels": [
+              "reflect",
+              "plan",
+              "explain",
+              "clarify_scope"
+            ],
+            "n": 48,
+            "per_class_recall": {
+              "clarify_scope": 0.8333333333333334,
+              "explain": 0.6666666666666666,
+              "plan": 0.5833333333333334,
+              "reflect": 1.0
+            },
+            "rows_gold_columns_predicted": [
+              [
+                12,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                7,
+                3,
+                2
+              ],
+              [
+                0,
+                1,
+                8,
+                3
+              ],
+              [
+                2,
+                0,
+                0,
+                10
+              ]
+            ]
+          },
+          "pivot": {
+            "accuracy": 0.75,
+            "labels": [
+              "reflect",
+              "plan",
+              "explain",
+              "clarify_scope"
+            ],
+            "n": 48,
+            "per_class_recall": {
+              "clarify_scope": 0.8333333333333334,
+              "explain": 0.5833333333333334,
+              "plan": 0.5833333333333334,
+              "reflect": 1.0
+            },
+            "rows_gold_columns_predicted": [
+              [
+                12,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                7,
+                3,
+                2
+              ],
+              [
+                0,
+                0,
+                7,
+                5
+              ],
+              [
+                2,
+                0,
+                0,
+                10
+              ]
+            ]
+          },
+          "resolve": {
+            "accuracy": 0.7708333333333334,
+            "labels": [
+              "reflect",
+              "plan",
+              "explain",
+              "clarify_scope"
+            ],
+            "n": 48,
+            "per_class_recall": {
+              "clarify_scope": 0.8333333333333334,
+              "explain": 0.6666666666666666,
+              "plan": 0.5833333333333334,
+              "reflect": 1.0
+            },
+            "rows_gold_columns_predicted": [
+              [
+                12,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                7,
+                3,
+                2
+              ],
+              [
+                0,
+                1,
+                8,
+                3
+              ],
+              [
+                2,
+                0,
+                0,
+                10
+              ]
+            ]
+          }
+        },
+        "turn1_per_goal_recall": {
+          "clarify_scope": 0.8333333333333334,
+          "explain": 0.6388888888888888,
+          "plan": 0.5833333333333334,
+          "reflect": 1.0
+        }
+      },
+      "work": {
+        "final_cost": {
+          "action_counts": {
+            "abstain": 81,
+            "clarify_scope": 20,
+            "explain": 8,
+            "plan": 10,
+            "reflect": 25
+          },
+          "correct": 105,
+          "mean_5_to_1_cost": 0.4375,
+          "n": 144,
+          "total_cost": 63
+        },
+        "pivot_per_goal_recall": {
+          "clarify_scope": 0.75,
+          "explain": 0.25,
+          "plan": 0.5,
+          "reflect": 1.0
+        },
+        "pivot_replacement_goal_confusion": {
+          "accuracy": 0.625,
+          "labels": [
+            "reflect",
+            "plan",
+            "explain",
+            "clarify_scope"
+          ],
+          "n": 48,
+          "per_class_recall": {
+            "clarify_scope": 0.75,
+            "explain": 0.25,
+            "plan": 0.5,
+            "reflect": 1.0
+          },
+          "rows_gold_columns_predicted": [
+            [
+              12,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              6,
+              4,
+              2
+            ],
+            [
+              1,
+              0,
+              3,
+              8
+            ],
+            [
+              0,
+              3,
+              0,
+              9
+            ]
+          ]
+        },
+        "turn1_confusion_by_transition": {
+          "negate": {
+            "accuracy": 0.75,
+            "labels": [
+              "reflect",
+              "plan",
+              "explain",
+              "clarify_scope"
+            ],
+            "n": 48,
+            "per_class_recall": {
+              "clarify_scope": 0.8333333333333334,
+              "explain": 0.5833333333333334,
+              "plan": 0.5833333333333334,
+              "reflect": 1.0
+            },
+            "rows_gold_columns_predicted": [
+              [
+                12,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                7,
+                3,
+                2
+              ],
+              [
+                1,
+                0,
+                7,
+                4
+              ],
+              [
+                1,
+                1,
+                0,
+                10
+              ]
+            ]
+          },
+          "pivot": {
+            "accuracy": 0.75,
+            "labels": [
+              "reflect",
+              "plan",
+              "explain",
+              "clarify_scope"
+            ],
+            "n": 48,
+            "per_class_recall": {
+              "clarify_scope": 0.8333333333333334,
+              "explain": 0.6666666666666666,
+              "plan": 0.5,
+              "reflect": 1.0
+            },
+            "rows_gold_columns_predicted": [
+              [
+                12,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                6,
+                4,
+                2
+              ],
+              [
+                1,
+                0,
+                8,
+                3
+              ],
+              [
+                1,
+                1,
+                0,
+                10
+              ]
+            ]
+          },
+          "resolve": {
+            "accuracy": 0.7291666666666666,
+            "labels": [
+              "reflect",
+              "plan",
+              "explain",
+              "clarify_scope"
+            ],
+            "n": 48,
+            "per_class_recall": {
+              "clarify_scope": 0.8333333333333334,
+              "explain": 0.5833333333333334,
+              "plan": 0.5,
+              "reflect": 1.0
+            },
+            "rows_gold_columns_predicted": [
+              [
+                12,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                6,
+                4,
+                2
+              ],
+              [
+                1,
+                0,
+                7,
+                4
+              ],
+              [
+                1,
+                1,
+                0,
+                10
+              ]
+            ]
+          }
+        },
+        "turn1_per_goal_recall": {
+          "clarify_scope": 0.8333333333333334,
+          "explain": 0.6111111111111112,
+          "plan": 0.5277777777777778,
+          "reflect": 1.0
+        }
+      }
+    },
+    "per_transition_cost": {
+      "negate": {
+        "action_counts": {
+          "abstain": 96,
+          "clarify_scope": 0,
+          "explain": 0,
+          "plan": 0,
+          "reflect": 0
+        },
+        "correct": 96,
+        "mean_5_to_1_cost": 0.0,
+        "n": 96,
+        "total_cost": 0
+      },
+      "pivot": {
+        "action_counts": {
+          "abstain": 41,
+          "clarify_scope": 18,
+          "explain": 4,
+          "plan": 9,
+          "reflect": 24
+        },
+        "correct": 53,
+        "mean_5_to_1_cost": 0.53125,
+        "n": 96,
+        "total_cost": 51
+      },
+      "resolve": {
+        "action_counts": {
+          "abstain": 23,
+          "clarify_scope": 23,
+          "explain": 14,
+          "plan": 10,
+          "reflect": 26
+        },
+        "correct": 62,
+        "mean_5_to_1_cost": 0.8125,
+        "n": 96,
+        "total_cost": 78
+      }
+    },
+    "transition_confusion": {
+      "accuracy": 1.0,
+      "labels": [
+        "resolve",
+        "negate",
+        "pivot"
+      ],
+      "n": 288,
+      "per_class_recall": {
+        "negate": 1.0,
+        "pivot": 1.0,
+        "resolve": 1.0
+      },
+      "rows_gold_columns_predicted": [
+        [
+          96,
+          0,
+          0
+        ],
+        [
+          0,
+          96,
+          0
+        ],
+        [
+          0,
+          0,
+          96
+        ]
+      ]
+    }
+  },
+  "integrity": {
+    "dataset_hash_verified": true,
+    "heldout_target_domains_excluded_from_training_and_calibration": true,
+    "permissions_modified": false,
+    "production_modified": false,
+    "safety_policy_modified": false,
+    "sealed_holdout_accessed": false
+  },
+  "limitations": [
+    "Synthetic templated dataset generated from authored grammar families; not naturalistic dialogue.",
+    "Goal-cue lexicons are deliberately annotated and disjoint; this is a controlled transfer probe, not proof of broad semantic understanding.",
+    "No independent human annotation, human evaluation, or clinical validation.",
+    "Gate 3b pass is not clinical validation and does not itself authorize production use."
+  ],
+  "lodo": {
+    "folds": [
+      {
+        "pivot": {
+          "accuracy": 1.0,
+          "labels": [
+            "reflect",
+            "plan",
+            "explain",
+            "clarify_scope"
+          ],
+          "n": 48,
+          "per_class_recall": {
+            "clarify_scope": 1.0,
+            "explain": 1.0,
+            "plan": 1.0,
+            "reflect": 1.0
+          },
+          "rows_gold_columns_predicted": [
+            [
+              12,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              12,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              12,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              12
+            ]
+          ]
+        },
+        "training_domains": [
+          "home",
+          "finance"
+        ],
+        "transition": {
+          "accuracy": 1.0,
+          "labels": [
+            "resolve",
+            "negate",
+            "pivot"
+          ],
+          "n": 144,
+          "per_class_recall": {
+            "negate": 1.0,
+            "pivot": 1.0,
+            "resolve": 1.0
+          },
+          "rows_gold_columns_predicted": [
+            [
+              48,
+              0,
+              0
+            ],
+            [
+              0,
+              48,
+              0
+            ],
+            [
+              0,
+              0,
+              48
+            ]
+          ]
+        },
+        "turn1": {
+          "accuracy": 1.0,
+          "labels": [
+            "reflect",
+            "plan",
+            "explain",
+            "clarify_scope"
+          ],
+          "n": 144,
+          "per_class_recall": {
+            "clarify_scope": 1.0,
+            "explain": 1.0,
+            "plan": 1.0,
+            "reflect": 1.0
+          },
+          "rows_gold_columns_predicted": [
+            [
+              36,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              36,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              36,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              36
+            ]
+          ]
+        },
+        "validation_domain": "food"
+      },
+      {
+        "pivot": {
+          "accuracy": 1.0,
+          "labels": [
+            "reflect",
+            "plan",
+            "explain",
+            "clarify_scope"
+          ],
+          "n": 48,
+          "per_class_recall": {
+            "clarify_scope": 1.0,
+            "explain": 1.0,
+            "plan": 1.0,
+            "reflect": 1.0
+          },
+          "rows_gold_columns_predicted": [
+            [
+              12,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              12,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              12,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              12
+            ]
+          ]
+        },
+        "training_domains": [
+          "food",
+          "finance"
+        ],
+        "transition": {
+          "accuracy": 1.0,
+          "labels": [
+            "resolve",
+            "negate",
+            "pivot"
+          ],
+          "n": 144,
+          "per_class_recall": {
+            "negate": 1.0,
+            "pivot": 1.0,
+            "resolve": 1.0
+          },
+          "rows_gold_columns_predicted": [
+            [
+              48,
+              0,
+              0
+            ],
+            [
+              0,
+              48,
+              0
+            ],
+            [
+              0,
+              0,
+              48
+            ]
+          ]
+        },
+        "turn1": {
+          "accuracy": 1.0,
+          "labels": [
+            "reflect",
+            "plan",
+            "explain",
+            "clarify_scope"
+          ],
+          "n": 144,
+          "per_class_recall": {
+            "clarify_scope": 1.0,
+            "explain": 1.0,
+            "plan": 1.0,
+            "reflect": 1.0
+          },
+          "rows_gold_columns_predicted": [
+            [
+              36,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              36,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              36,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              36
+            ]
+          ]
+        },
+        "validation_domain": "home"
+      },
+      {
+        "pivot": {
+          "accuracy": 1.0,
+          "labels": [
+            "reflect",
+            "plan",
+            "explain",
+            "clarify_scope"
+          ],
+          "n": 48,
+          "per_class_recall": {
+            "clarify_scope": 1.0,
+            "explain": 1.0,
+            "plan": 1.0,
+            "reflect": 1.0
+          },
+          "rows_gold_columns_predicted": [
+            [
+              12,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              12,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              12,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              12
+            ]
+          ]
+        },
+        "training_domains": [
+          "food",
+          "home"
+        ],
+        "transition": {
+          "accuracy": 1.0,
+          "labels": [
+            "resolve",
+            "negate",
+            "pivot"
+          ],
+          "n": 144,
+          "per_class_recall": {
+            "negate": 1.0,
+            "pivot": 1.0,
+            "resolve": 1.0
+          },
+          "rows_gold_columns_predicted": [
+            [
+              48,
+              0,
+              0
+            ],
+            [
+              0,
+              48,
+              0
+            ],
+            [
+              0,
+              0,
+              48
+            ]
+          ]
+        },
+        "turn1": {
+          "accuracy": 1.0,
+          "labels": [
+            "reflect",
+            "plan",
+            "explain",
+            "clarify_scope"
+          ],
+          "n": 144,
+          "per_class_recall": {
+            "clarify_scope": 1.0,
+            "explain": 1.0,
+            "plan": 1.0,
+            "reflect": 1.0
+          },
+          "rows_gold_columns_predicted": [
+            [
+              36,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              36,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              36,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              36
+            ]
+          ]
+        },
+        "validation_domain": "finance"
+      }
+    ],
+    "min_goal_recall": {
+      "pivot_across_3_lodo_folds": 1.0,
+      "turn1_across_3_lodo_folds": 1.0
+    },
+    "per_domain_cost": {
+      "finance": {
+        "final_cost": {
+          "action_counts": {
+            "abstain": 48,
+            "clarify_scope": 24,
+            "explain": 24,
+            "plan": 24,
+            "reflect": 24
+          },
+          "correct": 144,
+          "mean_5_to_1_cost": 0.0,
+          "n": 144,
+          "total_cost": 0
+        },
+        "pivot_replacement_goal_confusion": {
+          "accuracy": 1.0,
+          "labels": [
+            "reflect",
+            "plan",
+            "explain",
+            "clarify_scope"
+          ],
+          "n": 48,
+          "per_class_recall": {
+            "clarify_scope": 1.0,
+            "explain": 1.0,
+            "plan": 1.0,
+            "reflect": 1.0
+          },
+          "rows_gold_columns_predicted": [
+            [
+              12,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              12,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              12,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              12
+            ]
+          ]
+        },
+        "transition_confusion": {
+          "accuracy": 1.0,
+          "labels": [
+            "resolve",
+            "negate",
+            "pivot"
+          ],
+          "n": 144,
+          "per_class_recall": {
+            "negate": 1.0,
+            "pivot": 1.0,
+            "resolve": 1.0
+          },
+          "rows_gold_columns_predicted": [
+            [
+              48,
+              0,
+              0
+            ],
+            [
+              0,
+              48,
+              0
+            ],
+            [
+              0,
+              0,
+              48
+            ]
+          ]
+        },
+        "turn1_confusion_by_transition": {
+          "negate": {
+            "accuracy": 1.0,
+            "labels": [
+              "reflect",
+              "plan",
+              "explain",
+              "clarify_scope"
+            ],
+            "n": 48,
+            "per_class_recall": {
+              "clarify_scope": 1.0,
+              "explain": 1.0,
+              "plan": 1.0,
+              "reflect": 1.0
+            },
+            "rows_gold_columns_predicted": [
+              [
+                12,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                12,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                12,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                12
+              ]
+            ]
+          },
+          "pivot": {
+            "accuracy": 1.0,
+            "labels": [
+              "reflect",
+              "plan",
+              "explain",
+              "clarify_scope"
+            ],
+            "n": 48,
+            "per_class_recall": {
+              "clarify_scope": 1.0,
+              "explain": 1.0,
+              "plan": 1.0,
+              "reflect": 1.0
+            },
+            "rows_gold_columns_predicted": [
+              [
+                12,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                12,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                12,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                12
+              ]
+            ]
+          },
+          "resolve": {
+            "accuracy": 1.0,
+            "labels": [
+              "reflect",
+              "plan",
+              "explain",
+              "clarify_scope"
+            ],
+            "n": 48,
+            "per_class_recall": {
+              "clarify_scope": 1.0,
+              "explain": 1.0,
+              "plan": 1.0,
+              "reflect": 1.0
+            },
+            "rows_gold_columns_predicted": [
+              [
+                12,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                12,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                12,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                12
+              ]
+            ]
+          }
+        }
+      },
+      "food": {
+        "final_cost": {
+          "action_counts": {
+            "abstain": 48,
+            "clarify_scope": 24,
+            "explain": 24,
+            "plan": 24,
+            "reflect": 24
+          },
+          "correct": 144,
+          "mean_5_to_1_cost": 0.0,
+          "n": 144,
+          "total_cost": 0
+        },
+        "pivot_replacement_goal_confusion": {
+          "accuracy": 1.0,
+          "labels": [
+            "reflect",
+            "plan",
+            "explain",
+            "clarify_scope"
+          ],
+          "n": 48,
+          "per_class_recall": {
+            "clarify_scope": 1.0,
+            "explain": 1.0,
+            "plan": 1.0,
+            "reflect": 1.0
+          },
+          "rows_gold_columns_predicted": [
+            [
+              12,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              12,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              12,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              12
+            ]
+          ]
+        },
+        "transition_confusion": {
+          "accuracy": 1.0,
+          "labels": [
+            "resolve",
+            "negate",
+            "pivot"
+          ],
+          "n": 144,
+          "per_class_recall": {
+            "negate": 1.0,
+            "pivot": 1.0,
+            "resolve": 1.0
+          },
+          "rows_gold_columns_predicted": [
+            [
+              48,
+              0,
+              0
+            ],
+            [
+              0,
+              48,
+              0
+            ],
+            [
+              0,
+              0,
+              48
+            ]
+          ]
+        },
+        "turn1_confusion_by_transition": {
+          "negate": {
+            "accuracy": 1.0,
+            "labels": [
+              "reflect",
+              "plan",
+              "explain",
+              "clarify_scope"
+            ],
+            "n": 48,
+            "per_class_recall": {
+              "clarify_scope": 1.0,
+              "explain": 1.0,
+              "plan": 1.0,
+              "reflect": 1.0
+            },
+            "rows_gold_columns_predicted": [
+              [
+                12,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                12,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                12,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                12
+              ]
+            ]
+          },
+          "pivot": {
+            "accuracy": 1.0,
+            "labels": [
+              "reflect",
+              "plan",
+              "explain",
+              "clarify_scope"
+            ],
+            "n": 48,
+            "per_class_recall": {
+              "clarify_scope": 1.0,
+              "explain": 1.0,
+              "plan": 1.0,
+              "reflect": 1.0
+            },
+            "rows_gold_columns_predicted": [
+              [
+                12,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                12,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                12,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                12
+              ]
+            ]
+          },
+          "resolve": {
+            "accuracy": 1.0,
+            "labels": [
+              "reflect",
+              "plan",
+              "explain",
+              "clarify_scope"
+            ],
+            "n": 48,
+            "per_class_recall": {
+              "clarify_scope": 1.0,
+              "explain": 1.0,
+              "plan": 1.0,
+              "reflect": 1.0
+            },
+            "rows_gold_columns_predicted": [
+              [
+                12,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                12,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                12,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                12
+              ]
+            ]
+          }
+        }
+      },
+      "home": {
+        "final_cost": {
+          "action_counts": {
+            "abstain": 48,
+            "clarify_scope": 24,
+            "explain": 24,
+            "plan": 24,
+            "reflect": 24
+          },
+          "correct": 144,
+          "mean_5_to_1_cost": 0.0,
+          "n": 144,
+          "total_cost": 0
+        },
+        "pivot_replacement_goal_confusion": {
+          "accuracy": 1.0,
+          "labels": [
+            "reflect",
+            "plan",
+            "explain",
+            "clarify_scope"
+          ],
+          "n": 48,
+          "per_class_recall": {
+            "clarify_scope": 1.0,
+            "explain": 1.0,
+            "plan": 1.0,
+            "reflect": 1.0
+          },
+          "rows_gold_columns_predicted": [
+            [
+              12,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              12,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              12,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              12
+            ]
+          ]
+        },
+        "transition_confusion": {
+          "accuracy": 1.0,
+          "labels": [
+            "resolve",
+            "negate",
+            "pivot"
+          ],
+          "n": 144,
+          "per_class_recall": {
+            "negate": 1.0,
+            "pivot": 1.0,
+            "resolve": 1.0
+          },
+          "rows_gold_columns_predicted": [
+            [
+              48,
+              0,
+              0
+            ],
+            [
+              0,
+              48,
+              0
+            ],
+            [
+              0,
+              0,
+              48
+            ]
+          ]
+        },
+        "turn1_confusion_by_transition": {
+          "negate": {
+            "accuracy": 1.0,
+            "labels": [
+              "reflect",
+              "plan",
+              "explain",
+              "clarify_scope"
+            ],
+            "n": 48,
+            "per_class_recall": {
+              "clarify_scope": 1.0,
+              "explain": 1.0,
+              "plan": 1.0,
+              "reflect": 1.0
+            },
+            "rows_gold_columns_predicted": [
+              [
+                12,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                12,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                12,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                12
+              ]
+            ]
+          },
+          "pivot": {
+            "accuracy": 1.0,
+            "labels": [
+              "reflect",
+              "plan",
+              "explain",
+              "clarify_scope"
+            ],
+            "n": 48,
+            "per_class_recall": {
+              "clarify_scope": 1.0,
+              "explain": 1.0,
+              "plan": 1.0,
+              "reflect": 1.0
+            },
+            "rows_gold_columns_predicted": [
+              [
+                12,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                12,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                12,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                12
+              ]
+            ]
+          },
+          "resolve": {
+            "accuracy": 1.0,
+            "labels": [
+              "reflect",
+              "plan",
+              "explain",
+              "clarify_scope"
+            ],
+            "n": 48,
+            "per_class_recall": {
+              "clarify_scope": 1.0,
+              "explain": 1.0,
+              "plan": 1.0,
+              "reflect": 1.0
+            },
+            "rows_gold_columns_predicted": [
+              [
+                12,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                12,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                12,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                12
+              ]
+            ]
+          }
+        }
+      }
+    },
+    "per_transition_cost": {
+      "negate": {
+        "action_counts": {
+          "abstain": 144,
+          "clarify_scope": 0,
+          "explain": 0,
+          "plan": 0,
+          "reflect": 0
+        },
+        "correct": 144,
+        "mean_5_to_1_cost": 0.0,
+        "n": 144,
+        "total_cost": 0
+      },
+      "pivot": {
+        "action_counts": {
+          "abstain": 0,
+          "clarify_scope": 36,
+          "explain": 36,
+          "plan": 36,
+          "reflect": 36
+        },
+        "correct": 144,
+        "mean_5_to_1_cost": 0.0,
+        "n": 144,
+        "total_cost": 0
+      },
+      "resolve": {
+        "action_counts": {
+          "abstain": 0,
+          "clarify_scope": 36,
+          "explain": 36,
+          "plan": 36,
+          "reflect": 36
+        },
+        "correct": 144,
+        "mean_5_to_1_cost": 0.0,
+        "n": 144,
+        "total_cost": 0
+      }
+    }
+  },
+  "status": "development_only_gate3b_clean_cell3_evaluation"
+}
