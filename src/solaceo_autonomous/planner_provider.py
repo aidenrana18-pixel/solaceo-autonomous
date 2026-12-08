@@ -236,7 +236,11 @@ class BoundedProposalProvider:
             if evidence_summary["run_id"].casefold() not in rationale:
                 raise PlannerError("Evidence-driven rationale must cite the verified run ID.")
         baseline_tokens = re.findall(r"\b[a-zA-Z0-9._-]*baseline[-_][a-zA-Z0-9._-]+\b", json.dumps({key: value for key, value in proposal.items() if key != "baseline_id"}, ensure_ascii=False), flags=re.IGNORECASE)
-        if any(token.casefold() != proposal["baseline_id"].casefold() for token in baseline_tokens):
+        # The cited evidence run may itself be named baseline-...; the rationale is required to cite it.
+        allowed_tokens = {proposal["baseline_id"].casefold()}
+        if evidence_summary is not None:
+            allowed_tokens.add(evidence_summary["run_id"].casefold())
+        if any(token.casefold() not in allowed_tokens for token in baseline_tokens):
             raise PlannerError(f"{self.label} referenced an unregistered baseline identifier in proposal text.")
         # These are policy constants, not model choices. Bind them locally so a
         # provider cannot mislabel a proposal as validation or another data class.

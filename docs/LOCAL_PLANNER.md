@@ -63,8 +63,8 @@ python -m solaceo_autonomous.cycle --planner local \
 
 ```
 python -m solaceo_autonomous.continuous --planner local \
-    --goal "Beat the best verified accuracy on contrastive-dev-v3" \
-    --interval-minutes 60 --attest-development-only
+    --goal "Beat the best verified accuracy on this dataset." \
+    --dataset synthetic-conversation-pairs-v1 --interval-minutes 60 --attest-development-only
 ```
 
 Each iteration is one ordinary governed cycle; the policy is re-read every time. The
@@ -80,4 +80,6 @@ runner prints one JSON line per cycle and stops on its own when:
 "Continuous" therefore means: it keeps working through every experiment humans have
 approved, then waits for a human. It cannot grow its own permissions.
 
-`--planner ladder --dataset <id>` runs the same loop with no model at all.
+`--planner ladder --dataset <id>` runs the same loop with no model at all. Pass `--dataset` with a model planner too, to plan from the latest verified run on that dataset; without it the planner uses the latest run overall, which may be on a dataset the operations cannot use.
+
+To run it on a free cloud VM instead of a Mac, see `deploy/oracle/README.md`.

@@ -126,17 +126,21 @@ class ModelPlanner:
     """
 
     def __init__(self, provider: ProposalProvider, goal: str, policy: dict[str, Any],
-                 label_field: str = "strategy") -> None:
+                 label_field: str = "strategy", dataset_id: str | None = None) -> None:
         self.provider = provider
         self.goal = goal
         self.policy = policy
         self.label_field = label_field
+        # Optional focus: plan from the latest verified run on this dataset instead of
+        # the latest run overall (which may be on a dataset the ladder cannot use).
+        self.dataset_id = dataset_id
 
     def plan(self, observation: dict[str, Any]) -> Plan:
         runs = observation["completed_runs"]
-        if not runs:
+        focus = [r for r in runs if self.dataset_id in r["dataset_ids"]] if self.dataset_id else runs
+        if not focus:
             raise CycleBlocked("No verified evidence yet; run a baseline cycle first.")
-        evidence = {key: runs[-1][key] for key in EVIDENCE_FIELDS}
+        evidence = {key: focus[-1][key] for key in EVIDENCE_FIELDS}
         proposal = draft_proposal(self.provider, self.goal, evidence_summary=evidence)["proposal"]
         dataset_id = proposal["dataset_version"].split("@", 1)[0]
         already_run = {
@@ -361,7 +365,8 @@ def main(argv: list[str] | None = None) -> int:
                 parser.error(f"--goal is required with --planner {args.planner}")
             provider: ProposalProvider = (OllamaProposalProvider.from_project_config() if args.planner == "local"
                                           else GeminiProposalProvider.from_project_config())
-            planner: Planner = ModelPlanner(provider, args.goal, _load_policy(), args.label_field)
+            planner: Planner = ModelPlanner(provider, args.goal, _load_policy(), args.label_field,
+                                            dataset_id=args.dataset)
         else:
             if not args.dataset:
                 parser.error("--dataset is required with --planner baseline/ladder")

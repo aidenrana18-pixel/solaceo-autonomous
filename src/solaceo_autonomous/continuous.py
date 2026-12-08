@@ -129,7 +129,8 @@ def _planner_factory(args: argparse.Namespace, parser: argparse.ArgumentParser) 
             parser.error(f"--goal is required with --planner {args.planner}")
         provider = (OllamaProposalProvider.from_project_config() if args.planner == "local"
                     else GeminiProposalProvider.from_project_config())
-        return lambda: cycle.ModelPlanner(provider, args.goal, cycle._load_policy(), args.label_field)
+        return lambda: cycle.ModelPlanner(provider, args.goal, cycle._load_policy(), args.label_field,
+                                          dataset_id=args.dataset)
     if not args.dataset:
         parser.error("--dataset is required with --planner ladder")
     return lambda: cycle.LadderPlanner(args.dataset, cycle._load_policy(), args.label_field)
@@ -140,7 +141,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--planner", choices=["local", "gemini", "ladder"], default="local",
                         help="local = Ollama on this machine (default, no API key, no cost)")
     parser.add_argument("--goal", help="Research goal for the model planner")
-    parser.add_argument("--dataset", help="Registered dataset ID (ladder planner)")
+    parser.add_argument("--dataset", help="Registered dataset ID: required for ladder, optional focus for model planners")
     parser.add_argument("--label-field", default="strategy")
     parser.add_argument("--interval-minutes", type=float, default=60.0)
     parser.add_argument("--max-cycles", type=int, default=0, help="0 = no limit")

@@ -241,3 +241,35 @@ def test_max_cycles_and_policy_are_respected(env):
         operator_attests_development_only=True, max_consecutive_failures=1,
         out=io.StringIO(), sleep=lambda _s: None)
     assert summary["reason"] == "too_many_consecutive_failures"
+
+
+def test_rationale_may_cite_an_evidence_run_named_baseline(local):
+    provider, install = local
+    evidence = {**EVIDENCE, "run_id": "baseline-contrastive-dev-v3-20261208T195410"}
+    install({"message": {"content": json.dumps(model_output(
+        rationale="Run baseline-contrastive-dev-v3-20261208T195410 measured the floor."))}})
+    assert provider.generate_proposal(GOAL, evidence_summary=evidence)["proposal_id"].startswith("local-")
+    install({"message": {"content": json.dumps(model_output(
+        rationale="Run baseline-contrastive-dev-v3-20261208T195410 beat baseline-made-up-run-1."))}})
+    with pytest.raises(PlannerError, match="unregistered baseline identifier"):
+        provider.generate_proposal(GOAL, evidence_summary=evidence)
+
+
+def test_model_planner_can_focus_on_one_dataset(env):
+    first = cycle.run_cycle(cycle.BaselinePlanner(DATASET), operator_attests_development_only=True)
+    seen = {}
+
+    class Provider(planner_provider.BoundedProposalProvider):
+        provider_id = "fake-local"
+
+        def generate_proposal(self, goal, evidence_summary=None):
+            seen["run_id"] = evidence_summary["run_id"]
+            raise PlannerError("stop here")
+
+    planner = cycle.ModelPlanner(Provider(), "Beat the floor on this dataset.", cycle._load_policy(), dataset_id=DATASET)
+    with pytest.raises(PlannerError):
+        planner.plan(cycle.observe())
+    assert seen["run_id"] == first["run_id"]
+    with pytest.raises(cycle.CycleBlocked, match="No verified evidence"):
+        cycle.ModelPlanner(Provider(), "Beat the floor on this dataset.", cycle._load_policy(),
+                           dataset_id="other-v1").plan(cycle.observe())

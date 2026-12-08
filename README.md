@@ -29,6 +29,7 @@ src/solaceo_autonomous/   governance, planning, evaluation core and the cycle ru
 src/solaceo_sandbox/      operator-only isolated execution: watchdog, secure runner, signing (see sandbox/README.md)
 sandbox/                  container image, build script and network isolation config
 tests/                    tests for the core modules
+deploy/oracle/            run the continuous loop on a free Oracle Cloud VM
 research/intent_pathways/ the one research track carried forward (latest v1.3/v1.4 only)
 docs/                     architecture, keep/discard record, learnings, roadmap, reference docs
 ```
@@ -56,7 +57,7 @@ The model (Gemini, via `GEMINI_API_KEY` in the environment or `.env`) only draft
 To plan with a free, offline model instead, run [Ollama](https://ollama.com) on the same machine and use `--planner local`. To keep going cycle after cycle, use the continuous runner, which checks the kill switch before every cycle and stops when it needs a human:
 
 ```
-python -m solaceo_autonomous.continuous --planner local --goal "..." --interval-minutes 60 --attest-development-only
+python -m solaceo_autonomous.continuous --planner local --goal "..." --dataset <id> --interval-minutes 60 --attest-development-only
 ```
 
 The local model goes through the same checks as Gemini and gets no extra authority. See `docs/LOCAL_PLANNER.md`.
