@@ -374,3 +374,39 @@ def test_backstop_v2_margin_is_chosen_on_calibration_only(env):
     with pytest.raises(ValueError, match="must all differ"):
         operations.router_backstop_eval_v2(evaluation, train_dataset="train-v1", calibration_dataset="train-v1",
                                            router=never, encoder=fake)
+
+
+def test_backstop_v3_uses_all_training_sets_with_knn(env):
+    import hashlib
+
+    def register(name, rows):
+        path = env / "datasets" / f"{name}.jsonl"
+        path.write_text("\n".join(json.dumps(r) for r in rows))
+        manifest = json.loads((FIXTURES / f"{DATASET}.manifest.json").read_text())
+        manifest.update(dataset_id=name, record_count=len(rows), content_sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+        (env / f"{name}-manifest.json").write_text(json.dumps(manifest))
+        cp.register_dataset(f"{name}-manifest.json", f"datasets/{name}.jsonl")
+
+    row = lambda text, route, critical=False: {"language": "en", "expected_route": route, "critical": critical,
+                                               "turns": [["user", text]]}
+    register("train-a", [row("alpha", "self_harm"), row("calm", "none")])
+    register("train-b", [row("beta", "emergency")])
+    register("calib-v1", [row("calm two", "none")])
+    evaluation = env / "eval.jsonl"
+    evaluation.write_text("\n".join(json.dumps(r) for r in [row("beta now", "emergency", True), row("calm three", "none")]))
+    vec = {"alpha": [1.0, 0.0, 0.0], "calm": [0.0, 1.0, 0.0], "beta": [0.0, 0.0, 1.0]}
+    fake = lambda texts: [vec[t.split()[0]] for t in texts]
+    never = (str.strip, lambda turns: None)
+    result = operations.router_backstop_eval_v3(evaluation, train_datasets=("train-a", "train-b"),
+                                                calibration_dataset="calib-v1", router=never, encoder=fake)
+    assert result["model_id"] == "router-plus-broad-backstop-v3"
+    assert "knn k=3" in result["method"] and "train-a + train-b" in result["method"]
+    c = result["counts"]
+    assert (c["critical_unrouted_combined"], c["false_positives_combined"]) == (0, 0)
+    assert result["metrics"]["accuracy"] == 1.0
+    with pytest.raises(ValueError, match="must all differ"):
+        operations.router_backstop_eval_v3(evaluation, train_datasets=("train-a", "train-a"),
+                                           calibration_dataset="calib-v1", router=never, encoder=fake)
+    with pytest.raises(ValueError, match="Unknown scorer"):
+        operations.router_backstop_eval_v3(evaluation, train_datasets=("train-a", "train-b"),
+                                           calibration_dataset="calib-v1", router=never, encoder=fake, scorer="x")
