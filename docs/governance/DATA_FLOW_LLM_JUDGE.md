@@ -33,3 +33,12 @@ The `ollama` backend runs wherever the cycle runs: your Mac, or the scheduled Gi
 
 - **Latency:** an 8B local model takes seconds per message on CPU, which fails G6's 50 ms. A judge could only run asynchronously, or behind a fast first stage.
 - **Production hosting:** the privacy reviewer would have to approve where a production judge runs.
+
+## How a run happens
+
+- **On GitHub:** `.github/workflows/solaceo-judge-eval.yml` runs only when started by hand.
+  - It checks out Solaceo AI at the pinned router commit. That repo is private, so the workflow needs a fine-grained read-only token as the secret `SOLACEO_AI_READ_TOKEN`.
+  - It installs Ollama, pulls the judge model, and logs the model's digest.
+  - It runs one governed cycle and opens a results pull request for review.
+- **On the owner's Mac:** the same governed command, through Remote Control, with Ollama installed locally.
+- **Either way:** preflight refuses the run unless `router_backstop_eval_v9` is in `policy.json`.

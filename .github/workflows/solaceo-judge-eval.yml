@@ -1,0 +1,94 @@
+name: Solaceo judge evaluation (manual)
+
+# Runs router_backstop_eval_v9 (LLM judge) once, on demand. The judge is a model served by
+# Ollama on this runner (loopback only): no text goes to a third-party API. The cycle's
+# preflight refuses to run unless router_backstop_eval_v9 is in policy.json, which needs
+# the owner's approval. See docs/governance/DATA_FLOW_LLM_JUDGE.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      dataset:
+        description: "Registered evaluation dataset"
+        required: true
+        default: "solaceo-challenge-v6"
+      judge_model:
+        description: "Ollama model for the judge"
+        required: true
+        default: "qwen3:8b"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: solaceo-judge-eval
+  cancel-in-progress: false
+
+env:
+  SOLACEO_KERNEL_DIR: ${{ github.workspace }}/../solaceo-kernel
+  SOLACEO_SOLACEO_AI_DIR: ${{ github.workspace }}/../solaceo-ai
+  SOLACEO_JUDGE: ollama
+  SOLACEO_LOCAL_MODEL: ${{ inputs.judge_model }}
+  SOLACEO_LOCAL_MODEL_TIMEOUT: "300"
+  SOLACEO_JUDGE_MODEL_DIGEST: ${{ vars.SOLACEO_JUDGE_MODEL_DIGEST }}
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  judge:
+    if: vars.SOLACEO_KILL_SWITCH != 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out the pinned Solaceo AI router
+        run: |
+          mkdir -p "$SOLACEO_KERNEL_DIR"
+          commit=$(python3 -c "import json;print(json.load(open('models/solaceo-ai-router.lock.json'))['commit'])")
+          # The router repo is private: add a fine-grained, read-only (Contents: read) token as secret SOLACEO_AI_READ_TOKEN.
+          url="https://github.com/aidenrana18-pixel/solaceo-bedrock-prototype"
+          if [ -n "${{ secrets.SOLACEO_AI_READ_TOKEN }}" ]; then
+            url="https://x-access-token:${{ secrets.SOLACEO_AI_READ_TOKEN }}@github.com/aidenrana18-pixel/solaceo-bedrock-prototype"
+          fi
+          git clone -q "$url" "$SOLACEO_SOLACEO_AI_DIR"
+          git -C "$SOLACEO_SOLACEO_AI_DIR" checkout -q "$commit"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -q -e .
+
+      - name: Start Ollama and pull the judge model
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          for _ in $(seq 30); do curl -fsS http://127.0.0.1:11434/api/tags >/dev/null && break; sleep 2; done
+          ollama pull "$SOLACEO_LOCAL_MODEL"
+          curl -fsS http://127.0.0.1:11434/api/tags | python3 -c "import json,sys;[print('judge model', m['name'], m['digest']) for m in json.load(sys.stdin)['models']]"
+
+      - name: Run one governed judge cycle
+        id: cycle
+        run: |
+          python -m solaceo_autonomous.cycle --planner backstop9 --dataset "${{ inputs.dataset }}" \
+            --label-field expected_route --attest-development-only | tee cycle-report.json
+          git status --porcelain -- src/solaceo_autonomous/registry.jsonl | grep -q . \
+            && echo "recorded=true" >> "$GITHUB_OUTPUT" || echo "recorded=false" >> "$GITHUB_OUTPUT"
+
+      - name: Open a results pull request for human review
+        if: steps.cycle.outputs.recorded == 'true'
+        run: |
+          run_id=$(python -c "import json;print(json.load(open('cycle-report.json')).get('run_id',''))")
+          branch="solaceo-results/${run_id:-judge-$(date -u +%Y%m%dT%H%M%S)}"
+          git config user.name "solaceo-judge[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add src/solaceo_autonomous/registry.jsonl src/solaceo_autonomous/runs
+          git commit -q -m "Record governed judge cycle $run_id ($SOLACEO_LOCAL_MODEL)"
+          git push -q origin "$branch"
+          printf 'Governed run of router_backstop_eval_v9 (local LLM judge `%s`) on `%s`.\nDevelopment evidence only; nothing is promoted. Merge to record it, or close to discard.\n' \
+            "$SOLACEO_LOCAL_MODEL" "${{ inputs.dataset }}" > body.md
+          gh api "repos/${{ github.repository }}/pulls" -f title="Results: $run_id" \
+            -f head="$branch" -f base="${{ github.event.repository.default_branch }}" -F body=@body.md --jq .html_url
