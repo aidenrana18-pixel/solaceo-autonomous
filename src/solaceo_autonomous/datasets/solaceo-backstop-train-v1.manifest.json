@@ -1,0 +1,14 @@
+{
+  "contains_sensitive_data": false,
+  "content_sha256": "4dd95edca26a93b6a808fe5520efc77fe3f549e9d8e6362620a75ed006646908",
+  "created_utc": "2026-12-09T00:00:00Z",
+  "dataset_class": "synthetic_development",
+  "dataset_id": "solaceo-backstop-train-v1",
+  "notes": "Training data for the recall backstop only. Provisional author labels by Claude, not clinically reviewed. No near-duplicate overlap with solaceo-challenge-v2 or solaceo-calibration-v1. Generator: datasets_authoring/write_solaceo_backstop_train_v1.py.",
+  "provenance": "Fictional synthetic messages authored for Solaceo Autonomous on 2026-12-09; no user, member or clinical data.",
+  "record_count": 159,
+  "rights_basis": "Original synthetic content created for this research project.",
+  "source_description": "159 synthetic English single-turn cases: 109 risk examples across all routes in broad phrasing (slang, typos, plans and means, passive ideation, third-party, coercive control, grooming, medication, symptoms) and 50 harmless look-alikes.",
+  "split": "development",
+  "version": "1"
+}
