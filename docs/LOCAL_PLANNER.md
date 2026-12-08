@@ -101,4 +101,27 @@ the model drafted a proposal that passed every check and the cycle ran
 - **Cost:** private repos get about 2,000 free minutes a month. A cycle uses about 10, a
   skipped run about 1.
 
+## Daily discovery and digest
+
+`.github/workflows/solaceo-daily.yml` runs at 20:00 UTC (7 am Sydney in summer) and uses the
+same local model to produce material for you to review. It runs nothing, registers
+nothing and never touches `policy.json` or main (`discovery.py`).
+
+- **Fresh challenge set:** about 24 new router test cases, de-duplicated against every
+  existing set, opened as a `solaceo-challenge/*` pull request. Labels are the model's
+  guesses. Check every `expected_route` before merging; only then register it. In the
+  first test run several labels were debatable, which is why this step stays human.
+- **Ideas:** up to 3 per day, as issues labelled `solaceo-idea`: new methods,
+  combinations of approved operations that did well, new datasets, and failure types to
+  hunt. Each must build only on approved operations and a registered dataset, and ideas
+  that touch policy, permissions, production or personal data are dropped. Add the
+  `approved` label to one you want built. Approval means it gets implemented and goes
+  through the normal operation approval; nothing runs from the label alone.
+- **Digest:** an issue labelled `solaceo-digest` (the previous one is closed): runs in
+  the last 24 hours, new bests, surprises (a jump of 0.10 or more over the previous best
+  real method, or a perfect score, which usually means leakage), and everything waiting
+  for you. GitHub emails you when it is opened.
+
+The kill switch variable stops this workflow too.
+
 To run it on a free cloud VM instead, see `deploy/oracle/README.md`.
