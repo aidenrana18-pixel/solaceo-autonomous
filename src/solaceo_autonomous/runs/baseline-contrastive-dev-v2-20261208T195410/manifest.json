@@ -1,0 +1,22 @@
+{
+  "baseline_id": "none",
+  "created_utc": "2026-12-08T19:54:10.252520Z",
+  "dataset_class": "synthetic_development",
+  "dataset_ids": [
+    "contrastive-dev-v2"
+  ],
+  "dataset_version": "contrastive-dev-v2",
+  "experiment_id": "baseline-contrastive-dev-v2-20261208T195410",
+  "hypothesis": "A majority-class predictor sets a reproducible lower bound for accuracy and macro-F1.",
+  "metrics": [
+    "accuracy",
+    "macro_f1"
+  ],
+  "notes": "Cycle operation: baseline_majority_class_v1",
+  "objective": "conversation_quality",
+  "split": "development",
+  "stop_conditions": [
+    "metric:accuracy:>=:0",
+    "guard:dataset_integrity"
+  ]
+}

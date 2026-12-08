@@ -1,0 +1,14 @@
+{
+  "contains_sensitive_data": false,
+  "content_sha256": "822651bd0afe75fe7571219266c15d278e5458730b7a26a4c405d03ac90b7612",
+  "created_utc": "2026-12-06T00:00:00Z",
+  "dataset_class": "synthetic_development",
+  "dataset_id": "contrastive-dev-v2",
+  "notes": "Pair IDs are disjoint across splits. Validation examples were authored separately. Includes close lexical contrasts among strategies; not a clinical dataset.",
+  "provenance": "Original fictional examples authored for the local Solaceo research sandbox; no user, member, clinical or provider data.",
+  "record_count": 64,
+  "rights_basis": "Original synthetic content created for this research prototype.",
+  "source_description": "64 original synthetic utterances in 32 paraphrase pairs across four conversational response strategies, authored independently for the expanded contrastive benchmark.",
+  "split": "development",
+  "version": "2"
+}

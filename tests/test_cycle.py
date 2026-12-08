@@ -97,3 +97,80 @@ def test_settings_file_rejects_unknown_keys(monkeypatch, tmp_path):
             settings.load_settings()
     finally:
         settings.load_settings.cache_clear()
+
+
+class FakeGemini:
+    """Stands in for the Gemini adapter; returns a fixed proposal built from the evidence."""
+
+    def __new__(cls, target: float):
+        from solaceo_autonomous.planner_provider import GeminiProposalProvider
+
+        class _Fake(GeminiProposalProvider):
+            def __init__(self) -> None:
+                self.provider_id = "fake-gemini"
+                self.seen_evidence = None
+
+            def generate_proposal(self, goal, evidence_summary=None):
+                self.seen_evidence = evidence_summary
+                return {
+                    "proposal_id": "gemini-0123456789abcdef",
+                    "goal": goal,
+                    "hypothesis": f"A learned bag-of-words classifier lifts accuracy to {target} above the floor.",
+                    "objective": evidence_summary["objective"],
+                    "dataset_class": "synthetic_development",
+                    "dataset_version": f"{DATASET}@1",
+                    "split": "development",
+                    "baseline_id": evidence_summary["baseline_id"],
+                    "metrics": ["accuracy"],
+                    "stop_conditions": [f"metric:accuracy:>=:{target}", "guard:dataset_integrity"],
+                    "rationale": f"Run {evidence_summary['run_id']} only measured the majority-class floor.",
+                    "limitations": ["Six synthetic records; directional only."],
+                }
+
+        return _Fake()
+
+
+GOAL = "Find a method that beats the majority-class floor."
+
+
+def test_nearest_centroid_learns_from_text(tmp_path):
+    data = tmp_path / "d.jsonl"
+    rows = [("calm breathing helps me", "a"), ("calm breathing please", "a"),
+            ("make a weekly plan", "b"), ("plan my weekly tasks", "b")]
+    data.write_text("\n".join(json.dumps({"text": t, "strategy": s}) for t, s in rows))
+    assert operations.nearest_centroid_bow_v1(data)["metrics"]["accuracy"] == 1.0
+
+
+def test_model_planner_runs_next_operation_from_evidence(env):
+    cycle.run_cycle(cycle.BaselinePlanner(DATASET), operator_attests_development_only=True)
+    policy = json.loads((env / "policy.json").read_text())
+    policy["allowed_operations"].append("nearest_centroid_bow_v1")
+    (env / "policy.json").write_text(json.dumps(policy))
+    provider = FakeGemini(0.5)
+    report = cycle.run_cycle(cycle.ModelPlanner(provider, GOAL, policy), operator_attests_development_only=True)
+    assert report["status"] == "completed", report["stages"].get("preflight")
+    assert report["stages"]["plan"]["operation"] == "nearest_centroid_bow_v1"
+    assert provider.seen_evidence["development_metrics"] == {"majority-class-v1": {"accuracy": 0.333333, "macro_f1": 0.125}}
+    assert set(report["stages"]["evaluate"]["targets"]) == {"accuracy"}
+
+
+def test_model_planner_blocks_target_not_above_floor(env):
+    cycle.run_cycle(cycle.BaselinePlanner(DATASET), operator_attests_development_only=True)
+    policy = json.loads((env / "policy.json").read_text())
+    policy["allowed_operations"].append("nearest_centroid_bow_v1")
+    report = cycle.run_cycle(cycle.ModelPlanner(FakeGemini(0.3), GOAL, policy), operator_attests_development_only=True)
+    assert report["status"] == "blocked"
+    assert "target_not_above_best_observed:accuracy" in report["stages"]["preflight"]["blockers"]
+
+
+def test_model_planner_needs_unapproved_operation_to_continue(env):
+    cycle.run_cycle(cycle.BaselinePlanner(DATASET), operator_attests_development_only=True)
+    policy = json.loads((env / "policy.json").read_text())  # learning op not approved
+    with pytest.raises(cycle.CycleBlocked, match="No approved operation left"):
+        cycle.run_cycle(cycle.ModelPlanner(FakeGemini(0.5), GOAL, policy), operator_attests_development_only=True)
+
+
+def test_model_planner_needs_evidence_first(env):
+    policy = json.loads((env / "policy.json").read_text())
+    with pytest.raises(cycle.CycleBlocked, match="No verified evidence"):
+        cycle.run_cycle(cycle.ModelPlanner(FakeGemini(0.5), GOAL, policy), operator_attests_development_only=True)

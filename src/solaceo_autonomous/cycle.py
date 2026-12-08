@@ -20,7 +20,8 @@ from typing import Any, Protocol
 
 from . import control_plane as cp
 from . import research_history as history
-from .operations import OPERATIONS
+from .operations import OPERATION_LADDER, OPERATION_METRICS, OPERATION_MODEL_IDS, OPERATIONS
+from .planner_provider import GeminiProposalProvider, ProposalProvider, draft_proposal
 from .proposal_preflight import proposal_preflight
 from .research_planner import PlannerError, validate_proposal
 from .settings import load_settings
@@ -38,6 +39,7 @@ class Plan:
     operation: str
     dataset_id: str
     operation_args: dict[str, Any] = field(default_factory=dict)
+    evidence: dict[str, Any] | None = None
 
 
 class Planner(Protocol):
@@ -73,6 +75,48 @@ class BaselinePlanner:
             "limitations": ["Synthetic development data only.", "A floor, not a model; says nothing about real conversations."],
         }
         return Plan(proposal, "baseline_majority_class_v1", self.dataset_id, {"label_field": self.label_field})
+
+
+EVIDENCE_FIELDS = ("run_id", "objective", "baseline_id", "dataset_ids", "artifact_sha256",
+                   "development_metrics", "method", "limitations")
+
+
+class ModelPlanner:
+    """Model-backed planner: a language model drafts the hypothesis from verified evidence.
+
+    The model only writes the proposal. This class picks the operation itself: the
+    simplest approved, implemented operation that can measure the proposal's metrics
+    and has not yet been run on that dataset. It never lets the model name code to run.
+    """
+
+    def __init__(self, provider: ProposalProvider, goal: str, policy: dict[str, Any],
+                 label_field: str = "strategy") -> None:
+        self.provider = provider
+        self.goal = goal
+        self.policy = policy
+        self.label_field = label_field
+
+    def plan(self, observation: dict[str, Any]) -> Plan:
+        runs = observation["completed_runs"]
+        if not runs:
+            raise CycleBlocked("No verified evidence yet; run a baseline cycle first.")
+        evidence = {key: runs[-1][key] for key in EVIDENCE_FIELDS}
+        proposal = draft_proposal(self.provider, self.goal, evidence_summary=evidence)["proposal"]
+        dataset_id = proposal["dataset_version"].split("@", 1)[0]
+        already_run = {
+            model_id
+            for run in runs if dataset_id in run["dataset_ids"]
+            for model_id in run["development_metrics"]
+        }
+        allowed = set(self.policy.get("allowed_operations", []))
+        for operation in OPERATION_LADDER:
+            if (operation in allowed and set(proposal["metrics"]) <= OPERATION_METRICS[operation]
+                    and OPERATION_MODEL_IDS[operation] not in already_run):
+                return Plan(proposal, operation, dataset_id, {"label_field": self.label_field}, evidence)
+        raise CycleBlocked(
+            "No approved operation left that can test this proposal. "
+            "A human needs to implement and approve a new operation."
+        )
 
 
 def observe() -> dict[str, Any]:
@@ -111,12 +155,14 @@ def preflight(plan: Plan, observation: dict[str, Any], policy: dict[str, Any]) -
             blockers.append("dataset_not_synthetic_development")
     if plan.proposal["dataset_version"].split("@", 1)[0] != plan.dataset_id:
         blockers.append("proposal_dataset_mismatch")
-    prior = [r for r in observation["completed_runs"] if r["run_id"] == plan.proposal["baseline_id"]]
+    prior = [plan.evidence] if plan.evidence else [
+        r for r in observation["completed_runs"] if r["run_id"] == plan.proposal["baseline_id"]
+    ]
     if prior:
         review = proposal_preflight(plan.proposal, prior[0])
         blockers += review.get("blockers", [])
         warnings += review.get("warnings", [])
-    elif plan.proposal["baseline_id"] != "none":
+    elif plan.proposal["baseline_id"] != "none" and not plan.evidence:
         blockers.append("baseline_run_not_verified")
     return {"status": "blocked" if blockers else "ready", "blockers": blockers, "warnings": warnings}
 
@@ -129,7 +175,10 @@ def run_cycle(planner: Planner, *, operator_attests_development_only: bool) -> d
     observation = observe()
     report["stages"]["observe"] = {"completed_runs": len(observation["completed_runs"]), "datasets": observation["datasets"]}
 
-    plan = planner.plan(observation)
+    try:
+        plan = planner.plan(observation)
+    except PlannerError as exc:
+        raise CycleBlocked(f"Planner failed: {exc}") from exc
     try:
         proposal = validate_proposal(plan.proposal)
     except PlannerError as exc:
@@ -189,7 +238,18 @@ def run_cycle(planner: Planner, *, operator_attests_development_only: bool) -> d
 
     # Close the loop: the new finding must be visible to the next cycle's observe stage.
     visible = any(r["run_id"] == run_id for r in history.verified_completed_runs())
-    report["stages"]["evaluate"] = {"recorded_in_knowledge_base": visible, "promotion": "requires human review"}
+    targets = {}
+    for condition in proposal["stop_conditions"]:
+        parts = condition.split(":")
+        if len(parts) == 4 and parts[0] == "metric" and parts[2] == ">=" and parts[1] in result["metrics"]:
+            targets[parts[1]] = {"target": float(parts[3]), "observed": result["metrics"][parts[1]],
+                                 "met": result["metrics"][parts[1]] >= float(parts[3])}
+    report["stages"]["evaluate"] = {
+        "recorded_in_knowledge_base": visible,
+        "targets": targets,
+        "hypothesis_supported": bool(targets) and all(t["met"] for t in targets.values()),
+        "promotion": "requires human review",
+    }
     report["status"] = "completed" if visible else "recorded_but_not_visible"
     report["run_id"] = run_id
     (cp.RUNS / run_id / "cycle-report.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -198,14 +258,24 @@ def run_cycle(planner: Planner, *, operator_attests_development_only: bool) -> d
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run one governed Solaceo Autonomous cycle")
-    parser.add_argument("--dataset", required=True, help="Registered synthetic development dataset ID")
+    parser.add_argument("--planner", choices=["baseline", "gemini"], default="baseline")
+    parser.add_argument("--goal", help="Research goal for the model planner")
+    parser.add_argument("--dataset", help="Registered synthetic development dataset ID (baseline planner)")
     parser.add_argument("--label-field", default="strategy")
     parser.add_argument("--attest-development-only", action="store_true",
                         help="Operator attests the dataset is synthetic development data")
     args = parser.parse_args(argv)
     try:
-        report = run_cycle(BaselinePlanner(args.dataset, args.label_field),
-                           operator_attests_development_only=args.attest_development_only)
+        if args.planner == "gemini":
+            if not args.goal:
+                parser.error("--goal is required with --planner gemini")
+            planner: Planner = ModelPlanner(GeminiProposalProvider.from_project_config(), args.goal,
+                                            _load_policy(), args.label_field)
+        else:
+            if not args.dataset:
+                parser.error("--dataset is required with --planner baseline")
+            planner = BaselinePlanner(args.dataset, args.label_field)
+        report = run_cycle(planner, operator_attests_development_only=args.attest_development_only)
     except (CycleBlocked, cp.PolicyError, history.ResearchHistoryError, OSError, ValueError) as exc:
         print(json.dumps({"status": "blocked", "reason": str(exc)}, indent=2))
         return 2

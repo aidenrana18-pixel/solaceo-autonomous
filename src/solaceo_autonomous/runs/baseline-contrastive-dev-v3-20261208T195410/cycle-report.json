@@ -1,0 +1,81 @@
+{
+  "run_id": "baseline-contrastive-dev-v3-20261208T195410",
+  "stages": {
+    "evaluate": {
+      "hypothesis_supported": true,
+      "promotion": "requires human review",
+      "recorded_in_knowledge_base": true,
+      "targets": {
+        "accuracy": {
+          "met": true,
+          "observed": 0.25,
+          "target": 0.0
+        }
+      }
+    },
+    "execute": {
+      "elapsed_seconds": 0.004,
+      "method": "Majority-class baseline on 'strategy': always predicts 'action_planning' (8/32 records). No training, no model, no network.",
+      "metrics": {
+        "accuracy": 0.25,
+        "macro_f1": 0.1
+      },
+      "model_id": "majority-class-v1",
+      "operation": "baseline_majority_class_v1"
+    },
+    "observe": {
+      "completed_runs": 2,
+      "datasets": [
+        "contrastive-dev-v2",
+        "contrastive-dev-v3",
+        "synthetic-conversation-pairs-v1"
+      ]
+    },
+    "plan": {
+      "operation": "baseline_majority_class_v1",
+      "proposal": {
+        "baseline_id": "none",
+        "dataset_class": "synthetic_development",
+        "dataset_version": "contrastive-dev-v3",
+        "goal": "Establish the score floor any Solaceo model must beat on contrastive-dev-v3.",
+        "hypothesis": "A majority-class predictor sets a reproducible lower bound for accuracy and macro-F1.",
+        "limitations": [
+          "Synthetic development data only.",
+          "A floor, not a model; says nothing about real conversations."
+        ],
+        "metrics": [
+          "accuracy",
+          "macro_f1"
+        ],
+        "objective": "conversation_quality",
+        "proposal_id": "baseline-contrastive-dev-v3-20261208T195410",
+        "rationale": "Bootstrap cycle: proves the full loop on a harmless, deterministic operation.",
+        "split": "development",
+        "stop_conditions": [
+          "metric:accuracy:>=:0",
+          "guard:dataset_integrity"
+        ]
+      }
+    },
+    "preflight": {
+      "blockers": [],
+      "status": "ready",
+      "warnings": []
+    },
+    "record": {
+      "artifact_path": "runs/baseline-contrastive-dev-v3-20261208T195410/summary.json",
+      "artifact_sha256": "1bd41c35bc802ccdb690f27d21bc28c352ae6da5aec6af09a32954a94d2212cb",
+      "completed": true,
+      "execution_enabled": false,
+      "run_id": "baseline-contrastive-dev-v3-20261208T195410"
+    },
+    "register": {
+      "manifest_sha256": "bf02fefbd4809c21ba868021b7d010ed182cf9c6ead7ccfb4f496d22879f6258",
+      "manifest_valid": true,
+      "registry_match": true,
+      "run_id": "baseline-contrastive-dev-v3-20261208T195410"
+    }
+  },
+  "started_utc": "2026-12-08T19:54:10.425265+00:00",
+  "status": "completed"
+}

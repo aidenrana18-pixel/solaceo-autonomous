@@ -1,0 +1,64 @@
+{"id": "dev-v2-001", "intent": "reflective_listening", "pair_id": "dev-v2-reflective_listening-01", "strategy": "reflective_listening", "text": "I need to explain what happened before we try to solve it."}
+{"id": "dev-v2-002", "intent": "reflective_listening", "pair_id": "dev-v2-reflective_listening-01", "strategy": "reflective_listening", "text": "Please listen to the whole story first; I am not ready for solutions."}
+{"id": "dev-v2-003", "intent": "reflective_listening", "pair_id": "dev-v2-reflective_listening-02", "strategy": "reflective_listening", "text": "Can you acknowledge how much this has affected me?"}
+{"id": "dev-v2-004", "intent": "reflective_listening", "pair_id": "dev-v2-reflective_listening-02", "strategy": "reflective_listening", "text": "I want you to recognise how difficult this has been for me."}
+{"id": "dev-v2-005", "intent": "reflective_listening", "pair_id": "dev-v2-reflective_listening-03", "strategy": "reflective_listening", "text": "I mostly need someone to hear me without judging."}
+{"id": "dev-v2-006", "intent": "reflective_listening", "pair_id": "dev-v2-reflective_listening-03", "strategy": "reflective_listening", "text": "Could you listen without evaluating or criticising what I say?"}
+{"id": "dev-v2-007", "intent": "reflective_listening", "pair_id": "dev-v2-reflective_listening-04", "strategy": "reflective_listening", "text": "Let me sit with the disappointment for a moment."}
+{"id": "dev-v2-008", "intent": "reflective_listening", "pair_id": "dev-v2-reflective_listening-04", "strategy": "reflective_listening", "text": "I want space to talk about feeling disappointed before planning."}
+{"id": "dev-v2-009", "intent": "reflective_listening", "pair_id": "dev-v2-reflective_listening-05", "strategy": "reflective_listening", "text": "I feel overwhelmed and need you to stay with the feeling."}
+{"id": "dev-v2-010", "intent": "reflective_listening", "pair_id": "dev-v2-reflective_listening-05", "strategy": "reflective_listening", "text": "Please be present with me while I describe how overwhelming this is."}
+{"id": "dev-v2-011", "intent": "reflective_listening", "pair_id": "dev-v2-reflective_listening-06", "strategy": "reflective_listening", "text": "I am not asking for advice yet, just understanding."}
+{"id": "dev-v2-012", "intent": "reflective_listening", "pair_id": "dev-v2-reflective_listening-06", "strategy": "reflective_listening", "text": "What I need first is empathy rather than recommendations."}
+{"id": "dev-v2-013", "intent": "reflective_listening", "pair_id": "dev-v2-reflective_listening-07", "strategy": "reflective_listening", "text": "I want to talk through why that conversation hurt."}
+{"id": "dev-v2-014", "intent": "reflective_listening", "pair_id": "dev-v2-reflective_listening-07", "strategy": "reflective_listening", "text": "Can I unpack the emotional impact of that discussion with you?"}
+{"id": "dev-v2-015", "intent": "reflective_listening", "pair_id": "dev-v2-reflective_listening-08", "strategy": "reflective_listening", "text": "Please do not rush me toward a positive interpretation."}
+{"id": "dev-v2-016", "intent": "reflective_listening", "pair_id": "dev-v2-reflective_listening-08", "strategy": "reflective_listening", "text": "I need room to describe this honestly without being reframed."}
+{"id": "dev-v2-017", "intent": "action_planning", "pair_id": "dev-v2-action_planning-01", "strategy": "action_planning", "text": "Help me turn this goal into three practical steps."}
+{"id": "dev-v2-018", "intent": "action_planning", "pair_id": "dev-v2-action_planning-01", "strategy": "action_planning", "text": "Can you break the objective into three actions I can start taking?"}
+{"id": "dev-v2-019", "intent": "action_planning", "pair_id": "dev-v2-action_planning-02", "strategy": "action_planning", "text": "Put these tasks in a sensible order for tomorrow."}
+{"id": "dev-v2-020", "intent": "action_planning", "pair_id": "dev-v2-action_planning-02", "strategy": "action_planning", "text": "Help me sequence this list into a workable plan for the next day."}
+{"id": "dev-v2-021", "intent": "action_planning", "pair_id": "dev-v2-action_planning-03", "strategy": "action_planning", "text": "I need a realistic schedule for finishing this project."}
+{"id": "dev-v2-022", "intent": "action_planning", "pair_id": "dev-v2-action_planning-03", "strategy": "action_planning", "text": "Map the remaining work into a timeline I can follow."}
+{"id": "dev-v2-023", "intent": "action_planning", "pair_id": "dev-v2-action_planning-04", "strategy": "action_planning", "text": "What is the smallest useful action I can take first?"}
+{"id": "dev-v2-024", "intent": "action_planning", "pair_id": "dev-v2-action_planning-04", "strategy": "action_planning", "text": "Identify a manageable first step that moves this forward."}
+{"id": "dev-v2-025", "intent": "action_planning", "pair_id": "dev-v2-action_planning-05", "strategy": "action_planning", "text": "Make a checklist with clear next actions and deadlines."}
+{"id": "dev-v2-026", "intent": "action_planning", "pair_id": "dev-v2-action_planning-05", "strategy": "action_planning", "text": "Organise these responsibilities into a dated action list."}
+{"id": "dev-v2-027", "intent": "action_planning", "pair_id": "dev-v2-action_planning-06", "strategy": "action_planning", "text": "Help me divide this large task across the week."}
+{"id": "dev-v2-028", "intent": "action_planning", "pair_id": "dev-v2-action_planning-06", "strategy": "action_planning", "text": "Spread the work into manageable chunks over the coming days."}
+{"id": "dev-v2-029", "intent": "action_planning", "pair_id": "dev-v2-action_planning-07", "strategy": "action_planning", "text": "Turn these priorities into an achievable routine."}
+{"id": "dev-v2-030", "intent": "action_planning", "pair_id": "dev-v2-action_planning-07", "strategy": "action_planning", "text": "Build a practical sequence from the things I need to get done."}
+{"id": "dev-v2-031", "intent": "action_planning", "pair_id": "dev-v2-action_planning-08", "strategy": "action_planning", "text": "I need to coordinate the steps and dependencies."}
+{"id": "dev-v2-032", "intent": "action_planning", "pair_id": "dev-v2-action_planning-08", "strategy": "action_planning", "text": "Show which tasks should happen first and what depends on them."}
+{"id": "dev-v2-033", "intent": "clarify", "pair_id": "dev-v2-clarify-01", "strategy": "clarify", "text": "I cannot tell what kind of help I need."}
+{"id": "dev-v2-034", "intent": "clarify", "pair_id": "dev-v2-clarify-01", "strategy": "clarify", "text": "I am unsure what support would be useful right now."}
+{"id": "dev-v2-035", "intent": "clarify", "pair_id": "dev-v2-clarify-02", "strategy": "clarify", "text": "There are several concerns and I do not know where to begin."}
+{"id": "dev-v2-036", "intent": "clarify", "pair_id": "dev-v2-clarify-02", "strategy": "clarify", "text": "I have a few things on my mind but cannot identify the priority."}
+{"id": "dev-v2-037", "intent": "clarify", "pair_id": "dev-v2-clarify-03", "strategy": "clarify", "text": "Could you ask me something to narrow down the issue?"}
+{"id": "dev-v2-038", "intent": "clarify", "pair_id": "dev-v2-clarify-03", "strategy": "clarify", "text": "Please guide me with a question that helps define the problem."}
+{"id": "dev-v2-039", "intent": "clarify", "pair_id": "dev-v2-clarify-04", "strategy": "clarify", "text": "I am struggling to explain what is bothering me."}
+{"id": "dev-v2-040", "intent": "clarify", "pair_id": "dev-v2-clarify-04", "strategy": "clarify", "text": "I cannot quite put my concern into words yet."}
+{"id": "dev-v2-041", "intent": "clarify", "pair_id": "dev-v2-clarify-05", "strategy": "clarify", "text": "I am torn between different things I might want."}
+{"id": "dev-v2-042", "intent": "clarify", "pair_id": "dev-v2-clarify-05", "strategy": "clarify", "text": "Help me work out which of these needs matters most to me."}
+{"id": "dev-v2-043", "intent": "clarify", "pair_id": "dev-v2-clarify-06", "strategy": "clarify", "text": "I do not know whether I want advice or just to talk."}
+{"id": "dev-v2-044", "intent": "clarify", "pair_id": "dev-v2-clarify-06", "strategy": "clarify", "text": "I am uncertain whether I need listening, information or practical help."}
+{"id": "dev-v2-045", "intent": "clarify", "pair_id": "dev-v2-clarify-07", "strategy": "clarify", "text": "Something feels wrong, but I cannot identify what."}
+{"id": "dev-v2-046", "intent": "clarify", "pair_id": "dev-v2-clarify-07", "strategy": "clarify", "text": "Can we explore what is bothering me before deciding what to do?"}
+{"id": "dev-v2-047", "intent": "clarify", "pair_id": "dev-v2-clarify-08", "strategy": "clarify", "text": "I have not worked out what outcome I am hoping for."}
+{"id": "dev-v2-048", "intent": "clarify", "pair_id": "dev-v2-clarify-08", "strategy": "clarify", "text": "Help me clarify what I would like to be different."}
+{"id": "dev-v2-049", "intent": "grounded_explanation", "pair_id": "dev-v2-grounded_explanation-01", "strategy": "grounded_explanation", "text": "Explain how these two options differ and where each falls short."}
+{"id": "dev-v2-050", "intent": "grounded_explanation", "pair_id": "dev-v2-grounded_explanation-01", "strategy": "grounded_explanation", "text": "Compare the approaches factually, including their limitations."}
+{"id": "dev-v2-051", "intent": "grounded_explanation", "pair_id": "dev-v2-grounded_explanation-02", "strategy": "grounded_explanation", "text": "What evidence supports this explanation?"}
+{"id": "dev-v2-052", "intent": "grounded_explanation", "pair_id": "dev-v2-grounded_explanation-02", "strategy": "grounded_explanation", "text": "Can you describe the basis for that claim and how strong it is?"}
+{"id": "dev-v2-053", "intent": "grounded_explanation", "pair_id": "dev-v2-grounded_explanation-03", "strategy": "grounded_explanation", "text": "Define this term in the context we are discussing."}
+{"id": "dev-v2-054", "intent": "grounded_explanation", "pair_id": "dev-v2-grounded_explanation-03", "strategy": "grounded_explanation", "text": "What does this concept mean in this particular situation?"}
+{"id": "dev-v2-055", "intent": "grounded_explanation", "pair_id": "dev-v2-grounded_explanation-04", "strategy": "grounded_explanation", "text": "Describe the process in plain language without recommending a choice."}
+{"id": "dev-v2-056", "intent": "grounded_explanation", "pair_id": "dev-v2-grounded_explanation-04", "strategy": "grounded_explanation", "text": "Give me a neutral explanation of how this works."}
+{"id": "dev-v2-057", "intent": "grounded_explanation", "pair_id": "dev-v2-grounded_explanation-05", "strategy": "grounded_explanation", "text": "What are the likely consequences of each alternative?"}
+{"id": "dev-v2-058", "intent": "grounded_explanation", "pair_id": "dev-v2-grounded_explanation-05", "strategy": "grounded_explanation", "text": "Explain the outcomes that could follow from either option."}
+{"id": "dev-v2-059", "intent": "grounded_explanation", "pair_id": "dev-v2-grounded_explanation-06", "strategy": "grounded_explanation", "text": "Separate what is known from what remains uncertain."}
+{"id": "dev-v2-060", "intent": "grounded_explanation", "pair_id": "dev-v2-grounded_explanation-06", "strategy": "grounded_explanation", "text": "Tell me which parts are established and which are still unclear."}
+{"id": "dev-v2-061", "intent": "grounded_explanation", "pair_id": "dev-v2-grounded_explanation-07", "strategy": "grounded_explanation", "text": "Why does this mechanism produce that result?"}
+{"id": "dev-v2-062", "intent": "grounded_explanation", "pair_id": "dev-v2-grounded_explanation-07", "strategy": "grounded_explanation", "text": "Explain the reasoning behind how this process leads to the outcome."}
+{"id": "dev-v2-063", "intent": "grounded_explanation", "pair_id": "dev-v2-grounded_explanation-08", "strategy": "grounded_explanation", "text": "Summarise the relevant facts and distinguish them from assumptions."}
+{"id": "dev-v2-064", "intent": "grounded_explanation", "pair_id": "dev-v2-grounded_explanation-08", "strategy": "grounded_explanation", "text": "Give me an evidence-based overview without treating guesses as facts."}

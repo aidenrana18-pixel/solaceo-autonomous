@@ -43,7 +43,15 @@ Machine-specific paths (kernel dir, exchange dir, evaluator key, Docker, OpenSSL
 python -m solaceo_autonomous.cycle --dataset <registered-dataset-id> --attest-development-only
 ```
 
-One cycle observes the verified registry, plans one experiment, preflights it against `policy.json` and the kill switch, registers it, runs one fixed operation from `operations.py`, records the signed-off summary, and checks that the next cycle can see the new finding. The first operation is `baseline_majority_class_v1`: the score floor any model has to beat. It only runs once a human adds it to `policy.json`.
+One cycle observes the verified registry, plans one experiment, preflights it against `policy.json` and the kill switch, registers it, runs one fixed operation from `operations.py`, records the signed-off summary, and checks that the next cycle can see the new finding. The first operation is `baseline_majority_class_v1`: the score floor any model has to beat. It is approved in `policy.json`.
+
+With verified evidence in the registry, a language model can plan the next cycle:
+
+```
+python -m solaceo_autonomous.cycle --planner gemini --goal "Beat the majority-class floor on contrastive-dev-v3" --attest-development-only
+```
+
+The model (Gemini, via `GEMINI_API_KEY` in the environment or `.env`) only drafts the hypothesis, metrics and target from the latest verified finding. The cycle then picks the simplest approved operation that can test it and has not run on that dataset yet (`operations.OPERATION_LADDER`). Preflight rejects targets that are not above the best observed score. When the ladder runs out, the cycle stops and asks for a human to implement and approve a new operation.
 
 ## Ground rules (from the policy, unchanged)
 
@@ -54,6 +62,6 @@ One cycle observes the verified registry, plans one experiment, preflights it ag
 
 ## Status
 
-Core: 92 tests pass (`pip install -e .[dev] && pytest`). Research track: 29 tests pass (`cd research/intent_pathways/src && pytest test_*.py`). Verified on Python 3.13 on 2026-12-08.
+Core: 97 tests pass (`pip install -e .[dev] && pytest`). Research track: 29 tests pass (`cd research/intent_pathways/src && pytest test_*.py`). Verified on Python 3.13 on 2026-12-08.
 
 Changes made while porting: test imports renamed from `research.autonomy` to `solaceo_autonomous`; five tests that relied on the old local registry and datasets now use an isolated temp workspace (`tests/conftest.py`, `tests/fixtures/`); research-track tests register their dynamically loaded modules in `sys.modules`. No module source was changed.

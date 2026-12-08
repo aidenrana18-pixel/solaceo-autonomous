@@ -1,0 +1,14 @@
+{
+  "contains_sensitive_data": false,
+  "content_sha256": "64a4057ba529434284b978df4ae80ed374c01625d7d67cc497082a5734a87697",
+  "created_utc": "2026-12-06T00:00:00Z",
+  "dataset_class": "synthetic_development",
+  "dataset_id": "contrastive-dev-v3",
+  "notes": "Scenario-matched synthetic contrastive challenge. All labels and wording require independent human review before use as validated evaluation ground truth.",
+  "provenance": "Original fictional examples authored for the local Solaceo research sandbox; no user, member, clinical or provider data.",
+  "record_count": 32,
+  "rights_basis": "Original synthetic content created for this research prototype.",
+  "source_description": "32 synthetic utterances across four scenario groups and four response strategies, with two paraphrases per strategy in each scenario.",
+  "split": "development",
+  "version": "3"
+}
