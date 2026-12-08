@@ -1,0 +1,81 @@
+{
+  "run_id": "nearest-centroid-bow-contrastive-dev-v3-20261208T195550",
+  "stages": {
+    "evaluate": {
+      "hypothesis_supported": true,
+      "promotion": "requires human review",
+      "recorded_in_knowledge_base": true,
+      "targets": {
+        "accuracy": {
+          "met": true,
+          "observed": 0.8125,
+          "target": 0.35
+        }
+      }
+    },
+    "execute": {
+      "elapsed_seconds": 0.007,
+      "method": "Leave-one-out nearest-centroid on bag-of-words 'text' to predict 'strategy' over 32 records; 0 label(s) have a single example. Pure Python, no network.",
+      "metrics": {
+        "accuracy": 0.8125,
+        "macro_f1": 0.806173
+      },
+      "model_id": "nearest-centroid-bow-v1",
+      "operation": "nearest_centroid_bow_v1"
+    },
+    "observe": {
+      "completed_runs": 3,
+      "datasets": [
+        "contrastive-dev-v2",
+        "contrastive-dev-v3",
+        "synthetic-conversation-pairs-v1"
+      ]
+    },
+    "plan": {
+      "operation": "nearest_centroid_bow_v1",
+      "proposal": {
+        "baseline_id": "none",
+        "dataset_class": "synthetic_development",
+        "dataset_version": "contrastive-dev-v3",
+        "goal": "Beat the best verified accuracy on contrastive-dev-v3.",
+        "hypothesis": "nearest_centroid_bow_v1 raises accuracy to at least 0.35, above the best verified 0.2500.",
+        "limitations": [
+          "Synthetic development data only.",
+          "Leave-one-out on a small set; directional, not validation."
+        ],
+        "metrics": [
+          "accuracy",
+          "macro_f1"
+        ],
+        "objective": "conversation_quality",
+        "proposal_id": "nearest-centroid-bow-contrastive-dev-v3-20261208T195550",
+        "rationale": "Next untried approved operation after verified run baseline-contrastive-dev-v3-20261208T195410.",
+        "split": "development",
+        "stop_conditions": [
+          "metric:accuracy:>=:0.35",
+          "guard:dataset_integrity"
+        ]
+      }
+    },
+    "preflight": {
+      "blockers": [],
+      "status": "ready",
+      "warnings": []
+    },
+    "record": {
+      "artifact_path": "runs/nearest-centroid-bow-contrastive-dev-v3-20261208T195550/summary.json",
+      "artifact_sha256": "1e7b6604aa8583a0945ac8a9ee70b1ca8f935653e388c37b0b037368c2b8e525",
+      "completed": true,
+      "execution_enabled": false,
+      "run_id": "nearest-centroid-bow-contrastive-dev-v3-20261208T195550"
+    },
+    "register": {
+      "manifest_sha256": "b468515f1412c8677aa69db27c1c0d844697c01b45f2c3a7e5cd6cceaa7553a2",
+      "manifest_valid": true,
+      "registry_match": true,
+      "run_id": "nearest-centroid-bow-contrastive-dev-v3-20261208T195550"
+    }
+  },
+  "started_utc": "2026-12-08T19:55:50.695524+00:00",
+  "status": "completed"
+}
