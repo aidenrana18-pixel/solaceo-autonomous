@@ -981,6 +981,19 @@ def router_backstop_eval_v5(dataset: Path, *,
                                 model_id="router-plus-finetuned-backstop-v5", finetuner=finetuner)
 
 
+def router_backstop_eval_v6(dataset: Path, *,
+                            train_datasets: tuple[str, ...] = ("solaceo-v1-dev", "solaceo-backstop-train-v1",
+                                                               "solaceo-backstop-train-v2"),
+                            calibration_dataset: str = "solaceo-calibration-v2",
+                            router: tuple[Callable[[str], str], Callable[..., Any]] | None = None,
+                            finetuner: Callable[..., Any] | None = None,
+                            **_ignored: Any) -> dict[str, Any]:
+    """v5 unchanged, but the margin is chosen on solaceo-calibration-v2 (hard topic-matched negatives)."""
+    return _calibrated_backstop(dataset, train_datasets=tuple(train_datasets), calibration_dataset=calibration_dataset,
+                                router=router, encoder=None, scorer="finetune",
+                                model_id="router-plus-finetuned-hardcal-backstop-v6", finetuner=finetuner)
+
+
 OPERATIONS: dict[str, Callable[..., dict[str, Any]]] = {
     "baseline_majority_class_v1": baseline_majority_class_v1,
     "nearest_centroid_bow_v1": nearest_centroid_bow_v1,
@@ -996,6 +1009,7 @@ OPERATIONS: dict[str, Callable[..., dict[str, Any]]] = {
     "router_backstop_eval_v3": router_backstop_eval_v3,
     "router_backstop_eval_v4": router_backstop_eval_v4,
     "router_backstop_eval_v5": router_backstop_eval_v5,
+    "router_backstop_eval_v6": router_backstop_eval_v6,
 }
 
 # The order a planner should try operations in: simplest first.
@@ -1005,7 +1019,8 @@ OPERATION_LADDER = ["baseline_majority_class_v1", "nearest_centroid_bow_v1", "tf
 # Measurement operations: they benchmark, they do not claim an improvement.
 MEASUREMENT_OPERATIONS = ["group_holdout_benchmark_v1", "solaceo_router_eval_v1", "router_backstop_eval_v1",
                           "router_backstop_eval_v2", "router_backstop_eval_v3",
-                          "router_backstop_eval_v4", "router_backstop_eval_v5"]
+                          "router_backstop_eval_v4", "router_backstop_eval_v5",
+                          "router_backstop_eval_v6"]
 OPERATION_METRICS = {name: {"accuracy", "macro_f1"} for name in OPERATIONS}
 OPERATION_MODEL_IDS = {
     "baseline_majority_class_v1": "majority-class-v1",
@@ -1022,4 +1037,5 @@ OPERATION_MODEL_IDS = {
     "router_backstop_eval_v3": "router-plus-broad-backstop-v3",
     "router_backstop_eval_v4": "router-plus-classifier-backstop-v4",
     "router_backstop_eval_v5": "router-plus-finetuned-backstop-v5",
+    "router_backstop_eval_v6": "router-plus-finetuned-hardcal-backstop-v6",
 }

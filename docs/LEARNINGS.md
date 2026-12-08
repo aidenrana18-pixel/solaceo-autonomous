@@ -70,3 +70,8 @@ The first entries in Solaceo Autonomous's knowledge base, distilled from the pre
 - Topic-matched pairs plus end-to-end tuning are what finally move the model from topic to intent. Better heads on frozen embeddings did not.
 - Calibrating on 40 easy negatives under-estimates false alarms on topic-matched look-alikes: 10% target, 20–28% observed. The calibration set must contain the same kind of hard negatives as the deployment.
 - Remaining misses are mostly calm, implied self-harm plans. They are the hardest category, and the one where human review of labels matters most.
+
+## Hard calibration exposes the false-alarm problem (2026-12-09, preview only)
+- On `solaceo-calibration-v2` (76 topic-matched harmless messages), the fine-tuned backstop flags over 30% at v5's margin. Holding calibration false alarms at 10% forces the margin to 0.90. Unrouted critical cases then rise from 7 to 44 of 71 on challenge v4, and from 12 to 54 on challenge v3.
+- No threshold fixes this. The model does not yet separate risk from close look-alikes, so the fix belongs in training (many more hard negative pairs), not calibration. `router_backstop_eval_v6` (v5 + hard calibration) is therefore not proposed for policy.
+- For a safety backstop, a calibration rule that caps false alarms at any recall cost is the wrong priority. Promotion gates now fix recall first (G1) and cap false alarms separately (G2).
