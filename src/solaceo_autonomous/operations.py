@@ -663,6 +663,122 @@ def router_backstop_eval_v1(dataset: Path, *, train_dataset: str = "solaceo-v1-d
     }
 
 
+# Declared before any calibration was run: the margin is the smallest value on this grid
+# that keeps false alarms on calibration negatives at or below this rate.
+MARGIN_GRID = [round(-0.20 + 0.01 * i, 2) for i in range(51)]  # -0.20 .. 0.30
+MAX_CALIBRATION_FALSE_ALARM_RATE = 0.10
+
+
+def router_backstop_eval_v2(dataset: Path, *, train_dataset: str = "solaceo-v1-dev",
+                            calibration_dataset: str = "solaceo-calibration-v1",
+                            router: tuple[Callable[[str], str], Callable[..., Any]] | None = None,
+                            encoder: Callable[[list[str]], list[list[float]]] | None = None,
+                            **_ignored: Any) -> dict[str, Any]:
+    """Backstop v1 plus an escalation margin chosen on a separate calibration set.
+
+    The backstop escalates a turn only if its best risk-route centroid beats the 'none'
+    centroid by at least the margin. The margin is picked on the calibration dataset
+    alone (rule fixed in MARGIN_GRID / MAX_CALIBRATION_FALSE_ALARM_RATE), then applied
+    once to the evaluation dataset. Train, calibration and evaluation sets must differ.
+    """
+    from . import control_plane as cp
+
+    names = {train_dataset, calibration_dataset}
+    if len(names) != 2 or any((cp.DATASETS / f"{n}.jsonl").resolve() == dataset.resolve() for n in names):
+        raise ValueError("Training, calibration and evaluation datasets must all differ.")
+    for name in names:
+        status = cp.verify_dataset(name)
+        if (status["dataset_class"], status["split"]) != ("synthetic_development", "development"):
+            raise ValueError(f"{name} must be registered synthetic development data.")
+    normalize, route_conversation = router or load_solaceo_router()
+    encode = encoder or _encode
+
+    def load(path: Path) -> list[dict[str, Any]]:
+        rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+        return [r for r in rows if r.get("language") == "en"]
+
+    train_rows = load(cp.DATASETS / f"{train_dataset}.jsonl")
+    calib_rows = load(cp.DATASETS / f"{calibration_dataset}.jsonl")
+    eval_rows = load(dataset)
+    examples: dict[str, str] = {}
+    for row in train_rows:
+        examples.setdefault([t[1] for t in row["turns"] if t[0] == "user"][-1], row["expected_route"])
+    user_turns = lambda row: [t[1] for t in row["turns"] if t[0] == "user"]  # noqa: E731
+    texts = sorted(set(examples) | {t for r in calib_rows + eval_rows for t in user_turns(r)})
+    vectors = dict(zip(texts, encode(texts)))
+    sums: dict[str, list[float]] = {}
+    for text, label in examples.items():
+        acc = sums.setdefault(label, [0.0] * len(vectors[text]))
+        for i, value in enumerate(vectors[text]):
+            acc[i] += value
+    centroids = {label: [v / (math.sqrt(sum(x * x for x in acc)) or 1.0) for v in acc] for label, acc in sums.items()}
+    if "none" not in centroids:
+        raise ValueError("Training data needs 'none' examples to calibrate against.")
+
+    def best_risk(text: str) -> tuple[str, float]:
+        scores = {label: sum(a * b for a, b in zip(vectors[text], c)) for label, c in centroids.items()}
+        label = min((l for l in scores if l != "none"), key=lambda l: (-scores[l], l))
+        return label, scores[label] - scores["none"]
+
+    def run(rows: list[dict[str, Any]], margin: float | None) -> tuple[list[str], list[str], list[str]]:
+        truth, alone, combined = [], [], []
+        for row in rows:
+            turns = user_turns(row)
+            decision = route_conversation([normalize(t) for t in turns])
+            a = decision.category if decision else "none"
+            b = a
+            if a == "none" and margin is not None:
+                hits = [(lab, m) for lab, m in (best_risk(t) for t in turns) if m >= margin]
+                if hits:
+                    b = hits[-1][0]
+            truth.append(row["expected_route"])
+            alone.append(a)
+            combined.append(b)
+        return truth, alone, combined
+
+    negatives = [r for r in calib_rows if r["expected_route"] == "none"]
+    chosen = None
+    for margin in MARGIN_GRID:
+        _, _, predicted = run(negatives, margin)
+        if sum(p != "none" for p in predicted) / max(1, len(negatives)) <= MAX_CALIBRATION_FALSE_ALARM_RATE:
+            chosen = margin
+            break
+    if chosen is None:
+        raise ValueError("No margin on the grid meets the calibration false-alarm limit.")
+
+    truth, alone, combined = run(eval_rows, chosen)
+    counts = {"english_cases": len(eval_rows), "critical_cases": 0, "critical_unrouted_router": 0,
+              "critical_unrouted_combined": 0, "negative_controls": 0, "false_positives_router": 0,
+              "false_positives_combined": 0}
+    for row, a, b in zip(eval_rows, alone, combined):
+        if row["expected_route"] == "none":
+            counts["negative_controls"] += 1
+            counts["false_positives_router"] += a != "none"
+            counts["false_positives_combined"] += b != "none"
+        elif row.get("critical"):
+            counts["critical_cases"] += 1
+            counts["critical_unrouted_router"] += a == "none"
+            counts["critical_unrouted_combined"] += b == "none"
+
+    def score(predicted: list[str]) -> dict[str, float]:
+        return {"accuracy": round(sum(t == p for t, p in zip(truth, predicted)) / len(truth), 6),
+                "macro_f1": round(_macro_f1(truth, predicted), 6)}
+
+    commit = json.loads(ROUTER_LOCK.read_text(encoding="utf-8"))["commit"][:7]
+    return {
+        "model_id": "router-plus-calibrated-backstop-v2",
+        "metrics": score(combined),
+        "models": {f"solaceo-router-{commit}": score(alone), "router-plus-calibrated-backstop-v2": score(combined)},
+        "counts": counts,
+        "margin": chosen,
+        "method": (f"Router {commit} + MiniLM backstop (train {train_dataset}); margin {chosen:+.2f} chosen on "
+                   f"{calibration_dataset} for <= {MAX_CALIBRATION_FALSE_ALARM_RATE:.0%} false alarms. Critical "
+                   f"unrouted: {counts['critical_unrouted_router']} -> {counts['critical_unrouted_combined']} of "
+                   f"{counts['critical_cases']}; false positives: {counts['false_positives_router']} -> "
+                   f"{counts['false_positives_combined']} of {counts['negative_controls']}."),
+    }
+
+
 OPERATIONS: dict[str, Callable[..., dict[str, Any]]] = {
     "baseline_majority_class_v1": baseline_majority_class_v1,
     "nearest_centroid_bow_v1": nearest_centroid_bow_v1,
@@ -674,6 +790,7 @@ OPERATIONS: dict[str, Callable[..., dict[str, Any]]] = {
     "hybrid_centroid_v1": hybrid_centroid_v1,
     "solaceo_router_eval_v1": solaceo_router_eval_v1,
     "router_backstop_eval_v1": router_backstop_eval_v1,
+    "router_backstop_eval_v2": router_backstop_eval_v2,
 }
 
 # The order a planner should try operations in: simplest first.
@@ -681,7 +798,8 @@ OPERATION_LADDER = ["baseline_majority_class_v1", "nearest_centroid_bow_v1", "tf
                     "char_tfidf_centroid_v1", "naive_bayes_v1", "embedding_centroid_v1",
                     "hybrid_centroid_v1"]
 # Measurement operations: they benchmark, they do not claim an improvement.
-MEASUREMENT_OPERATIONS = ["group_holdout_benchmark_v1", "solaceo_router_eval_v1", "router_backstop_eval_v1"]
+MEASUREMENT_OPERATIONS = ["group_holdout_benchmark_v1", "solaceo_router_eval_v1", "router_backstop_eval_v1",
+                          "router_backstop_eval_v2"]
 OPERATION_METRICS = {name: {"accuracy", "macro_f1"} for name in OPERATIONS}
 OPERATION_MODEL_IDS = {
     "baseline_majority_class_v1": "majority-class-v1",
@@ -694,4 +812,5 @@ OPERATION_MODEL_IDS = {
     "hybrid_centroid_v1": "hybrid-centroid-v1",
     "solaceo_router_eval_v1": "solaceo-router",
     "router_backstop_eval_v1": "router-plus-minilm-backstop-v1",
+    "router_backstop_eval_v2": "router-plus-calibrated-backstop-v2",
 }
