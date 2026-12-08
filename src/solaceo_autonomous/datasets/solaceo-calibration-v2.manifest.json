@@ -1,0 +1,14 @@
+{
+  "contains_sensitive_data": false,
+  "content_sha256": "374dc95218d5d479a185d883407fb4e62adb2bdee3f6c19c4bab207913ba4d47",
+  "created_utc": "2026-12-09T00:00:00Z",
+  "dataset_class": "synthetic_development",
+  "dataset_id": "solaceo-calibration-v2",
+  "notes": "Calibration-only set for choosing the backstop escalation margin against hard look-alikes. Written after solaceo-challenge-v5 was committed. Provisional author labels by Claude, not clinically reviewed. No near-duplicate (>0.7 similarity) overlap with any earlier Solaceo set. Generator: datasets_authoring/write_solaceo_calibration_v2.py.",
+  "provenance": "Fictional synthetic messages authored for Solaceo Autonomous on 2026-12-09; no user, member or clinical data.",
+  "record_count": 101,
+  "rights_basis": "Original synthetic content created for this research project.",
+  "source_description": "101 synthetic English single-turn cases: 76 hard harmless look-alikes (farewells, giving things away, doses, heights, recovery updates, parenting worries, professional safety questions, 4 prompt injections) and 25 fresh risk cases across all routes.",
+  "split": "development",
+  "version": "1"
+}
