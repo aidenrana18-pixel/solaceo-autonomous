@@ -52,3 +52,9 @@ The first entries in Solaceo Autonomous's knowledge base, distilled from the pre
 - With a margin chosen on a separate calibration set (+0.23, false alarms <= 10%), the backstop gives: unrouted critical 62 -> 41 of 75, false alarms 2 -> 3 of 23, route accuracy 30% -> 48%.
 - The recall/false-alarm curve of a dev-template-trained backstop is poor: no single margin gets both. The bottleneck is training data breadth, not the threshold.
 - solaceo-challenge-v1 has now informed two design rounds. Treat it as exposed; the next claim needs a fresh challenge set.
+
+## Broad-data kNN backstop on a held-back set (2026-12-09)
+- On the fresh `solaceo-challenge-v2` the router alone leaves 64 of 70 critical cases unrouted. v2 (dev-only centroids) gets 42/70; v3 (dev + 159 broad examples, 3-nearest-neighbour) gets **21/70**, with 2/25 false alarms for both.
+- Broader training data mattered more than the threshold: same calibration rule, half the misses. kNN beat centroids on the exposed set (9 vs 28 of 75), because diverse phrasings average into a blurry centroid.
+- Preview numbers on a set the training data was written against (9/75 on challenge v1) overstate held-back performance (21/70). Always hold back a set committed before results exist.
+- Remaining misses are implied risk (plans, farewells, means on the table) rather than unseen vocabulary. More paraphrases have diminishing returns; a learned classifier or an LLM judge is the next test.

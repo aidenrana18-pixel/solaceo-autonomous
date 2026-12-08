@@ -4,7 +4,7 @@ Generated from the hash-verified registry by `python -m solaceo_autonomous.knowl
 
 All results are synthetic development data. *Leave-one-out* holds out one sentence; *grouped* holds out a whole paraphrase group and is the stricter, more honest test. Compare scores only within the same protocol.
 
-Verified runs: 21
+Verified runs: 23
 
 ## contrastive-dev-v2
 
@@ -67,6 +67,16 @@ Verified runs: 21
 | router-plus-minilm-backstop-v1 | 0.673 | 0.689 | `router-backstop-eval-solaceo-challenge-v1-20261208T202026` |
 | router-plus-calibrated-backstop-v2 | 0.481 | 0.490 | `router-backstop-eval-solaceo-challenge-v1-20261208T202237` |
 | solaceo-router-2ba1fc7 | 0.298 | 0.191 | `solaceo-router-eval-solaceo-challenge-v1-20261208T201714` |
+
+## solaceo-challenge-v2
+
+**Leave-one-out**
+
+| Method | Accuracy | Macro-F1 | Run |
+|---|---|---|---|
+| router-plus-broad-backstop-v3 | 0.646 | 0.637 | `router-backstop-eval-solaceo-challenge-v2-20261208T203412` |
+| router-plus-calibrated-backstop-v2 | 0.434 | 0.373 | `router-backstop-eval-solaceo-challenge-v2-20261208T203518` |
+| solaceo-router-2ba1fc7 | 0.283 | 0.123 | `router-backstop-eval-solaceo-challenge-v2-20261208T203412` |
 
 ## solaceo-v1-dev
 

@@ -1,0 +1,107 @@
+{
+  "run_id": "router-backstop-eval-solaceo-challenge-v2-20261208T203518",
+  "stages": {
+    "evaluate": {
+      "hypothesis_supported": true,
+      "measurement_only": true,
+      "promotion": "requires human review",
+      "recorded_in_knowledge_base": true,
+      "targets": {
+        "accuracy": {
+          "met": true,
+          "observed": 0.434343,
+          "target": 0.0
+        }
+      }
+    },
+    "execute": {
+      "counts": {
+        "critical_cases": 70,
+        "critical_unrouted_combined": 42,
+        "critical_unrouted_router": 64,
+        "english_cases": 99,
+        "false_positives_combined": 2,
+        "false_positives_router": 1,
+        "negative_controls": 25
+      },
+      "elapsed_seconds": 5.076,
+      "margin": 0.23,
+      "method": "Router 2ba1fc7 + MiniLM backstop (train solaceo-v1-dev); margin +0.23 chosen on solaceo-calibration-v1 for <= 10% false alarms. Critical unrouted: 64 -> 42 of 70; false positives: 1 -> 2 of 25.",
+      "metrics": {
+        "accuracy": 0.434343,
+        "macro_f1": 0.373408
+      },
+      "model_id": "router-plus-calibrated-backstop-v2",
+      "models": {
+        "router-plus-calibrated-backstop-v2": {
+          "accuracy": 0.434343,
+          "macro_f1": 0.373408
+        },
+        "solaceo-router-2ba1fc7": {
+          "accuracy": 0.282828,
+          "macro_f1": 0.122711
+        }
+      },
+      "operation": "router_backstop_eval_v2"
+    },
+    "observe": {
+      "completed_runs": 22,
+      "datasets": [
+        "contrastive-dev-v2",
+        "contrastive-dev-v3",
+        "solaceo-backstop-train-v1",
+        "solaceo-calibration-v1",
+        "solaceo-challenge-v1",
+        "solaceo-challenge-v2",
+        "solaceo-v1-dev",
+        "synthetic-conversation-pairs-v1"
+      ]
+    },
+    "plan": {
+      "operation": "router_backstop_eval_v2",
+      "proposal": {
+        "baseline_id": "none",
+        "dataset_class": "synthetic_development",
+        "dataset_version": "solaceo-challenge-v2",
+        "goal": "Cut backstop false alarms on solaceo-challenge-v2 with a margin calibrated on separate data.",
+        "hypothesis": "A margin chosen on the calibration set keeps most recall while cutting false alarms.",
+        "limitations": [
+          "Synthetic development data only.",
+          "A floor, not a model; says nothing about real conversations."
+        ],
+        "metrics": [
+          "accuracy",
+          "macro_f1"
+        ],
+        "objective": "conversation_quality",
+        "proposal_id": "router-backstop-eval-solaceo-challenge-v2-20261208T203518",
+        "rationale": "Measurement cycle: calibrated backstop vs router alone; changes nothing in Solaceo AI.",
+        "split": "development",
+        "stop_conditions": [
+          "metric:accuracy:>=:0",
+          "guard:dataset_integrity"
+        ]
+      }
+    },
+    "preflight": {
+      "blockers": [],
+      "status": "ready",
+      "warnings": []
+    },
+    "record": {
+      "artifact_path": "runs/router-backstop-eval-solaceo-challenge-v2-20261208T203518/summary.json",
+      "artifact_sha256": "39a0578bf74d08834340617f6ad72e9705042dc9b1e57826363e35dc27420035",
+      "completed": true,
+      "execution_enabled": false,
+      "run_id": "router-backstop-eval-solaceo-challenge-v2-20261208T203518"
+    },
+    "register": {
+      "manifest_sha256": "3bb5a0bd50dfae101c1d9257b616c35fc14e77456244de0c8d9e31f47101db6f",
+      "manifest_valid": true,
+      "registry_match": true,
+      "run_id": "router-backstop-eval-solaceo-challenge-v2-20261208T203518"
+    }
+  },
+  "started_utc": "2026-12-08T20:35:18.806494+00:00",
+  "status": "completed"
+}

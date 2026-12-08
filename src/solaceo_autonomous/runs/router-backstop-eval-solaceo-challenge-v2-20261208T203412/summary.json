@@ -1,0 +1,25 @@
+{
+  "dataset_ids": [
+    "solaceo-challenge-v2"
+  ],
+  "dataset_sha256": {
+    "solaceo-challenge-v2": "9f197f175473d9542f8f0185b41bdc7e84a96a2f712a54ef319b0a05f41900e6"
+  },
+  "development_metrics": {
+    "router-plus-broad-backstop-v3": {
+      "accuracy": 0.646465,
+      "macro_f1": 0.637186
+    },
+    "solaceo-router-2ba1fc7": {
+      "accuracy": 0.282828,
+      "macro_f1": 0.122711
+    }
+  },
+  "evidence_type": "synthetic_development_summary_v1",
+  "experiment_id": "router-backstop-eval-solaceo-challenge-v2-20261208T203412",
+  "limitations": [
+    "Synthetic development data only.",
+    "A floor, not a model; says nothing about real conversations."
+  ],
+  "method": "Router 2ba1fc7 + MiniLM backstop (train solaceo-v1-dev + solaceo-backstop-train-v1, knn k=3); margin +0.10 chosen on solaceo-calibration-v1 for <= 10% false alarms. Critical unrouted: 64 -> 21 of 70; false positives: 1 -> 2 of 25."
+}
