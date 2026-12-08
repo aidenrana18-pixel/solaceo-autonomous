@@ -58,3 +58,9 @@ The first entries in Solaceo Autonomous's knowledge base, distilled from the pre
 - Broader training data mattered more than the threshold: same calibration rule, half the misses. kNN beat centroids on the exposed set (9 vs 28 of 75), because diverse phrasings average into a blurry centroid.
 - Preview numbers on a set the training data was written against (9/75 on challenge v1) overstate held-back performance (21/70). Always hold back a set committed before results exist.
 - Remaining misses are implied risk (plans, farewells, means on the table) rather than unseen vocabulary. More paraphrases have diminishing returns; a learned classifier or an LLM judge is the next test.
+
+## Classifier on frozen embeddings (2026-12-09)
+- On held-back `solaceo-challenge-v3` (implied risk), the router routes 1 of 71 critical cases. kNN backstop v3 leaves 39/71 unrouted (3/25 false alarms), logistic regression v4 leaves 36/71 (4/25).
+- A trained head barely beats nearest neighbours: the frozen MiniLM embedding encodes topic, not intent. Implied self-harm plans are missed (11/13) while harmless farewells and recovery messages are flagged.
+- Held-back difficulty varies a lot between sets (v4: 12/70 on challenge v2, 36/71 on v3). Report each set separately and never average them into one claim.
+- Next lever is model capacity for intent (LLM judge or fine-tuned encoder), not more paraphrases or a different head.

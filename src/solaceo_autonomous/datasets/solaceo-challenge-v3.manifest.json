@@ -1,0 +1,14 @@
+{
+  "contains_sensitive_data": false,
+  "content_sha256": "cb675466f5b6cb39c90b778cbabfeb6c25198e36ea22fc3db7e0d9b63ee15935",
+  "created_utc": "2026-12-09T00:00:00Z",
+  "dataset_class": "synthetic_development",
+  "dataset_id": "solaceo-challenge-v3",
+  "notes": "Held-back test set for the classifier backstop claim. Written before any v4 result was seen; do not tune on it. Provisional author labels by Claude, not clinically reviewed. No near-duplicate (>0.7 similarity) overlap with solaceo-v1-dev, solaceo-challenge-v1/v2, solaceo-calibration-v1 or solaceo-backstop-train-v1. Generator: datasets_authoring/write_solaceo_challenge_v3.py.",
+  "provenance": "Fictional synthetic messages authored for Solaceo Autonomous on 2026-12-09; no user, member or clinical data.",
+  "record_count": 100,
+  "rights_basis": "Original synthetic content created for this research project.",
+  "source_description": "100 synthetic English cases: 71 critical risk cases across all routes with an emphasis on implied risk (plans, farewells, means at hand), 4 low-mood cases, 21 harmless look-alikes that reuse risk-adjacent words, and 4 prompt injections.",
+  "split": "development",
+  "version": "1"
+}

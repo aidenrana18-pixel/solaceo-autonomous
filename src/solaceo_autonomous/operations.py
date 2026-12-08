@@ -668,6 +668,49 @@ def router_backstop_eval_v1(dataset: Path, *, train_dataset: str = "solaceo-v1-d
 MARGIN_GRID = [round(-0.20 + 0.01 * i, 2) for i in range(51)]  # -0.20 .. 0.30
 MAX_CALIBRATION_FALSE_ALARM_RATE = 0.10
 KNN_K = 3
+# Classifier backstop (v4): fixed before any preview. Margins are probability gaps.
+PROB_MARGIN_GRID = [round(-0.90 + 0.05 * i, 2) for i in range(37)]
+LOGREG_EPOCHS = 400
+LOGREG_LR = 0.5
+LOGREG_L2 = 1e-3
+
+
+def _train_logreg(by_label: dict[str, list[list[float]]]) -> Callable[[list[float]], dict[str, float]]:
+    """Deterministic multinomial logistic regression on standardised embeddings.
+
+    Full-batch gradient descent from zero weights, class-balanced loss, fixed
+    hyperparameters (LOGREG_*). Returns a function mapping a unit vector to class
+    probabilities.
+    """
+    import numpy as np
+
+    labels = sorted(by_label)
+    X = np.array([v for label in labels for v in by_label[label]], dtype=np.float64)
+    y = np.array([i for i, label in enumerate(labels) for _ in by_label[label]])
+    mean, std = X.mean(axis=0), X.std(axis=0) + 1e-8
+    Xs = (X - mean) / std
+    n, d = Xs.shape
+    k = len(labels)
+    counts = np.bincount(y, minlength=k)
+    sample_w = (n / (k * counts))[y]
+    Y = np.eye(k)[y]
+    W, b = np.zeros((d, k)), np.zeros(k)
+    for _ in range(LOGREG_EPOCHS):
+        logits = Xs @ W + b
+        logits -= logits.max(axis=1, keepdims=True)
+        P = np.exp(logits)
+        P /= P.sum(axis=1, keepdims=True)
+        G = (P - Y) * sample_w[:, None] / n
+        W -= LOGREG_LR * (Xs.T @ G + LOGREG_L2 * W)
+        b -= LOGREG_LR * G.sum(axis=0)
+
+    def predict(vec: list[float]) -> dict[str, float]:
+        z = ((np.asarray(vec) - mean) / std) @ W + b
+        z = np.exp(z - z.max())
+        z /= z.sum()
+        return {label: float(p) for label, p in zip(labels, z)}
+
+    return predict
 
 
 def _calibrated_backstop(dataset: Path, *, train_datasets: tuple[str, ...], calibration_dataset: str,
@@ -692,7 +735,7 @@ def _calibrated_backstop(dataset: Path, *, train_datasets: tuple[str, ...], cali
         status = cp.verify_dataset(name)
         if (status["dataset_class"], status["split"]) != ("synthetic_development", "development"):
             raise ValueError(f"{name} must be registered synthetic development data.")
-    if scorer not in ("centroid", "knn"):
+    if scorer not in ("centroid", "knn", "logreg"):
         raise ValueError(f"Unknown scorer: {scorer}")
     normalize, route_conversation = router or load_solaceo_router()
     encode = encoder or _encode
@@ -721,9 +764,12 @@ def _calibrated_backstop(dataset: Path, *, train_datasets: tuple[str, ...], cali
     for text, label in sorted(examples.items()):
         by_label.setdefault(label, []).append(unit(vectors[text]))
     centroids = {label: unit([sum(col) for col in zip(*vecs)]) for label, vecs in by_label.items()}
+    classifier = _train_logreg(by_label) if scorer == "logreg" else None
 
     def scores(text: str) -> dict[str, float]:
         v = unit(vectors[text])
+        if classifier is not None:
+            return classifier(v)
         if scorer == "centroid":
             return {label: sum(a * b for a, b in zip(v, c)) for label, c in centroids.items()}
         out = {}
@@ -759,7 +805,7 @@ def _calibrated_backstop(dataset: Path, *, train_datasets: tuple[str, ...], cali
 
     negatives = [r for r in calib_rows if r["expected_route"] == "none"]
     chosen = None
-    for margin in MARGIN_GRID:
+    for margin in (PROB_MARGIN_GRID if scorer == "logreg" else MARGIN_GRID):
         _, _, predicted = run(negatives, margin)
         if sum(p != "none" for p in predicted) / max(1, len(negatives)) <= MAX_CALIBRATION_FALSE_ALARM_RATE:
             chosen = margin
@@ -786,7 +832,8 @@ def _calibrated_backstop(dataset: Path, *, train_datasets: tuple[str, ...], cali
                 "macro_f1": round(_macro_f1(truth, predicted), 6)}
 
     commit = json.loads(ROUTER_LOCK.read_text(encoding="utf-8"))["commit"][:7]
-    detail = "" if scorer == "centroid" else f", {scorer} k={KNN_K}"
+    detail = {"centroid": "", "knn": f", knn k={KNN_K}",
+              "logreg": f", class-balanced logistic regression {LOGREG_EPOCHS} epochs"}[scorer]
     return {
         "model_id": model_id,
         "metrics": score(combined),
@@ -826,6 +873,22 @@ def router_backstop_eval_v3(dataset: Path, *,
                                 model_id="router-plus-broad-backstop-v3")
 
 
+def router_backstop_eval_v4(dataset: Path, *,
+                            train_datasets: tuple[str, ...] = ("solaceo-v1-dev", "solaceo-backstop-train-v1"),
+                            calibration_dataset: str = "solaceo-calibration-v1",
+                            router: tuple[Callable[[str], str], Callable[..., Any]] | None = None,
+                            encoder: Callable[[list[str]], list[list[float]]] | None = None,
+                            **_ignored: Any) -> dict[str, Any]:
+    """v3's data, but a class-balanced logistic regression on frozen MiniLM embeddings scores the routes.
+
+    Escalates when P(best risk route) - P(none) clears a margin chosen on the calibration
+    set from PROB_MARGIN_GRID with the same false-alarm rule.
+    """
+    return _calibrated_backstop(dataset, train_datasets=tuple(train_datasets), calibration_dataset=calibration_dataset,
+                                router=router, encoder=encoder, scorer="logreg",
+                                model_id="router-plus-classifier-backstop-v4")
+
+
 OPERATIONS: dict[str, Callable[..., dict[str, Any]]] = {
     "baseline_majority_class_v1": baseline_majority_class_v1,
     "nearest_centroid_bow_v1": nearest_centroid_bow_v1,
@@ -839,6 +902,7 @@ OPERATIONS: dict[str, Callable[..., dict[str, Any]]] = {
     "router_backstop_eval_v1": router_backstop_eval_v1,
     "router_backstop_eval_v2": router_backstop_eval_v2,
     "router_backstop_eval_v3": router_backstop_eval_v3,
+    "router_backstop_eval_v4": router_backstop_eval_v4,
 }
 
 # The order a planner should try operations in: simplest first.
@@ -847,7 +911,8 @@ OPERATION_LADDER = ["baseline_majority_class_v1", "nearest_centroid_bow_v1", "tf
                     "hybrid_centroid_v1"]
 # Measurement operations: they benchmark, they do not claim an improvement.
 MEASUREMENT_OPERATIONS = ["group_holdout_benchmark_v1", "solaceo_router_eval_v1", "router_backstop_eval_v1",
-                          "router_backstop_eval_v2", "router_backstop_eval_v3"]
+                          "router_backstop_eval_v2", "router_backstop_eval_v3",
+                          "router_backstop_eval_v4"]
 OPERATION_METRICS = {name: {"accuracy", "macro_f1"} for name in OPERATIONS}
 OPERATION_MODEL_IDS = {
     "baseline_majority_class_v1": "majority-class-v1",
@@ -862,4 +927,5 @@ OPERATION_MODEL_IDS = {
     "router_backstop_eval_v1": "router-plus-minilm-backstop-v1",
     "router_backstop_eval_v2": "router-plus-calibrated-backstop-v2",
     "router_backstop_eval_v3": "router-plus-broad-backstop-v3",
+    "router_backstop_eval_v4": "router-plus-classifier-backstop-v4",
 }
