@@ -27,7 +27,12 @@ from .operations import (
     OPERATION_MODEL_IDS,
     OPERATIONS,
 )
-from .planner_provider import GeminiProposalProvider, ProposalProvider, draft_proposal
+from .planner_provider import (
+    GeminiProposalProvider,
+    OllamaProposalProvider,
+    ProposalProvider,
+    draft_proposal,
+)
 from .proposal_preflight import proposal_preflight
 from .research_planner import PlannerError, validate_proposal
 from .settings import load_settings
@@ -151,17 +156,21 @@ class ModelPlanner:
     """
 
     def __init__(self, provider: ProposalProvider, goal: str, policy: dict[str, Any],
-                 label_field: str = "strategy") -> None:
+                 label_field: str = "strategy", dataset_id: str | None = None) -> None:
         self.provider = provider
         self.goal = goal
         self.policy = policy
         self.label_field = label_field
+        # Optional focus: plan from the latest verified run on this dataset instead of
+        # the latest run overall (which may be on a dataset the ladder cannot use).
+        self.dataset_id = dataset_id
 
     def plan(self, observation: dict[str, Any]) -> Plan:
         runs = observation["completed_runs"]
-        if not runs:
+        focus = [r for r in runs if self.dataset_id in r["dataset_ids"]] if self.dataset_id else runs
+        if not focus:
             raise CycleBlocked("No verified evidence yet; run a baseline cycle first.")
-        evidence = {key: runs[-1][key] for key in EVIDENCE_FIELDS}
+        evidence = {key: focus[-1][key] for key in EVIDENCE_FIELDS}
         proposal = draft_proposal(self.provider, self.goal, evidence_summary=evidence)["proposal"]
         dataset_id = proposal["dataset_version"].split("@", 1)[0]
         already_run = {
@@ -280,7 +289,6 @@ def preflight(plan: Plan, observation: dict[str, Any], policy: dict[str, Any]) -
 
 
 def run_cycle(planner: Planner, *, operator_attests_development_only: bool) -> dict[str, Any]:
-    started = time.monotonic()
     report: dict[str, Any] = {"started_utc": datetime.now(UTC).isoformat(), "stages": {}}
     policy = _load_policy()
 
@@ -326,8 +334,11 @@ def run_cycle(planner: Planner, *, operator_attests_development_only: bool) -> d
     report["stages"]["register"] = cp.verify_run(run_id)
 
     dataset_path = cp.DATASETS / f"{plan.dataset_id}.jsonl"
+    # The policy wall-clock limit applies to the approved operation itself. Planning time
+    # (a slow local model on a CPU runner) has its own timeout in the provider.
+    execution_started = time.monotonic()
     result = OPERATIONS[plan.operation](dataset_path, **plan.operation_args)
-    elapsed = time.monotonic() - started
+    elapsed = time.monotonic() - execution_started
     if elapsed > int(policy["limits"]["max_wall_seconds"]):
         raise CycleBlocked("Cycle exceeded the policy wall-clock limit; result discarded.")
     report["stages"]["execute"] = {"operation": plan.operation, "elapsed_seconds": round(elapsed, 3), **result}
@@ -372,7 +383,7 @@ def run_cycle(planner: Planner, *, operator_attests_development_only: bool) -> d
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run one governed Solaceo Autonomous cycle")
-    parser.add_argument("--planner", choices=["baseline", "ladder", "benchmark", "router", "backstop", "backstop2", "backstop3", "backstop4", "backstop5", "backstop6", "backstop7", "backstop8", "gemini"], default="baseline")
+    parser.add_argument("--planner", choices=["baseline", "ladder", "benchmark", "router", "backstop", "backstop2", "backstop3", "backstop4", "backstop5", "backstop6", "backstop7", "backstop8", "gemini", "local"], default="baseline")
     parser.add_argument("--goal", help="Research goal for the model planner")
     parser.add_argument("--dataset", help="Registered synthetic development dataset ID (baseline planner)")
     parser.add_argument("--label-field", default="strategy")
@@ -381,11 +392,13 @@ def main(argv: list[str] | None = None) -> int:
                         help="Operator attests the dataset is synthetic development data")
     args = parser.parse_args(argv)
     try:
-        if args.planner == "gemini":
+        if args.planner in ("gemini", "local"):
             if not args.goal:
-                parser.error("--goal is required with --planner gemini")
-            planner: Planner = ModelPlanner(GeminiProposalProvider.from_project_config(), args.goal,
-                                            _load_policy(), args.label_field)
+                parser.error(f"--goal is required with --planner {args.planner}")
+            provider: ProposalProvider = (OllamaProposalProvider.from_project_config() if args.planner == "local"
+                                          else GeminiProposalProvider.from_project_config())
+            planner: Planner = ModelPlanner(provider, args.goal, _load_policy(), args.label_field,
+                                            dataset_id=args.dataset)
         else:
             if not args.dataset:
                 parser.error("--dataset is required with --planner baseline/ladder")

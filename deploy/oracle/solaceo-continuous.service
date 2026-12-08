@@ -1,0 +1,42 @@
+[Unit]
+Description=Solaceo Autonomous: continuous governed cycles with an offline planner
+After=ollama.service
+Wants=ollama.service
+
+[Service]
+Type=simple
+User=solaceo
+Group=solaceo
+WorkingDirectory=/opt/solaceo/app
+EnvironmentFile=/etc/solaceo/continuous.env
+Environment=HF_HOME=/tmp/hf TORCH_HOME=/tmp/torch PYTHONDONTWRITEBYTECODE=1
+# --attest-development-only is the operator's standing attestation that the datasets
+# this runs on are synthetic development data. Remove it to stop recording results.
+ExecStart=/opt/solaceo/venv/bin/python -m solaceo_autonomous.continuous --planner local \
+    --goal ${SOLACEO_GOAL} --dataset ${SOLACEO_DATASET} \
+    --interval-minutes ${SOLACEO_INTERVAL_MINUTES} --attest-development-only
+# Exit 0 (kill switch, stop) and exit 3/4 (needs a human) are deliberate: do not restart.
+# Only a crash or a kill by signal restarts it.
+Restart=on-abnormal
+RestartSec=300
+
+# Offline: it may talk to Ollama on this machine and nothing else.
+IPAddressDeny=any
+IPAddressAllow=localhost
+# It may write only the registry, run records and proposals.
+ProtectSystem=strict
+ReadWritePaths=/opt/solaceo/app/src/solaceo_autonomous/runs /opt/solaceo/app/src/solaceo_autonomous/proposals /opt/solaceo/app/src/solaceo_autonomous/registry.jsonl
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+MemoryMax=4G
+
+[Install]
+WantedBy=multi-user.target

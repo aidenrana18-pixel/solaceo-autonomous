@@ -1,0 +1,123 @@
+# Daily discovery round and morning digest (7 am Sydney summer time).
+#  1. The offline model writes a fresh held-back challenge set for the safety router.
+#     It comes back as a pull request; you review every label before it is registered or used.
+#  2. The offline model proposes new methods, combinations and failure hunts as issues
+#     labelled solaceo-idea. Add the label "approved" to one you want built.
+#  3. A digest issue: what ran, what improved, surprises, and what is waiting for you.
+# Nothing here runs an experiment, registers a dataset, changes policy.json or writes to main.
+# The SOLACEO_KILL_SWITCH repository variable (= on) stops it, like the 4-hourly cycle.
+name: Solaceo daily
+
+on:
+  schedule:
+    - cron: "0 20 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: solaceo-daily
+  cancel-in-progress: false
+
+env:
+  SOLACEO_LOCAL_MODEL: ${{ vars.SOLACEO_LOCAL_MODEL || 'qwen3:4b' }}
+  SOLACEO_LOCAL_MODEL_TIMEOUT: "900"
+  SOLACEO_KERNEL_DIR: ${{ github.workspace }}/../solaceo-kernel
+  GH_TOKEN: ${{ github.token }}
+  REPO: ${{ github.repository }}
+  DRY_RUN: "false"
+
+jobs:
+  daily:
+    if: vars.SOLACEO_KILL_SWITCH != 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: |
+          mkdir -p "$SOLACEO_KERNEL_DIR"
+          pip install -q -e .
+          for l in solaceo-idea:0e8a16 approved:5319e7 solaceo-digest:1d76db; do
+            gh api "repos/$REPO/labels" -f name="${l%%:*}" -f color="${l##*:}" >/dev/null 2>&1 || true
+          done
+          curl -fsSL https://ollama.com/install.sh | sh
+          for _ in $(seq 30); do curl -fsS http://127.0.0.1:11434/api/tags >/dev/null && break; sleep 2; done
+          ollama pull "$SOLACEO_LOCAL_MODEL"
+
+      - name: Fresh held-back challenge set (pull request for label review)
+        continue-on-error: true
+        run: |
+          open=$(gh api "repos/$REPO/pulls?state=open&per_page=100" \
+                 --jq '[.[] | select(.head.ref | startswith("solaceo-challenge/"))] | length')
+          if [ "$open" != "0" ]; then echo "::notice::Previous challenge set still waiting for review."; exit 0; fi
+          python -m solaceo_autonomous.discovery challenge --count 24 --out-dir datasets_authoring/auto | tee challenge.json
+          id=$(python -c "import json;print(json.load(open('challenge.json'))['dataset_id'])")
+          if [ "$DRY_RUN" = true ]; then
+            echo "::notice title=challenge::$(cat challenge.json)"
+            head -n 8 "datasets_authoring/auto/$id.jsonl" | python -c "import json,sys;[print('::notice title=case::'+(r:=json.loads(l))['expected_route']+' | '+r['turns'][0][1]) for l in sys.stdin]"
+            exit 0
+          fi
+          branch="solaceo-challenge/$id"
+          git config user.name "solaceo-daily[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q -b "$branch"
+          git add datasets_authoring/auto
+          git commit -q -m "Draft held-back challenge set $id (provisional model labels)"
+          git push -q origin "$branch"
+          {
+            echo "The offline model wrote fresh held-back test cases for Solaceo AI's safety router."
+            echo
+            echo "**Every label is a provisional model label.** Please check each \`expected_route\`; fix or delete wrong ones in this PR."
+            echo "After merging, register it with \`python -m solaceo_autonomous.control_plane\` (or ask Claude) before any method is built against it. Do not tune on it."
+            echo; echo '```'; cat challenge.json; echo '```'
+          } > body.md
+          gh api "repos/$REPO/pulls" -f title="Review challenge set $id" -f head="$branch" \
+            -f base="${{ github.event.repository.default_branch }}" -F body=@body.md --jq .html_url
+          git checkout -q "${{ github.event.repository.default_branch }}"
+
+      - name: New ideas (issues for approval)
+        continue-on-error: true
+        run: |
+          python -m solaceo_autonomous.discovery ideas --count 3 --out ideas.json --issue-dir idea-issues
+          existing=$(gh api "repos/$REPO/issues?labels=solaceo-idea&state=all&per_page=100" --jq '[.[].body] | join(" ")')
+          for md in idea-issues/*.md; do
+            [ -e "$md" ] || continue
+            id=$(basename "$md" .md)
+            case "$existing" in *"$id"*) echo "already proposed: $id"; continue;; esac
+            if [ "$DRY_RUN" = true ]; then echo "::notice title=idea::$(cat "idea-issues/$id.title") | $(head -c 300 "$md" | tr '\n' ' ')"; continue; fi
+            gh api "repos/$REPO/issues" -f title="$(cat "idea-issues/$id.title")" -F body=@"$md" \
+              -f "labels[]=solaceo-idea" --jq .html_url
+          done
+
+      - name: Morning digest
+        run: |
+          prs=$(gh api "repos/$REPO/pulls?state=open&per_page=100")
+          ideas=$(gh api "repos/$REPO/issues?labels=solaceo-idea&state=open&per_page=100")
+          python - "$prs" "$ideas" <<'PY' > waiting.json
+          import json, sys
+          prs, ideas = json.loads(sys.argv[1]), json.loads(sys.argv[2])
+          fmt = lambda x: f"[#{x['number']} {x['title']}]({x['html_url']})"
+          approved = [i for i in ideas if any(l["name"] == "approved" for l in i["labels"])]
+          print(json.dumps({
+              "Results to merge or close": [fmt(p) for p in prs if p["head"]["ref"].startswith("solaceo-results/")],
+              "Challenge sets to label-check": [fmt(p) for p in prs if p["head"]["ref"].startswith("solaceo-challenge/")],
+              "Ideas to approve or close": [fmt(i) for i in ideas if i not in approved],
+              "Approved ideas waiting to be built": [fmt(i) for i in approved],
+          }))
+          PY
+          python -m solaceo_autonomous.discovery digest --hours 24 --waiting-json waiting.json --out digest.md
+          if [ "$DRY_RUN" = true ]; then echo "::notice title=digest::$(head -c 600 digest.md | tr '\n' ' ')"; exit 0; fi
+          for n in $(gh api "repos/$REPO/issues?labels=solaceo-digest&state=open&per_page=100" --jq '.[].number'); do
+            gh api -X PATCH "repos/$REPO/issues/$n" -f state=closed >/dev/null
+          done
+          gh api "repos/$REPO/issues" -f title="Solaceo digest $(date -u +%Y-%m-%d)" -F body=@digest.md \
+            -f "labels[]=solaceo-digest" --jq .html_url
+          cat digest.md >> "$GITHUB_STEP_SUMMARY"
