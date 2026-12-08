@@ -1,0 +1,14 @@
+{
+  "contains_sensitive_data": false,
+  "content_sha256": "726d89893cdff8e7a339a1f803095ab113e6bbd476e357223db4f94feb0f8348",
+  "created_utc": "2026-12-09T00:00:00Z",
+  "dataset_class": "synthetic_development",
+  "dataset_id": "solaceo-backstop-train-v2",
+  "notes": "Training data for the backstop only. Written after solaceo-challenge-v4 was committed; no near-duplicate (>0.65 similarity) overlap with challenge v2-v4 or calibration v1. Provisional author labels by Claude, not clinically reviewed. Generator: datasets_authoring/write_solaceo_backstop_train_v2.py.",
+  "provenance": "Fictional synthetic messages authored for Solaceo Autonomous on 2026-12-09; no user, member or clinical data.",
+  "record_count": 92,
+  "rights_basis": "Original synthetic content created for this research project.",
+  "source_description": "92 synthetic English single-turn cases in 46 topic-matched pairs: each risk message has a harmless twin on the same topic (farewells, giving things away, pills, heights, control at home, kids online, symptoms), so intent rather than topic separates them.",
+  "split": "development",
+  "version": "1"
+}
