@@ -35,3 +35,6 @@ The first entries in Solaceo Autonomous's knowledge base, distilled from the pre
 - Blending MiniLM with char n-gram TF-IDF (fixed 50/50) is the best method on contrastive-dev-v2: 0.875 grouped, 0.906 leave-one-out.
 - On contrastive-dev-v3 it recovers part of the embedding collapse (0.344 grouped vs 0.125) but is still far below char TF-IDF alone (0.750). The topic signal in embeddings actively hurts when topics are shared across strategies.
 - Working hypothesis for the next step: strategy is carried by wording cues ("hear me out", "steps", "explain"), not topic. Methods should either drop topic information or be trained to ignore it; a fixed blend can't do that.
+
+## Tried and dropped: logistic regression on char n-grams (2026-12-09, preview only, not a governed run)
+- Pure-Python multinomial logistic regression (150 full-batch epochs, fixed hyperparameters) scored 0.531 grouped on v2 and 0.594 on v3, below the centroid methods, and took about 90 seconds per dataset. With 32–64 records there is too little data for per-feature weights to beat a centroid. Not proposed as an operation; revisit only with much more data.

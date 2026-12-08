@@ -290,3 +290,13 @@ def test_hybrid_weight_one_matches_pure_embedding(tmp_path):
     assert hybrid["hybrid-centroid-v1-grouped"] == pure["minilm-centroid-v1-grouped"]
     with pytest.raises(ValueError):
         operations.hybrid_centroid_v1(data, weight=2.0, encoder=fake)
+
+
+def test_logistic_learns_cue_over_shared_topic_words():
+    fit = operations.CLASSIFIERS["logistic-char-v1"]
+    texts = ["the deadline please hear me", "the move please hear me",
+             "the deadline give me steps", "the move give me steps"]
+    labels = ["listen", "listen", "plan", "plan"]
+    predict = fit(texts, labels)
+    assert predict("the budget please hear me") == "listen"
+    assert predict("the budget give me steps") == "plan"

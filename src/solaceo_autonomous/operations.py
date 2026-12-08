@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import math
 import re
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -252,12 +252,71 @@ def _majority(texts: list[str], labels: list[str]) -> Callable[[str], str]:
     return lambda _text: winner
 
 
+def _logistic(featurise: Callable[[str], Counter[str]], *, epochs: int = 150, rate: float = 0.5,
+              l2: float = 1e-3) -> Classifier:
+    """Multinomial logistic regression trained by full-batch gradient descent.
+
+    Unlike a centroid, it learns per-feature weights, so words shared by every strategy
+    (topic words) get pushed toward zero and distinctive cue phrases carry the decision.
+    Deterministic: fixed hyperparameters, no random initialisation.
+    """
+
+    def fit(texts: list[str], labels: list[str]) -> Callable[[str], str]:
+        classes = sorted(set(labels))
+        n = len(texts)
+        df: Counter[str] = Counter()
+        bags = [featurise(t) for t in texts]
+        for bag in bags:
+            df.update(set(bag))
+
+        def vectorise(bag: Counter[str]) -> dict[str, float]:
+            vector = {t: c * (math.log((1 + n) / (1 + df[t])) + 1) for t, c in bag.items() if t in df}
+            norm = math.sqrt(sum(v * v for v in vector.values())) or 1.0
+            return {t: v / norm for t, v in vector.items()}
+
+        xs = [vectorise(b) for b in bags]
+        ys = [classes.index(label) for label in labels]
+        weights: list[dict[str, float]] = [defaultdict(float) for _ in classes]
+        bias = [0.0] * len(classes)
+
+        def probabilities(x: dict[str, float]) -> list[float]:
+            logits = [bias[k] + sum(weights[k].get(t, 0.0) * v for t, v in x.items()) for k in range(len(classes))]
+            top = max(logits)
+            exps = [math.exp(z - top) for z in logits]
+            total = sum(exps)
+            return [e / total for e in exps]
+
+        for _ in range(epochs):
+            grad_w: list[dict[str, float]] = [defaultdict(float) for _ in classes]
+            grad_b = [0.0] * len(classes)
+            for x, y in zip(xs, ys):
+                p = probabilities(x)
+                for k in range(len(classes)):
+                    error = p[k] - (1.0 if k == y else 0.0)
+                    grad_b[k] += error
+                    for t, v in x.items():
+                        grad_w[k][t] += error * v
+            for k in range(len(classes)):
+                bias[k] -= rate * grad_b[k] / n
+                for t in set(weights[k]) | set(grad_w[k]):
+                    weights[k][t] -= rate * (grad_w[k].get(t, 0.0) / n + l2 * weights[k].get(t, 0.0))
+
+        def predict(text: str) -> str:
+            p = probabilities(vectorise(featurise(text)))
+            return classes[min(range(len(classes)), key=lambda k: (-p[k], classes[k]))]
+
+        return predict
+
+    return fit
+
+
 CLASSIFIERS: dict[str, Classifier] = {
     "majority-class-v1": _majority,
     "nearest-centroid-bow-v1": _centroid_classifier(_bag, idf=False),
     "tfidf-centroid-v1": _centroid_classifier(_features, idf=True),
     "char-tfidf-centroid-v1": _centroid_classifier(_char_features, idf=True),
     "naive-bayes-v1": _naive_bayes,
+    "logistic-char-v1": _logistic(_char_features),
 }
 
 
@@ -513,6 +572,7 @@ OPERATIONS: dict[str, Callable[..., dict[str, Any]]] = {
     "tfidf_centroid_v1": tfidf_centroid_v1,
     "char_tfidf_centroid_v1": _single_classifier_op("char-tfidf-centroid-v1"),
     "naive_bayes_v1": _single_classifier_op("naive-bayes-v1"),
+    "logistic_char_v1": _single_classifier_op("logistic-char-v1"),
     "group_holdout_benchmark_v1": group_holdout_benchmark_v1,
     "embedding_centroid_v1": embedding_centroid_v1,
     "hybrid_centroid_v1": hybrid_centroid_v1,
@@ -521,7 +581,7 @@ OPERATIONS: dict[str, Callable[..., dict[str, Any]]] = {
 # The order a planner should try operations in: simplest first.
 OPERATION_LADDER = ["baseline_majority_class_v1", "nearest_centroid_bow_v1", "tfidf_centroid_v1",
                     "char_tfidf_centroid_v1", "naive_bayes_v1", "embedding_centroid_v1",
-                    "hybrid_centroid_v1"]
+                    "hybrid_centroid_v1", "logistic_char_v1"]
 # Measurement operations: they benchmark, they do not claim an improvement.
 MEASUREMENT_OPERATIONS = ["group_holdout_benchmark_v1"]
 OPERATION_METRICS = {name: {"accuracy", "macro_f1"} for name in OPERATIONS}
@@ -534,4 +594,5 @@ OPERATION_MODEL_IDS = {
     "group_holdout_benchmark_v1": "majority-class-v1-grouped",
     "embedding_centroid_v1": "minilm-centroid-v1",
     "hybrid_centroid_v1": "hybrid-centroid-v1",
+    "logistic_char_v1": "logistic-char-v1",
 }
