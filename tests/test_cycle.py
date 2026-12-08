@@ -509,3 +509,13 @@ def test_backstop_v6_reports_its_own_model_and_refuses_shared_calibration(env):
     with pytest.raises(ValueError, match="must all differ"):
         operations.router_backstop_eval_v6(evaluation, train_datasets=("train-a",), calibration_dataset="train-a",
                                            router=never, finetuner=finetuner)
+
+
+def test_backstop_v7_uses_hard_calibration_cap(env, monkeypatch):
+    captured = {}
+    monkeypatch.setattr(operations, "_calibrated_backstop", lambda dataset, **kw: captured.update(kw) or {"ok": True})
+    operations.router_backstop_eval_v7(env / "eval.jsonl")
+    assert captured["max_false_alarm_rate"] == operations.HARD_CALIBRATION_FALSE_ALARM_RATE == 0.15
+    assert captured["calibration_dataset"] == "solaceo-calibration-v2"
+    assert captured["train_datasets"][-1] == "solaceo-backstop-train-v3"
+    assert captured["model_id"] == "router-plus-hardneg-backstop-v7"
