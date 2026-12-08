@@ -1,0 +1,22 @@
+{
+  "baseline_id": "none",
+  "created_utc": "2026-12-08T20:59:39.346025Z",
+  "dataset_class": "synthetic_development",
+  "dataset_ids": [
+    "solaceo-challenge-v3"
+  ],
+  "dataset_version": "solaceo-challenge-v3",
+  "experiment_id": "router-backstop-eval-solaceo-challenge-v3-20261208T205939",
+  "hypothesis": "Adding solaceo-backstop-train-v1 and nearest-neighbour scoring cuts unrouted critical cases versus v2.",
+  "metrics": [
+    "accuracy",
+    "macro_f1"
+  ],
+  "notes": "Cycle operation: router_backstop_eval_v3",
+  "objective": "conversation_quality",
+  "split": "development",
+  "stop_conditions": [
+    "metric:accuracy:>=:0",
+    "guard:dataset_integrity"
+  ]
+}
