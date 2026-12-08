@@ -1,0 +1,15 @@
+
+[dev]
+pytest>=8
+ruff
+mypy
+
+[embeddings]
+sentence-transformers>=3.4
+torch
+
+[research]
+numpy
+scikit-learn
+sentence-transformers
+torch

@@ -1,0 +1,83 @@
+# Offline planner (Ollama)
+
+The local planner lets Solaceo Autonomous plan its own cycles with a language model that
+runs on the same machine. No API key, no per-call cost, and the prompt (verified evidence
+and dataset inventory) never leaves the computer.
+
+## What it can and cannot do
+
+The local model has exactly the same job as the Gemini adapter, and nothing more:
+
+- It drafts one proposal as JSON: hypothesis, metrics, target, rationale. Ollama constrains
+  decoding to a fixed JSON schema (`planner_provider.PROPOSAL_JSON_SCHEMA`).
+- Every value is then checked against the verified inventory and evidence by the same code
+  that checks Gemini (`BoundedProposalProvider`). It cannot pick its own proposal ID,
+  invent a dataset or baseline, or relabel data as validation.
+- `cycle.ModelPlanner` picks the operation itself from `operations.OPERATION_LADDER`. The
+  model never names code to run.
+- Preflight still blocks anything outside `policy.json`, and the kill switch still stops
+  every cycle. Results are recorded as development evidence that a human reviews. Nothing
+  is promoted, committed or merged by the loop.
+- The provider only accepts a loopback URL (`127.0.0.1`, `localhost`, `::1`) and ignores
+  proxy settings, so it cannot be pointed at a remote service by config.
+
+## Setup on a Mac
+
+```
+brew install ollama        # or download the app from ollama.com
+ollama serve               # the app does this for you
+ollama pull qwen3:8b       # ~5 GB; fine on a 16 GB Mac
+python -m solaceo_autonomous.planner_provider --check
+```
+
+`--check` prints whether Ollama is reachable and the model is pulled. It generates nothing.
+
+### Which model
+
+| Machine | Model | Download |
+|---|---|---|
+| Mac with 16 GB or more | `qwen3:8b` (default) | ~5 GB |
+| 8 GB Mac, or a CPU-only cloud runner | `qwen3:4b` | ~2.5 GB |
+
+Any Ollama model works; set it with `SOLACEO_LOCAL_MODEL`. Small models fail the strict
+checks more often than Gemini. A failed draft is rejected and logged, never run.
+
+### Configuration
+
+Set these in the environment or in the git-ignored `.env` at the repo root:
+
+| Variable | Default |
+|---|---|
+| `SOLACEO_LOCAL_MODEL` | `qwen3:8b` |
+| `SOLACEO_LOCAL_MODEL_URL` | `http://127.0.0.1:11434` |
+| `SOLACEO_LOCAL_MODEL_TIMEOUT` | `300` seconds (10 to 900) |
+
+## One cycle
+
+```
+python -m solaceo_autonomous.cycle --planner local \
+    --goal "Beat the best verified accuracy on contrastive-dev-v3" --attest-development-only
+```
+
+## Running continuously
+
+```
+python -m solaceo_autonomous.continuous --planner local \
+    --goal "Beat the best verified accuracy on contrastive-dev-v3" \
+    --interval-minutes 60 --attest-development-only
+```
+
+Each iteration is one ordinary governed cycle; the policy is re-read every time. The
+runner prints one JSON line per cycle and stops on its own when:
+
+| Reason | Exit code | What to do |
+|---|---|---|
+| `kill_switch_engaged` | 0 | Checked before every cycle and every 5 s while waiting. Create `<kernel_dir>/STOP_CANDIDATE_EXECUTION` to stop it. |
+| `needs_human_approved_operation` | 4 | Every approved operation has been tried. A human implements and approves the next one in `policy.json`. |
+| `too_many_consecutive_failures` | 3 | Three failed or blocked cycles in a row (configurable). Read the log. |
+| `max_cycles_reached` / `stop_requested` | 0 | `--max-cycles N`, Ctrl-C or SIGTERM. |
+
+"Continuous" therefore means: it keeps working through every experiment humans have
+approved, then waits for a human. It cannot grow its own permissions.
+
+`--planner ladder --dataset <id>` runs the same loop with no model at all.

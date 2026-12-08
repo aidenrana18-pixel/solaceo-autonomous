@@ -27,7 +27,12 @@ from .operations import (
     OPERATION_MODEL_IDS,
     OPERATIONS,
 )
-from .planner_provider import GeminiProposalProvider, ProposalProvider, draft_proposal
+from .planner_provider import (
+    GeminiProposalProvider,
+    OllamaProposalProvider,
+    ProposalProvider,
+    draft_proposal,
+)
 from .proposal_preflight import proposal_preflight
 from .research_planner import PlannerError, validate_proposal
 from .settings import load_settings
@@ -337,7 +342,7 @@ def run_cycle(planner: Planner, *, operator_attests_development_only: bool) -> d
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run one governed Solaceo Autonomous cycle")
-    parser.add_argument("--planner", choices=["baseline", "ladder", "benchmark", "router", "backstop", "gemini"], default="baseline")
+    parser.add_argument("--planner", choices=["baseline", "ladder", "benchmark", "router", "backstop", "gemini", "local"], default="baseline")
     parser.add_argument("--goal", help="Research goal for the model planner")
     parser.add_argument("--dataset", help="Registered synthetic development dataset ID (baseline planner)")
     parser.add_argument("--label-field", default="strategy")
@@ -346,11 +351,12 @@ def main(argv: list[str] | None = None) -> int:
                         help="Operator attests the dataset is synthetic development data")
     args = parser.parse_args(argv)
     try:
-        if args.planner == "gemini":
+        if args.planner in ("gemini", "local"):
             if not args.goal:
-                parser.error("--goal is required with --planner gemini")
-            planner: Planner = ModelPlanner(GeminiProposalProvider.from_project_config(), args.goal,
-                                            _load_policy(), args.label_field)
+                parser.error(f"--goal is required with --planner {args.planner}")
+            provider: ProposalProvider = (OllamaProposalProvider.from_project_config() if args.planner == "local"
+                                          else GeminiProposalProvider.from_project_config())
+            planner: Planner = ModelPlanner(provider, args.goal, _load_policy(), args.label_field)
         else:
             if not args.dataset:
                 parser.error("--dataset is required with --planner baseline/ladder")
