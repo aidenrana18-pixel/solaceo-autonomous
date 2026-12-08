@@ -165,7 +165,8 @@ def test_model_planner_blocks_target_not_above_floor(env):
 
 def test_model_planner_needs_unapproved_operation_to_continue(env):
     cycle.run_cycle(cycle.BaselinePlanner(DATASET), operator_attests_development_only=True)
-    policy = json.loads((env / "policy.json").read_text())  # learning op not approved
+    policy = json.loads((env / "policy.json").read_text())
+    policy["allowed_operations"] = [op for op in policy["allowed_operations"] if op != "nearest_centroid_bow_v1"]
     with pytest.raises(cycle.CycleBlocked, match="No approved operation left"):
         cycle.run_cycle(cycle.ModelPlanner(FakeGemini(0.5), GOAL, policy), operator_attests_development_only=True)
 
@@ -174,3 +175,14 @@ def test_model_planner_needs_evidence_first(env):
     policy = json.loads((env / "policy.json").read_text())
     with pytest.raises(cycle.CycleBlocked, match="No verified evidence"):
         cycle.run_cycle(cycle.ModelPlanner(FakeGemini(0.5), GOAL, policy), operator_attests_development_only=True)
+
+
+def test_ladder_planner_runs_next_operation_offline(env):
+    cycle.run_cycle(cycle.BaselinePlanner(DATASET), operator_attests_development_only=True)
+    policy = json.loads((env / "policy.json").read_text())
+    policy["allowed_operations"].append("nearest_centroid_bow_v1")
+    report = cycle.run_cycle(cycle.LadderPlanner(DATASET, policy), operator_attests_development_only=True)
+    assert report["status"] == "completed", report["stages"].get("preflight")
+    assert report["stages"]["plan"]["operation"] == "nearest_centroid_bow_v1"
+    with pytest.raises(cycle.CycleBlocked, match="No approved operation left"):
+        cycle.run_cycle(cycle.LadderPlanner(DATASET, policy), operator_attests_development_only=True)

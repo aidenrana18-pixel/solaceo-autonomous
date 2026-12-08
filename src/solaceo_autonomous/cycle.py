@@ -119,6 +119,53 @@ class ModelPlanner:
         )
 
 
+class LadderPlanner:
+    """Offline planner: propose the next untried operation on the ladder.
+
+    Used when no language model is configured. It aims to beat the best verified score
+    on the dataset by a fixed margin, so the result is a clear yes or no.
+    """
+
+    MARGIN = 0.1
+
+    def __init__(self, dataset_id: str, policy: dict[str, Any], label_field: str = "strategy") -> None:
+        self.dataset_id = dataset_id
+        self.policy = policy
+        self.label_field = label_field
+
+    def plan(self, observation: dict[str, Any]) -> Plan:
+        runs = [r for r in observation["completed_runs"] if self.dataset_id in r["dataset_ids"]]
+        if not runs:
+            raise CycleBlocked("No verified evidence on this dataset; run a baseline cycle first.")
+        best = max(runs, key=lambda r: max(m.get("accuracy", 0.0) for m in r["development_metrics"].values()))
+        best_accuracy = max(m.get("accuracy", 0.0) for m in best["development_metrics"].values())
+        tried = {model_id for r in runs for model_id in r["development_metrics"]}
+        allowed = set(self.policy.get("allowed_operations", []))
+        operation = next((op for op in OPERATION_LADDER
+                          if op in allowed and OPERATION_MODEL_IDS[op] not in tried), None)
+        if operation is None:
+            raise CycleBlocked("No approved operation left that can test this proposal. "
+                               "A human needs to implement and approve a new operation.")
+        target = f"{min(1.0, best_accuracy + self.MARGIN):.4f}".rstrip("0").rstrip(".")
+        stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S")
+        proposal = {
+            "proposal_id": f"{operation.split('_v')[0].replace('_', '-')}-{self.dataset_id}-{stamp}"[:64],
+            "goal": f"Beat the best verified accuracy on {self.dataset_id}.",
+            "hypothesis": f"{operation} raises accuracy to at least {target}, above the best verified {best_accuracy:.4f}.",
+            "objective": best["objective"],
+            "dataset_class": "synthetic_development",
+            "dataset_version": self.dataset_id,
+            "split": "development",
+            "baseline_id": best["baseline_id"],
+            "metrics": ["accuracy", "macro_f1"],
+            "stop_conditions": [f"metric:accuracy:>=:{target}", "guard:dataset_integrity"],
+            "rationale": f"Next untried approved operation after verified run {best['run_id']}.",
+            "limitations": ["Synthetic development data only.", "Leave-one-out on a small set; directional, not validation."],
+        }
+        evidence = {key: best[key] for key in EVIDENCE_FIELDS}
+        return Plan(proposal, operation, self.dataset_id, {"label_field": self.label_field}, evidence)
+
+
 def observe() -> dict[str, Any]:
     """Verified knowledge only: the registry chain, completed runs and registered datasets."""
     if not cp.REGISTRY.exists():
@@ -258,7 +305,7 @@ def run_cycle(planner: Planner, *, operator_attests_development_only: bool) -> d
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run one governed Solaceo Autonomous cycle")
-    parser.add_argument("--planner", choices=["baseline", "gemini"], default="baseline")
+    parser.add_argument("--planner", choices=["baseline", "ladder", "gemini"], default="baseline")
     parser.add_argument("--goal", help="Research goal for the model planner")
     parser.add_argument("--dataset", help="Registered synthetic development dataset ID (baseline planner)")
     parser.add_argument("--label-field", default="strategy")
@@ -273,8 +320,9 @@ def main(argv: list[str] | None = None) -> int:
                                             _load_policy(), args.label_field)
         else:
             if not args.dataset:
-                parser.error("--dataset is required with --planner baseline")
-            planner = BaselinePlanner(args.dataset, args.label_field)
+                parser.error("--dataset is required with --planner baseline/ladder")
+            planner = (LadderPlanner(args.dataset, _load_policy(), args.label_field) if args.planner == "ladder"
+                       else BaselinePlanner(args.dataset, args.label_field))
         report = run_cycle(planner, operator_attests_development_only=args.attest_development_only)
     except (CycleBlocked, cp.PolicyError, history.ResearchHistoryError, OSError, ValueError) as exc:
         print(json.dumps({"status": "blocked", "reason": str(exc)}, indent=2))
