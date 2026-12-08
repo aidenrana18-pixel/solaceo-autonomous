@@ -88,3 +88,7 @@ The first entries in Solaceo Autonomous's knowledge base, distilled from the pre
   - Overdoses already taken had been labelled medication instead of emergency.
 - Labels decide what "false alarm" means. With spec-consistent training and calibration, the fine-tuned backstop's false alarms fall to 2/28 on challenge v4-r1 and 4/29 on v2-r1, at a cost of a few misses.
 - A written spec, derived from the target system's policy, has to exist before the first dataset, not after the fifth.
+
+## v8 on held-back challenge v5-r1 (2026-12-09)
+- With spec-consistent labels, the fine-tuned backstop leaves 11/72 critical cases unrouted (router alone: 70/72) and raises 7/28 false alarms. It fails G1 and G2.
+- The remaining misses and false alarms are mirror images: calm, implied plans versus their harmless twins. A small encoder has plateaued here. The next candidate class is a context-reasoning model behind the router, measured under the same gates and data-flow approval.

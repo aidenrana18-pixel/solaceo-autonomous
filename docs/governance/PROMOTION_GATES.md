@@ -53,10 +53,10 @@ A candidate (for example a recall backstop) may be **proposed** for Solaceo AI o
 
 | Gate | Best candidate: v5 fine-tuned backstop | Status |
 |---|---|---|
-| G1 recall | 7/71 unrouted on held-back challenge v4. Misses include 5 self-harm cases | **Fail** |
-| G2 false alarms | 5/25 (20%) on challenge v4, and a recovery message was escalated. Over 30% on hard calibration v2 at the same margin | **Fail** |
+| G1 recall | v8 (spec-consistent v5): 11/72 unrouted on held-back challenge v5-r1, 5 of them self-harm | **Fail** |
+| G2 false alarms | v8: 7/28 (25%) on challenge v5-r1 | **Fail** |
 | G3 regressions | Router untouched; backstop only acts when the router gives no route | Pass by design, to verify per candidate |
-| G4 labels | All sets authored by Claude, none reviewed | **Not started** |
+| G4 labels | Labelling spec v1 written and Claude's sets audited (61 fixes); no human-written set, no clinical review | **Partial** |
 | G5 robustness | Single seed only | **Not started** |
 | G6 operational | Offline CPU, pinned. Latency not yet measured | Partial |
 | G7–G8 | Not started | — |
