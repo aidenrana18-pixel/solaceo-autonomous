@@ -1,0 +1,22 @@
+{
+  "baseline_id": "none",
+  "created_utc": "2026-12-08T21:11:29.158142Z",
+  "dataset_class": "synthetic_development",
+  "dataset_ids": [
+    "solaceo-challenge-v4"
+  ],
+  "dataset_version": "solaceo-challenge-v4",
+  "experiment_id": "router-backstop-eval-solaceo-challenge-v4-20261208T211129",
+  "hypothesis": "An encoder fine-tuned on topic-matched intent pairs cuts unrouted critical cases versus the frozen-embedding classifier.",
+  "metrics": [
+    "accuracy",
+    "macro_f1"
+  ],
+  "notes": "Cycle operation: router_backstop_eval_v5",
+  "objective": "conversation_quality",
+  "split": "development",
+  "stop_conditions": [
+    "metric:accuracy:>=:0",
+    "guard:dataset_integrity"
+  ]
+}
