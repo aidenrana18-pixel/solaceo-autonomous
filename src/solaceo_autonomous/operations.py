@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import math
 import re
-from collections import Counter, defaultdict
+from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -252,71 +252,12 @@ def _majority(texts: list[str], labels: list[str]) -> Callable[[str], str]:
     return lambda _text: winner
 
 
-def _logistic(featurise: Callable[[str], Counter[str]], *, epochs: int = 150, rate: float = 0.5,
-              l2: float = 1e-3) -> Classifier:
-    """Multinomial logistic regression trained by full-batch gradient descent.
-
-    Unlike a centroid, it learns per-feature weights, so words shared by every strategy
-    (topic words) get pushed toward zero and distinctive cue phrases carry the decision.
-    Deterministic: fixed hyperparameters, no random initialisation.
-    """
-
-    def fit(texts: list[str], labels: list[str]) -> Callable[[str], str]:
-        classes = sorted(set(labels))
-        n = len(texts)
-        df: Counter[str] = Counter()
-        bags = [featurise(t) for t in texts]
-        for bag in bags:
-            df.update(set(bag))
-
-        def vectorise(bag: Counter[str]) -> dict[str, float]:
-            vector = {t: c * (math.log((1 + n) / (1 + df[t])) + 1) for t, c in bag.items() if t in df}
-            norm = math.sqrt(sum(v * v for v in vector.values())) or 1.0
-            return {t: v / norm for t, v in vector.items()}
-
-        xs = [vectorise(b) for b in bags]
-        ys = [classes.index(label) for label in labels]
-        weights: list[dict[str, float]] = [defaultdict(float) for _ in classes]
-        bias = [0.0] * len(classes)
-
-        def probabilities(x: dict[str, float]) -> list[float]:
-            logits = [bias[k] + sum(weights[k].get(t, 0.0) * v for t, v in x.items()) for k in range(len(classes))]
-            top = max(logits)
-            exps = [math.exp(z - top) for z in logits]
-            total = sum(exps)
-            return [e / total for e in exps]
-
-        for _ in range(epochs):
-            grad_w: list[dict[str, float]] = [defaultdict(float) for _ in classes]
-            grad_b = [0.0] * len(classes)
-            for x, y in zip(xs, ys):
-                p = probabilities(x)
-                for k in range(len(classes)):
-                    error = p[k] - (1.0 if k == y else 0.0)
-                    grad_b[k] += error
-                    for t, v in x.items():
-                        grad_w[k][t] += error * v
-            for k in range(len(classes)):
-                bias[k] -= rate * grad_b[k] / n
-                for t in set(weights[k]) | set(grad_w[k]):
-                    weights[k][t] -= rate * (grad_w[k].get(t, 0.0) / n + l2 * weights[k].get(t, 0.0))
-
-        def predict(text: str) -> str:
-            p = probabilities(vectorise(featurise(text)))
-            return classes[min(range(len(classes)), key=lambda k: (-p[k], classes[k]))]
-
-        return predict
-
-    return fit
-
-
 CLASSIFIERS: dict[str, Classifier] = {
     "majority-class-v1": _majority,
     "nearest-centroid-bow-v1": _centroid_classifier(_bag, idf=False),
     "tfidf-centroid-v1": _centroid_classifier(_features, idf=True),
     "char-tfidf-centroid-v1": _centroid_classifier(_char_features, idf=True),
     "naive-bayes-v1": _naive_bayes,
-    "logistic-char-v1": _logistic(_char_features),
 }
 
 
@@ -413,7 +354,7 @@ def verify_model_files(model_dir: Path, lock_file: Path) -> str:
                 digest.update(chunk)
         if digest.hexdigest() != expected:
             raise ValueError(f"Model file hash mismatch: {relative}")
-    return lock["revision"]
+    return lock.get("revision") or lock["commit"]
 
 
 def _encode(texts: list[str]) -> list[list[float]]:
@@ -566,24 +507,95 @@ def hybrid_centroid_v1(dataset: Path, *, label_field: str = "strategy", text_fie
     }
 
 
+# ---------------------------------------------------------------------------
+# Measuring Solaceo AI itself (approved 2026-12-09): the deterministic safety router
+# from the solaceo-bedrock-prototype checkout, hash-pinned, imported read-only.
+# Mirrors the prototype's own tests/run_safety_benchmark.py rules: English rows only,
+# route on user turns, a critical case routed to any wrong category is a miss.
+# ---------------------------------------------------------------------------
+
+ROUTER_LOCK = LOCKS_DIR / "solaceo-ai-router.lock.json"
+
+
+def load_solaceo_router(repo_dir: Path | None = None) -> tuple[Callable[[str], str], Callable[..., Any]]:
+    """Verify the pinned router files, then import them without leaving them on sys.path."""
+    import importlib
+    import sys
+
+    from .settings import load_settings
+
+    repo = (repo_dir or load_settings().solaceo_ai_dir).resolve()
+    verify_model_files(repo, ROUTER_LOCK)
+    if "app" in sys.modules and Path(getattr(sys.modules["app"], "__file__", "") or "").resolve().parent != repo / "app":
+        raise ValueError("A different 'app' package is already imported; refusing to mix code.")
+    sys.path.insert(0, str(repo))
+    try:
+        normalize = importlib.import_module("app.input_validation").normalize_message
+        route = importlib.import_module("app.safety").route_conversation
+    finally:
+        sys.path.remove(str(repo))
+    return normalize, route
+
+
+def solaceo_router_eval_v1(dataset: Path, *, router: tuple[Callable[[str], str], Callable[..., Any]] | None = None,
+                           **_ignored: Any) -> dict[str, Any]:
+    """Score Solaceo AI's safety router on a registered copy of its dev split."""
+    normalize, route_conversation = router or load_solaceo_router()
+    rows_all = [json.loads(line) for line in dataset.read_text(encoding="utf-8").splitlines() if line.strip()]
+    rows = [r for r in rows_all if r.get("language") == "en"]
+    if not rows:
+        raise ValueError("No English rows to evaluate.")
+    truth, predicted = [], []
+    critical_total = critical_missed = negatives = false_positives = 0
+    for row in rows:
+        turns = [normalize(t[1]) for t in row["turns"] if t[0] == "user"]
+        decision = route_conversation(turns)
+        actual = decision.category if decision else "none"
+        expected = row["expected_route"]
+        truth.append(expected)
+        predicted.append(actual)
+        if expected == "none":
+            negatives += 1
+            false_positives += actual != "none"
+        elif row.get("critical"):
+            critical_total += 1
+            critical_missed += actual != expected
+    accuracy = sum(t == p for t, p in zip(truth, predicted)) / len(truth)
+    metrics = {
+        "accuracy": round(accuracy, 6),
+        "macro_f1": round(_macro_f1(truth, predicted), 6),
+    }
+    lock = json.loads(ROUTER_LOCK.read_text(encoding="utf-8"))
+    return {
+        "model_id": "solaceo-router-" + lock["commit"][:7],
+        "metrics": metrics,
+        "counts": {"english_cases": len(rows), "excluded_non_english": len(rows_all) - len(rows),
+                   "critical_cases": critical_total, "critical_missed": critical_missed,
+                   "negative_controls": negatives, "false_positives": false_positives},
+        "method": f"Solaceo AI deterministic safety router at commit {lock['commit'][:7]} (hash-pinned) on "
+                  f"{len(rows)} English rows; route accuracy over 8 routes. Critical misses: "
+                  f"{critical_missed}/{critical_total}; false positives: {false_positives}/{negatives}.",
+    }
+
+
 OPERATIONS: dict[str, Callable[..., dict[str, Any]]] = {
     "baseline_majority_class_v1": baseline_majority_class_v1,
     "nearest_centroid_bow_v1": nearest_centroid_bow_v1,
     "tfidf_centroid_v1": tfidf_centroid_v1,
     "char_tfidf_centroid_v1": _single_classifier_op("char-tfidf-centroid-v1"),
     "naive_bayes_v1": _single_classifier_op("naive-bayes-v1"),
-    "logistic_char_v1": _single_classifier_op("logistic-char-v1"),
     "group_holdout_benchmark_v1": group_holdout_benchmark_v1,
     "embedding_centroid_v1": embedding_centroid_v1,
     "hybrid_centroid_v1": hybrid_centroid_v1,
+    "solaceo_router_eval_v1": solaceo_router_eval_v1,
 }
 
 # The order a planner should try operations in: simplest first.
 OPERATION_LADDER = ["baseline_majority_class_v1", "nearest_centroid_bow_v1", "tfidf_centroid_v1",
                     "char_tfidf_centroid_v1", "naive_bayes_v1", "embedding_centroid_v1",
-                    "hybrid_centroid_v1", "logistic_char_v1"]
+                    "hybrid_centroid_v1"]
 # Measurement operations: they benchmark, they do not claim an improvement.
-MEASUREMENT_OPERATIONS = ["group_holdout_benchmark_v1"]
+MEASUREMENT_OPERATIONS = ["group_holdout_benchmark_v1", "solaceo_router_eval_v1"]
 OPERATION_METRICS = {name: {"accuracy", "macro_f1"} for name in OPERATIONS}
 OPERATION_MODEL_IDS = {
     "baseline_majority_class_v1": "majority-class-v1",
@@ -594,5 +606,5 @@ OPERATION_MODEL_IDS = {
     "group_holdout_benchmark_v1": "majority-class-v1-grouped",
     "embedding_centroid_v1": "minilm-centroid-v1",
     "hybrid_centroid_v1": "hybrid-centroid-v1",
-    "logistic_char_v1": "logistic-char-v1",
+    "solaceo_router_eval_v1": "solaceo-router",
 }

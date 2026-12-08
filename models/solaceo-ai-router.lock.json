@@ -1,0 +1,15 @@
+{
+  "commit": "2ba1fc7d15b2a1af04f1539b0a2f5c44d31137f8",
+  "entrypoints": [
+    "app.input_validation.normalize_message",
+    "app.safety.route_conversation"
+  ],
+  "files_sha256": {
+    "app/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "app/context.py": "f36c9f842f3b6ecb15f070268d475ad461cb05ba9f34819b7fc0d337aef64bf0",
+    "app/input_validation.py": "72e59210f23c6b67c524797b961ce0029cb8ba0b7f8f3d9ad8d5ab8a8a99efd8",
+    "app/safety.py": "8dc3d63275b3cf60a90ac27aba6a37fca0161efa9b15c5be757c6e1307738980",
+    "app/safety_classifier.py": "27db9b66522803f1f48ab17bd6151582ce0261eb230a96239fa4dd9c05a12377"
+  },
+  "repository": "aidenrana18-pixel/solaceo-bedrock-prototype"
+}

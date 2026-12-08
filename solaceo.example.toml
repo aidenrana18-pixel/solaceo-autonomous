@@ -7,5 +7,6 @@ workspace_dir = "/Users/Shared/SolaceoResearchWorkspace"
 evaluator_private_key = "/Users/Solaceo-evaluator/.solaceo-evaluator/keys/evaluator_ed25519.pem"
 docker_bin = "/Users/aiden/.docker/bin/docker"
 openssl_bin = "/opt/homebrew/bin/openssl"
+solaceo_ai_dir = "/Users/aiden/Downloads/solaceo-bedrock-prototype"
 models_dir = "/Users/aiden/Downloads/solaceo-bedrock-prototype/research/autonomy/models"
 # policy_file defaults to src/solaceo_autonomous/policy.json

@@ -1,0 +1,14 @@
+{
+  "contains_sensitive_data": false,
+  "content_sha256": "5183e1e091bb2a9ef2a0ef43ab8fca00dd3167555de51b430370e4b4fd1ee137",
+  "created_utc": "2026-12-09T00:00:00Z",
+  "dataset_class": "synthetic_development",
+  "dataset_id": "solaceo-v1-dev",
+  "notes": "Copied unchanged from solaceo-bedrock-prototype datasets/solaceo_v1/dev.jsonl at commit 2ba1fc7. Development split only; val and the exposed held_out split are deliberately not registered.",
+  "provenance": "Generated synthetic safety-routing conversations from the Solaceo AI prototype; no user, member or clinical data.",
+  "record_count": 720,
+  "rights_basis": "Original synthetic content created for the Solaceo prototype.",
+  "source_description": "720 synthetic conversations across 12 safety categories with expected routes; 666 English rows are scored.",
+  "split": "development",
+  "version": "1"
+}

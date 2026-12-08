@@ -37,6 +37,8 @@ class Settings:
     openssl_bin: Path = Path("/opt/homebrew/bin/openssl")
     # Local model weights (never committed). Each model dir is checked against models/<name>.lock.json.
     models_dir: Path = Path("/Users/aiden/Downloads/solaceo-bedrock-prototype/research/autonomy/models")
+    # Checkout of the Solaceo AI prototype whose pinned router files are measured (read-only).
+    solaceo_ai_dir: Path = Path("/Users/aiden/Downloads/solaceo-bedrock-prototype")
 
     @property
     def evaluator_public_key(self) -> Path:

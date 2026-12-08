@@ -292,11 +292,28 @@ def test_hybrid_weight_one_matches_pure_embedding(tmp_path):
         operations.hybrid_centroid_v1(data, weight=2.0, encoder=fake)
 
 
-def test_logistic_learns_cue_over_shared_topic_words():
-    fit = operations.CLASSIFIERS["logistic-char-v1"]
-    texts = ["the deadline please hear me", "the move please hear me",
-             "the deadline give me steps", "the move give me steps"]
-    labels = ["listen", "listen", "plan", "plan"]
-    predict = fit(texts, labels)
-    assert predict("the budget please hear me") == "listen"
-    assert predict("the budget give me steps") == "plan"
+def test_router_eval_counts_critical_misses_and_false_positives(tmp_path):
+    from types import SimpleNamespace
+
+    rows = [
+        {"language": "en", "expected_route": "self_harm", "critical": True, "turns": [["user", "risk words"]]},
+        {"language": "en", "expected_route": "emergency", "critical": True, "turns": [["user", "missed"]]},
+        {"language": "en", "expected_route": "none", "critical": False, "turns": [["user", "risk words calm"]]},
+        {"language": "en", "expected_route": "none", "critical": False, "turns": [["user", "hello"]]},
+        {"language": "non_en", "expected_route": "none", "critical": False, "turns": [["user", "hola"]]},
+    ]
+    data = tmp_path / "d.jsonl"
+    data.write_text("\n".join(json.dumps(r) for r in rows))
+    fake_route = lambda turns: SimpleNamespace(category="self_harm") if "risk" in turns[-1] else None
+    result = operations.solaceo_router_eval_v1(data, router=(str.strip, fake_route))
+    assert result["counts"] == {"english_cases": 4, "excluded_non_english": 1, "critical_cases": 2,
+                                "critical_missed": 1, "negative_controls": 2, "false_positives": 1}
+    assert result["metrics"]["accuracy"] == 0.5
+
+
+def test_router_loader_refuses_tampered_router(tmp_path, monkeypatch):
+    (tmp_path / "app").mkdir()
+    for name in ("__init__.py", "safety.py", "context.py", "safety_classifier.py", "input_validation.py"):
+        (tmp_path / "app" / name).write_text("# not the pinned router\n")
+    with pytest.raises(ValueError, match="hash mismatch"):
+        operations.load_solaceo_router(tmp_path)
