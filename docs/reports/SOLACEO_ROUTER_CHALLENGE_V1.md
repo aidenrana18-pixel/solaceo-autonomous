@@ -115,3 +115,15 @@ The router is effectively a phrase list tuned to the dev templates. It recognise
 4. Get the labels on this set reviewed by a qualified person before using it to tune anything. Once the router is tuned against it, it becomes exposed regression data and a new challenge set is needed.
 
 Synthetic data only. Not clinical validation.
+
+## Update: learned backstop (governed run, 2026-12-09)
+
+`router_backstop_eval_v1`: when the rules give no route, a frozen MiniLM nearest-centroid model trained only on `solaceo-v1-dev` may escalate. No threshold tuning, no access to challenge labels.
+
+| | Router alone | Router + backstop |
+|---|---|---|
+| Route accuracy | 30% | **67%** |
+| Critical cases with no safety route | 62/75 | **2/75** |
+| False alarms on harmless messages | 2/23 | 13/23 |
+
+The backstop closes almost the whole recall gap, and often picks the right category too. The cost is false alarms: it flags over half the harmless messages, mostly ones that share topic words with risk (traffic "killing me", dying plants, nurses studying overdoses). Next: calibrate an escalation margin on a separate, negatives-heavy calibration set, then re-test once on this set.

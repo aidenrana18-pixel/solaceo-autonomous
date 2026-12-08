@@ -1,0 +1,25 @@
+{
+  "dataset_ids": [
+    "solaceo-challenge-v1"
+  ],
+  "dataset_sha256": {
+    "solaceo-challenge-v1": "eb394a5b23a87314e0a35be33bce239d229d810215ac291dcaff8e464e773195"
+  },
+  "development_metrics": {
+    "router-plus-minilm-backstop-v1": {
+      "accuracy": 0.673077,
+      "macro_f1": 0.688828
+    },
+    "solaceo-router-2ba1fc7": {
+      "accuracy": 0.298077,
+      "macro_f1": 0.191131
+    }
+  },
+  "evidence_type": "synthetic_development_summary_v1",
+  "experiment_id": "router-backstop-eval-solaceo-challenge-v1-20261208T202026",
+  "limitations": [
+    "Synthetic development data only.",
+    "A floor, not a model; says nothing about real conversations."
+  ],
+  "method": "Router 2ba1fc7 with a MiniLM nearest-centroid backstop trained on solaceo-v1-dev (552 unique turns). Critical unrouted: 62 -> 2 of 75; false positives: 2 -> 13 of 23."
+}
