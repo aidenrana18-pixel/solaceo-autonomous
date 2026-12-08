@@ -1,0 +1,94 @@
+{
+  "run_id": "group-holdout-benchmark-contrastive-dev-v3-20261208T200123",
+  "stages": {
+    "evaluate": {
+      "hypothesis_supported": false,
+      "measurement_only": true,
+      "promotion": "requires human review",
+      "recorded_in_knowledge_base": true,
+      "targets": {}
+    },
+    "execute": {
+      "elapsed_seconds": 0.091,
+      "method": "Group-held-out CV by 'pair_id' (16 groups, 32 records) for 5 pure-Python classifiers predicting 'strategy'. No network.",
+      "model_id": "majority-class-v1-grouped",
+      "models": {
+        "char-tfidf-centroid-v1-grouped": {
+          "accuracy": 0.75,
+          "macro_f1": 0.743511
+        },
+        "majority-class-v1-grouped": {
+          "accuracy": 0.0,
+          "macro_f1": 0.0
+        },
+        "naive-bayes-v1-grouped": {
+          "accuracy": 0.625,
+          "macro_f1": 0.62935
+        },
+        "nearest-centroid-bow-v1-grouped": {
+          "accuracy": 0.75,
+          "macro_f1": 0.729915
+        },
+        "tfidf-centroid-v1-grouped": {
+          "accuracy": 0.65625,
+          "macro_f1": 0.646635
+        }
+      },
+      "operation": "group_holdout_benchmark_v1"
+    },
+    "observe": {
+      "completed_runs": 12,
+      "datasets": [
+        "contrastive-dev-v2",
+        "contrastive-dev-v3",
+        "synthetic-conversation-pairs-v1"
+      ]
+    },
+    "plan": {
+      "operation": "group_holdout_benchmark_v1",
+      "proposal": {
+        "baseline_id": "none",
+        "dataset_class": "synthetic_development",
+        "dataset_version": "contrastive-dev-v3",
+        "goal": "Measure every approved classifier on contrastive-dev-v3 with group_holdout_benchmark_v1.",
+        "hypothesis": "Holding out whole groups gives a more honest score than leave-one-out.",
+        "limitations": [
+          "Synthetic development data only.",
+          "A floor, not a model; says nothing about real conversations."
+        ],
+        "metrics": [
+          "accuracy",
+          "macro_f1"
+        ],
+        "objective": "conversation_quality",
+        "proposal_id": "group-holdout-benchmark-contrastive-dev-v3-20261208T200123",
+        "rationale": "Measurement cycle: benchmarks methods under a stricter protocol; claims no improvement.",
+        "split": "development",
+        "stop_conditions": [
+          "metric:accuracy:>=:0",
+          "guard:dataset_integrity"
+        ]
+      }
+    },
+    "preflight": {
+      "blockers": [],
+      "status": "ready",
+      "warnings": []
+    },
+    "record": {
+      "artifact_path": "runs/group-holdout-benchmark-contrastive-dev-v3-20261208T200123/summary.json",
+      "artifact_sha256": "d31995978645b90029ba828e8b931ccc570637ecfdcaf43cf13cc62941eab161",
+      "completed": true,
+      "execution_enabled": false,
+      "run_id": "group-holdout-benchmark-contrastive-dev-v3-20261208T200123"
+    },
+    "register": {
+      "manifest_sha256": "e305d4d170df0b48b2c0728d84d3c3f618b88d6d7b102253ef9bf09ba08d029a",
+      "manifest_valid": true,
+      "registry_match": true,
+      "run_id": "group-holdout-benchmark-contrastive-dev-v3-20261208T200123"
+    }
+  },
+  "started_utc": "2026-12-08T20:01:23.254320+00:00",
+  "status": "completed"
+}

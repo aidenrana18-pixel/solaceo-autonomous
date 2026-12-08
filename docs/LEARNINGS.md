@@ -18,3 +18,10 @@ The first entries in Solaceo Autonomous's knowledge base, distilled from the pre
 - Best result: Gate 3B clean Cell 3, mean 5:1 cost 0.448 vs 0.892 (single-encoder LoRA) and 1.563 (stateless) on 288 synthetic held-out examples; 211 correct, 160 abstentions. Pivot recall weak in some classes (e.g. Travel Explain 0.17).
 - Typed evidence with provenance (v1.4) is a traceability layer, not a classifier.
 - Gate 4 natural-language evaluation is closed pending authoring QC and independent annotation.
+
+## From the first governed cycles (2026-12-09)
+- Every learned method beats the majority floor (0.25) by a wide margin on both contrastive sets; the floor itself is 0 under grouped evaluation, because holding out a same-label pair leaves that label as the minority.
+- Leave-one-out flatters: grouped (paraphrase-held-out) scores drop by up to 0.12 (TF-IDF on v3: 0.781 to 0.656). Use grouped scores when choosing methods.
+- No single method wins everywhere. Grouped leaders: TF-IDF on v2 (0.703); char n-gram TF-IDF and bag-of-words on v3 (0.750). Naive Bayes trails on both.
+- The ladder's +0.1 target was not met by any method beyond the first learned one; pure-Python lexical methods look saturated around 0.70–0.75 grouped. The next gain likely needs semantic representations (embeddings), which require an approved model download.
+- Datasets are tiny (32–64 records). Treat every number here as directional.

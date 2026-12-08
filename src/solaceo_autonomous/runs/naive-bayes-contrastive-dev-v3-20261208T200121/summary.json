@@ -1,0 +1,21 @@
+{
+  "dataset_ids": [
+    "contrastive-dev-v3"
+  ],
+  "dataset_sha256": {
+    "contrastive-dev-v3": "64a4057ba529434284b978df4ae80ed374c01625d7d67cc497082a5734a87697"
+  },
+  "development_metrics": {
+    "naive-bayes-v1": {
+      "accuracy": 0.75,
+      "macro_f1": 0.754329
+    }
+  },
+  "evidence_type": "synthetic_development_summary_v1",
+  "experiment_id": "naive-bayes-contrastive-dev-v3-20261208T200121",
+  "limitations": [
+    "Synthetic development data only.",
+    "Leave-one-out on a small set; directional, not validation."
+  ],
+  "method": "Leave-one-out naive-bayes-v1 on 'text' to predict 'strategy' over 32 records. Pure Python, no network."
+}

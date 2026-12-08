@@ -1,0 +1,82 @@
+{
+  "run_id": "naive-bayes-contrastive-dev-v2-20261208T200116",
+  "stages": {
+    "evaluate": {
+      "hypothesis_supported": false,
+      "measurement_only": false,
+      "promotion": "requires human review",
+      "recorded_in_knowledge_base": true,
+      "targets": {
+        "accuracy": {
+          "met": false,
+          "observed": 0.703125,
+          "target": 0.85
+        }
+      }
+    },
+    "execute": {
+      "elapsed_seconds": 0.032,
+      "method": "Leave-one-out naive-bayes-v1 on 'text' to predict 'strategy' over 64 records. Pure Python, no network.",
+      "metrics": {
+        "accuracy": 0.703125,
+        "macro_f1": 0.708642
+      },
+      "model_id": "naive-bayes-v1",
+      "operation": "naive_bayes_v1"
+    },
+    "observe": {
+      "completed_runs": 8,
+      "datasets": [
+        "contrastive-dev-v2",
+        "contrastive-dev-v3",
+        "synthetic-conversation-pairs-v1"
+      ]
+    },
+    "plan": {
+      "operation": "naive_bayes_v1",
+      "proposal": {
+        "baseline_id": "none",
+        "dataset_class": "synthetic_development",
+        "dataset_version": "contrastive-dev-v2",
+        "goal": "Beat the best verified accuracy on contrastive-dev-v2.",
+        "hypothesis": "naive_bayes_v1 raises accuracy to at least 0.85, above the best verified 0.7500.",
+        "limitations": [
+          "Synthetic development data only.",
+          "Leave-one-out on a small set; directional, not validation."
+        ],
+        "metrics": [
+          "accuracy",
+          "macro_f1"
+        ],
+        "objective": "conversation_quality",
+        "proposal_id": "naive-bayes-contrastive-dev-v2-20261208T200116",
+        "rationale": "Next untried approved operation after verified run char-tfidf-centroid-contrastive-dev-v2-20261208T200115.",
+        "split": "development",
+        "stop_conditions": [
+          "metric:accuracy:>=:0.85",
+          "guard:dataset_integrity"
+        ]
+      }
+    },
+    "preflight": {
+      "blockers": [],
+      "status": "ready",
+      "warnings": []
+    },
+    "record": {
+      "artifact_path": "runs/naive-bayes-contrastive-dev-v2-20261208T200116/summary.json",
+      "artifact_sha256": "accdeee9646b2e2dc2b7835692d485ada585801588dc239ed8ff25067bcccdf1",
+      "completed": true,
+      "execution_enabled": false,
+      "run_id": "naive-bayes-contrastive-dev-v2-20261208T200116"
+    },
+    "register": {
+      "manifest_sha256": "eab44272228b78af0e808a527581fa79995749d6716c2e2d5ef964b751ba9299",
+      "manifest_valid": true,
+      "registry_match": true,
+      "run_id": "naive-bayes-contrastive-dev-v2-20261208T200116"
+    }
+  },
+  "started_utc": "2026-12-08T20:01:16.396911+00:00",
+  "status": "completed"
+}

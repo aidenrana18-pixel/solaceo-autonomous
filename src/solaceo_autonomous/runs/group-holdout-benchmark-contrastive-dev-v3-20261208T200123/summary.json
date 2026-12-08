@@ -1,0 +1,37 @@
+{
+  "dataset_ids": [
+    "contrastive-dev-v3"
+  ],
+  "dataset_sha256": {
+    "contrastive-dev-v3": "64a4057ba529434284b978df4ae80ed374c01625d7d67cc497082a5734a87697"
+  },
+  "development_metrics": {
+    "char-tfidf-centroid-v1-grouped": {
+      "accuracy": 0.75,
+      "macro_f1": 0.743511
+    },
+    "majority-class-v1-grouped": {
+      "accuracy": 0.0,
+      "macro_f1": 0.0
+    },
+    "naive-bayes-v1-grouped": {
+      "accuracy": 0.625,
+      "macro_f1": 0.62935
+    },
+    "nearest-centroid-bow-v1-grouped": {
+      "accuracy": 0.75,
+      "macro_f1": 0.729915
+    },
+    "tfidf-centroid-v1-grouped": {
+      "accuracy": 0.65625,
+      "macro_f1": 0.646635
+    }
+  },
+  "evidence_type": "synthetic_development_summary_v1",
+  "experiment_id": "group-holdout-benchmark-contrastive-dev-v3-20261208T200123",
+  "limitations": [
+    "Synthetic development data only.",
+    "A floor, not a model; says nothing about real conversations."
+  ],
+  "method": "Group-held-out CV by 'pair_id' (16 groups, 32 records) for 5 pure-Python classifiers predicting 'strategy'. No network."
+}
