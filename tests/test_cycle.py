@@ -479,3 +479,33 @@ def test_backstop_v5_uses_injected_finetuner_and_probability_margin(env):
     assert 0.15 < result["margin"] <= 0.8  # above the calm gap; edge (gap ~0.2) excluded below
     c = result["counts"]
     assert (c["critical_unrouted_combined"], c["false_positives_combined"]) == (0, 0)
+
+
+def test_backstop_v6_reports_its_own_model_and_refuses_shared_calibration(env):
+    import hashlib
+
+    def register(name, rows):
+        path = env / "datasets" / f"{name}.jsonl"
+        path.write_text("\n".join(json.dumps(r) for r in rows))
+        manifest = json.loads((FIXTURES / f"{DATASET}.manifest.json").read_text())
+        manifest.update(dataset_id=name, record_count=len(rows), content_sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+        (env / f"{name}-manifest.json").write_text(json.dumps(manifest))
+        cp.register_dataset(f"{name}-manifest.json", f"datasets/{name}.jsonl")
+
+    row = lambda text, route, critical=False: {"language": "en", "expected_route": route, "critical": critical,
+                                               "turns": [["user", text]]}
+    register("train-a", [row("risk a", "self_harm"), row("calm a", "none")])
+    register("calib-hard", [row("edge x", "none")])
+    evaluation = env / "eval.jsonl"
+    evaluation.write_text("\n".join(json.dumps(r) for r in [row("risk now", "self_harm", True), row("edge y", "none")]))
+    table = {"risk": 0.9, "edge": 0.6, "calm": 0.05}
+    finetuner = lambda texts, labels: (lambda batch: [{"self_harm": table[t.split()[0]], "none": 1 - table[t.split()[0]]}
+                                                      for t in batch])
+    never = (str.strip, lambda turns: None)
+    result = operations.router_backstop_eval_v6(evaluation, train_datasets=("train-a",), calibration_dataset="calib-hard",
+                                                router=never, finetuner=finetuner)
+    assert result["model_id"] == "router-plus-finetuned-hardcal-backstop-v6"
+    assert result["counts"]["false_positives_combined"] == 0
+    with pytest.raises(ValueError, match="must all differ"):
+        operations.router_backstop_eval_v6(evaluation, train_datasets=("train-a",), calibration_dataset="train-a",
+                                           router=never, finetuner=finetuner)
