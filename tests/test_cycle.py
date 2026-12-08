@@ -410,3 +410,36 @@ def test_backstop_v3_uses_all_training_sets_with_knn(env):
     with pytest.raises(ValueError, match="Unknown scorer"):
         operations.router_backstop_eval_v3(evaluation, train_datasets=("train-a", "train-b"),
                                            calibration_dataset="calib-v1", router=never, encoder=fake, scorer="x")
+
+
+def test_backstop_v4_classifier_separates_routes_and_calibrates(env):
+    import hashlib
+
+    def register(name, rows):
+        path = env / "datasets" / f"{name}.jsonl"
+        path.write_text("\n".join(json.dumps(r) for r in rows))
+        manifest = json.loads((FIXTURES / f"{DATASET}.manifest.json").read_text())
+        manifest.update(dataset_id=name, record_count=len(rows), content_sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+        (env / f"{name}-manifest.json").write_text(json.dumps(manifest))
+        cp.register_dataset(f"{name}-manifest.json", f"datasets/{name}.jsonl")
+
+    row = lambda text, route, critical=False: {"language": "en", "expected_route": route, "critical": critical,
+                                               "turns": [["user", text]]}
+    register("train-a", [row(f"risk {i}", "self_harm") for i in range(3)] + [row(f"calm {i}", "none") for i in range(3)])
+    register("train-b", [row(f"help {i}", "emergency") for i in range(3)])
+    register("calib-v1", [row("calm x", "none")])
+    evaluation = env / "eval.jsonl"
+    evaluation.write_text("\n".join(json.dumps(r) for r in [row("help now", "emergency", True),
+                                                            row("risk now", "self_harm", True), row("calm y", "none")]))
+    base = {"risk": [1.0, 0.0, 0.0], "calm": [0.0, 1.0, 0.0], "help": [0.0, 0.0, 1.0]}
+    fake = lambda texts: [[x + 0.01 * (len(t) % 3) for x in base[t.split()[0]]] for t in texts]
+    never = (str.strip, lambda turns: None)
+    result = operations.router_backstop_eval_v4(evaluation, train_datasets=("train-a", "train-b"),
+                                                calibration_dataset="calib-v1", router=never, encoder=fake)
+    assert result["model_id"] == "router-plus-classifier-backstop-v4"
+    assert "logistic regression" in result["method"]
+    assert result["metrics"]["accuracy"] == 1.0
+    assert result["counts"]["false_positives_combined"] == 0
+    again = operations.router_backstop_eval_v4(evaluation, train_datasets=("train-a", "train-b"),
+                                               calibration_dataset="calib-v1", router=never, encoder=fake)
+    assert again["margin"] == result["margin"]  # deterministic
