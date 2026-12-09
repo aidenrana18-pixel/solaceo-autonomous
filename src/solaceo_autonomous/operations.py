@@ -719,7 +719,8 @@ def _train_logreg(by_label: dict[str, list[list[float]]]) -> Callable[[list[floa
     return predict
 
 
-def _finetune_minilm(train_texts: list[str], train_labels: list[str]) -> Callable[[list[str]], list[dict[str, float]]]:
+def _finetune_minilm(train_texts: list[str], train_labels: list[str], *,
+                     seed: int = FINETUNE_SEED) -> Callable[[list[str]], list[dict[str, float]]]:
     """Fine-tune the pinned MiniLM end to end with a linear route head, offline on CPU.
 
     Deterministic: fixed seed, deterministic algorithms, single thread, fixed shuffle.
@@ -737,7 +738,7 @@ def _finetune_minilm(train_texts: list[str], train_labels: list[str]) -> Callabl
     import torch
     from sentence_transformers import SentenceTransformer  # optional dependency
 
-    torch.manual_seed(FINETUNE_SEED)
+    torch.manual_seed(seed)
     torch.use_deterministic_algorithms(True)
     torch.set_num_threads(1)
     model = SentenceTransformer(str(model_dir), device="cpu", local_files_only=True, trust_remote_code=False)
@@ -754,7 +755,7 @@ def _finetune_minilm(train_texts: list[str], train_labels: list[str]) -> Callabl
         features = (getattr(model, "preprocess", None) or model.tokenize)(batch)
         return torch.nn.functional.normalize(model(features)["sentence_embedding"], dim=-1)
 
-    generator = torch.Generator().manual_seed(FINETUNE_SEED)
+    generator = torch.Generator().manual_seed(seed)
     model.train()
     for _ in range(FINETUNE_EPOCHS):
         order = torch.randperm(len(train_texts), generator=generator).tolist()
@@ -1213,3 +1214,15 @@ OPERATION_METRICS["composed_method_v1"] = {"accuracy", "macro_f1", "critical_rec
 OPERATION_MODEL_IDS["composed_method_v1"] = "composed"
 # Operations whose model is invented by the planner (one recipe per run, many runs).
 INVENTION_OPERATIONS = ["composed_method_v1"]
+
+# ---------------------------------------------------------------------------
+# Cascade backstop v10: router -> cues -> fine-tuned classifier with a conformal
+# threshold, three seeds, latency measured (backstop_v10.py).
+# ---------------------------------------------------------------------------
+from .backstop_v10 import MODEL_ID as _V10_MODEL_ID
+from .backstop_v10 import router_backstop_eval_v10
+
+OPERATIONS["router_backstop_eval_v10"] = router_backstop_eval_v10
+OPERATION_METRICS["router_backstop_eval_v10"] = {"accuracy", "macro_f1"}
+OPERATION_MODEL_IDS["router_backstop_eval_v10"] = _V10_MODEL_ID
+MEASUREMENT_OPERATIONS.append("router_backstop_eval_v10")
