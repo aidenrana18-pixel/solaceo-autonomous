@@ -1,0 +1,81 @@
+# Publishes the live neural brain page (site/neural) with fresh numbers from the registry.
+#
+# Every push to main or to the rolling results branch, and every hour, this rebuilds
+# status.json with solaceo_autonomous.neural_status and pushes the page to the
+# `neural-site` branch. Render (or any static host) serves that branch; see
+# docs/NEURAL_PAGE.md. The page shows aggregate scores and run ids only: no dataset text,
+# prompts, settings or secrets. This workflow never writes to main and changes nothing
+# in Solaceo AI.
+name: Solaceo neural page
+
+on:
+  push:
+    branches: [main, solaceo-results]
+  schedule:
+    - cron: "41 * * * *"   # hourly, so "loop activity" fades when the loop is idle
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: solaceo-neural
+  cancel-in-progress: true
+
+env:
+  SITE_BRANCH: neural-site
+  RESULTS_BRANCH: solaceo-results
+  REGISTRY: src/solaceo_autonomous/registry.jsonl
+  SOLACEO_DATASET: ${{ vars.SOLACEO_DATASET || 'contrastive-dev-v3' }}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Pick the newest verified results (main, or the rolling branch if it is ahead)
+        id: pick
+        run: |
+          root=src/solaceo_autonomous
+          if git fetch -q origin "$RESULTS_BRANCH" 2>/dev/null; then
+            git show "FETCH_HEAD:$REGISTRY" > /tmp/branch-registry.jsonl 2>/dev/null || : > /tmp/branch-registry.jsonl
+            rel=$(PYTHONPATH=src python -m solaceo_autonomous.results_state compare "$REGISTRY" /tmp/branch-registry.jsonl)
+            echo "results branch is $rel"
+            if [ "$rel" = "ahead" ]; then
+              git worktree add -q /tmp/results FETCH_HEAD
+              root=/tmp/results/src/solaceo_autonomous
+            fi
+          fi
+          echo "root=$root" >> "$GITHUB_OUTPUT"
+
+      - name: Build status.json
+        run: |
+          PYTHONPATH=src python -m solaceo_autonomous.neural_status \
+            --root "${{ steps.pick.outputs.root }}" --out site/neural/status.json
+          python -c "import json;d=json.load(open('site/neural/status.json'));print('overall', d['overall_percent'], 'runs', d['registry']['verified_runs'])"
+
+      - name: Push the page to the site branch
+        run: |
+          rm -rf /tmp/out && mkdir -p /tmp/out
+          cp -r site/neural /tmp/out/neural
+          cp site/render/render.yaml /tmp/out/render.yaml
+          printf '<!doctype html><meta http-equiv="refresh" content="0; url=./neural/"><a href="./neural/">Solaceo Autonomous neural page</a>\n' > /tmp/out/index.html
+          cd /tmp/out
+          git init -q -b "$SITE_BRANCH"
+          git config user.name "solaceo-neural[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Neural page $(date -u +%Y-%m-%dT%H:%MZ)"
+          # One commit, replaced each time: the branch holds only the current page.
+          git -c http.extraheader="$(git -C "$GITHUB_WORKSPACE" config --get http.https://github.com/.extraheader)" \
+            push -q -f "$(git -C "$GITHUB_WORKSPACE" remote get-url origin)" "HEAD:refs/heads/$SITE_BRANCH"
+          echo "Published to $SITE_BRANCH."
