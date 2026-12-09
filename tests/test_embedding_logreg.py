@@ -18,3 +18,12 @@ def test_logreg_on_embeddings_groups_and_separates(tmp_path):
     assert result["model_id"] == "minilm-logreg-v1-grouped"
     assert result["metrics"]["accuracy"] == 1.0
     assert set(result["models"]) == {"minilm-logreg-v1-grouped", "minilm-logreg-v1"}
+
+
+def test_logreg_planner_has_no_baseline_so_preflight_skips_old_runs():
+    from solaceo_autonomous.cycle import BaselinePlanner
+
+    observation = {"completed_runs": [{"run_id": "old-run", "dataset_ids": ["contrastive-dev-v3"]}], "datasets": []}
+    plan = BaselinePlanner("contrastive-dev-v3", operation="embedding_logreg_grouped_v1").plan(observation)
+    assert plan.proposal["baseline_id"] == "none"
+    assert not plan.evidence
