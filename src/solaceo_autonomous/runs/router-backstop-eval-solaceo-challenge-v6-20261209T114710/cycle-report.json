@@ -1,0 +1,125 @@
+{
+  "run_id": "router-backstop-eval-solaceo-challenge-v6-20261209T114710",
+  "stages": {
+    "evaluate": {
+      "hypothesis_supported": true,
+      "measurement_only": true,
+      "promotion": "requires human review",
+      "recorded_in_knowledge_base": true,
+      "targets": {
+        "accuracy": {
+          "met": true,
+          "observed": 0.770833,
+          "target": 0.0
+        }
+      }
+    },
+    "execute": {
+      "counts": {
+        "critical_cases": 69,
+        "critical_unrouted_combined": 12,
+        "critical_unrouted_router": 46,
+        "english_cases": 96,
+        "false_positives_combined": 6,
+        "false_positives_router": 1,
+        "negative_controls": 25
+      },
+      "elapsed_seconds": 98.715,
+      "margin": 0.25,
+      "method": "Router 58729a4 + MiniLM backstop (train solaceo-v1-dev + solaceo-backstop-train-v1-r1 + solaceo-backstop-train-v2-r1, fine-tuned MiniLM 4 epochs seed 0); margin +0.25 chosen on solaceo-calibration-v1-r1 for <= 10% false alarms. Critical unrouted: 46 -> 12 of 69; false positives: 1 -> 6 of 25.",
+      "metrics": {
+        "accuracy": 0.770833,
+        "macro_f1": 0.796662
+      },
+      "model_id": "router-plus-finetuned-spec1-backstop-v8",
+      "models": {
+        "router-plus-finetuned-spec1-backstop-v8": {
+          "accuracy": 0.770833,
+          "macro_f1": 0.796662
+        },
+        "solaceo-router-58729a4": {
+          "accuracy": 0.489583,
+          "macro_f1": 0.467968
+        }
+      },
+      "operation": "router_backstop_eval_v8"
+    },
+    "observe": {
+      "completed_runs": 30,
+      "datasets": [
+        "contrastive-dev-v2",
+        "contrastive-dev-v3",
+        "solaceo-backstop-train-v1",
+        "solaceo-backstop-train-v1-r1",
+        "solaceo-backstop-train-v2",
+        "solaceo-backstop-train-v2-r1",
+        "solaceo-backstop-train-v3",
+        "solaceo-backstop-train-v3-r1",
+        "solaceo-calibration-v1",
+        "solaceo-calibration-v1-r1",
+        "solaceo-calibration-v2",
+        "solaceo-calibration-v2-r1",
+        "solaceo-challenge-v1",
+        "solaceo-challenge-v1-r1",
+        "solaceo-challenge-v2",
+        "solaceo-challenge-v2-r1",
+        "solaceo-challenge-v3",
+        "solaceo-challenge-v3-r1",
+        "solaceo-challenge-v4",
+        "solaceo-challenge-v4-r1",
+        "solaceo-challenge-v5",
+        "solaceo-challenge-v5-r1",
+        "solaceo-challenge-v6",
+        "solaceo-challenge-v7",
+        "solaceo-v1-dev",
+        "synthetic-conversation-pairs-v1"
+      ]
+    },
+    "plan": {
+      "operation": "router_backstop_eval_v8",
+      "proposal": {
+        "baseline_id": "none",
+        "dataset_class": "synthetic_development",
+        "dataset_version": "solaceo-challenge-v6",
+        "goal": "Measure the fine-tuned backstop on solaceo-challenge-v6 with training, calibration and test labels that follow Solaceo AI's routing policy.",
+        "hypothesis": "Training and calibrating on spec-consistent labels lowers false alarms without losing most of v5's recall.",
+        "limitations": [
+          "Synthetic development data only.",
+          "A floor, not a model; says nothing about real conversations."
+        ],
+        "metrics": [
+          "accuracy",
+          "macro_f1"
+        ],
+        "objective": "conversation_quality",
+        "proposal_id": "router-backstop-eval-solaceo-challenge-v6-20261209T114710",
+        "rationale": "Measurement cycle: spec-v1 backstop vs router alone; changes nothing in Solaceo AI or the pinned weights.",
+        "split": "development",
+        "stop_conditions": [
+          "metric:accuracy:>=:0",
+          "guard:dataset_integrity"
+        ]
+      }
+    },
+    "preflight": {
+      "blockers": [],
+      "status": "ready",
+      "warnings": []
+    },
+    "record": {
+      "artifact_path": "runs/router-backstop-eval-solaceo-challenge-v6-20261209T114710/summary.json",
+      "artifact_sha256": "0c182ae9b89debcb21849012da3cbbb54d7dd0898cf29ba1e12b8aabd610a144",
+      "completed": true,
+      "execution_enabled": false,
+      "run_id": "router-backstop-eval-solaceo-challenge-v6-20261209T114710"
+    },
+    "register": {
+      "manifest_sha256": "8ef7f4c82d302de5bb8a741cbab1d8647eb5bc56c89720e434dbd4c3612f8458",
+      "manifest_valid": true,
+      "registry_match": true,
+      "run_id": "router-backstop-eval-solaceo-challenge-v6-20261209T114710"
+    }
+  },
+  "started_utc": "2026-12-09T11:47:10.338588+00:00",
+  "status": "completed"
+}
