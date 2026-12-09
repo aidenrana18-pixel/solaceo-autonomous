@@ -206,7 +206,8 @@ def test_tfidf_idf_is_fold_local(tmp_path):
 
 
 def test_ladder_order_matches_registered_operations():
-    registered = set(operations.OPERATION_LADDER) | set(operations.MEASUREMENT_OPERATIONS)
+    registered = (set(operations.OPERATION_LADDER) | set(operations.MEASUREMENT_OPERATIONS)
+                  | set(operations.INVENTION_OPERATIONS))
     assert registered == set(operations.OPERATIONS) == set(operations.OPERATION_MODEL_IDS)
 
 

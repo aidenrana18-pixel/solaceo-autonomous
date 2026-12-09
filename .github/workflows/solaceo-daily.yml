@@ -99,6 +99,14 @@ jobs:
 
       - name: Morning digest
         run: |
+          # Include autonomous results that are on the rolling branch but not merged yet.
+          reg=src/solaceo_autonomous/registry.jsonl
+          if git fetch -q origin solaceo-results 2>/dev/null; then
+            git show "FETCH_HEAD:$reg" > /tmp/branch-registry.jsonl 2>/dev/null || : > /tmp/branch-registry.jsonl
+            if [ "$(python -m solaceo_autonomous.results_state compare "$reg" /tmp/branch-registry.jsonl)" = ahead ]; then
+              git checkout FETCH_HEAD -- "$reg" src/solaceo_autonomous/runs
+            fi
+          fi
           prs=$(gh api "repos/$REPO/pulls?state=open&per_page=100")
           ideas=$(gh api "repos/$REPO/issues?labels=solaceo-idea&state=open&per_page=100")
           python - "$prs" "$ideas" <<'PY' > waiting.json
@@ -107,7 +115,7 @@ jobs:
           fmt = lambda x: f"[#{x['number']} {x['title']}]({x['html_url']})"
           approved = [i for i in ideas if any(l["name"] == "approved" for l in i["labels"])]
           print(json.dumps({
-              "Results to merge or close": [fmt(p) for p in prs if p["head"]["ref"].startswith("solaceo-results/")],
+              "Results to merge or close": [fmt(p) for p in prs if p["head"]["ref"].startswith("solaceo-results")],
               "Challenge sets to label-check": [fmt(p) for p in prs if p["head"]["ref"].startswith("solaceo-challenge/")],
               "Ideas to approve or close": [fmt(i) for i in ideas if i not in approved],
               "Approved ideas waiting to be built": [fmt(i) for i in approved],
