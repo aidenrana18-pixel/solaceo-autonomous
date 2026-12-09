@@ -14,6 +14,8 @@
 #            held-back sets: reported to you, hidden from the planner),
 #            SOLACEO_NO_RISK_LABEL (e.g. none: scores crisis cases missed) and
 #            SOLACEO_UNSURE_LABEL (e.g. uncertain_risk: lets recipes abstain to that route).
+#            SOLACEO_HOLDOUT may include "auto": the 3 newest challenge sets you merged from
+#            the daily workflow, registered automatically before each run.
 # Speed:     the Ollama model, MiniLM and computed embeddings are cached between runs.
 name: Solaceo continuous
 
@@ -47,6 +49,7 @@ env:
   RESULTS_BRANCH: solaceo-results
   REGISTRY: src/solaceo_autonomous/registry.jsonl
   RUNS: src/solaceo_autonomous/runs
+  DATASETS: src/solaceo_autonomous/datasets
   GH_TOKEN: ${{ github.token }}
 
 jobs:
@@ -78,7 +81,7 @@ jobs:
           echo "relation=$rel" >> "$GITHUB_OUTPUT"
           echo "Results branch is: $rel"
           case "$rel" in
-            ahead) git checkout results-tip -- "$REGISTRY" "$RUNS" ;;
+            ahead) git checkout results-tip -- "$REGISTRY" "$RUNS" "$DATASETS" ;;
             diverged)
               echo "::warning::main and $RESULTS_BRANCH both have new registry records. Merge the 'Autonomous results (rolling)' PR (or close it and delete the branch) so the hash chain is not forked."
               echo "run=false" >> "$GITHUB_OUTPUT"; exit 0 ;;
@@ -139,6 +142,10 @@ jobs:
           ollama pull "$SOLACEO_LOCAL_MODEL"   # quick no-op when the cache already has it
           python -m solaceo_autonomous.planner_provider --check
 
+      - name: Register challenge sets you merged (rotating held-back sets)
+        if: steps.state.outputs.run == 'true'
+        run: python -m solaceo_autonomous.challenge_intake --auto-dir datasets_authoring/auto
+
       - name: Run governed cycles (approved operations first, then invented methods)
         if: steps.state.outputs.run == 'true'
         id: cycle
@@ -160,14 +167,16 @@ jobs:
         if: steps.cycle.outputs.recorded == 'true'
         run: |
           rel="${{ steps.state.outputs.relation }}"
-          mkdir -p /tmp/state && cp "$REGISTRY" /tmp/state/registry.jsonl && cp -r "$RUNS" /tmp/state/runs
+          mkdir -p /tmp/state && cp "$REGISTRY" /tmp/state/registry.jsonl && cp -r "$RUNS" /tmp/state/runs \
+            && cp -r "$DATASETS" /tmp/state/datasets
           if [ "$rel" = ahead ] || [ "$rel" = same ]; then base=results-tip; push_flags=""; else base=HEAD; push_flags="--force"; fi
           git checkout -q -f -B "$RESULTS_BRANCH" "$base"
           cp /tmp/state/registry.jsonl "$REGISTRY"
           rsync -a /tmp/state/runs/ "$RUNS/"
+          rsync -a /tmp/state/datasets/ "$DATASETS/"
           git config user.name "solaceo-continuous[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "$REGISTRY" "$RUNS"
+          git add "$REGISTRY" "$RUNS" "$DATASETS"
           n=$(grep -c '"status": "completed"' cycle-log.jsonl || true)
           git commit -q -m "Record $n governed cycle(s) ($SOLACEO_DATASET, offline planner $SOLACEO_LOCAL_MODEL)"
           # --force only when restarting the branch from main after its previous contents were merged.

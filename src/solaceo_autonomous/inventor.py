@@ -33,7 +33,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from . import composer
-from .cycle import EVIDENCE_FIELDS, CycleBlocked, ModelPlanner, Plan
+from .cycle import EVIDENCE_FIELDS, BaselinePlanner, CycleBlocked, ModelPlanner, Plan
 from .research_planner import PlannerError
 
 OPERATION = "composed_method_v1"
@@ -52,6 +52,11 @@ def _visible(model_id: str) -> bool:
 
 def _primary(model_id: str) -> bool:
     return _visible(model_id) and not model_id.endswith("-grouped")
+
+
+def _plain(recipe: dict[str, Any]) -> dict[str, Any]:
+    """A recipe as an ensemble member: no tuning or abstaining of its own."""
+    return {k: v for k, v in recipe.items() if k not in ("tune", "abstain_margin")}
 
 
 def _invented(run: dict[str, Any]) -> bool:
@@ -78,10 +83,60 @@ def _recipe_from_method(method: str) -> dict[str, Any] | None:
 
 IDEA_SCHEMA: dict[str, Any] = {
     "type": "object",
-    "properties": {"idea": {"type": "string"}, "recipe": composer.RECIPE_SCHEMA},
+    "properties": {
+        "idea": {"type": "string"},
+        "recipe": composer.RECIPE_SCHEMA,
+        # Optional: 2-3 model_ids from TRIED_RECIPES to average instead of a new recipe.
+        "ensemble_of": {"type": "array", "items": {"type": "string"}, "maxItems": 3},
+    },
     "required": ["idea", "recipe"],
     "additionalProperties": False,
 }
+
+
+def _traits(recipe: dict[str, Any]) -> list[str]:
+    if "ensemble" in recipe:
+        return ["an ensemble of recipes"] + (["abstaining when unsure"] if recipe.get("abstain_margin") else [])
+    traits = [f"classifier {recipe['classifier']['type']}"]
+    traits += [f"feature {f['type']}" for f in recipe["features"]]
+    if recipe.get("abstain_margin"):
+        traits.append("abstaining when unsure")
+    if recipe.get("tune"):
+        traits.append("tune: true")
+    if recipe.get("remove_stopwords"):
+        traits.append("removing stopwords")
+    return traits
+
+
+def lessons(completed_runs: list[dict[str, Any]], *, min_count: int = 3, limit: int = 10) -> list[str]:
+    """What has tended to work, across every dataset the loop has searched.
+
+    Deterministic, from the verified registry (development scores only): each invented
+    recipe gets its percentile rank among recipes on the same dataset, and each trait
+    (classifier, feature type, abstaining...) its average rank. Persisted by the registry,
+    so the loop remembers across runs without a separate memory file the model could edit.
+    """
+    by_dataset: dict[str, list[tuple[float, dict[str, Any]]]] = {}
+    for run in completed_runs:
+        recipe = _recipe_from_method(run.get("method", ""))
+        primary = [m.get("accuracy", 0.0) for k, m in run["development_metrics"].items()
+                   if k.startswith("composed-") and _primary(k)]
+        if recipe and primary:
+            by_dataset.setdefault(run["dataset_ids"][0], []).append((max(primary), recipe))
+    ranks: dict[str, list[float]] = {}
+    for entries in by_dataset.values():
+        if len(entries) < 4:
+            continue
+        scores = sorted(score for score, _ in entries)
+        for score, recipe in entries:
+            below = sum(other < score for other in scores)
+            percentile = below / (len(scores) - 1)
+            for trait in set(_traits(recipe)):
+                ranks.setdefault(trait, []).append(percentile)
+    lines = [(sum(v) / len(v), len(v), trait) for trait, v in ranks.items() if len(v) >= min_count]
+    lines.sort(key=lambda x: -x[0])
+    return [f"{trait}: {count} recipes, on average better than {mean:.0%} of the others on their dataset"
+            for mean, count, trait in lines[:limit]]
 
 
 class InventorPlanner:
@@ -114,6 +169,14 @@ class InventorPlanner:
         runs = [r for r in observation["completed_runs"] if self.dataset_id in r["dataset_ids"]]
         tried = {k for r in runs for k in r["development_metrics"]}
         allowed = set(self.policy.get("allowed_operations", []))
+        if self.text_field != "text":
+            # The approved ladder operations read a plain 'text' field. On multi-turn data
+            # (e.g. the router's 'turns') establish the majority floor, then invent.
+            if not runs:
+                return BaselinePlanner(self.dataset_id, self.label_field).plan(observation)
+            if OPERATION not in allowed:
+                raise CycleBlocked("No approved operation left, and composed_method_v1 is not approved in policy.json.")
+            return self._invent(observation)
         if any(op in allowed and OPERATION_MODEL_IDS[op] not in tried for op in OPERATION_LADDER):
             # Only call the model for the ladder when a ladder step is actually left.
             return ModelPlanner(self.provider, self.goal, self.policy, self.label_field,
@@ -237,7 +300,8 @@ class InventorPlanner:
             ({"model_id": k, **{name: m.get(name) for name in ("accuracy", "macro_f1", "critical_recall", "safety_score") if name in m}}
              for r in scored for k, m in r["development_metrics"].items() if _visible(k)),
             key=lambda e: -(e.get(metric) or 0))[:10]
-        idea, recipe = self._draft(leaderboard, history, tried_ids, best=best, metric=metric)
+        idea, recipe = self._draft(leaderboard, history, tried_ids, best=best, metric=metric,
+                                   lessons=lessons(observation["completed_runs"]))
 
         # Preflight wants the target above every score in the evidence run (grouped and
         # held-back included), so aim above the highest of them.
@@ -277,15 +341,22 @@ class InventorPlanner:
 
     def _draft(self, leaderboard: list[dict[str, Any]], history: list[dict[str, Any]],
                tried: set[str], *, best: dict[str, Any] | None = None,
-               metric: str = "accuracy") -> tuple[str, dict[str, Any]]:
+               metric: str = "accuracy", lessons: list[str] | None = None) -> tuple[str, dict[str, Any]]:
         embeddings = embeddings_available()
         abstain = bool(self.unsure_label)
+        tune = len(self._examples()[1]) <= composer.MAX_TUNE_RECORDS
         features = [f for f in composer.FEATURE_TYPES if embeddings or f != "embedding"]
+        by_id = {composer.recipe_id(h["recipe"]): h["recipe"] for h in history}
         prompt = (
             "You invent text-classification methods for Solaceo Autonomous. Design ONE new recipe that "
             "you expect to beat the leaderboard. A recipe combines 1-3 feature blocks (types: "
-            + ", ".join(features) + "; 'char' takes n=2..5; each has a weight 0.1-1.0 and idf true/false) "
-            "with a classifier (centroid, knn with k=1..9, or naive_bayes) and remove_stopwords. "
+            + ", ".join(features) + "; 'char' takes n=2..5; 'last_turn' is words of the final user turn; "
+            "'keywords' counts hits from a fixed crisis lexicon; each block has a weight 0.1-1.0 and idf "
+            "true/false) with a classifier (centroid, knn with k=1..9, naive_bayes, logreg or linear_svm) "
+            "and remove_stopwords. "
+            + ("Optional tune: true lets a nested search fine-tune weights, k and margin (not for logreg or "
+               "linear_svm). " if tune else "")
+            + "Or set ensemble_of to 2-3 model_ids from TRIED_RECIPES to average their predictions. "
             + (f"Optional abstain_margin 0-0.5: when the top two routes are closer than this, the case goes to "
                f"the safe '{self.unsure_label}' route instead of a guess. " if abstain else "")
             + f"The score to beat is {metric}"
@@ -297,16 +368,28 @@ class InventorPlanner:
             "idea: one sentence on why this should work.\n\n"
             "GOAL=" + json.dumps(self.goal) + "\n"
             "LEADERBOARD=" + json.dumps(leaderboard) + "\n"
-            "TRIED_RECIPES=" + json.dumps(history) + "\n"
-            "MISTAKES_OF_BEST=" + json.dumps(self.mistakes(best) if best else [])
+            "TRIED_RECIPES=" + json.dumps([{"model_id": composer.recipe_id(h["recipe"]), **h} for h in history]) + "\n"
+            "MISTAKES_OF_BEST=" + json.dumps(self.mistakes(best) if best else []) + "\n"
+            "LESSONS_FROM_PAST_RUNS=" + json.dumps(lessons or [])
         )
         feedback = ""
         for _ in range(3):
             try:
                 text = self.provider.complete_json_text(prompt + feedback, IDEA_SCHEMA, max_tokens=600, temperature=0.8)
                 raw = json.loads(text)
-                recipe = composer.validate_recipe(raw.get("recipe"), embeddings_available=embeddings,
-                                                  abstain_allowed=abstain)
+                members = [m for m in (raw.get("ensemble_of") or []) if m]
+                if members:
+                    unknown = [m for m in members if m not in by_id]
+                    if unknown or not 2 <= len(members) <= 3:
+                        raise composer.RecipeError("ensemble_of must name 2-3 model_ids from TRIED_RECIPES.")
+                    candidate: Any = {"ensemble": [_plain(by_id[m]) for m in members]}
+                    margin = (raw.get("recipe") or {}).get("abstain_margin") if abstain else None
+                    if margin:
+                        candidate["abstain_margin"] = margin
+                else:
+                    candidate = raw.get("recipe")
+                recipe = composer.validate_recipe(candidate, embeddings_available=embeddings,
+                                                  abstain_allowed=abstain, tune_allowed=tune)
                 idea = " ".join(str(raw.get("idea", "")).split())[:400] or "no reason given"
             except (PlannerError, composer.RecipeError, ValueError, AttributeError) as exc:
                 feedback = f"\n\nYOUR_PREVIOUS_ANSWER_WAS_REJECTED={json.dumps(str(exc))}"
@@ -317,30 +400,55 @@ class InventorPlanner:
             return idea, recipe
         # A small model may keep repeating itself; keep exploring with a random neighbour
         # of the best recipe so far rather than stalling. Still only a recipe.
+        ensemble = self._top_ensemble(history, tried, embeddings, abstain)
+        if ensemble is not None and self.rng.random() < 0.5:
+            return ("Average of the best recipes so far (the model's own drafts were rejected or repeated).",
+                    ensemble)
         reason = "Random variation of the best recipe so far (the model's own drafts were rejected or repeated)."
-        return reason, self._mutate(history, tried, embeddings, abstain)
+        return reason, self._mutate(history, tried, embeddings, abstain, tune)
+
+    def _top_ensemble(self, history: list[dict[str, Any]], tried: set[str], embeddings: bool,
+                      abstain: bool) -> dict[str, Any] | None:
+        def score(item: dict[str, Any]) -> float:
+            return max((m.get(self.objective, m.get("accuracy", 0)) for k, m in item["scores"].items()
+                        if _primary(k)), default=0)
+
+        plain = [h for h in history if "ensemble" not in h["recipe"]]
+        top = sorted(plain, key=score, reverse=True)[:3]
+        if len(top) < 3:
+            return None
+        try:
+            recipe = composer.validate_recipe({"ensemble": [_plain(h["recipe"]) for h in top]},
+                                              embeddings_available=embeddings, abstain_allowed=abstain)
+        except composer.RecipeError:
+            return None
+        return None if composer.recipe_id(recipe) in tried else recipe
 
     def _mutate(self, history: list[dict[str, Any]], tried: set[str], embeddings: bool,
-                abstain: bool = False) -> dict[str, Any]:
+                abstain: bool = False, tune: bool = False) -> dict[str, Any]:
         def score(item: dict[str, Any]) -> tuple[bool, float]:
             return (item.get("confirmed_best", False),
                     max((m.get(self.objective, m.get("accuracy", 0)) for k, m in item["scores"].items() if _primary(k)), default=0))
 
-        base = max(history, key=score)["recipe"] if history else {
+        base = max(history, key=score)["recipe"] if history else None
+        if base is not None and "ensemble" in base:
+            base = base["ensemble"][0]
+        base = base or {
             "features": [{"type": "word", "weight": 1.0, "idf": True}],
             "classifier": {"type": "centroid"}, "remove_stopwords": False}
         kinds = [f for f in composer.FEATURE_TYPES if embeddings or f != "embedding"]
         for _ in range(200):
             recipe = json.loads(json.dumps(base))
             move = self.rng.choice(["weight", "add", "drop", "classifier", "stop", "idf", "n"]
-                                   + (["abstain"] if abstain else []))
+                                   + (["abstain"] if abstain else []) + (["tune"] if tune else []))
             feats = recipe["features"]
             if move == "weight":
                 f = self.rng.choice(feats)
                 f["weight"] = round(min(1.0, max(0.1, f["weight"] + self.rng.choice([-0.3, -0.1, 0.1, 0.3]))), 2)
             elif move == "add" and len(feats) < 3:
                 kind = self.rng.choice(kinds)
-                block = {"type": kind, "weight": round(self.rng.uniform(0.2, 1.0), 1), "idf": kind != "embedding"}
+                block = {"type": kind, "weight": round(self.rng.uniform(0.2, 1.0), 1),
+                         "idf": kind not in ("embedding", "keywords")}
                 if kind == "char":
                     block["n"] = self.rng.randint(2, 5)
                 feats.append(block)
@@ -354,6 +462,8 @@ class InventorPlanner:
             elif move == "idf":
                 f = self.rng.choice(feats)
                 f["idf"] = not f["idf"]
+            elif move == "tune":
+                recipe["tune"] = not recipe.get("tune", False)
             elif move == "abstain":
                 recipe["abstain_margin"] = self.rng.choice([0, 0.05, 0.1, 0.15, 0.2, 0.3])
             elif move == "n":
@@ -361,7 +471,10 @@ class InventorPlanner:
                 if chars:
                     chars[0]["n"] = self.rng.randint(2, 5)
             try:
-                recipe = composer.validate_recipe(recipe, embeddings_available=embeddings, abstain_allowed=abstain)
+                if recipe["classifier"]["type"] in composer.LINEAR_CLASSIFIERS:
+                    recipe.pop("tune", None)
+                recipe = composer.validate_recipe(recipe, embeddings_available=embeddings, abstain_allowed=abstain,
+                                                  tune_allowed=tune)
             except composer.RecipeError:
                 continue
             if composer.recipe_id(recipe) not in tried:

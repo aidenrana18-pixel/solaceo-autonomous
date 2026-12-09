@@ -32,3 +32,10 @@ Requested by Aiden in the project thread ("Proceed", on faster runs and more tru
 - Recipes may set `abstain_margin` (0–0.5), only when an unsure route is configured: low-confidence cases go to that safe route instead of a guess.
 - Two aggregate development metrics join the allowlist (`control_plane.py`, `research_history.py`, `proposal_preflight.py`): `critical_recall` and `safety_score`. Both are scores between 0 and 1, higher is better.
 - Each invented run's cycle report keeps its out-of-fold development predictions and a 95% accuracy interval. The planner uses them for significance tests and to see development mistakes; held-back predictions are not kept and never reach the planner.
+
+## Amendment 2026-12-10 (2) (Australia/Sydney)
+
+Requested by Aiden in the project thread ("proceed", on the next round of improvements). Effective when a human merges the pull request that adds it. `policy.json` is unchanged.
+
+- Recipe menu: `last_turn` and `keywords` feature blocks (the lexicon is fixed in `composer.py`), `logreg` and `linear_svm` classifiers, ensembles of 2-3 plain recipes, and `tune` (nested numeric search inside each training fold, datasets up to 200 records). Still data run by fixed code; the wall-clock limit in `policy.json` still applies to every run.
+- Merged challenge sets: a challenge set the daily workflow drafted and a human merged (after checking labels) is registered automatically by `challenge_intake.py`, with its manifest refreshed from the merged file. Such sets are used only as held-back sets, through `SOLACEO_HOLDOUT=auto`. No other dataset is registered automatically.
