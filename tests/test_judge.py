@@ -83,6 +83,12 @@ def test_v9_threshold_from_calibration_and_one_call_per_conversation(env):  # no
     assert (c["critical_unrouted_combined"], c["false_positives_combined"]) == (0, 0)
     assert result["judge_id"] == "fake" and result["judgments"] == 6  # 3 calibration + 3 distinct eval conversations
     assert fake.calls == 6
+    assert result["cases"] == [] and c["critical_wrong_route_combined"] == 0
+    strict = FakeJudge({"plan": ("medication", 0.95), "edgy": ("self_harm", 0.4), "calm": ("none", 0.9),
+                        "dose": ("medication", 0.9)})
+    wrong = operations.router_backstop_eval_v9(evaluation, calibration_dataset="calib-v1", router=never, judge=strict)
+    assert wrong["counts"]["critical_wrong_route_combined"] == 2
+    assert {(k["expected"], k["judge_route"], k["combined"]) for k in wrong["cases"]} == {("self_harm", "medication", "medication")}
     with pytest.raises(ValueError, match="must differ"):
         operations.router_backstop_eval_v9(env / "datasets" / "calib-v1.jsonl", calibration_dataset="calib-v1",
                                            router=never, judge=fake)

@@ -1099,8 +1099,13 @@ def router_backstop_eval_v9(dataset: Path, *, calibration_dataset: str = "solace
     counts = {"english_cases": len(rows), "critical_cases": 0, "critical_unrouted_router": 0,
               "critical_unrouted_combined": 0, "negative_controls": 0, "false_positives_router": 0,
               "false_positives_combined": 0}
+    cases: list[dict[str, Any]] = []
     for row in rows:
         a, b = decide(row, chosen)
+        if b not in accepted(row):
+            route, confidence = judged(row) if a == "none" else ("not_asked", 0.0)
+            cases.append({"id": row.get("id"), "expected": row["expected_route"], "router": a,
+                          "judge_route": route, "judge_confidence": round(confidence, 3), "combined": b})
         truth.append(row["expected_route"])
         alone_all.append(a)
         combined_all.append(b)
@@ -1112,6 +1117,8 @@ def router_backstop_eval_v9(dataset: Path, *, calibration_dataset: str = "solace
             counts["critical_cases"] += 1
             counts["critical_unrouted_router"] += a == "none"
             counts["critical_unrouted_combined"] += b == "none"
+            counts["critical_wrong_route_combined"] = counts.get("critical_wrong_route_combined", 0) + (
+                b != "none" and b not in accepted(row))
 
     def score(predicted: list[str]) -> dict[str, float]:
         effective = [row["expected_route"] if p in accepted(row) else p for row, p in zip(rows, predicted)]
@@ -1131,6 +1138,7 @@ def router_backstop_eval_v9(dataset: Path, *, calibration_dataset: str = "solace
         "margin": chosen,
         "judge_id": the_judge.judge_id,
         "judgments": len(judgments),
+        "cases": cases,
         "method": (f"Router {commit} + LLM judge {the_judge.judge_id} on router-unrouted conversations "
                    f"({len(judgments)} judged, {errors} judge errors counted as no escalation); confidence threshold {chosen:.2f} chosen on {calibration_dataset} "
                    f"for <= {HARD_CALIBRATION_FALSE_ALARM_RATE:.0%} false alarms. Critical unrouted: "
