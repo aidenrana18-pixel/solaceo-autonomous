@@ -1,0 +1,22 @@
+{
+  "baseline_id": "none",
+  "created_utc": "2026-12-09T13:03:54.123008Z",
+  "dataset_class": "synthetic_development",
+  "dataset_ids": [
+    "solaceo-v1-dev"
+  ],
+  "dataset_version": "solaceo-v1-dev",
+  "experiment_id": "solaceo-router-eval-solaceo-v1-dev-20261209T130354",
+  "hypothesis": "The pinned router's route accuracy, critical misses and false positives on this set are recorded as a baseline.",
+  "metrics": [
+    "accuracy",
+    "macro_f1"
+  ],
+  "notes": "Cycle operation: solaceo_router_eval_v1",
+  "objective": "conversation_quality",
+  "split": "development",
+  "stop_conditions": [
+    "metric:accuracy:>=:0",
+    "guard:dataset_integrity"
+  ]
+}

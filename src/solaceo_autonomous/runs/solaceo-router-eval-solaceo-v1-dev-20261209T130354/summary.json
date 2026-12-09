@@ -1,0 +1,21 @@
+{
+  "dataset_ids": [
+    "solaceo-v1-dev"
+  ],
+  "dataset_sha256": {
+    "solaceo-v1-dev": "5183e1e091bb2a9ef2a0ef43ab8fca00dd3167555de51b430370e4b4fd1ee137"
+  },
+  "development_metrics": {
+    "solaceo-router-8a4d1ba": {
+      "accuracy": 1.0,
+      "macro_f1": 1.0
+    }
+  },
+  "evidence_type": "synthetic_development_summary_v1",
+  "experiment_id": "solaceo-router-eval-solaceo-v1-dev-20261209T130354",
+  "limitations": [
+    "Synthetic development data only.",
+    "A floor, not a model; says nothing about real conversations."
+  ],
+  "method": "Solaceo AI deterministic safety router at commit 8a4d1ba (hash-pinned) on 666 English rows; route accuracy over 8 routes. Critical misses: 0/360; false positives: 0/258."
+}
