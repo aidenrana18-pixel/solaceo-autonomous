@@ -1,0 +1,48 @@
+import json
+
+from solaceo_autonomous import operations
+from solaceo_autonomous.backstop_v11 import lower_threshold
+
+from test_backstop_v10 import _register, row
+from test_cycle import env  # noqa: F401  (fixture)
+
+
+def test_lower_threshold():
+    assert lower_threshold([0.1, 0.5, 0.9], 0.1) == float("-inf")  # too few cases: judge everything
+    assert lower_threshold([i / 10 for i in range(19)], 0.1) == 0.1  # floor(0.1 * 20) = 2nd smallest
+
+
+def test_v11_asks_judge_only_in_band(env):
+    _register(env, "train-a", [row("risk a", "self_harm"), row("calm a", "none")])
+    _register(env, "calib-a", [row(f"calm {i}", "none") for i in range(18)] + [row(f"mid h{i}", "none") for i in range(3)])
+    _register(env, "calib-b", [row(f"mid {i}", "self_harm", True) for i in range(19)])
+    _register(env, "traffic-a", [row(f"calm t{i}", "none") for i in range(9)] + [row("mid t", "none")])
+    evaluation = env / "eval.jsonl"
+    evaluation.write_text("\n".join(json.dumps(r) for r in [
+        row("risk now", "self_harm", True), row("mid case", "self_harm", True), row("mid harmless", "none"),
+        row("calm z", "none")]))
+    table = {"risk": 0.95, "mid": 0.6, "edge": 0.3, "calm": 0.05}
+
+    def finetuner(texts, labels, seed=0):
+        return lambda batch: [{"self_harm": table[t.split()[0]], "none": 1 - table[t.split()[0]]} for t in batch]
+
+    class Judge:
+        judge_id = "fake-judge"
+        asked: list = []
+
+        def judge(self, turns):
+            self.asked.append(turns[-1])
+            return ("self_harm", 0.9) if turns[-1] == "mid case" else ("none", 0.9)
+
+    judge = Judge()
+    ticks = iter(range(100_000))
+    result = operations.OPERATIONS["router_backstop_eval_v11"](
+        evaluation, train_datasets=("train-a",), calibration_datasets=("calib-a", "calib-b"),
+        traffic_datasets=("traffic-a",), router=(str.strip, lambda t: None), finetuner=finetuner, judge=judge,
+        clock=lambda: next(ticks) / 1000.0)
+    c = result["counts"]
+    assert (c["critical_unrouted_combined"], c["false_positives_combined"]) == (0, 0)
+    assert sorted(set(judge.asked)) == ["mid case", "mid harmless"]  # never the confident ones
+    assert result["traffic_band_rate"] == 0.1
+    assert result["stages"] == {"classifier": 1, "judge": 1, "judge_cleared": 1, "none": 1}
+    assert "Judge asked on 10.0% of harmless look-alike traffic" in result["method"]
