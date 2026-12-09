@@ -1,7 +1,6 @@
 # Proposal: reply tracks for Solaceo AI's intelligence and personality
 
-Status: **proposed, 2026-12-09. Needs the owner's approval before anything runs.** Nothing in
-`policy.json` changes in this pull request, and nothing changes in Solaceo AI.
+Status: **approved 2026-12-10** (`APPROVAL_REPLY_TRACKS_2026-12-10.md`). Nothing changes in Solaceo AI.
 
 Until now Solaceo Autonomous measured almost only safety. This adds four tracks that measure how
 good Solaceo AI's ordinary replies are. Each has a practice set, a sealed held-back set, a scorer, a

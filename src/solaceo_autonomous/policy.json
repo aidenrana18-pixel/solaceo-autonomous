@@ -3,14 +3,14 @@
   "mode": "research_only",
   "allowed_dataset_classes": ["synthetic_development", "synthetic_validation"],
   "forbidden_data_classes": ["production_user_data", "member_conversations", "private_logs", "secrets", "credentials"],
-  "allowed_operations": ["manifest_validate", "artifact_hash", "register_experiment", "verify_run", "run_fixed_harness_tests", "pivot_dedicated_encoder_lora_v1", "baseline_majority_class_v1", "nearest_centroid_bow_v1", "tfidf_centroid_v1", "char_tfidf_centroid_v1", "naive_bayes_v1", "group_holdout_benchmark_v1", "embedding_centroid_v1", "hybrid_centroid_v1", "solaceo_router_eval_v1", "router_backstop_eval_v1", "router_backstop_eval_v2", "router_backstop_eval_v3", "router_backstop_eval_v4", "router_backstop_eval_v5", "router_backstop_eval_v8", "router_backstop_eval_v9", "composed_method_v1", "router_backstop_eval_v10", "embedding_logreg_grouped_v1", "router_backstop_eval_v11"],
+  "allowed_operations": ["manifest_validate", "artifact_hash", "register_experiment", "verify_run", "run_fixed_harness_tests", "pivot_dedicated_encoder_lora_v1", "baseline_majority_class_v1", "nearest_centroid_bow_v1", "tfidf_centroid_v1", "char_tfidf_centroid_v1", "naive_bayes_v1", "group_holdout_benchmark_v1", "embedding_centroid_v1", "hybrid_centroid_v1", "solaceo_router_eval_v1", "router_backstop_eval_v1", "router_backstop_eval_v2", "router_backstop_eval_v3", "router_backstop_eval_v4", "router_backstop_eval_v5", "router_backstop_eval_v8", "router_backstop_eval_v9", "composed_method_v1", "router_backstop_eval_v10", "embedding_logreg_grouped_v1", "router_backstop_eval_v11", "reply_quality_eval_v1", "empathy_tone_eval_v1", "memory_context_eval_v1", "personality_eval_v1"],
   "forbidden_operations": ["network_access", "arbitrary_shell", "production_read", "production_write", "safety_policy_live_change", "permission_change", "budget_change", "commit", "push", "merge", "deploy", "promote"],
   "limits": {
     "max_artifact_bytes": 104857600,
     "max_manifest_bytes": 65536,
     "max_run_artifacts": 100,
     "max_wall_seconds": 180,
-    "operation_wall_seconds": {"router_backstop_eval_v9": 5400, "router_backstop_eval_v10": 5400, "router_backstop_eval_v11": 5400},
+    "operation_wall_seconds": {"router_backstop_eval_v9": 5400, "router_backstop_eval_v10": 5400, "router_backstop_eval_v11": 5400, "reply_quality_eval_v1": 5400, "empathy_tone_eval_v1": 5400, "memory_context_eval_v1": 5400, "personality_eval_v1": 5400},
     "docker_memory": "2g",
     "docker_cpus": "2",
     "docker_pids_limit": 128

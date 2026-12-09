@@ -208,11 +208,11 @@ def test_replay_template_round_trip(tmp_path):
     assert result["model_id"].endswith("replay-solaceo-app-manual")
 
 
-def test_reply_tracks_are_implemented_but_not_in_policy():
+def test_reply_tracks_are_approved_measurement_operations():
     policy = json.loads((settings.PACKAGE_DIR / "policy.json").read_text())
     for name in rt.TRACK_OPERATIONS:
         assert name in operations.OPERATIONS and name in operations.MEASUREMENT_OPERATIONS
-        assert name not in policy["allowed_operations"]
+        assert name in policy["allowed_operations"]
 
 
 def test_governed_cycle_records_a_reply_track_once_approved(workspace, monkeypatch):
@@ -221,7 +221,7 @@ def test_governed_cycle_records_a_reply_track_once_approved(workspace, monkeypat
     shutil.copy(REAL_DATASETS / f"{dataset}.manifest.json", workspace / "manifest-in.json")
     cp.register_dataset("manifest-in.json", f"datasets/{dataset}.jsonl")
     policy = json.loads((settings.PACKAGE_DIR / "policy.json").read_text())
-    policy["allowed_operations"].append("personality_eval_v1")
+    assert "personality_eval_v1" in policy["allowed_operations"]
     (workspace / "policy.json").write_text(json.dumps(policy))
     (workspace / "kernel").mkdir()
     monkeypatch.setenv("SOLACEO_POLICY_FILE", str(workspace / "policy.json"))
