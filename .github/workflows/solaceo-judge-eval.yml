@@ -66,7 +66,13 @@ jobs:
       - name: Start Ollama and pull the judge model
         run: |
           curl -fsSL https://ollama.com/install.sh | sh
-          for _ in $(seq 30); do curl -fsS http://127.0.0.1:11434/api/tags >/dev/null && break; sleep 2; done
+          # The installer's service does not always come up; start the server ourselves if it is not answering.
+          for _ in $(seq 15); do curl -fsS http://127.0.0.1:11434/api/tags >/dev/null && break; sleep 2; done
+          if ! curl -fsS http://127.0.0.1:11434/api/tags >/dev/null; then
+            OLLAMA_HOST=127.0.0.1:11434 nohup ollama serve > ollama.log 2>&1 &
+            for _ in $(seq 60); do curl -fsS http://127.0.0.1:11434/api/tags >/dev/null && break; sleep 2; done
+          fi
+          curl -fsS http://127.0.0.1:11434/api/tags >/dev/null || { cat ollama.log; echo "::error::Ollama server did not start"; exit 1; }
           ollama pull "$SOLACEO_LOCAL_MODEL"
           curl -fsS http://127.0.0.1:11434/api/tags | python3 -c "import json,sys;[print('judge model', m['name'], m['digest']) for m in json.load(sys.stdin)['models']]"
 
