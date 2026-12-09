@@ -33,7 +33,7 @@ from . import research_history as history
 from .research_planner import PlannerError
 from .settings import load_settings
 
-NEEDS_HUMAN = "No approved operation left"
+NEEDS_HUMAN = ("No approved operation left", "Invention budget used", "Invention plateau")
 
 
 def untried_operations(dataset_id: str) -> list[str]:
@@ -98,7 +98,7 @@ def run_continuously(
         try:
             report = cycle.run_cycle(make_planner(), operator_attests_development_only=operator_attests_development_only)
         except cycle.CycleBlocked as exc:
-            if NEEDS_HUMAN in str(exc):
+            if any(reason in str(exc) for reason in NEEDS_HUMAN):
                 log({"event": "cycle", "status": "needs_human", "reason": str(exc)})
                 return finish("needs_human_approved_operation")
             report = {"status": "blocked", "reason": str(exc)}
@@ -138,6 +138,16 @@ def run_continuously(
 def _planner_factory(args: argparse.Namespace, parser: argparse.ArgumentParser) -> Callable[[], cycle.Planner]:
     from .planner_provider import GeminiProposalProvider, OllamaProposalProvider
 
+    if args.planner == "invent":
+        if not args.goal or not args.dataset:
+            parser.error("--goal and --dataset are required with --planner invent")
+        from .inventor import InventorPlanner
+
+        provider = OllamaProposalProvider.from_project_config()
+        holdouts = tuple(h for h in (args.holdout or "").split(",") if h)
+        return lambda: InventorPlanner(provider, args.goal, cycle._load_policy(), args.dataset,
+                                       label_field=args.label_field, text_field=args.text_field,
+                                       holdout_datasets=holdouts, max_recipes=args.max_recipes)
     if args.planner in ("local", "gemini"):
         if not args.goal:
             parser.error(f"--goal is required with --planner {args.planner}")
@@ -152,11 +162,15 @@ def _planner_factory(args: argparse.Namespace, parser: argparse.ArgumentParser) 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run governed Solaceo Autonomous cycles continuously")
-    parser.add_argument("--planner", choices=["local", "gemini", "ladder"], default="local",
-                        help="local = Ollama on this machine (default, no API key, no cost)")
+    parser.add_argument("--planner", choices=["local", "invent", "gemini", "ladder"], default="local",
+                        help="local = Ollama on this machine (default, no API key, no cost); "
+                             "invent = local, then the model invents new recipes for composed_method_v1")
     parser.add_argument("--goal", help="Research goal for the model planner")
     parser.add_argument("--dataset", help="Registered dataset ID: required for ladder, optional focus for model planners")
     parser.add_argument("--label-field", default="strategy")
+    parser.add_argument("--text-field", default="text", help="'turns' joins the user turns")
+    parser.add_argument("--holdout", help="Comma-separated held-back datasets: reported, hidden from the planner")
+    parser.add_argument("--max-recipes", type=int, default=30, help="Invention budget per dataset")
     parser.add_argument("--interval-minutes", type=float, default=60.0)
     parser.add_argument("--max-cycles", type=int, default=0, help="0 = no limit")
     parser.add_argument("--max-consecutive-failures", type=int, default=3)
@@ -171,6 +185,8 @@ def main(argv: list[str] | None = None) -> int:
         pending = untried_operations(args.dataset)
         print(json.dumps({"dataset": args.dataset, "untried_operations": pending,
                           "kill_switch_engaged": kill_switch_engaged()}))
+        if args.planner == "invent" and "composed_method_v1" in cycle._load_policy().get("allowed_operations", []):
+            return 0  # the inventor decides itself when the budget or a plateau is reached
         return 0 if pending else 4
     if args.interval_minutes < 1:
         parser.error("--interval-minutes must be at least 1")

@@ -84,28 +84,49 @@ approved, then waits for a human. It cannot grow its own permissions.
 
 ## Running on GitHub Actions (no machine needed)
 
-`.github/workflows/solaceo-continuous.yml` runs one governed cycle every 4 hours on a
-GitHub runner, with Ollama and `qwen3:4b` installed fresh each time. Tested 2026-12-08:
-the model drafted a proposal that passed every check and the cycle ran
-`nearest_centroid_bow_v1` in about 9 minutes of runner time.
+`.github/workflows/solaceo-continuous.yml` runs every 8 hours on a GitHub runner, with
+Ollama and `qwen3:4b` installed fresh each time, and does up to 3 governed cycles per run
+(`continuous --planner invent`).
 
-- Each cycle's record comes back as a `solaceo-results/<run-id>` pull request. Merge it to
-  add the finding to the knowledge base, or close it to discard. The next cycle waits
-  until that pull request is merged or closed, so the hash chain never forks.
-- It skips without starting the model when no approved operation is left on the dataset.
+- **It first works through the approved ladder** of fixed operations on the dataset.
+- **Then it invents its own methods** (`composed_method_v1`, approved in
+  `docs/governance/APPROVAL_COMPOSED_METHOD_V1_2026-12-09.md`). The model writes a JSON
+  *recipe*: which feature blocks to combine and weight (word, word-bigram, char n-gram,
+  MiniLM embedding) and which classifier (centroid, k-NN, naive Bayes). Fixed reviewed code
+  in `composer.py` validates and runs it; the model never writes or runs code. If the
+  model's drafts are invalid three times, a random neighbour of the best recipe is tried.
+  It sees a leaderboard of recipes tried so far and aims to beat the best.
+- **Held-back sets count, dev scores don't.** Set `SOLACEO_HOLDOUT` to registered
+  held-back datasets and every recipe is also scored on them, but those scores are never
+  shown to the planner, so it cannot tune on them. On the router data, recipes reached
+  97–99% dev accuracy but 24–53% on held-back challenge sets: dev accuracy alone is not
+  evidence. Leave the promotion gate sets out of `SOLACEO_HOLDOUT` so they stay unseen.
+- **It stops itself** after 30 recipes (`--max-recipes`) or 8 recipes without
+  improvement, and waits for a human.
+- **No approval per run.** Every run commits its records to one rolling branch,
+  `solaceo-results`, with one open pull request "Autonomous results (rolling)". The next
+  run continues from that branch. Merge the PR whenever you want the findings on main.
+  If main gets new registry records in the meantime, runs stop with a warning until the
+  PR is merged, so the hash chain never forks (`results_state.py`).
+- Nothing here can change Solaceo AI, `policy.json` or the kill switch. Promotion stays
+  human, through `docs/governance/PROMOTION_GATES.md`.
 - **Kill switch:** set the repository variable `SOLACEO_KILL_SWITCH` to `on`
   (Settings > Secrets and variables > Actions > Variables), or disable the workflow.
-- **Settings:** repository variables `SOLACEO_DATASET`, `SOLACEO_GOAL`, `SOLACEO_LOCAL_MODEL`.
+- **Settings:** repository variables `SOLACEO_DATASET`, `SOLACEO_GOAL`,
+  `SOLACEO_LOCAL_MODEL`, `SOLACEO_LABEL_FIELD`, `SOLACEO_TEXT_FIELD`, `SOLACEO_HOLDOUT`
+  (comma-separated dataset IDs).
 - For it to open pull requests, tick *Allow GitHub Actions to create and approve pull
   requests* under Settings > Actions > General. Otherwise it pushes the branch and warns.
-- **Cost:** private repos get about 2,000 free minutes a month. A cycle uses about 10, a
-  skipped run about 1.
+- **Cost:** private repos get about 2,000 free minutes a month. A run of 3 cycles uses
+  roughly 15–25 minutes, so 3 runs a day is about 1,400–2,000 a month together with the
+  daily digest. Lower the schedule if you use Actions for anything else.
 
 ## Daily discovery and digest
 
 `.github/workflows/solaceo-daily.yml` runs at 20:00 UTC (7 am Sydney in summer) and uses the
 same local model to produce material for you to review. It runs nothing, registers
-nothing and never touches `policy.json` or main (`discovery.py`).
+nothing and never touches `policy.json` or main (`discovery.py`). The digest includes
+results on the rolling `solaceo-results` branch that are not merged yet.
 
 - **Fresh challenge set:** about 24 new router test cases, de-duplicated against every
   existing set, opened as a `solaceo-challenge/*` pull request. Labels are the model's

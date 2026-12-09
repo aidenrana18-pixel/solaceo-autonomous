@@ -1192,3 +1192,16 @@ OPERATION_MODEL_IDS = {
     "router_backstop_eval_v8": "router-plus-finetuned-spec1-backstop-v8",
     "router_backstop_eval_v9": "router-plus-llm-judge-v9",
 }
+
+
+# ---------------------------------------------------------------------------
+# Planner-invented methods (composer.py). One fixed, reviewed interpreter runs any
+# recipe the planner invents; recipes are data, never code.
+# ---------------------------------------------------------------------------
+from .composer import composed_method_v1
+
+OPERATIONS["composed_method_v1"] = composed_method_v1
+OPERATION_METRICS["composed_method_v1"] = {"accuracy", "macro_f1"}
+OPERATION_MODEL_IDS["composed_method_v1"] = "composed"
+# Operations whose model is invented by the planner (one recipe per run, many runs).
+INVENTION_OPERATIONS = ["composed_method_v1"]
