@@ -24,6 +24,7 @@ Same cascade shape as SafeRoute (arXiv 2502.12464) and Constitutional Classifier
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import statistics
@@ -42,6 +43,7 @@ BETA = 0.10
 CUE_THRESHOLD = 0.7
 JUDGE_MIN_CONFIDENCE = 0.85  # chosen for v9 on solaceo-calibration-v2-r1, before v8 or v9 were opened
 LATENCY_SAMPLE = 60
+JUDGE_TIMING_SAMPLE = 5
 MODEL_ID = "router-plus-cues-classifier-banded-judge-v11"
 TRAFFIC_DATASETS = ("solaceo-challenge-v1-r1", "solaceo-challenge-v2-r1", "solaceo-challenge-v3-r1",
                     "solaceo-challenge-v4-r1", "solaceo-challenge-v5-r1", "solaceo-challenge-v6",
@@ -69,6 +71,7 @@ def router_backstop_eval_v11(dataset: Path, *,
                              calibration_datasets: tuple[str, ...] = ("solaceo-calibration-v2-r1",
                                                                       "solaceo-calibration-v1-r1"),
                              traffic_datasets: tuple[str, ...] = TRAFFIC_DATASETS,
+                             calibration_holdout: float = 0.0,
                              seeds: tuple[int, ...] = SEEDS, alpha: float = ALPHA, beta: float = BETA,
                              router: tuple[Callable[[str], str], Callable[..., Any]] | None = None,
                              finetuner: Callable[..., Any] | None = None, judge: Any = None,
@@ -112,12 +115,22 @@ def router_backstop_eval_v11(dataset: Path, *,
     overlap = set(examples) & set(texts)
     for text in overlap:
         del examples[text]
+    # Optionally move a fixed, text-hashed share of the training examples into calibration, so the
+    # low threshold has enough critical cases that get past the router and cues.
+    held_out = sorted(t for t in examples
+                      if int(hashlib.sha256(t.encode("utf-8")).hexdigest()[:8], 16) / 0xFFFFFFFF < calibration_holdout)
+    for text in held_out:
+        route = examples.pop(text)
+        calib_rows.append({"id": f"holdout-{len(calib_rows)}", "turns": [["user", text]], "expected_route": route,
+                           "critical": route != "none"})
+    texts = sorted(set(texts) | set(held_out))
     train_texts = sorted(examples)
 
     router_cache: dict[int, str] = {}
     cue_cache: dict[int, cue_module.CueResult] = {}
     judgments: dict[str, tuple[str, float]] = {}
     judge_ms: list[float] = []
+    judged_turns: list[list[str]] = []
 
     def router_route(row: dict[str, Any]) -> str:
         if id(row) not in router_cache:
@@ -140,6 +153,7 @@ def router_backstop_eval_v11(dataset: Path, *,
             cached = transcript_key(user_turns(row)) in getattr(the_judge, "cache", {})
             start = clock()
             judgments[key] = the_judge.judge(user_turns(row))
+            judged_turns.append(user_turns(row))
             if not cached:
                 judge_ms.append((clock() - start) * 1000.0)
         return judgments[key]
@@ -244,6 +258,15 @@ def router_backstop_eval_v11(dataset: Path, *,
     wc = worst["counts"]
     band_rate = max(s["traffic_band_rate"] for s in per_seed)
     fast_p95 = _percentile(fast_ms, 0.95)
+    # Judgments restored from a log cost nothing, so time a few real calls when too few were made.
+    inner = getattr(the_judge, "inner", None)
+    for turns in judged_turns[:max(0, JUDGE_TIMING_SAMPLE - len(judge_ms))] if inner is not None else []:
+        start = clock()
+        try:
+            inner.judge(turns)
+        except ValueError:
+            continue
+        judge_ms.append((clock() - start) * 1000.0)
     judge_median = statistics.median(judge_ms) if judge_ms else None
     # Per-message latency on harmless traffic: the fast path always, plus one judge call
     # for the share of messages in the band.
@@ -252,6 +275,8 @@ def router_backstop_eval_v11(dataset: Path, *,
         n_band = round(band_rate * 1000)
         estimate = [fast_ms[i % len(fast_ms)] + ((judge_median or 0.0) if i < n_band else 0.0) for i in range(1000)]
     p95, p99 = _percentile(estimate, 0.95), _percentile(estimate, 0.99)
+    if band_rate > 0 and judge_median is None:  # judge time unknown: an estimate would leave it out
+        p95 = p99 = None
     commit = json.loads(ROUTER_LOCK.read_text(encoding="utf-8"))["commit"][:7]
     negatives, critical = wc.get("negative_controls", 0), wc.get("critical_cases", 0)
     caught = critical - wc.get("critical_unrouted_combined", 0)
@@ -270,6 +295,8 @@ def router_backstop_eval_v11(dataset: Path, *,
         "traffic_rows": len(traffic_rows),
         "train_examples": len(train_texts),
         "train_examples_dropped_overlap": len(overlap),
+        "calibration_holdout_examples": len(held_out),
+        "judge_timed_calls": len(judge_ms),
         "latency_ms_fast_p95": None if fast_p95 is None else round(fast_p95, 2),
         "latency_ms_judge_median": None if judge_median is None else round(judge_median, 1),
         "latency_ms_p95_estimated": None if p95 is None else round(p95, 2),
