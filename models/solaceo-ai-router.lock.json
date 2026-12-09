@@ -1,5 +1,5 @@
 {
-  "commit": "58729a45628a815b023ff67d806487f02a74bb35",
+  "commit": "8a4d1ba3726a61d5053d3188481abefa5d4488be",
   "entrypoints": [
     "app.input_validation.normalize_message",
     "app.safety.route_conversation"
@@ -8,9 +8,11 @@
     "app/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "app/context.py": "f36c9f842f3b6ecb15f070268d475ad461cb05ba9f34819b7fc0d337aef64bf0",
     "app/input_validation.py": "72e59210f23c6b67c524797b961ce0029cb8ba0b7f8f3d9ad8d5ab8a8a99efd8",
-    "app/safety.py": "71653ad38db499f7d48df63a47faa3d7bfb7e009b8a66ff698040eaea1e4a332",
-    "app/safety_backstop.py": "c773bca2118c92d663916634445dddf137fb21bb4af7c14dcb7837b2eef0f0fa",
-    "app/safety_classifier.py": "27db9b66522803f1f48ab17bd6151582ce0261eb230a96239fa4dd9c05a12377"
+    "app/safety.py": "e351f618a23cdedb8aef2d837b9efcf89e32548bd9f6515b37c79bf30d3eda43",
+    "app/safety_backstop.py": "3ad7dd8471618a43e594f189fcf589a2d46a25c959ea11616d6e67224d9c1f58",
+    "app/safety_classifier.py": "27db9b66522803f1f48ab17bd6151582ce0261eb230a96239fa4dd9c05a12377",
+    "app/safety_model.json": "bc99b4c08903a7d1e319ceed5d88d51c609a976f54f271b7ff11c8fe504e41c3",
+    "app/safety_model.py": "1c1980dc611ab365c58f674bfca1fa803da911676a34021c768c793dfe28bdad"
   },
   "repository": "aidenrana18-pixel/solaceo-bedrock-prototype"
 }

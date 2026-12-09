@@ -1,0 +1,22 @@
+{
+  "baseline_id": "none",
+  "created_utc": "2026-12-09T13:05:46.450486Z",
+  "dataset_class": "synthetic_development",
+  "dataset_ids": [
+    "solaceo-challenge-v9"
+  ],
+  "dataset_version": "solaceo-challenge-v9",
+  "experiment_id": "router-backstop-eval-solaceo-challenge-v9-20261209T130546",
+  "hypothesis": "Training and calibrating on spec-consistent labels lowers false alarms without losing most of v5's recall.",
+  "metrics": [
+    "accuracy",
+    "macro_f1"
+  ],
+  "notes": "Cycle operation: router_backstop_eval_v8",
+  "objective": "conversation_quality",
+  "split": "development",
+  "stop_conditions": [
+    "metric:accuracy:>=:0",
+    "guard:dataset_integrity"
+  ]
+}
