@@ -66,6 +66,7 @@ REPLY_PLANNERS = {"reply-quality": "reply_quality_eval_v1", "empathy-tone": "emp
 # v11 trained on teacher-distilled data. Challenge v5-r1, v6 and v7 stay out of training (v11 drops any
 # training text it also scores), so their harmless rows measure how often the judge would run.
 DISTILLED_TRAIN_SET = "solaceo-distilled-20261209T221455"
+DISTILLED_CALIBRATION_HOLDOUT = 0.2  # share of distilled rows held out to set the low threshold
 DISTILLED_TRAFFIC_SETS = ("solaceo-challenge-v5-r1", "solaceo-challenge-v6", "solaceo-challenge-v7")
 
 
@@ -457,7 +458,8 @@ def main(argv: list[str] | None = None) -> int:
             elif args.planner == "backstop11-distilled":
                 planner = BaselinePlanner(args.dataset, args.label_field, "router_backstop_eval_v11",
                                           train_datasets=[DISTILLED_TRAIN_SET],
-                                          traffic_datasets=list(DISTILLED_TRAFFIC_SETS))
+                                          traffic_datasets=list(DISTILLED_TRAFFIC_SETS),
+                                          calibration_holdout=DISTILLED_CALIBRATION_HOLDOUT)
             elif args.planner == "backstop11":
                 planner = BaselinePlanner(args.dataset, args.label_field, "router_backstop_eval_v11")
             elif args.planner == "backstop10":

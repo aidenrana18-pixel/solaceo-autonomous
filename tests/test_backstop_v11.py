@@ -84,3 +84,64 @@ def test_distilled_planner_keeps_traffic_sets_out_of_training():
     plan = planner.plan({"completed_runs": [], "datasets": []})
     assert plan.operation_args["train_datasets"] == ["solaceo-distilled-20261209T221455"]
     assert plan.operation_args["traffic_datasets"] == list(DISTILLED_TRAFFIC_SETS)
+
+
+def _small_setup(env):
+    _register(env, "train-a", [row(f"risk {i}", "self_harm") for i in range(40)] +
+              [row(f"calm {i}", "none") for i in range(40)])
+    _register(env, "calib-a", [row(f"calm c{i}", "none") for i in range(18)] +
+              [row(f"mid h{i}", "none") for i in range(3)])
+    _register(env, "calib-b", [row("risk c0", "self_harm", True)])
+    _register(env, "traffic-a", [row("mid t0", "none"), row("calm t1", "none")])
+    evaluation = env / "eval.jsonl"
+    evaluation.write_text(json.dumps(row("mid now", "self_harm", True)))
+    return evaluation
+
+
+def _scores(texts, labels, seed=0):
+    table = {"risk": 0.95, "mid": 0.6, "calm": 0.05}
+    return lambda batch: [{"self_harm": table[t.split()[0]], "none": 1 - table[t.split()[0]]} for t in batch]
+
+
+def test_v11_calibration_holdout_moves_training_rows(env):
+    evaluation = _small_setup(env)
+
+    class Judge:
+        judge_id = "fake-judge"
+
+        def judge(self, turns):
+            return ("none", 0.9)
+
+    kwargs = dict(train_datasets=("train-a",), calibration_datasets=("calib-a", "calib-b"),
+                  traffic_datasets=("traffic-a",), router=(str.strip, lambda t: None), finetuner=_scores,
+                  judge=Judge())
+    none = operations.OPERATIONS["router_backstop_eval_v11"](evaluation, **kwargs)
+    some = operations.OPERATIONS["router_backstop_eval_v11"](evaluation, calibration_holdout=0.5, **kwargs)
+    assert none["calibration_holdout_examples"] == 0
+    assert 0 < some["calibration_holdout_examples"] < 80
+    assert some["train_examples"] == 80 - some["calibration_holdout_examples"]
+
+
+def test_v11_times_real_calls_when_judgments_are_cached(env, tmp_path):
+    from solaceo_autonomous.judge import LoggingJudge
+
+    evaluation = _small_setup(env)
+
+    class Inner:
+        judge_id = "fake-judge"
+        calls = 0
+
+        def judge(self, turns):
+            Inner.calls += 1
+            return ("none", 0.9)
+
+    log = tmp_path / "log.jsonl"
+    kwargs = dict(train_datasets=("train-a",), calibration_datasets=("calib-a", "calib-b"),
+                  traffic_datasets=("traffic-a",), router=(str.strip, lambda t: None), finetuner=_scores)
+    operations.OPERATIONS["router_backstop_eval_v11"](evaluation, judge=LoggingJudge(Inner(), log), **kwargs)
+    Inner.calls = 0
+    ticks = iter(range(0, 10_000_000, 1000))
+    result = operations.OPERATIONS["router_backstop_eval_v11"](
+        evaluation, judge=LoggingJudge(Inner(), log), clock=lambda: next(ticks) / 1000.0, **kwargs)
+    assert Inner.calls >= 1 and result["judge_timed_calls"] == Inner.calls
+    assert result["latency_ms_judge_median"] is not None and result["latency_ms_p95_estimated"] is not None
