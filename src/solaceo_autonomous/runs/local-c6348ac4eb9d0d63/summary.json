@@ -1,0 +1,24 @@
+{
+  "dataset_ids": [
+    "synthetic-conversation-pairs-v1"
+  ],
+  "dataset_sha256": {
+    "synthetic-conversation-pairs-v1": "f1cb2447bed507cdd682bb40fb1a57cdecfd727b5e040523d4d24f4e06916bda"
+  },
+  "development_metrics": {
+    "nearest-centroid-bow-v1": {
+      "accuracy": 0.166667,
+      "macro_f1": 0.1
+    }
+  },
+  "evidence_type": "synthetic_development_summary_v1",
+  "experiment_id": "local-c6348ac4eb9d0d63",
+  "limitations": [
+    "Synthetic development data only.",
+    "A floor, not a model; says nothing about real conversations.",
+    "Synthetic development evidence only.",
+    "No clinical, real-conversation, or safety validation claim.",
+    "Independent human review status is not inferred."
+  ],
+  "method": "Leave-one-out nearest-centroid on bag-of-words 'text' to predict 'strategy' over 6 records; 2 label(s) have a single example. Pure Python, no network."
+}
