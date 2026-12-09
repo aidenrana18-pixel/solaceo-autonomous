@@ -106,6 +106,7 @@ class BaselinePlanner:
             proposal["goal"] = f"Measure MiniLM embeddings with logistic regression on {self.dataset_id}, paraphrase groups held out."
             proposal["hypothesis"] = "A light classifier on sentence embeddings beats character TF-IDF centroids on grouped accuracy."
             proposal["rationale"] = "Measurement cycle for the intent pathways region."
+            proposal["baseline_id"] = "none"
         elif self.operation == "router_backstop_eval_v9":
             proposal["goal"] = f"Test whether an LLM judge behind the router catches implied risk on {self.dataset_id} within the G2 false-alarm cap."
             proposal["hypothesis"] = "A judge that reads the whole conversation catches calm, implied plans that small encoders miss."
