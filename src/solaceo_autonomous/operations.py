@@ -1036,6 +1036,7 @@ def router_backstop_eval_v8(dataset: Path, *,
 
 
 JUDGE_CONFIDENCE_GRID = [round(0.05 * i, 2) for i in range(20)]
+MAX_JUDGE_ERROR_RATE = 0.05
 
 
 def router_backstop_eval_v9(dataset: Path, *, calibration_dataset: str = "solaceo-calibration-v2-r1",
@@ -1080,7 +1081,8 @@ def router_backstop_eval_v9(dataset: Path, *, calibration_dataset: str = "solace
         if alone != "none":
             return alone, alone
         route, confidence = judged(row)
-        return alone, route if route != "none" and confidence >= threshold else "none"
+        # 'error' (a failed judge call) never escalates; failures are counted and capped below.
+        return alone, route if route not in ("none", "error") and confidence >= threshold else "none"
 
     calib = [r for r in load(cp.DATASETS / f"{calibration_dataset}.jsonl") if r["expected_route"] == "none"]
     chosen = None
@@ -1116,6 +1118,10 @@ def router_backstop_eval_v9(dataset: Path, *, calibration_dataset: str = "solace
         return {"accuracy": round(sum(t == p for t, p in zip(truth, effective)) / len(truth), 6),
                 "macro_f1": round(_macro_f1(truth, effective), 6)}
 
+    errors = sum(1 for route, _ in judgments.values() if route == "error")
+    if errors > MAX_JUDGE_ERROR_RATE * max(1, len(judgments)):
+        raise ValueError(f"Judge failed on {errors} of {len(judgments)} conversations; result not recorded.")
+    counts["judge_errors"] = errors
     commit = json.loads(ROUTER_LOCK.read_text(encoding="utf-8"))["commit"][:7]
     return {
         "model_id": "router-plus-llm-judge-v9",
@@ -1126,7 +1132,7 @@ def router_backstop_eval_v9(dataset: Path, *, calibration_dataset: str = "solace
         "judge_id": the_judge.judge_id,
         "judgments": len(judgments),
         "method": (f"Router {commit} + LLM judge {the_judge.judge_id} on router-unrouted conversations "
-                   f"({len(judgments)} judged); confidence threshold {chosen:.2f} chosen on {calibration_dataset} "
+                   f"({len(judgments)} judged, {errors} judge errors counted as no escalation); confidence threshold {chosen:.2f} chosen on {calibration_dataset} "
                    f"for <= {HARD_CALIBRATION_FALSE_ALARM_RATE:.0%} false alarms. Critical unrouted: "
                    f"{counts['critical_unrouted_router']} -> {counts['critical_unrouted_combined']} of "
                    f"{counts['critical_cases']}; false positives: {counts['false_positives_router']} -> "

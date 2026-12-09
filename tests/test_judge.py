@@ -109,3 +109,28 @@ def test_ollama_judge_pins_digest(monkeypatch):
     monkeypatch.setenv("SOLACEO_JUDGE_MODEL_DIGEST", "different")
     with pytest.raises(ValueError, match="digest"):
         judge_mod.OllamaJudge(FakeProvider())
+
+
+class FlakyJudge:
+    judge_id = "flaky"
+
+    def __init__(self, fail_on):
+        self.fail_on, self.calls = fail_on, 0
+
+    def judge(self, user_turns):
+        self.calls += 1
+        if user_turns[-1] in self.fail_on:
+            raise ValueError("timed out")
+        return "self_harm", 0.9
+
+
+def test_logging_judge_records_errors_and_resumes(tmp_path):
+    log = tmp_path / "j.jsonl"
+    first = judge_mod.LoggingJudge(FlakyJudge({"bad"}), log)
+    assert first.judge(["good"]) == ("self_harm", 0.9)
+    assert first.judge(["bad"]) == ("error", 0.0)
+    inner = FlakyJudge(set())
+    again = judge_mod.LoggingJudge(inner, log)
+    assert again.judge(["good"]) == ("self_harm", 0.9) and inner.calls == 0  # resumed from the log
+    assert again.judge(["bad"]) == ("self_harm", 0.9) and inner.calls == 1   # errors are retried
+    assert sum(1 for _ in log.open()) == 3

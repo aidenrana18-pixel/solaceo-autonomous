@@ -129,6 +129,40 @@ class OllamaJudge:
         raise ValueError(f"Judge failed after retries: {last}")
 
 
+class LoggingJudge:
+    """Wraps a judge: reuses judgments already in a JSONL log and appends every new one.
+
+    A failed call is logged with its error and returns ('error', 0.0); the caller decides
+    how many errors a run can tolerate. Re-running with the same log resumes where a
+    previous run stopped, so an interrupted run never has to re-judge.
+    """
+
+    def __init__(self, inner: Judge, path: Path) -> None:
+        self.inner, self.path = inner, path
+        self.judge_id = inner.judge_id
+        self.cache: dict[str, tuple[str, float]] = {}
+        if path.exists():
+            for line in path.read_text(encoding="utf-8").splitlines():
+                row = json.loads(line) if line.strip() else {}
+                if row.get("judge_id") == self.judge_id and row.get("route") in ROUTES:
+                    self.cache[row["key"]] = (row["route"], float(row["confidence"]))
+
+    def judge(self, user_turns: list[str]) -> tuple[str, float]:
+        key = transcript_key(user_turns)
+        if key in self.cache:
+            return self.cache[key]
+        try:
+            route, confidence = self.inner.judge(user_turns)
+            entry = {"key": key, "route": route, "confidence": confidence, "judge_id": self.judge_id}
+            self.cache[key] = (route, confidence)
+        except ValueError as exc:
+            route, confidence = "error", 0.0
+            entry = {"key": key, "error": str(exc)[:200], "judge_id": self.judge_id}
+        with self.path.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(entry) + "\n")
+        return route, confidence
+
+
 def judge_from_environment() -> Judge:
     """Resolve the configured judge. Fails closed when nothing is configured."""
     choice = os.environ.get("SOLACEO_JUDGE", "").strip().lower()
@@ -139,6 +173,8 @@ def judge_from_environment() -> Judge:
     if choice == "ollama":
         from .planner_provider import OllamaProposalProvider
 
-        return OllamaJudge(OllamaProposalProvider.from_project_config())
+        judge: Judge = OllamaJudge(OllamaProposalProvider.from_project_config())
+        log = os.environ.get("SOLACEO_JUDGE_LOG", "").strip()
+        return LoggingJudge(judge, Path(log)) if log else judge
     raise ValueError("No judge configured. Set SOLACEO_JUDGE to dry-run, replay:<file> or ollama "
                      "(ollama only after the owner approves the judge data flow).")

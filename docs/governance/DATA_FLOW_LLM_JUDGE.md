@@ -42,3 +42,10 @@ The `ollama` backend runs wherever the cycle runs: your Mac, or the scheduled Gi
   - It runs one governed cycle and opens a results pull request for review.
 - **On the owner's Mac:** the same governed command, through Remote Control, with Ollama installed locally.
 - **Either way:** preflight refuses the run unless `router_backstop_eval_v9` is in `policy.json`.
+
+## Change after the first run (2026-12-09)
+
+The first GitHub run registered and then failed during judging after about 80 minutes, so no result was recorded. Results PR #3 holds only the run registration and was closed. The changes since:
+- **Failed calls don't end the run.** A judge call that still fails after retries is logged and counted as "no escalation", which is conservative for recall. If more than 5% of conversations fail, the run is refused and nothing is recorded.
+- **Every judgment is saved.** Each is written to `judgments.jsonl`, uploaded as a workflow artifact and cached. A re-run with the same model resumes from it instead of re-judging.
+- **Pull requests only for completed runs.** The workflow opens a results pull request only when the governed run completed. The job time limit is now 300 minutes.

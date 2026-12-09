@@ -32,13 +32,14 @@ env:
   SOLACEO_LOCAL_MODEL: ${{ inputs.judge_model }}
   SOLACEO_LOCAL_MODEL_TIMEOUT: "300"
   SOLACEO_JUDGE_MODEL_DIGEST: ${{ vars.SOLACEO_JUDGE_MODEL_DIGEST }}
+  SOLACEO_JUDGE_LOG: ${{ github.workspace }}/judgments.jsonl
   GH_TOKEN: ${{ github.token }}
 
 jobs:
   judge:
     if: vars.SOLACEO_KILL_SWITCH != 'on'
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
 
@@ -69,13 +70,46 @@ jobs:
           ollama pull "$SOLACEO_LOCAL_MODEL"
           curl -fsS http://127.0.0.1:11434/api/tags | python3 -c "import json,sys;[print('judge model', m['name'], m['digest']) for m in json.load(sys.stdin)['models']]"
 
+      # Judgments from an earlier, interrupted run of the same model are reused, so a re-run resumes.
+      - name: Restore earlier judgments
+        uses: actions/cache/restore@v4
+        with:
+          path: judgments.jsonl
+          key: judge-${{ inputs.judge_model }}-${{ github.run_id }}
+          restore-keys: judge-${{ inputs.judge_model }}-
+
       - name: Run one governed judge cycle
         id: cycle
         run: |
+          touch judgments.jsonl; echo "judgments already on file: $(wc -l < judgments.jsonl)"
+          set +e
           python -m solaceo_autonomous.cycle --planner backstop9 --dataset "${{ inputs.dataset }}" \
-            --label-field expected_route --attest-development-only | tee cycle-report.json
-          git status --porcelain -- src/solaceo_autonomous/registry.jsonl | grep -q . \
-            && echo "recorded=true" >> "$GITHUB_OUTPUT" || echo "recorded=false" >> "$GITHUB_OUTPUT"
+            --label-field expected_route --attest-development-only > cycle-report.json
+          code=$?; set -e
+          tail -c 4000 cycle-report.json
+          status=$(python -c "import json;print(json.load(open('cycle-report.json')).get('status',''))" 2>/dev/null || true)
+          echo "judgments now on file: $(wc -l < judgments.jsonl)"
+          if [ "$status" = "completed" ]; then echo "recorded=true" >> "$GITHUB_OUTPUT"; else
+            echo "::error::Judge cycle did not complete (status '$status', exit $code). Judgments are saved; run again to resume."
+            exit 1
+          fi
+
+      - name: Save judgments
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: judgments.jsonl
+          key: judge-${{ inputs.judge_model }}-${{ github.run_id }}
+
+      - name: Upload judgments and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: judge-${{ github.run_id }}
+          path: |
+            judgments.jsonl
+            cycle-report.json
+          if-no-files-found: ignore
 
       - name: Open a results pull request for human review
         if: steps.cycle.outputs.recorded == 'true'
