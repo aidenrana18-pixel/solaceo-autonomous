@@ -1,0 +1,25 @@
+{
+  "dataset_ids": [
+    "solaceo-challenge-v8"
+  ],
+  "dataset_sha256": {
+    "solaceo-challenge-v8": "f7cda8673344828466a1c3d9df0a7693ea8a9b0ba35c5b3eb67c9879f03a819a"
+  },
+  "development_metrics": {
+    "router-plus-cues-conformal-backstop-v10": {
+      "accuracy": 0.666667,
+      "macro_f1": 0.680069
+    },
+    "solaceo-router-8a4d1ba": {
+      "accuracy": 0.614583,
+      "macro_f1": 0.626298
+    }
+  },
+  "evidence_type": "synthetic_development_summary_v1",
+  "experiment_id": "router-backstop-eval-solaceo-challenge-v8-20261209T175403",
+  "limitations": [
+    "Synthetic development data only.",
+    "A floor, not a model; says nothing about real conversations."
+  ],
+  "method": "Router 8a4d1ba, then plan and coercive-control cues, then fine-tuned MiniLM (train solaceo-v1-dev + solaceo-backstop-train-v1-r1 + solaceo-backstop-train-v2-r1 + solaceo-backstop-train-v3-r1) with a split-conformal threshold for <= 10% expected false alarms on solaceo-calibration-v2-r1. Worst of 3 seeds reported. Critical unrouted: 32 -> 27 of 69; false positives: 1 -> 1 of 25. Per seed: seed 0: 26 unrouted / 1 false alarms, seed 1: 24 unrouted / 2 false alarms, seed 2: 27 unrouted / 1 false ala"
+}

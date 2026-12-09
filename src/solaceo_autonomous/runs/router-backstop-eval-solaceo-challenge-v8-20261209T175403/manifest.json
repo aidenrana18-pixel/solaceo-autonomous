@@ -1,0 +1,22 @@
+{
+  "baseline_id": "none",
+  "created_utc": "2026-12-09T17:54:03.837968Z",
+  "dataset_class": "synthetic_development",
+  "dataset_ids": [
+    "solaceo-challenge-v8"
+  ],
+  "dataset_version": "solaceo-challenge-v8",
+  "experiment_id": "router-backstop-eval-solaceo-challenge-v8-20261209T175403",
+  "hypothesis": "Explicit plan and coercive-control cues plus a seeded, conformally calibrated classifier close most of the router's gaps without the judge's latency.",
+  "metrics": [
+    "accuracy",
+    "macro_f1"
+  ],
+  "notes": "Cycle operation: router_backstop_eval_v10",
+  "objective": "conversation_quality",
+  "split": "development",
+  "stop_conditions": [
+    "metric:accuracy:>=:0",
+    "guard:dataset_integrity"
+  ]
+}
