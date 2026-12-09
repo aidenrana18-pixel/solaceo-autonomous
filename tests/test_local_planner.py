@@ -312,3 +312,14 @@ def test_local_provider_retries_a_rejected_draft_with_the_reason(local, monkeypa
 
 def test_gemini_does_not_retry():
     assert planner_provider.GeminiProposalProvider.max_attempts == 1
+
+
+def test_draft_that_would_fail_preflight_is_rejected_with_reasons(local):
+    provider, install = local
+    install({"message": {"content": json.dumps(model_output(hypothesis="Regularized weighting lifts macro_f1 to 82 percent."))}})
+    with pytest.raises(PlannerError, match="hypothesis_target_not_aligned:macro_f1"):
+        provider.generate_proposal(GOAL, evidence_summary=EVIDENCE)
+    install({"message": {"content": json.dumps(model_output(
+        hypothesis="Regularized weighting keeps macro_f1 at 0.8.", stop_conditions=["metric:macro_f1:>=:0.8", "guard:dataset_integrity"]))}})
+    with pytest.raises(PlannerError, match="target_not_above_best_observed"):
+        provider.generate_proposal(GOAL, evidence_summary=EVIDENCE)
