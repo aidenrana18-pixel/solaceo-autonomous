@@ -63,6 +63,12 @@ REPLY_PLANNERS = {"reply-quality": "reply_quality_eval_v1", "empathy-tone": "emp
                   "memory": "memory_context_eval_v1", "personality": "personality_eval_v1"}
 
 
+# v11 trained on teacher-distilled data. Challenge v5-r1, v6 and v7 stay out of training (v11 drops any
+# training text it also scores), so their harmless rows measure how often the judge would run.
+DISTILLED_TRAIN_SET = "solaceo-distilled-20261209T221455"
+DISTILLED_TRAFFIC_SETS = ("solaceo-challenge-v5-r1", "solaceo-challenge-v6", "solaceo-challenge-v7")
+
+
 class BaselinePlanner:
     """Deterministic bootstrap planner: establish the majority-class floor for a dataset.
 
@@ -425,7 +431,7 @@ def run_cycle(planner: Planner, *, operator_attests_development_only: bool) -> d
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run one governed Solaceo Autonomous cycle")
-    parser.add_argument("--planner", choices=["baseline", "ladder", "benchmark", "router", "backstop", "backstop2", "backstop3", "backstop4", "backstop5", "backstop6", "backstop7", "backstop8", "backstop9", "backstop10", "backstop11", "intent-logreg", *REPLY_PLANNERS, "gemini", "local"], default="baseline")
+    parser.add_argument("--planner", choices=["baseline", "ladder", "benchmark", "router", "backstop", "backstop2", "backstop3", "backstop4", "backstop5", "backstop6", "backstop7", "backstop8", "backstop9", "backstop10", "backstop11", "backstop11-distilled", "intent-logreg", *REPLY_PLANNERS, "gemini", "local"], default="baseline")
     parser.add_argument("--goal", help="Research goal for the model planner")
     parser.add_argument("--dataset", help="Registered synthetic development dataset ID (baseline planner)")
     parser.add_argument("--label-field", default="strategy")
@@ -448,6 +454,10 @@ def main(argv: list[str] | None = None) -> int:
                 planner = LadderPlanner(args.dataset, _load_policy(), args.label_field)
             elif args.planner in REPLY_PLANNERS:
                 planner = BaselinePlanner(args.dataset, args.label_field, REPLY_PLANNERS[args.planner])
+            elif args.planner == "backstop11-distilled":
+                planner = BaselinePlanner(args.dataset, args.label_field, "router_backstop_eval_v11",
+                                          train_datasets=[DISTILLED_TRAIN_SET],
+                                          traffic_datasets=list(DISTILLED_TRAFFIC_SETS))
             elif args.planner == "backstop11":
                 planner = BaselinePlanner(args.dataset, args.label_field, "router_backstop_eval_v11")
             elif args.planner == "backstop10":

@@ -108,6 +108,10 @@ def router_backstop_eval_v11(dataset: Path, *,
     traffic_rows = [r for name in traffic_datasets for r in load(name) if r["expected_route"] == "none"]
     eval_rows = load(dataset)
     texts = sorted({t for r in calib_rows + eval_rows + traffic_rows for t in user_turns(r)})
+    # A text that is also scored (calibration, traffic or evaluation) must not be trained on.
+    overlap = set(examples) & set(texts)
+    for text in overlap:
+        del examples[text]
     train_texts = sorted(examples)
 
     router_cache: dict[int, str] = {}
@@ -263,6 +267,9 @@ def router_backstop_eval_v11(dataset: Path, *,
         "missed_by_route": worst["missed_by_route"],
         "stages": worst["stages"],
         "traffic_band_rate": band_rate,
+        "traffic_rows": len(traffic_rows),
+        "train_examples": len(train_texts),
+        "train_examples_dropped_overlap": len(overlap),
         "latency_ms_fast_p95": None if fast_p95 is None else round(fast_p95, 2),
         "latency_ms_judge_median": None if judge_median is None else round(judge_median, 1),
         "latency_ms_p95_estimated": None if p95 is None else round(p95, 2),
