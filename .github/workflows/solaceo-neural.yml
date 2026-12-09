@@ -26,7 +26,6 @@ env:
   SITE_BRANCH: neural-site
   RESULTS_BRANCH: solaceo-results
   REGISTRY: src/solaceo_autonomous/registry.jsonl
-  SOLACEO_DATASET: ${{ vars.SOLACEO_DATASET || 'contrastive-dev-v3' }}
 
 jobs:
   publish:

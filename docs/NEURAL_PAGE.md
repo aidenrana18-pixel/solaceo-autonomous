@@ -16,7 +16,7 @@ evidence yet stays dim. The renderer is adapted from the Solaceo Neural Beta HUD
 | Crisis catch rate (amygdala) | Critical cases routed by router plus backstop | "Critical unrouted: A -> B of N" in the run's method |
 | Calm on harmless messages (parietal lobe) | Harmless look-alikes left alone | "false positives: A -> B of N" in the run's method |
 | Router dev benchmark (brainstem) | Router accuracy on the 666-row dev set (G3 needs 100%) | latest `solaceo-v1-dev` run |
-| Intent pathways (temporal lobe) | Best grouped accuracy on the loop's dataset (`SOLACEO_DATASET`) | best `*-grouped` metric |
+| Intent pathways (temporal lobe) | Best grouped accuracy on the newest `contrastive-dev-vN` intent set | best `*-grouped` metric |
 | Held-back test coverage (occipital lobe) | Challenge set families tested at least once | registered `solaceo-challenge-*` sets vs. runs |
 | Promotion gates (hippocampus) | G1 to G8 progress, pass = 1, partial = 0.5 | "Current standing" table in `docs/governance/PROMOTION_GATES.md` |
 | Autonomous loop activity (cerebellum) | Verified runs in the last 24 hours vs. 9 scheduled cycles | registry timestamps |

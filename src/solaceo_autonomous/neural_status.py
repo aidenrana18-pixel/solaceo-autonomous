@@ -17,7 +17,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import os
 import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -43,7 +42,7 @@ REGIONS: tuple[tuple[str, str, str, str], ...] = (
     ("dev_benchmark", "Router dev benchmark", "Brainstem",
      "Router accuracy on the 666-row dev benchmark. Gate G3 needs this to stay at 100%."),
     ("intent", "Intent pathways", "Temporal lobe",
-     "Best strict (paraphrase-grouped) accuracy at recognising what a person needs, on the loop's dataset."),
+     "Best strict (paraphrase-grouped) accuracy at recognising what a person needs, on the newest intent dataset."),
     ("heldout", "Held-back test coverage", "Occipital lobe",
      "Share of registered challenge sets that have been tested at least once."),
     ("gates", "Promotion gates", "Hippocampus",
@@ -139,7 +138,6 @@ def build_status(root: Path = PACKAGE_ROOT, *, gates_doc: Path | None = None,
                  loop_dataset: str | None = None, now: datetime | None = None) -> dict[str, Any]:
     now = now or datetime.now(timezone.utc)
     gates_doc = gates_doc or REPO_ROOT / "docs" / "governance" / "PROMOTION_GATES.md"
-    loop_dataset = loop_dataset or os.environ.get("SOLACEO_DATASET") or "contrastive-dev-v3"
     events, intact = load_registry(root)
     runs = completed_runs(root, events)
     regions: dict[str, dict[str, Any]] = {}
@@ -177,15 +175,18 @@ def build_status(root: Path = PACKAGE_ROOT, *, gates_doc: Path | None = None,
         key, m = next(iter(dev_run["metrics"].items()))
         regions["dev_benchmark"] = _region(m.get("accuracy"), f"{key} on solaceo-v1-dev", dev_run)
 
-    best, best_run, best_key = None, None, ""
-    for r in runs:
-        if loop_dataset not in r["datasets"]:
-            continue
-        for k, m in r["metrics"].items():
-            if k.endswith("-grouped") and (best is None or m.get("accuracy", 0) > best):
-                best, best_run, best_key = m.get("accuracy", 0), r, k
-    if best_run:
-        regions["intent"] = _region(best, f"{best_key.removesuffix('-grouped')} on {loop_dataset} (grouped)", best_run)
+    # Intent: the newest contrastive (intent) dataset that has a grouped result, unless one
+    # is named. Not tied to the loop's SOLACEO_DATASET, which may point at a router set.
+    def _version(d: str) -> int:
+        m = re.fullmatch(r"contrastive-dev-v(\d+)", d)
+        return int(m.group(1)) if m else -1
+    grouped = [(d, r, k, m) for r in runs for d in r["datasets"] for k, m in r["metrics"].items()
+               if k.endswith("-grouped") and (d == loop_dataset if loop_dataset else _version(d) >= 0)]
+    if grouped:
+        target = loop_dataset or max((g[0] for g in grouped), key=_version)
+        d, best_run, best_key, m = max((g for g in grouped if g[0] == target),
+                                        key=lambda g: g[3].get("accuracy", 0))
+        regions["intent"] = _region(m.get("accuracy"), f"{best_key.removesuffix('-grouped')} on {d} (grouped)", best_run)
 
     registered = {e["dataset_id"] for e in events if e.get("event") == "dataset_registered"}
     # A set and its revisions (v5, v5-r1) count as one family: tested if any version was.
@@ -237,7 +238,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, default=PACKAGE_ROOT,
                         help="folder holding registry.jsonl and runs/ (default: this package)")
     parser.add_argument("--gates-doc", type=Path, default=None)
-    parser.add_argument("--dataset", default=None, help="the loop's dataset for the intent region")
+    parser.add_argument("--dataset", default=None, help="intent dataset (default: newest contrastive-dev-vN with a grouped result)")
     parser.add_argument("--out", type=Path, default=None, help="write JSON here instead of stdout")
     args = parser.parse_args(argv)
     status = build_status(args.root, gates_doc=args.gates_doc, loop_dataset=args.dataset)

@@ -46,3 +46,9 @@ def test_tampered_registry_is_reported_and_bad_artifacts_are_skipped(tmp_path):
     status = ns.build_status(tmp_path, gates_doc=tmp_path / "missing.md")
     assert status["registry"]["intact"] is False
     assert all(r["percent"] in (None, 0.0) for r in status["regions"])
+
+
+def test_intent_ignores_the_loop_dataset_variable(monkeypatch):
+    monkeypatch.setenv("SOLACEO_DATASET", "solaceo-challenge-v9")
+    intent = next(r for r in ns.build_status()["regions"] if r["id"] == "intent")
+    assert intent["percent"] is not None and "contrastive-dev" in intent["detail"]
