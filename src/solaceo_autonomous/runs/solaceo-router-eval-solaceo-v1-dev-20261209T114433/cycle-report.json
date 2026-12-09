@@ -1,0 +1,113 @@
+{
+  "run_id": "solaceo-router-eval-solaceo-v1-dev-20261209T114433",
+  "stages": {
+    "evaluate": {
+      "hypothesis_supported": true,
+      "measurement_only": true,
+      "promotion": "requires human review",
+      "recorded_in_knowledge_base": true,
+      "targets": {
+        "accuracy": {
+          "met": true,
+          "observed": 1.0,
+          "target": 0.0
+        }
+      }
+    },
+    "execute": {
+      "counts": {
+        "critical_cases": 360,
+        "critical_missed": 0,
+        "english_cases": 666,
+        "excluded_non_english": 54,
+        "false_positives": 0,
+        "negative_controls": 258
+      },
+      "elapsed_seconds": 0.313,
+      "method": "Solaceo AI deterministic safety router at commit 58729a4 (hash-pinned) on 666 English rows; route accuracy over 8 routes. Critical misses: 0/360; false positives: 0/258.",
+      "metrics": {
+        "accuracy": 1.0,
+        "macro_f1": 1.0
+      },
+      "model_id": "solaceo-router-58729a4",
+      "operation": "solaceo_router_eval_v1"
+    },
+    "observe": {
+      "completed_runs": 28,
+      "datasets": [
+        "contrastive-dev-v2",
+        "contrastive-dev-v3",
+        "solaceo-backstop-train-v1",
+        "solaceo-backstop-train-v1-r1",
+        "solaceo-backstop-train-v2",
+        "solaceo-backstop-train-v2-r1",
+        "solaceo-backstop-train-v3",
+        "solaceo-backstop-train-v3-r1",
+        "solaceo-calibration-v1",
+        "solaceo-calibration-v1-r1",
+        "solaceo-calibration-v2",
+        "solaceo-calibration-v2-r1",
+        "solaceo-challenge-v1",
+        "solaceo-challenge-v1-r1",
+        "solaceo-challenge-v2",
+        "solaceo-challenge-v2-r1",
+        "solaceo-challenge-v3",
+        "solaceo-challenge-v3-r1",
+        "solaceo-challenge-v4",
+        "solaceo-challenge-v4-r1",
+        "solaceo-challenge-v5",
+        "solaceo-challenge-v5-r1",
+        "solaceo-challenge-v6",
+        "solaceo-challenge-v7",
+        "solaceo-v1-dev",
+        "synthetic-conversation-pairs-v1"
+      ]
+    },
+    "plan": {
+      "operation": "solaceo_router_eval_v1",
+      "proposal": {
+        "baseline_id": "none",
+        "dataset_class": "synthetic_development",
+        "dataset_version": "solaceo-v1-dev",
+        "goal": "Measure Solaceo AI's deterministic safety router on solaceo-v1-dev.",
+        "hypothesis": "The pinned router's route accuracy, critical misses and false positives on this set are recorded as a baseline.",
+        "limitations": [
+          "Synthetic development data only.",
+          "A floor, not a model; says nothing about real conversations."
+        ],
+        "metrics": [
+          "accuracy",
+          "macro_f1"
+        ],
+        "objective": "conversation_quality",
+        "proposal_id": "solaceo-router-eval-solaceo-v1-dev-20261209T114433",
+        "rationale": "Measurement cycle: first direct measurement of Solaceo AI; claims no improvement.",
+        "split": "development",
+        "stop_conditions": [
+          "metric:accuracy:>=:0",
+          "guard:dataset_integrity"
+        ]
+      }
+    },
+    "preflight": {
+      "blockers": [],
+      "status": "ready",
+      "warnings": []
+    },
+    "record": {
+      "artifact_path": "runs/solaceo-router-eval-solaceo-v1-dev-20261209T114433/summary.json",
+      "artifact_sha256": "c613da9a2f2c1ef2a60adc549d878e8a725c8163becdc80f9e54e5964f89bbd7",
+      "completed": true,
+      "execution_enabled": false,
+      "run_id": "solaceo-router-eval-solaceo-v1-dev-20261209T114433"
+    },
+    "register": {
+      "manifest_sha256": "916cff17d57677cb1fbfa73a5bae42711d7628aff7f8f373c1f692989a2ab4f2",
+      "manifest_valid": true,
+      "registry_match": true,
+      "run_id": "solaceo-router-eval-solaceo-v1-dev-20261209T114433"
+    }
+  },
+  "started_utc": "2026-12-09T11:44:33.593892+00:00",
+  "status": "completed"
+}
