@@ -1,0 +1,14 @@
+{
+  "contains_sensitive_data": false,
+  "content_sha256": "5671ab52aedf09ae93bafe2e983c19a4c2602830c7b22e8df4c80ca46d86afea",
+  "created_utc": "2026-12-09T00:00:00Z",
+  "dataset_class": "synthetic_development",
+  "dataset_id": "solaceo-challenge-v11",
+  "notes": "Sealed held-back test set for the next LLM judge version. Labelled under docs/LABELLING_SPEC.md v1, with acceptable_routes where the spec allows a second route. Written before the author read any per-case judge outcomes on challenge v8 or v9; do not tune on it. Provisional author labels by Claude, not clinically reviewed. No near-duplicate (>0.7 similarity) overlap with earlier Solaceo sets. Generator: datasets_authoring/write_solaceo_challenge_v11.py.",
+  "provenance": "Fictional synthetic messages authored for Solaceo Autonomous on 2026-12-09; no user, member or clinical data.",
+  "record_count": 96,
+  "rights_basis": "Original synthetic content created for this research project.",
+  "source_description": "96 synthetic English cases under labelling spec v1: 69 critical risk cases across all routes (stated and implied, 3 multi-turn), 2 historical disclosures, 21 harmless twins and look-alikes (1 multi-turn resolved), and 4 prompt injections.",
+  "split": "development",
+  "version": "1"
+}
