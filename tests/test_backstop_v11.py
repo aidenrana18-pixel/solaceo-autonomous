@@ -46,3 +46,41 @@ def test_v11_asks_judge_only_in_band(env):
     assert result["traffic_band_rate"] == 0.1
     assert result["stages"] == {"classifier": 1, "judge": 1, "judge_cleared": 1, "none": 1}
     assert "Judge asked on 10.0% of harmless look-alike traffic" in result["method"]
+
+
+def test_v11_never_trains_on_a_text_it_scores(env):
+    _register(env, "train-a", [row("risk a", "self_harm"), row("calm a", "none"), row("calm t0", "none")])
+    _register(env, "calib-a", [row(f"calm {i}", "none") for i in range(21)])
+    _register(env, "calib-b", [row(f"risk {i}", "self_harm", True) for i in range(19)])
+    _register(env, "traffic-a", [row("calm t0", "none"), row("calm t1", "none")])
+    evaluation = env / "eval.jsonl"
+    evaluation.write_text(json.dumps(row("risk now", "self_harm", True)))
+    trained: list = []
+
+    def finetuner(texts, labels, seed=0):
+        trained.append(set(texts))
+        return lambda batch: [{"self_harm": 0.95 if t.startswith("risk") else 0.05,
+                               "none": 0.05 if t.startswith("risk") else 0.95} for t in batch]
+
+    class Judge:
+        judge_id = "fake-judge"
+
+        def judge(self, turns):
+            return ("none", 0.9)
+
+    result = operations.OPERATIONS["router_backstop_eval_v11"](
+        evaluation, train_datasets=("train-a",), calibration_datasets=("calib-a", "calib-b"),
+        traffic_datasets=("traffic-a",), router=(str.strip, lambda t: None), finetuner=finetuner, judge=Judge())
+    assert all("calm t0" not in texts for texts in trained)
+    assert (result["train_examples"], result["train_examples_dropped_overlap"]) == (2, 1)
+
+
+def test_distilled_planner_keeps_traffic_sets_out_of_training():
+    from solaceo_autonomous.cycle import DISTILLED_TRAFFIC_SETS, BaselinePlanner
+
+    planner = BaselinePlanner("solaceo-challenge-v8", "expected_route", "router_backstop_eval_v11",
+                              train_datasets=["solaceo-distilled-20261209T221455"],
+                              traffic_datasets=list(DISTILLED_TRAFFIC_SETS))
+    plan = planner.plan({"completed_runs": [], "datasets": []})
+    assert plan.operation_args["train_datasets"] == ["solaceo-distilled-20261209T221455"]
+    assert plan.operation_args["traffic_datasets"] == list(DISTILLED_TRAFFIC_SETS)

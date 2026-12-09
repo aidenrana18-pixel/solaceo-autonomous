@@ -35,6 +35,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+from datetime import UTC, datetime
 import itertools
 import json
 import random
@@ -239,6 +240,7 @@ def write_dataset(rows: list[dict[str, Any]], out_dir: Path, dataset_id: str, te
         "content_sha256": hashlib.sha256(data.read_bytes()).hexdigest(),
         "dataset_class": "synthetic_development", "dataset_id": dataset_id, "split": "development", "version": "1",
         "record_count": len(rows),
+        "created_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "provenance": "Synthetic messages from exposed development sets and templates, labelled offline by local "
                       "teacher models; no user, member or clinical data.",
         "rights_basis": "Original synthetic content created for this research project.",

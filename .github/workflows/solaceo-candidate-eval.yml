@@ -5,6 +5,7 @@ name: Solaceo candidate evaluation (manual)
 #                  p95 latency (router_backstop_eval_v10)
 #   backstop11     v10 plus the local LLM judge (Ollama, loopback only) on the classifier's
 #                  uncertain band only (router_backstop_eval_v11)
+#   backstop11-distilled  v11 with the classifier trained on the teacher-distilled set
 #   intent-logreg  MiniLM embeddings + logistic regression on an intent set (embedding_logreg_grouped_v1)
 # The cycle's preflight refuses to run unless the operation is in policy.json.
 # Check docs/TEST_SET_LEDGER.md before choosing a sealed set: scoring one uses it up.
@@ -17,7 +18,7 @@ on:
         required: true
         default: "backstop10"
         type: choice
-        options: ["backstop10", "backstop11", "intent-logreg"]
+        options: ["backstop10", "backstop11", "backstop11-distilled", "intent-logreg"]
       judge_model:
         description: "Ollama judge model (backstop11 only)"
         required: false
@@ -98,14 +99,14 @@ jobs:
           PY
 
       - name: Restore cached Ollama model
-        if: inputs.planner == 'backstop11'
+        if: startsWith(inputs.planner, 'backstop11')
         uses: actions/cache@v4
         with:
           path: /home/runner/.ollama-models
           key: ollama-${{ inputs.judge_model }}
 
       - name: Restore earlier judgments
-        if: inputs.planner == 'backstop11'
+        if: startsWith(inputs.planner, 'backstop11')
         uses: actions/cache/restore@v4
         with:
           path: judgments-v11.jsonl
@@ -113,7 +114,7 @@ jobs:
           restore-keys: judge-v11-${{ inputs.judge_model }}-
 
       - name: Start Ollama and pull the judge
-        if: inputs.planner == 'backstop11'
+        if: startsWith(inputs.planner, 'backstop11')
         run: |
           curl -fsSL https://ollama.com/install.sh | sh
           sudo systemctl stop ollama 2>/dev/null || true
@@ -144,7 +145,7 @@ jobs:
           fi
 
       - name: Save judgments
-        if: always() && inputs.planner == 'backstop11'
+        if: always() && startsWith(inputs.planner, 'backstop11')
         uses: actions/cache/save@v4
         with:
           path: judgments-v11.jsonl
