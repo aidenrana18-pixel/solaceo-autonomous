@@ -211,9 +211,22 @@ def build_status(root: Path = PACKAGE_ROOT, *, gates_doc: Path | None = None,
         regions["gates"]["gates"] = {f"G{i}": standing.get(f"G{i}", "not_started") for i in range(1, 9)}
 
     recent = [r for r in runs if r["recorded"] >= now - timedelta(hours=24)]
+    # Activity alone can be gamed by re-running; also count runs that set a new best
+    # accuracy on their dataset (the Evaluator Dilemma's "did the loop actually improve").
+    best: dict[str, float] = {}
+    improved = set()
+    for run in runs:
+        acc = max((m.get("accuracy", 0.0) for m in run["metrics"].values() if isinstance(m, dict)), default=0.0)
+        for d in run["datasets"]:
+            if acc > best.get(d, -1.0):
+                if d in best:
+                    improved.add(run["run_id"])
+                best[d] = acc
+    useful = sum(1 for r in recent if r["run_id"] in improved)
     regions["loop"] = _region(len(recent) / CYCLES_PER_DAY,
-                              f"{len(recent)} verified runs in the last 24 hours",
+                              f"{len(recent)} verified runs in the last 24 hours, {useful} set a new best",
                               recent[-1] if recent else (runs[-1] if runs else None))
+    regions["loop"]["new_best_runs_24h"] = useful
 
     out_regions = []
     for rid, label, area, meaning in REGIONS:
