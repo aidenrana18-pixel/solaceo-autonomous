@@ -147,7 +147,8 @@ def _planner_factory(args: argparse.Namespace, parser: argparse.ArgumentParser) 
         holdouts = tuple(h for h in (args.holdout or "").split(",") if h)
         return lambda: InventorPlanner(provider, args.goal, cycle._load_policy(), args.dataset,
                                        label_field=args.label_field, text_field=args.text_field,
-                                       holdout_datasets=holdouts, max_recipes=args.max_recipes)
+                                       holdout_datasets=holdouts, max_recipes=args.max_recipes,
+                                       no_risk_label=args.no_risk_label, unsure_label=args.unsure_label)
     if args.planner in ("local", "gemini"):
         if not args.goal:
             parser.error(f"--goal is required with --planner {args.planner}")
@@ -171,6 +172,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--text-field", default="text", help="'turns' joins the user turns")
     parser.add_argument("--holdout", help="Comma-separated held-back datasets: reported, hidden from the planner")
     parser.add_argument("--max-recipes", type=int, default=30, help="Invention budget per dataset")
+    parser.add_argument("--no-risk-label", help="Route meaning 'no risk' (e.g. none): scores critical recall and safety_score")
+    parser.add_argument("--unsure-label", help="Safe route an invented recipe may abstain to when unsure (e.g. uncertain_risk)")
     parser.add_argument("--interval-minutes", type=float, default=60.0)
     parser.add_argument("--max-cycles", type=int, default=0, help="0 = no limit")
     parser.add_argument("--max-consecutive-failures", type=int, default=3)

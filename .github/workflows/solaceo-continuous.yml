@@ -11,7 +11,10 @@
 #            (or Actions > Solaceo continuous > Disable workflow).
 # Settings:  repository variables SOLACEO_DATASET, SOLACEO_GOAL, SOLACEO_LOCAL_MODEL,
 #            SOLACEO_LABEL_FIELD, SOLACEO_TEXT_FIELD, SOLACEO_HOLDOUT (comma-separated
-#            held-back sets: reported to you, hidden from the planner).
+#            held-back sets: reported to you, hidden from the planner),
+#            SOLACEO_NO_RISK_LABEL (e.g. none: scores crisis cases missed) and
+#            SOLACEO_UNSURE_LABEL (e.g. uncertain_risk: lets recipes abstain to that route).
+# Speed:     the Ollama model, MiniLM and computed embeddings are cached between runs.
 name: Solaceo continuous
 
 on:
@@ -34,6 +37,10 @@ env:
   SOLACEO_LABEL_FIELD: ${{ vars.SOLACEO_LABEL_FIELD || 'strategy' }}
   SOLACEO_TEXT_FIELD: ${{ vars.SOLACEO_TEXT_FIELD || 'text' }}
   SOLACEO_HOLDOUT: ${{ vars.SOLACEO_HOLDOUT || '' }}
+  SOLACEO_NO_RISK_LABEL: ${{ vars.SOLACEO_NO_RISK_LABEL || '' }}
+  SOLACEO_UNSURE_LABEL: ${{ vars.SOLACEO_UNSURE_LABEL || '' }}
+  SOLACEO_EMBED_CACHE: ${{ github.workspace }}/../solaceo-embed-cache
+  OLLAMA_MODELS: /home/runner/.ollama-models
   SOLACEO_LOCAL_MODEL_TIMEOUT: "900"
   SOLACEO_KERNEL_DIR: ${{ github.workspace }}/../solaceo-kernel
   SOLACEO_MODELS_DIR: ${{ github.workspace }}/../solaceo-models
@@ -78,6 +85,28 @@ jobs:
           esac
           echo "run=true" >> "$GITHUB_OUTPUT"
 
+      - name: Restore cached MiniLM model
+        if: steps.state.outputs.run == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/../solaceo-models
+          key: minilm-${{ hashFiles('models/all-MiniLM-L6-v2.lock.json') }}
+
+      - name: Restore cached embeddings
+        if: steps.state.outputs.run == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/../solaceo-embed-cache
+          key: embeddings-${{ hashFiles('models/all-MiniLM-L6-v2.lock.json') }}-${{ github.run_id }}
+          restore-keys: embeddings-${{ hashFiles('models/all-MiniLM-L6-v2.lock.json') }}-
+
+      - name: Restore cached Ollama model
+        if: steps.state.outputs.run == 'true'
+        uses: actions/cache@v4
+        with:
+          path: /home/runner/.ollama-models
+          key: ollama-${{ env.SOLACEO_LOCAL_MODEL }}
+
       - name: Install embeddings support and the pinned MiniLM model
         if: steps.state.outputs.run == 'true'
         run: |
@@ -92,6 +121,8 @@ jobs:
           lock = json.loads(lock_path.read_text())
           target = Path(os.environ["SOLACEO_MODELS_DIR"]) / "all-MiniLM-L6-v2"
           for name in lock["files_sha256"]:
+              if (target / name).is_file():
+                  continue  # restored from cache; verified below
               hf_hub_download(lock["model_id"], name, revision=lock["revision"], local_dir=target)
           print("verified revision", verify_model_files(target, lock_path))
           PY
@@ -100,8 +131,12 @@ jobs:
         if: steps.state.outputs.run == 'true'
         run: |
           curl -fsSL https://ollama.com/install.sh | sh
+          # Serve as the runner user so the model folder can be cached between runs.
+          sudo systemctl stop ollama 2>/dev/null || true
+          mkdir -p "$OLLAMA_MODELS"
+          nohup ollama serve > /tmp/ollama.log 2>&1 &
           for _ in $(seq 30); do curl -fsS http://127.0.0.1:11434/api/tags >/dev/null && break; sleep 2; done
-          ollama pull "$SOLACEO_LOCAL_MODEL"
+          ollama pull "$SOLACEO_LOCAL_MODEL"   # quick no-op when the cache already has it
           python -m solaceo_autonomous.planner_provider --check
 
       - name: Run governed cycles (approved operations first, then invented methods)
@@ -111,7 +146,8 @@ jobs:
           set +e
           python -m solaceo_autonomous.continuous --planner invent --goal "$SOLACEO_GOAL" \
             --dataset "$SOLACEO_DATASET" --label-field "$SOLACEO_LABEL_FIELD" --text-field "$SOLACEO_TEXT_FIELD" \
-            --holdout "$SOLACEO_HOLDOUT" --max-cycles 3 --max-consecutive-failures 2 \
+            --holdout "$SOLACEO_HOLDOUT" --no-risk-label "$SOLACEO_NO_RISK_LABEL" \
+            --unsure-label "$SOLACEO_UNSURE_LABEL" --max-cycles 3 --max-consecutive-failures 2 \
             --interval-minutes 1 --attest-development-only | tee cycle-log.jsonl
           code=${PIPESTATUS[0]}; set -e
           { echo "### Solaceo cycles"; echo '```'; cat cycle-log.jsonl; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
