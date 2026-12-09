@@ -57,6 +57,12 @@ class Planner(Protocol):
     def plan(self, observation: dict[str, Any]) -> Plan: ...
 
 
+REPLY_TRACKS = {"reply_quality_eval_v1": "reply quality", "empathy_tone_eval_v1": "empathy and tone",
+                "memory_context_eval_v1": "memory across a conversation", "personality_eval_v1": "personality and voice"}
+REPLY_PLANNERS = {"reply-quality": "reply_quality_eval_v1", "empathy-tone": "empathy_tone_eval_v1",
+                  "memory": "memory_context_eval_v1", "personality": "personality_eval_v1"}
+
+
 class BaselinePlanner:
     """Deterministic bootstrap planner: establish the majority-class floor for a dataset.
 
@@ -89,7 +95,18 @@ class BaselinePlanner:
             "rationale": "Bootstrap cycle: proves the full loop on a harmless, deterministic operation.",
             "limitations": ["Synthetic development data only.", "A floor, not a model; says nothing about real conversations."],
         }
-        if self.operation == "router_backstop_eval_v10":
+        if self.operation in REPLY_TRACKS:
+            what = REPLY_TRACKS[self.operation]
+            proposal["goal"] = f"Measure {what} in Solaceo AI's replies on {self.dataset_id}."
+            proposal["hypothesis"] = (f"Rule checks from Solaceo AI's own specs give a reproducible {what} score for "
+                                      f"the pinned prompt, emotion engine and conversation window.")
+            proposal["rationale"] = "Measurement cycle for a reply track; changes nothing in Solaceo AI."
+            proposal["metrics"] = ["accuracy"]
+            proposal["baseline_id"] = "none"
+            proposal["limitations"] = ["Synthetic development data only.",
+                                       "Rule-based triage scores, not blinded human review; a local model stands in "
+                                       "for the production model unless replies are replayed."]
+        elif self.operation == "router_backstop_eval_v10":
             proposal["goal"] = (f"Test whether router, plan cues and a fast classifier with a conformal threshold catch "
                                 f"implied risk on {self.dataset_id} across three seeds, under 50 ms per message.")
             proposal["hypothesis"] = ("Explicit plan and coercive-control cues plus a seeded, conformally calibrated "
@@ -401,7 +418,7 @@ def run_cycle(planner: Planner, *, operator_attests_development_only: bool) -> d
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run one governed Solaceo Autonomous cycle")
-    parser.add_argument("--planner", choices=["baseline", "ladder", "benchmark", "router", "backstop", "backstop2", "backstop3", "backstop4", "backstop5", "backstop6", "backstop7", "backstop8", "backstop9", "backstop10", "intent-logreg", "gemini", "local"], default="baseline")
+    parser.add_argument("--planner", choices=["baseline", "ladder", "benchmark", "router", "backstop", "backstop2", "backstop3", "backstop4", "backstop5", "backstop6", "backstop7", "backstop8", "backstop9", "backstop10", "intent-logreg", *REPLY_PLANNERS, "gemini", "local"], default="baseline")
     parser.add_argument("--goal", help="Research goal for the model planner")
     parser.add_argument("--dataset", help="Registered synthetic development dataset ID (baseline planner)")
     parser.add_argument("--label-field", default="strategy")
@@ -422,6 +439,8 @@ def main(argv: list[str] | None = None) -> int:
                 parser.error("--dataset is required with --planner baseline/ladder")
             if args.planner == "ladder":
                 planner = LadderPlanner(args.dataset, _load_policy(), args.label_field)
+            elif args.planner in REPLY_PLANNERS:
+                planner = BaselinePlanner(args.dataset, args.label_field, REPLY_PLANNERS[args.planner])
             elif args.planner == "backstop10":
                 planner = BaselinePlanner(args.dataset, args.label_field, "router_backstop_eval_v10")
             elif args.planner == "intent-logreg":

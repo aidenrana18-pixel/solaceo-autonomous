@@ -52,6 +52,10 @@ export const REGION_LAYOUT = {
   heldout: { pos: [0.22, 0.26, -0.96], color: '#3b82f6' },
   gates: { pos: [-0.26, -0.36, -0.18], color: '#a78bfa' },
   loop: { pos: [0.46, -0.66, -0.72], color: '#facc15' },
+  reply_quality: { pos: [-0.8, 0.12, -0.3], color: '#f97316' },
+  empathy: { pos: [0.66, 0.06, 0.12], color: '#ec4899' },
+  memory: { pos: [0.58, -0.46, -0.08], color: '#84cc16' },
+  personality: { pos: [0.08, 0.62, -0.36], color: '#14b8a6' },
 };
 
 const MIN_FILAMENTS = 3;

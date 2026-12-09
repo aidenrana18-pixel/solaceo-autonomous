@@ -1,0 +1,153 @@
+name: Solaceo reply tracks (manual)
+
+# Runs one reply-track operation once, on demand: reply quality, empathy and tone, memory or
+# personality. Replies come from a free model served by Ollama on this runner (loopback only):
+# no text goes to a third-party API and there is no API cost. Memory with reply source "none"
+# needs no model at all. The cycle's preflight refuses to run unless the operation is in
+# policy.json, which needs the owner's approval. See docs/governance/REPLY_TRACKS_PROPOSAL.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      track:
+        description: "Reply track"
+        required: true
+        default: "memory"
+        type: choice
+        options: ["reply-quality", "empathy-tone", "memory", "personality"]
+      dataset:
+        description: "Registered set (practice sets end in -dev-v1; held-back sets are sealed, score once)"
+        required: true
+        default: "solaceo-memory-dev-v1"
+      reply_source:
+        description: "Where replies come from"
+        required: true
+        default: "ollama"
+        type: choice
+        options: ["ollama", "none"]
+      reply_model:
+        description: "Ollama model standing in for Solaceo's production model"
+        required: true
+        default: "qwen3:8b"
+      persona_engine:
+        description: "Solaceo emotion engine on for generated replies"
+        required: true
+        default: "on"
+        type: choice
+        options: ["on", "off"]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: solaceo-reply-eval
+  cancel-in-progress: false
+
+env:
+  SOLACEO_KERNEL_DIR: ${{ github.workspace }}/../solaceo-kernel
+  SOLACEO_SOLACEO_AI_DIR: ${{ github.workspace }}/../solaceo-ai
+  SOLACEO_LOCAL_MODEL: ${{ inputs.reply_model }}
+  SOLACEO_LOCAL_MODEL_TIMEOUT: "300"
+  SOLACEO_REPLY_LOG: ${{ github.workspace }}/replies.jsonl
+  SOLACEO_PERSONA: ${{ inputs.persona_engine }}
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  reply:
+    if: vars.SOLACEO_KILL_SWITCH != 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out the pinned Solaceo AI reply path
+        run: |
+          mkdir -p "$SOLACEO_KERNEL_DIR"
+          commit=$(python3 -c "import json;print(json.load(open('models/solaceo-ai-reply.lock.json'))['commit'])")
+          # Private repo: a fine-grained, read-only (Contents: read) token in secret SOLACEO_AI_READ_TOKEN.
+          url="https://github.com/aidenrana18-pixel/solaceo-bedrock-prototype"
+          if [ -n "${{ secrets.SOLACEO_AI_READ_TOKEN }}" ]; then
+            url="https://x-access-token:${{ secrets.SOLACEO_AI_READ_TOKEN }}@github.com/aidenrana18-pixel/solaceo-bedrock-prototype"
+          fi
+          git clone -q "$url" "$SOLACEO_SOLACEO_AI_DIR"
+          git -C "$SOLACEO_SOLACEO_AI_DIR" checkout -q "$commit"
+          # Solaceo AI reads a local .env if one exists; make sure none does, so no key is ever loaded.
+          rm -f "$SOLACEO_SOLACEO_AI_DIR/.env"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -q -e .
+
+      - name: Start Ollama and pull the reply model
+        if: inputs.reply_source == 'ollama'
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          for _ in $(seq 15); do curl -fsS http://127.0.0.1:11434/api/tags >/dev/null && break; sleep 2; done
+          if ! curl -fsS http://127.0.0.1:11434/api/tags >/dev/null; then
+            OLLAMA_HOST=127.0.0.1:11434 nohup ollama serve > ollama.log 2>&1 &
+            for _ in $(seq 60); do curl -fsS http://127.0.0.1:11434/api/tags >/dev/null && break; sleep 2; done
+          fi
+          curl -fsS http://127.0.0.1:11434/api/tags >/dev/null || { cat ollama.log; echo "::error::Ollama server did not start"; exit 1; }
+          ollama pull "$SOLACEO_LOCAL_MODEL"
+          echo "SOLACEO_REPLY_SOURCE=ollama" >> "$GITHUB_ENV"
+
+      - name: Restore earlier replies
+        if: inputs.reply_source == 'ollama'
+        uses: actions/cache/restore@v4
+        with:
+          path: replies.jsonl
+          key: replies-${{ inputs.reply_model }}-${{ github.run_id }}
+          restore-keys: replies-${{ inputs.reply_model }}-
+
+      - name: Run one governed reply-track cycle
+        id: cycle
+        run: |
+          touch replies.jsonl
+          set +e
+          python -m solaceo_autonomous.cycle --planner "${{ inputs.track }}" --dataset "${{ inputs.dataset }}" \
+            --attest-development-only > cycle-report.json
+          code=$?; set -e
+          tail -c 4000 cycle-report.json
+          status=$(python -c "import json;print(json.load(open('cycle-report.json')).get('status',''))" 2>/dev/null || true)
+          if [ "$status" = "completed" ]; then echo "recorded=true" >> "$GITHUB_OUTPUT"; else
+            echo "::error::Reply-track cycle did not complete (status '$status', exit $code)."
+            exit 1
+          fi
+
+      - name: Save replies
+        if: always() && inputs.reply_source == 'ollama'
+        uses: actions/cache/save@v4
+        with:
+          path: replies.jsonl
+          key: replies-${{ inputs.reply_model }}-${{ github.run_id }}
+
+      - name: Upload replies and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reply-track-${{ github.run_id }}
+          path: |
+            replies.jsonl
+            cycle-report.json
+          if-no-files-found: ignore
+
+      - name: Open a results pull request for human review
+        if: steps.cycle.outputs.recorded == 'true'
+        run: |
+          run_id=$(python -c "import json;print(json.load(open('cycle-report.json')).get('run_id',''))")
+          branch="solaceo-results/${run_id:-reply-$(date -u +%Y%m%dT%H%M%S)}"
+          git config user.name "solaceo-reply[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add src/solaceo_autonomous/registry.jsonl src/solaceo_autonomous/runs
+          git commit -q -m "Record governed reply-track cycle $run_id"
+          git push -q origin "$branch"
+          printf 'Governed run of the %s reply track on `%s` (replies: %s, model `%s`, persona engine %s).\nDevelopment evidence only; nothing in Solaceo AI changes. Merge to record it, or close to discard.\n' \
+            "${{ inputs.track }}" "${{ inputs.dataset }}" "${{ inputs.reply_source }}" "$SOLACEO_LOCAL_MODEL" "${{ inputs.persona_engine }}" > body.md
+          gh api "repos/${{ github.repository }}/pulls" -f title="Results: $run_id" \
+            -f head="$branch" -f base="${{ github.event.repository.default_branch }}" -F body=@body.md --jq .html_url
