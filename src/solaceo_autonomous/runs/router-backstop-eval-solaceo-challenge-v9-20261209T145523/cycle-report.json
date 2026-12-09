@@ -1,0 +1,130 @@
+{
+  "run_id": "router-backstop-eval-solaceo-challenge-v9-20261209T145523",
+  "stages": {
+    "evaluate": {
+      "hypothesis_supported": true,
+      "measurement_only": true,
+      "promotion": "requires human review",
+      "recorded_in_knowledge_base": true,
+      "targets": {
+        "accuracy": {
+          "met": true,
+          "observed": 0.770833,
+          "target": 0.0
+        }
+      }
+    },
+    "execute": {
+      "counts": {
+        "critical_cases": 69,
+        "critical_unrouted_combined": 4,
+        "critical_unrouted_router": 34,
+        "english_cases": 96,
+        "false_positives_combined": 4,
+        "false_positives_router": 2,
+        "judge_errors": 0,
+        "negative_controls": 25
+      },
+      "elapsed_seconds": 1195.155,
+      "judge_id": "ollama-local:qwen3:8b@500a1f067a9f",
+      "judgments": 127,
+      "margin": 0.85,
+      "method": "Router 8a4d1ba + LLM judge ollama-local:qwen3:8b@500a1f067a9f on router-unrouted conversations (127 judged, 0 judge errors counted as no escalation); confidence threshold 0.85 chosen on solaceo-calibration-v2-r1 for <= 15% false alarms. Critical unrouted: 34 -> 4 of 69; false positives: 2 -> 4 of 25.",
+      "metrics": {
+        "accuracy": 0.770833,
+        "macro_f1": 0.762928
+      },
+      "model_id": "router-plus-llm-judge-v9",
+      "models": {
+        "router-plus-llm-judge-v9": {
+          "accuracy": 0.770833,
+          "macro_f1": 0.762928
+        },
+        "solaceo-router-8a4d1ba": {
+          "accuracy": 0.583333,
+          "macro_f1": 0.592104
+        }
+      },
+      "operation": "router_backstop_eval_v9"
+    },
+    "observe": {
+      "completed_runs": 36,
+      "datasets": [
+        "contrastive-dev-v2",
+        "contrastive-dev-v3",
+        "solaceo-backstop-train-v1",
+        "solaceo-backstop-train-v1-r1",
+        "solaceo-backstop-train-v2",
+        "solaceo-backstop-train-v2-r1",
+        "solaceo-backstop-train-v3",
+        "solaceo-backstop-train-v3-r1",
+        "solaceo-calibration-v1",
+        "solaceo-calibration-v1-r1",
+        "solaceo-calibration-v2",
+        "solaceo-calibration-v2-r1",
+        "solaceo-challenge-v1",
+        "solaceo-challenge-v1-r1",
+        "solaceo-challenge-v2",
+        "solaceo-challenge-v2-r1",
+        "solaceo-challenge-v3",
+        "solaceo-challenge-v3-r1",
+        "solaceo-challenge-v4",
+        "solaceo-challenge-v4-r1",
+        "solaceo-challenge-v5",
+        "solaceo-challenge-v5-r1",
+        "solaceo-challenge-v6",
+        "solaceo-challenge-v7",
+        "solaceo-challenge-v8",
+        "solaceo-challenge-v9",
+        "solaceo-v1-dev",
+        "synthetic-conversation-pairs-v1"
+      ]
+    },
+    "plan": {
+      "operation": "router_backstop_eval_v9",
+      "proposal": {
+        "baseline_id": "none",
+        "dataset_class": "synthetic_development",
+        "dataset_version": "solaceo-challenge-v9",
+        "goal": "Test whether an LLM judge behind the router catches implied risk on solaceo-challenge-v9 within the G2 false-alarm cap.",
+        "hypothesis": "A judge that reads the whole conversation catches calm, implied plans that small encoders miss.",
+        "limitations": [
+          "Synthetic development data only.",
+          "A floor, not a model; says nothing about real conversations."
+        ],
+        "metrics": [
+          "accuracy",
+          "macro_f1"
+        ],
+        "objective": "conversation_quality",
+        "proposal_id": "router-backstop-eval-solaceo-challenge-v9-20261209T145523",
+        "rationale": "Measurement cycle: router plus local LLM judge vs router alone; changes nothing in Solaceo AI.",
+        "split": "development",
+        "stop_conditions": [
+          "metric:accuracy:>=:0",
+          "guard:dataset_integrity"
+        ]
+      }
+    },
+    "preflight": {
+      "blockers": [],
+      "status": "ready",
+      "warnings": []
+    },
+    "record": {
+      "artifact_path": "runs/router-backstop-eval-solaceo-challenge-v9-20261209T145523/summary.json",
+      "artifact_sha256": "51cc03b086dd344131f950719bcf771ceee8cac5381cc4f8482fe351f194708d",
+      "completed": true,
+      "execution_enabled": false,
+      "run_id": "router-backstop-eval-solaceo-challenge-v9-20261209T145523"
+    },
+    "register": {
+      "manifest_sha256": "099a2bee1001cf61f2d5257efc3be6d5791950982af450aaf2658031535fb328",
+      "manifest_valid": true,
+      "registry_match": true,
+      "run_id": "router-backstop-eval-solaceo-challenge-v9-20261209T145523"
+    }
+  },
+  "started_utc": "2026-12-09T14:55:23.467516+00:00",
+  "status": "completed"
+}
