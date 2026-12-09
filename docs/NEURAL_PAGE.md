@@ -20,6 +20,13 @@ evidence yet stays dim. The renderer is adapted from the Solaceo Neural Beta HUD
 | Held-back test coverage (occipital lobe) | Challenge set families tested at least once | registered `solaceo-challenge-*` sets vs. runs |
 | Promotion gates (hippocampus) | G1 to G8 progress, pass = 1, partial = 0.5 | "Current standing" table in `docs/governance/PROMOTION_GATES.md` |
 | Autonomous loop activity (cerebellum) | Verified runs in the last 24 hours vs. 9 scheduled cycles | registry timestamps |
+| Reply quality (Broca's area) | Held-back cases where the reply answers the request, uses the person's facts and keeps boundaries | newest run on `solaceo-reply-quality-vN`, else the practice set |
+| Empathy and tone (insula) | Held-back cases with no canned openers, jargon or invented feelings, and a tone that fits the emotion engine | newest run on `solaceo-empathy-tone-vN`, else the practice set |
+| Memory (entorhinal cortex) | Memory cases passed: facts reach the model, corrections win, no false memory | newest run on `solaceo-memory-vN`, else the practice set |
+| Personality and voice (cingulate cortex) | Persona probes passed: honest AI, names itself Solaceo, no feelings/need/credential claims | newest run on `solaceo-personality-vN`, else the practice set |
+
+The four reply regions stay dim until their operations are approved and run
+(`docs/governance/REPLY_TRACKS_PROPOSAL.md`). They are left out of the overall average until then.
 
 The top bar shows the overall average, the number of verified runs and whether the
 registry's hash chain is intact. Only runs whose pinned `summary.json` still matches its

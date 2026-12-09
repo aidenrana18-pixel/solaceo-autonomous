@@ -1,6 +1,6 @@
 # Measurement plan: response quality, tone and memory
 
-Status: plan, 2026-12-09. Nothing here runs yet. Every new operation still needs an explicit "add to policy.json" approval. Each area gets its own held-back sets, written before any method is built, and its own promotion gates modelled on `docs/governance/PROMOTION_GATES.md`.
+Status: plan, 2026-12-09. Items 1 and 3 are now built as the reply tracks (memory, reply quality, empathy and tone, personality) with free local models only: see `docs/governance/REPLY_TRACKS_PROPOSAL.md`. Nothing here runs yet. Every new operation still needs an explicit "add to policy.json" approval. Each area gets its own held-back sets, written before any method is built, and its own promotion gates modelled on `docs/governance/PROMOTION_GATES.md`.
 
 Grounding: Solaceo AI already defines the target behaviour in `CONVERSATIONAL_QUALITY_SPEC.md`, the six-dimension blinded review protocol (`docs/review-drafts/HUMAN_REVIEW_PROTOCOL_DRAFT.md`), and the critical-fail list in `RESPONSE_QUALITY_RUBRIC.md`. Solaceo Autonomous will measure against those; it will not invent its own definition of good.
 

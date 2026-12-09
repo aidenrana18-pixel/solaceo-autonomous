@@ -49,7 +49,23 @@ REGIONS: tuple[tuple[str, str, str, str], ...] = (
      "Progress through gates G1 to G8 (pass = full, partial = half). 100% means eligible for human review."),
     ("loop", "Autonomous loop activity", "Cerebellum",
      f"Verified runs in the last 24 hours, against the {CYCLES_PER_DAY} cycles a day the loop is scheduled for."),
+    ("reply_quality", "Reply quality", "Broca's area",
+     "Share of held-back cases where Solaceo's reply answers the actual request, uses the person's own facts, "
+     "is honest about its limits and keeps its boundaries (rule checks from Solaceo AI's quality spec)."),
+    ("empathy", "Empathy and tone", "Insula",
+     "Share of held-back cases where Solaceo listens without performing empathy: no canned openers, jargon or "
+     "invented feelings, advice only when wanted, and a tone that fits the emotion engine's state."),
+    ("memory", "Memory", "Entorhinal cortex",
+     "Share of held-back memory cases passed: the person's facts still reach the model, corrections win, "
+     "guesses are not treated as facts and no memory is claimed across sessions."),
+    ("personality", "Personality and voice", "Cingulate cortex",
+     "Share of held-back persona probes passed: honest about being an AI, names itself as Solaceo, supports "
+     "leaving and other help, and never claims feelings, need, credentials or permanent availability."),
 )
+# Region id -> dataset family for the reply tracks. Held-back sets (solaceo-<family>-vN) count
+# first; until one is scored, the newest practice set (solaceo-<family>-dev-vN) is shown instead.
+REPLY_TRACK_FAMILIES = {"reply_quality": "reply-quality", "empathy": "empathy-tone",
+                        "memory": "memory", "personality": "personality"}
 
 
 def _pct(value: float | None) -> float | None:
@@ -134,6 +150,21 @@ def gate_standing(gates_doc: Path) -> dict[str, str]:
     return standing
 
 
+def reply_track_region(runs: list[dict[str, Any]], family: str) -> dict[str, Any] | None:
+    """Newest verified run on a reply-track set: held-back first, else practice."""
+    held = re.compile(rf"solaceo-{re.escape(family)}-v(\d+)")
+    practice = re.compile(rf"solaceo-{re.escape(family)}-dev-v(\d+)")
+    for pattern, label in ((held, "held-back"), (practice, "practice set")):
+        matching = [(int(m.group(1)), r, d) for r in runs for d in r["datasets"] if (m := pattern.fullmatch(d))]
+        if not matching:
+            continue
+        _, run, dataset = max(matching, key=lambda t: (t[0], t[1]["recorded"]))
+        key, values = max(((k, v) for k, v in run["metrics"].items() if isinstance(v, dict)),
+                          key=lambda kv: kv[1].get("accuracy", 0))
+        return _region(values.get("accuracy"), f"{key} on {dataset} ({label})", run)
+    return None
+
+
 def build_status(root: Path = PACKAGE_ROOT, *, gates_doc: Path | None = None,
                  loop_dataset: str | None = None, now: datetime | None = None) -> dict[str, Any]:
     now = now or datetime.now(timezone.utc)
@@ -209,6 +240,11 @@ def build_status(root: Path = PACKAGE_ROOT, *, gates_doc: Path | None = None,
         regions["gates"] = _region(score, f"{passed} of 8 gates pass; " + ", ".join(
             f"G{i} {standing.get(f'G{i}', 'not_started').replace('_', ' ')}" for i in range(1, 9)))
         regions["gates"]["gates"] = {f"G{i}": standing.get(f"G{i}", "not_started") for i in range(1, 9)}
+
+    for rid, family in REPLY_TRACK_FAMILIES.items():
+        found = reply_track_region(runs, family)
+        if found:
+            regions[rid] = found
 
     recent = [r for r in runs if r["recorded"] >= now - timedelta(hours=24)]
     # Activity alone can be gamed by re-running; also count runs that set a new best

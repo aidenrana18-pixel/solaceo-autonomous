@@ -52,3 +52,22 @@ def test_intent_ignores_the_loop_dataset_variable(monkeypatch):
     monkeypatch.setenv("SOLACEO_DATASET", "solaceo-challenge-v9")
     intent = next(r for r in ns.build_status()["regions"] if r["id"] == "intent")
     assert intent["percent"] is not None and "contrastive-dev" in intent["detail"]
+
+
+def test_reply_track_regions_prefer_held_back_over_practice():
+    from datetime import datetime, timezone
+    t = lambda h: datetime(2026, 12, 9, h, tzinfo=timezone.utc)
+    runs = [
+        {"run_id": "p", "recorded": t(1), "datasets": ["solaceo-memory-dev-v1"], "metrics": {"m": {"accuracy": 0.6}}, "method": ""},
+        {"run_id": "h", "recorded": t(0), "datasets": ["solaceo-memory-v1"], "metrics": {"m": {"accuracy": 0.4}}, "method": ""},
+    ]
+    region = ns.reply_track_region(runs, "memory")
+    assert region["percent"] == 40.0 and "held-back" in region["detail"]
+    assert ns.reply_track_region(runs[:1], "memory")["percent"] == 60.0
+    assert ns.reply_track_region(runs, "personality") is None
+
+
+def test_new_regions_have_a_place_on_the_brain():
+    layout = (ns.REPO_ROOT / "site" / "neural" / "brain.js").read_text()
+    for rid, *_ in ns.REGIONS:
+        assert f"  {rid}: {{ pos:" in layout

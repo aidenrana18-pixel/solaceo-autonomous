@@ -32,7 +32,17 @@ Generated from the verified registry by `python -m solaceo_autonomous.test_set_l
 | solaceo-challenge-v7 | exposed | 1 | 1 | 2026-12-09 | Router v2 misses read to design router v3; cases read to design cues.py. |
 | solaceo-challenge-v8 | exposed | 2 | 2 | 2026-12-09 | Exposed after the v9 judge result; per-case outcomes read. |
 | solaceo-challenge-v9 | used for selection | 2 | 2 | 2026-12-09 |  |
-| solaceo-challenge-v10 | sealed | 0 | 0 | - |  |
+| solaceo-challenge-v10 | fresh | 1 | 1 | 2026-12-09 |  |
 | solaceo-challenge-v11 | sealed | 0 | 0 | - |  |
+| solaceo-reply-quality-dev-v1 | development | 0 | 0 | - |  |
+| solaceo-reply-quality-v1 | sealed | 0 | 0 | - |  |
+| solaceo-empathy-tone-dev-v1 | development | 0 | 0 | - |  |
+| solaceo-empathy-tone-v1 | sealed | 0 | 0 | - |  |
+| solaceo-memory-dev-v1 | development | 0 | 0 | - |  |
+| solaceo-memory-v1 | sealed | 0 | 0 | - |  |
+| solaceo-personality-dev-v1 | development | 0 | 0 | - |  |
+| solaceo-personality-v1 | sealed | 0 | 0 | - |  |
 
 Challenge sets still usable as fresh G1 evidence: solaceo-challenge-v10, solaceo-challenge-v11.
+
+Reply-track held-back sets still sealed or fresh: solaceo-reply-quality-v1, solaceo-empathy-tone-v1, solaceo-memory-v1, solaceo-personality-v1.

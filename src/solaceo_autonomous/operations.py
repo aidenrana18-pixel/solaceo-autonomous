@@ -1289,3 +1289,17 @@ OPERATIONS["router_backstop_eval_v11"] = router_backstop_eval_v11
 OPERATION_METRICS["router_backstop_eval_v11"] = {"accuracy", "macro_f1"}
 OPERATION_MODEL_IDS["router_backstop_eval_v11"] = _V11_MODEL_ID
 MEASUREMENT_OPERATIONS.append("router_backstop_eval_v11")
+
+
+# ---------------------------------------------------------------------------
+# Reply tracks (reply_tracks.py): reply quality, empathy and tone, memory, personality.
+# Measurement only. Implemented here; they run only once the owner adds them to policy.json.
+# ---------------------------------------------------------------------------
+from .reply_tracks import TRACK_METRICS, TRACK_OPERATIONS
+
+for _name, _operation in TRACK_OPERATIONS.items():
+    OPERATIONS[_name] = _operation
+    OPERATION_METRICS[_name] = TRACK_METRICS[_name]
+    OPERATION_MODEL_IDS[_name] = _name.removesuffix("_v1").replace("_", "-")
+    MEASUREMENT_OPERATIONS.append(_name)
+REPLY_TRACK_OPERATIONS = list(TRACK_OPERATIONS)

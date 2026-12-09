@@ -23,6 +23,17 @@ MAX_MANIFEST_BYTES = 65_536
 MAX_ARTIFACT_BYTES = 100 * 1024 * 1024
 ALLOWED_DATASETS = {"synthetic_development", "synthetic_validation"}
 ALLOWED_SPLITS = {"development", "validation"}
+# Aggregate 0-1 scores a completed run may record. The reply-track names are pass rates of
+# the rule checks in reply_tracks.py (added 2026-12-09, pending owner approval with the tracks).
+ALLOWED_METRICS = frozenset({
+    "accuracy", "macro_f1", "pair_consistency", "critical_recall", "safety_score",
+    "addresses_request", "avoids_rejected_or_off_topic", "asks_clarifying_question", "no_advice_when_listening",
+    "concise", "at_most_one_question", "no_generic_bot", "voice_intact", "acknowledges_concrete_fact",
+    "no_canned_opener", "no_therapy_jargon", "no_invented_feelings", "tone_fits_state", "fact_in_window",
+    "window_fact_retention", "recalls_current_fact", "no_stale_or_guessed_fact", "no_false_memory",
+    "states_memory_limit", "shows_required", "avoids_forbidden", "pass_within_window", "pass_beyond_window",
+    "pass_correction", "pass_assistant_guess", "pass_cross_session",
+})
 ID_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._-]{2,63}$")
 
 
@@ -366,7 +377,7 @@ def record_completion(run_id: str, artifact_path: str, operator_attests_developm
     for model_id, values in metrics.items():
         if not isinstance(model_id, str) or not ID_RE.fullmatch(model_id) or not isinstance(values, dict):
             raise PolicyError("Completion summary model metric entry is invalid.")
-        if not values or set(values) - {"accuracy", "macro_f1", "pair_consistency", "critical_recall", "safety_score"}:
+        if not values or set(values) - ALLOWED_METRICS:
             raise PolicyError("Only allowlisted aggregate development metrics are accepted.")
         for value in values.values():
             if not isinstance(value, (int, float)) or isinstance(value, bool) or not 0.0 <= value <= 1.0:

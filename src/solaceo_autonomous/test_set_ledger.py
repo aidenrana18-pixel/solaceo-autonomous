@@ -17,7 +17,7 @@ Status per set:
 - ``exposed``: a person or Claude read its cases to design a method, as recorded in
   ``docs/governance/EXPOSED_SETS.json``. Development data from then on.
 
-Only challenge sets are test sets. Training, calibration and dev sets are listed as
+Only challenge sets and the reply-track held-back sets are test sets. Training, calibration and dev sets are listed as
 ``development``. A relabelled ``-rN`` set shares its source set's history.
 
     python -m solaceo_autonomous.test_set_ledger --write docs/TEST_SET_LEDGER.md
@@ -33,6 +33,15 @@ from .neural_status import completed_runs, load_registry
 
 PACKAGE_ROOT = Path(__file__).resolve().parent
 EXPOSED_FILE = PACKAGE_ROOT.parents[1] / "docs" / "governance" / "EXPOSED_SETS.json"
+
+
+REPLY_HELD_BACK = r"solaceo-(?:reply-quality|empathy-tone|memory|personality)-v\d+"
+
+
+def is_test_set(dataset_id: str) -> bool:
+    """Challenge sets and the sealed reply-track sets (not their -dev practice sets)."""
+    import re
+    return dataset_id.startswith("solaceo-challenge-") or bool(re.fullmatch(REPLY_HELD_BACK, _base(dataset_id)))
 
 
 def _base(dataset_id: str) -> str:
@@ -58,7 +67,7 @@ def ledger(root: Path = PACKAGE_ROOT, exposed: dict[str, str] | None = None) -> 
         on_it = [r for r in runs if family & set(r["datasets"])]
         candidates = sorted({m for r in on_it for m in r["metrics"]})
         primary = sorted({next(iter(r["metrics"]), "") for r in on_it} - {""})
-        if not dataset_id.startswith("solaceo-challenge-"):
+        if not is_test_set(dataset_id):
             status = "development"
         elif family & set(exposed):
             status = "exposed"
@@ -84,7 +93,11 @@ def as_markdown(rows: list[dict[str, Any]]) -> str:
         lines.append(f"| {r['dataset_id']} | {r['status']} | {r['runs']} | {r['candidates']} | "
                      f"{r['first_scored'] or '-'} | {r['exposed_because'] or ''} |")
     fresh = [r["dataset_id"] for r in rows if r["status"] in ("sealed", "fresh")]
-    lines += ["", f"Challenge sets still usable as fresh G1 evidence: {', '.join(fresh) if fresh else 'none'}."]
+    challenge = [d for d in fresh if d.startswith("solaceo-challenge-")]
+    replies = [d for d in fresh if not d.startswith("solaceo-challenge-")]
+    lines += ["", f"Challenge sets still usable as fresh G1 evidence: {', '.join(challenge) if challenge else 'none'}."]
+    if replies:
+        lines += ["", f"Reply-track held-back sets still sealed or fresh: {', '.join(replies)}."]
     return "\n".join(lines) + "\n"
 
 
