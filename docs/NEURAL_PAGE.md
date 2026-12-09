@@ -1,0 +1,64 @@
+# The neural page: Solaceo Autonomous as a live brain
+
+`site/neural/` is a single static page that shows Solaceo Autonomous as a 3D brain. Each
+region is one part of the system, with a percentage from 0 to 100. The higher the
+percentage, the more pathways grow from that region, the more links it makes to its
+neighbours, the more signals travel along them and the brighter it glows. A region with no
+evidence yet stays dim. The renderer is adapted from the Solaceo Neural Beta HUD
+(`solaceo_web/static/brain3d.js` in the "Solaceo Neural Gemini" folder).
+
+## Regions
+
+| Region (brain area) | Percentage means | Source |
+|---|---|---|
+| Safety router (frontal lobe) | Router route accuracy on the newest held-back challenge set | latest `solaceo-router-*` metric on a `solaceo-challenge-*` run |
+| Router + AI backstop (prefrontal cortex) | Best router-plus-backstop accuracy on the newest challenge set | same run, best non-router metric |
+| Crisis catch rate (amygdala) | Critical cases routed by router plus backstop | "Critical unrouted: A -> B of N" in the run's method |
+| Calm on harmless messages (parietal lobe) | Harmless look-alikes left alone | "false positives: A -> B of N" in the run's method |
+| Router dev benchmark (brainstem) | Router accuracy on the 666-row dev set (G3 needs 100%) | latest `solaceo-v1-dev` run |
+| Intent pathways (temporal lobe) | Best grouped accuracy on the loop's dataset (`SOLACEO_DATASET`) | best `*-grouped` metric |
+| Held-back test coverage (occipital lobe) | Challenge set families tested at least once | registered `solaceo-challenge-*` sets vs. runs |
+| Promotion gates (hippocampus) | G1 to G8 progress, pass = 1, partial = 0.5 | "Current standing" table in `docs/governance/PROMOTION_GATES.md` |
+| Autonomous loop activity (cerebellum) | Verified runs in the last 24 hours vs. 9 scheduled cycles | registry timestamps |
+
+The top bar shows the overall average, the number of verified runs and whether the
+registry's hash chain is intact. Only runs whose pinned `summary.json` still matches its
+registry digest are counted.
+
+Build the numbers yourself:
+
+```
+python -m solaceo_autonomous.neural_status --out site/neural/status.json
+cd site && python -m http.server 8000   # then open http://localhost:8000/neural/
+```
+
+## How it stays live
+
+`.github/workflows/solaceo-neural.yml` rebuilds `status.json` on every push to `main` or to
+the rolling `solaceo-results` branch (whichever is ahead), and once an hour. It force-pushes
+the page as a single commit to the `neural-site` branch. A static host that deploys that
+branch picks up every change. The page itself also re-reads `status.json` every minute.
+
+What gets published is aggregate percentages, run ids and timestamps. No dataset text,
+prompts, settings, keys or model files.
+
+## Putting it on solaceo.com.au/neural (needs the owner)
+
+1. **Merge the pull request.** The workflow runs and creates the `neural-site` branch.
+   If it fails on the push step, open Settings > Actions > General > Workflow permissions
+   and choose "Read and write permissions".
+2. **Create the Render site.** In Render: New > Blueprint, connect
+   `aidenrana18-pixel/solaceo-autonomous`, choose branch `neural-site`, then Apply. Render
+   reads `render.yaml` from that branch and creates a free static site called
+   `solaceo-neural`. Check `https://solaceo-neural.onrender.com/neural/`.
+3. **Point the domain at it.** Which step depends on what serves `solaceo.com.au` today:
+   - **Nothing yet, or you are happy for this to be the whole domain:** in the Render
+     site, Settings > Custom Domains > add `solaceo.com.au` (and `www.solaceo.com.au`),
+     then add the DNS records Render shows at your domain registrar. The page is then at
+     `solaceo.com.au/neural` and the bare domain redirects there.
+   - **Another site already serves solaceo.com.au:** add a rewrite (proxy) rule on that
+     site from `/neural/*` to `https://solaceo-neural.onrender.com/neural/*`. On a Render
+     static site this is Redirects/Rewrites > Rewrite. Cloudflare, Vercel and Netlify all
+     have the same kind of rule.
+   - **Simplest alternative:** use `neural.solaceo.com.au` instead: add it as a custom
+     domain in Render and a CNAME record at the registrar.

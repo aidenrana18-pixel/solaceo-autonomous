@@ -66,6 +66,11 @@ The local model goes through the same checks as Gemini and gets no extra authori
 
 `docs/KNOWLEDGE.md` is a leaderboard generated from the verified registry: `python -m solaceo_autonomous.knowledge --write docs/KNOWLEDGE.md`. Leave-one-out and grouped (paraphrase-held-out) scores are kept apart.
 
+## Neural page and promotion tools
+
+- `site/neural/` is a live 3D brain of Solaceo Autonomous: each region is one part of the system, and a higher percentage grows more pathways. `neural_status.py` builds its numbers from the registry; `.github/workflows/solaceo-neural.yml` publishes it. See `docs/NEURAL_PAGE.md`.
+- `promotion_gate.py` records a human decision on G1 to G8 (`docs/governance/PROMOTION_GATES.md`) in `docs/governance/decisions/`. `review_packet.py` builds blinded A/B review sheets with a separate key. `calibration.py` reports ECE with its per-bin table.
+
 ## Ground rules (from the policy, unchanged)
 
 - Synthetic data only. No member, personal, medical or mental-health data.
