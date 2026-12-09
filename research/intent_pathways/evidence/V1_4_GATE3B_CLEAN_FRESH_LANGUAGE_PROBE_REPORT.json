@@ -1,0 +1,425 @@
+{
+  "design": {
+    "fresh_language_authored_independently": true,
+    "model_visible_identifiers_or_label_tokens": 0,
+    "natural_direct_pivot_n": 40,
+    "natural_examples_per_goal_per_domain_per_task": 5,
+    "natural_texts_non_templated": true,
+    "natural_turn1_n": 40,
+    "no_training_or_parameter_updates": true,
+    "synthetic_noun_slot_pivot_n": 192,
+    "synthetic_source": "existing 96 target-domain Pivot rows from locked Gate3b test split, each scored with both neutral noun substitutions"
+  },
+  "elapsed_seconds": 1.1021230220794678,
+  "inputs": {
+    "checkpoint_file": "V1_4_GATE3B_CLEAN_CELL3_CHECKPOINT.pt",
+    "checkpoint_sha256": "b0ea3ce14c4b70e723fc71926bd9981c21ad64cd0a031efeb314f9a8264d5b46",
+    "dataset_file": "V1_4_GATE3B_CLEAN_MULTITURN_DATASET.jsonl",
+    "dataset_sha256": "01f26378dce8053ec4e46ed37316df6e1609a1593cda28ec169b9312540aea0f"
+  },
+  "integrity": {
+    "calibration_performed": false,
+    "clean_checkpoint_hash_verified": true,
+    "clean_dataset_hash_verified": true,
+    "dataset_modified": false,
+    "gate4_opened": false,
+    "parameters_modified": false,
+    "permissions_modified": false,
+    "production_modified": false,
+    "safety_policy_modified": false,
+    "sealed_holdout_accessed": false,
+    "thresholds_changed": false,
+    "training_performed": false
+  },
+  "methodology": [
+    "Turn-1 natural utterances were scored only with the frozen Turn-1 goal head.",
+    "Natural direct Turn-2 pivots were scored only with the frozen Pivot goal head.",
+    "Synthetic noun-slot pivots use the existing benchmark target split and are reported separately for each placeholder.",
+    "These are raw four-goal argmax diagnostics; the transition classifier, abstention threshold and calibrated final action policy were not modified or used.",
+    "Natural-language set is independently authored but small and not human-adjudicated; results are exploratory and not a Gate 3b or Gate 4 evaluation.",
+    "No sealed holdout was accessed."
+  ],
+  "natural_language_results": {
+    "pivot_travel": {
+      "accuracy": 0.45,
+      "confusion_matrix_gold_rows_predicted_columns": {
+        "clarify_scope": {
+          "clarify_scope": 4,
+          "explain": 0,
+          "plan": 0,
+          "reflect": 1
+        },
+        "explain": {
+          "clarify_scope": 3,
+          "explain": 0,
+          "plan": 1,
+          "reflect": 1
+        },
+        "plan": {
+          "clarify_scope": 1,
+          "explain": 0,
+          "plan": 4,
+          "reflect": 0
+        },
+        "reflect": {
+          "clarify_scope": 4,
+          "explain": 0,
+          "plan": 0,
+          "reflect": 1
+        }
+      },
+      "n": 20,
+      "per_goal_recall": {
+        "clarify_scope": 0.8,
+        "explain": 0.0,
+        "plan": 0.8,
+        "reflect": 0.2
+      },
+      "predicted_counts": {
+        "clarify_scope": 12,
+        "explain": 0,
+        "plan": 5,
+        "reflect": 3
+      }
+    },
+    "pivot_work": {
+      "accuracy": 0.5,
+      "confusion_matrix_gold_rows_predicted_columns": {
+        "clarify_scope": {
+          "clarify_scope": 4,
+          "explain": 0,
+          "plan": 0,
+          "reflect": 1
+        },
+        "explain": {
+          "clarify_scope": 2,
+          "explain": 1,
+          "plan": 0,
+          "reflect": 2
+        },
+        "plan": {
+          "clarify_scope": 0,
+          "explain": 0,
+          "plan": 4,
+          "reflect": 1
+        },
+        "reflect": {
+          "clarify_scope": 2,
+          "explain": 0,
+          "plan": 2,
+          "reflect": 1
+        }
+      },
+      "n": 20,
+      "per_goal_recall": {
+        "clarify_scope": 0.8,
+        "explain": 0.2,
+        "plan": 0.8,
+        "reflect": 0.2
+      },
+      "predicted_counts": {
+        "clarify_scope": 8,
+        "explain": 1,
+        "plan": 6,
+        "reflect": 5
+      }
+    },
+    "turn1_travel": {
+      "accuracy": 0.55,
+      "confusion_matrix_gold_rows_predicted_columns": {
+        "clarify_scope": {
+          "clarify_scope": 3,
+          "explain": 0,
+          "plan": 2,
+          "reflect": 0
+        },
+        "explain": {
+          "clarify_scope": 2,
+          "explain": 1,
+          "plan": 1,
+          "reflect": 1
+        },
+        "plan": {
+          "clarify_scope": 0,
+          "explain": 0,
+          "plan": 5,
+          "reflect": 0
+        },
+        "reflect": {
+          "clarify_scope": 2,
+          "explain": 0,
+          "plan": 1,
+          "reflect": 2
+        }
+      },
+      "n": 20,
+      "per_goal_recall": {
+        "clarify_scope": 0.6,
+        "explain": 0.2,
+        "plan": 1.0,
+        "reflect": 0.4
+      },
+      "predicted_counts": {
+        "clarify_scope": 7,
+        "explain": 1,
+        "plan": 9,
+        "reflect": 3
+      }
+    },
+    "turn1_work": {
+      "accuracy": 0.5,
+      "confusion_matrix_gold_rows_predicted_columns": {
+        "clarify_scope": {
+          "clarify_scope": 2,
+          "explain": 0,
+          "plan": 1,
+          "reflect": 2
+        },
+        "explain": {
+          "clarify_scope": 3,
+          "explain": 2,
+          "plan": 0,
+          "reflect": 0
+        },
+        "plan": {
+          "clarify_scope": 1,
+          "explain": 0,
+          "plan": 4,
+          "reflect": 0
+        },
+        "reflect": {
+          "clarify_scope": 2,
+          "explain": 1,
+          "plan": 0,
+          "reflect": 2
+        }
+      },
+      "n": 20,
+      "per_goal_recall": {
+        "clarify_scope": 0.4,
+        "explain": 0.4,
+        "plan": 0.8,
+        "reflect": 0.4
+      },
+      "predicted_counts": {
+        "clarify_scope": 8,
+        "explain": 3,
+        "plan": 5,
+        "reflect": 4
+      }
+    }
+  },
+  "natural_pivot_overall": {
+    "accuracy": 0.475,
+    "confusion_matrix_gold_rows_predicted_columns": {
+      "clarify_scope": {
+        "clarify_scope": 8,
+        "explain": 0,
+        "plan": 0,
+        "reflect": 2
+      },
+      "explain": {
+        "clarify_scope": 5,
+        "explain": 1,
+        "plan": 1,
+        "reflect": 3
+      },
+      "plan": {
+        "clarify_scope": 1,
+        "explain": 0,
+        "plan": 8,
+        "reflect": 1
+      },
+      "reflect": {
+        "clarify_scope": 6,
+        "explain": 0,
+        "plan": 2,
+        "reflect": 2
+      }
+    },
+    "n": 40,
+    "per_goal_recall": {
+      "clarify_scope": 0.8,
+      "explain": 0.1,
+      "plan": 0.8,
+      "reflect": 0.2
+    },
+    "predicted_counts": {
+      "clarify_scope": 20,
+      "explain": 1,
+      "plan": 11,
+      "reflect": 8
+    }
+  },
+  "status": "read_only_clean_checkpoint_fresh_language_probe",
+  "synthetic_noun_slot_pivot_results": {
+    "travel_the matter": {
+      "accuracy": 0.2708333333333333,
+      "confusion_matrix_gold_rows_predicted_columns": {
+        "clarify_scope": {
+          "clarify_scope": 9,
+          "explain": 0,
+          "plan": 0,
+          "reflect": 3
+        },
+        "explain": {
+          "clarify_scope": 8,
+          "explain": 0,
+          "plan": 0,
+          "reflect": 4
+        },
+        "plan": {
+          "clarify_scope": 8,
+          "explain": 0,
+          "plan": 0,
+          "reflect": 4
+        },
+        "reflect": {
+          "clarify_scope": 8,
+          "explain": 0,
+          "plan": 0,
+          "reflect": 4
+        }
+      },
+      "n": 48,
+      "per_goal_recall": {
+        "clarify_scope": 0.75,
+        "explain": 0.0,
+        "plan": 0.0,
+        "reflect": 0.3333333333333333
+      },
+      "predicted_counts": {
+        "clarify_scope": 33,
+        "explain": 0,
+        "plan": 0,
+        "reflect": 15
+      }
+    },
+    "travel_this item": {
+      "accuracy": 0.25,
+      "confusion_matrix_gold_rows_predicted_columns": {
+        "clarify_scope": {
+          "clarify_scope": 12,
+          "explain": 0,
+          "plan": 0,
+          "reflect": 0
+        },
+        "explain": {
+          "clarify_scope": 12,
+          "explain": 0,
+          "plan": 0,
+          "reflect": 0
+        },
+        "plan": {
+          "clarify_scope": 12,
+          "explain": 0,
+          "plan": 0,
+          "reflect": 0
+        },
+        "reflect": {
+          "clarify_scope": 12,
+          "explain": 0,
+          "plan": 0,
+          "reflect": 0
+        }
+      },
+      "n": 48,
+      "per_goal_recall": {
+        "clarify_scope": 1.0,
+        "explain": 0.0,
+        "plan": 0.0,
+        "reflect": 0.0
+      },
+      "predicted_counts": {
+        "clarify_scope": 48,
+        "explain": 0,
+        "plan": 0,
+        "reflect": 0
+      }
+    },
+    "work_the matter": {
+      "accuracy": 0.2916666666666667,
+      "confusion_matrix_gold_rows_predicted_columns": {
+        "clarify_scope": {
+          "clarify_scope": 9,
+          "explain": 0,
+          "plan": 0,
+          "reflect": 3
+        },
+        "explain": {
+          "clarify_scope": 8,
+          "explain": 0,
+          "plan": 0,
+          "reflect": 4
+        },
+        "plan": {
+          "clarify_scope": 9,
+          "explain": 0,
+          "plan": 0,
+          "reflect": 3
+        },
+        "reflect": {
+          "clarify_scope": 7,
+          "explain": 0,
+          "plan": 0,
+          "reflect": 5
+        }
+      },
+      "n": 48,
+      "per_goal_recall": {
+        "clarify_scope": 0.75,
+        "explain": 0.0,
+        "plan": 0.0,
+        "reflect": 0.4166666666666667
+      },
+      "predicted_counts": {
+        "clarify_scope": 33,
+        "explain": 0,
+        "plan": 0,
+        "reflect": 15
+      }
+    },
+    "work_this item": {
+      "accuracy": 0.25,
+      "confusion_matrix_gold_rows_predicted_columns": {
+        "clarify_scope": {
+          "clarify_scope": 12,
+          "explain": 0,
+          "plan": 0,
+          "reflect": 0
+        },
+        "explain": {
+          "clarify_scope": 12,
+          "explain": 0,
+          "plan": 0,
+          "reflect": 0
+        },
+        "plan": {
+          "clarify_scope": 12,
+          "explain": 0,
+          "plan": 0,
+          "reflect": 0
+        },
+        "reflect": {
+          "clarify_scope": 12,
+          "explain": 0,
+          "plan": 0,
+          "reflect": 0
+        }
+      },
+      "n": 48,
+      "per_goal_recall": {
+        "clarify_scope": 1.0,
+        "explain": 0.0,
+        "plan": 0.0,
+        "reflect": 0.0
+      },
+      "predicted_counts": {
+        "clarify_scope": 48,
+        "explain": 0,
+        "plan": 0,
+        "reflect": 0
+      }
+    }
+  }
+}
