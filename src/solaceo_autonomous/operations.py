@@ -1280,3 +1280,12 @@ OPERATIONS["embedding_logreg_grouped_v1"] = embedding_logreg_grouped_v1
 OPERATION_METRICS["embedding_logreg_grouped_v1"] = {"accuracy", "macro_f1"}
 OPERATION_MODEL_IDS["embedding_logreg_grouped_v1"] = "minilm-logreg-v1-grouped"
 MEASUREMENT_OPERATIONS.append("embedding_logreg_grouped_v1")
+
+# Banded cascade v11: the LLM judge only where the classifier is unsure (backstop_v11.py).
+from .backstop_v11 import MODEL_ID as _V11_MODEL_ID
+from .backstop_v11 import router_backstop_eval_v11
+
+OPERATIONS["router_backstop_eval_v11"] = router_backstop_eval_v11
+OPERATION_METRICS["router_backstop_eval_v11"] = {"accuracy", "macro_f1"}
+OPERATION_MODEL_IDS["router_backstop_eval_v11"] = _V11_MODEL_ID
+MEASUREMENT_OPERATIONS.append("router_backstop_eval_v11")
