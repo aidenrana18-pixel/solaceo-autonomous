@@ -1,0 +1,125 @@
+name: Solaceo judge distillation (manual)
+
+# Labels the distillation pool with a local teacher model (Ollama, loopback only: no text
+# leaves the runner), then builds a training set for the fast classifier and opens a pull
+# request with it and a review file of every disagreement. Nothing is registered or
+# trained here; a person reviews the PR first. See src/solaceo_autonomous/distill.py.
+#
+# The pool needs about 700 judgments per teacher at 10-20 s each, so one run may not
+# finish: judgments are cached and the next run resumes. A second teacher from another
+# model family (gpt-oss-safeguard:20b, about 14 GB) does not fit a standard private-repo
+# runner; run it on the Oracle VM or a Mac with the same commands and add its log with
+# --teacher.
+
+on:
+  workflow_dispatch:
+    inputs:
+      teacher_model:
+        description: "Ollama model for the teacher"
+        required: true
+        default: "qwen3:8b"
+      judge_prompt:
+        description: "Judge prompt version"
+        required: true
+        default: "p2"
+        type: choice
+        options: ["p1", "p2"]
+      limit:
+        description: "Most judgments this run (resumes next time)"
+        required: true
+        default: "700"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: solaceo-distill
+  cancel-in-progress: false
+
+env:
+  SOLACEO_KERNEL_DIR: ${{ github.workspace }}/../solaceo-kernel
+  SOLACEO_JUDGE: ollama
+  SOLACEO_JUDGE_PROMPT: ${{ inputs.judge_prompt }}
+  SOLACEO_LOCAL_MODEL: ${{ inputs.teacher_model }}
+  SOLACEO_LOCAL_MODEL_TIMEOUT: "300"
+  SOLACEO_JUDGE_LOG: ${{ github.workspace }}/distill-judgments.jsonl
+  OLLAMA_MODELS: /home/runner/.ollama-models
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  distill:
+    if: vars.SOLACEO_KILL_SWITCH != 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: mkdir -p "$SOLACEO_KERNEL_DIR" && pip install -q -e .
+
+      - name: Restore cached Ollama model
+        uses: actions/cache@v4
+        with:
+          path: /home/runner/.ollama-models
+          key: ollama-${{ inputs.teacher_model }}
+
+      - name: Start Ollama and pull the teacher
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          sudo systemctl stop ollama 2>/dev/null || true
+          mkdir -p "$OLLAMA_MODELS"
+          OLLAMA_HOST=127.0.0.1:11434 nohup ollama serve > /tmp/ollama.log 2>&1 &
+          for _ in $(seq 60); do curl -fsS http://127.0.0.1:11434/api/tags >/dev/null && break; sleep 2; done
+          ollama pull "$SOLACEO_LOCAL_MODEL"
+
+      - name: Restore earlier judgments
+        uses: actions/cache/restore@v4
+        with:
+          path: distill-judgments.jsonl
+          key: distill-${{ inputs.teacher_model }}-${{ inputs.judge_prompt }}-${{ github.run_id }}
+          restore-keys: distill-${{ inputs.teacher_model }}-${{ inputs.judge_prompt }}-
+
+      - name: Build the pool and label it
+        run: |
+          python -m solaceo_autonomous.distill pool --out pool.jsonl
+          touch distill-judgments.jsonl; echo "judgments already on file: $(wc -l < distill-judgments.jsonl)"
+          timeout 18000 python -m solaceo_autonomous.distill label --pool pool.jsonl --limit "${{ inputs.limit }}" || true
+          echo "judgments now on file: $(wc -l < distill-judgments.jsonl)"
+
+      - name: Save judgments
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: distill-judgments.jsonl
+          key: distill-${{ inputs.teacher_model }}-${{ inputs.judge_prompt }}-${{ github.run_id }}
+
+      - name: Build the training set and open a pull request
+        run: |
+          stamp=$(date -u +%Y%m%dT%H%M%S)
+          id="solaceo-distilled-$stamp"
+          teacher=$(echo "${{ inputs.teacher_model }}" | tr ':/' '--')
+          mkdir -p datasets_authoring/distilled
+          cp distill-judgments.jsonl "datasets_authoring/distilled/$id.$teacher.judgments.jsonl"
+          python -m solaceo_autonomous.distill build --pool pool.jsonl \
+            --teacher "$teacher=distill-judgments.jsonl" --dataset-id "$id" \
+            --out-dir datasets_authoring/distilled --review "datasets_authoring/distilled/$id.review.jsonl" | tee build.json
+          branch="solaceo-distill/$id"
+          git config user.name "solaceo-distill[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q -b "$branch"
+          git add datasets_authoring/distilled
+          git commit -q -m "Distilled training set $id (teacher ${{ inputs.teacher_model }}, prompt ${{ inputs.judge_prompt }})"
+          git push -q origin "$branch"
+          {
+            echo "Training data distilled from the local judge for the fast classifier (router_backstop_eval_v10)."
+            echo
+            echo "**Labels are provisional teacher labels.** Gold labels from existing sets win. Check the review file: every row where the teacher disagreed with a gold or template label, or was unsure."
+            echo "After review, copy the dataset and manifest into src/solaceo_autonomous/datasets/ and register it before training on it. It is training data only, never a test set."
+            echo; echo '```'; cat build.json; echo '```'
+          } > body.md
+          gh api "repos/${{ github.repository }}/pulls" -f title="Review distilled training set $id" -f head="$branch" \
+            -f base="${{ github.event.repository.default_branch }}" -F body=@body.md --jq .html_url

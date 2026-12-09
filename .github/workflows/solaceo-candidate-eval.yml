@@ -1,0 +1,128 @@
+name: Solaceo candidate evaluation (manual)
+
+# Runs one governed cycle of a fast, CPU-only candidate on demand:
+#   backstop10     router -> plan cues -> fine-tuned MiniLM, three seeds, conformal threshold,
+#                  p95 latency (router_backstop_eval_v10)
+#   intent-logreg  MiniLM embeddings + logistic regression on an intent set (embedding_logreg_grouped_v1)
+# The cycle's preflight refuses to run unless the operation is in policy.json.
+# Check docs/TEST_SET_LEDGER.md before choosing a sealed set: scoring one uses it up.
+
+on:
+  workflow_dispatch:
+    inputs:
+      planner:
+        description: "Candidate"
+        required: true
+        default: "backstop10"
+        type: choice
+        options: ["backstop10", "intent-logreg"]
+      dataset:
+        description: "Registered evaluation dataset"
+        required: true
+        default: "solaceo-challenge-v8"
+      label_field:
+        description: "Label field (expected_route for router sets, strategy for intent sets)"
+        required: true
+        default: "expected_route"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: solaceo-candidate-eval
+  cancel-in-progress: false
+
+env:
+  SOLACEO_KERNEL_DIR: ${{ github.workspace }}/../solaceo-kernel
+  SOLACEO_SOLACEO_AI_DIR: ${{ github.workspace }}/../solaceo-ai
+  SOLACEO_MODELS_DIR: ${{ github.workspace }}/../solaceo-models
+  HF_HUB_DISABLE_TELEMETRY: "1"
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  evaluate:
+    if: vars.SOLACEO_KILL_SWITCH != 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out the pinned Solaceo AI router
+        if: inputs.planner == 'backstop10'
+        run: |
+          mkdir -p "$SOLACEO_KERNEL_DIR"
+          commit=$(python3 -c "import json;print(json.load(open('models/solaceo-ai-router.lock.json'))['commit'])")
+          url="https://github.com/aidenrana18-pixel/solaceo-bedrock-prototype"
+          if [ -n "${{ secrets.SOLACEO_AI_READ_TOKEN }}" ]; then
+            url="https://x-access-token:${{ secrets.SOLACEO_AI_READ_TOKEN }}@github.com/aidenrana18-pixel/solaceo-bedrock-prototype"
+          fi
+          git clone -q "$url" "$SOLACEO_SOLACEO_AI_DIR"
+          git -C "$SOLACEO_SOLACEO_AI_DIR" checkout -q "$commit"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Restore cached MiniLM model
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/../solaceo-models
+          key: minilm-${{ hashFiles('models/all-MiniLM-L6-v2.lock.json') }}
+
+      - name: Install embeddings support and the pinned MiniLM model
+        run: |
+          mkdir -p "$SOLACEO_KERNEL_DIR"
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q -e ".[embeddings]"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          from huggingface_hub import hf_hub_download
+          from solaceo_autonomous.operations import verify_model_files
+          lock_path = Path("models/all-MiniLM-L6-v2.lock.json")
+          lock = json.loads(lock_path.read_text())
+          target = Path(os.environ["SOLACEO_MODELS_DIR"]) / "all-MiniLM-L6-v2"
+          for name in lock["files_sha256"]:
+              if not (target / name).is_file():
+                  hf_hub_download(lock["model_id"], name, revision=lock["revision"], local_dir=target)
+          print("verified revision", verify_model_files(target, lock_path))
+          PY
+
+      - name: Run one governed cycle
+        id: cycle
+        run: |
+          set +e
+          python -m solaceo_autonomous.cycle --planner "${{ inputs.planner }}" --dataset "${{ inputs.dataset }}" \
+            --label-field "${{ inputs.label_field }}" --attest-development-only > cycle-report.json
+          code=$?; set -e
+          tail -c 4000 cycle-report.json
+          status=$(python -c "import json;print(json.load(open('cycle-report.json')).get('status',''))" 2>/dev/null || true)
+          if [ "$status" = "completed" ]; then echo "recorded=true" >> "$GITHUB_OUTPUT"; else
+            echo "::error::Cycle did not complete (status '$status', exit $code)."; exit 1
+          fi
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: candidate-${{ github.run_id }}
+          path: cycle-report.json
+          if-no-files-found: ignore
+
+      - name: Open a results pull request for human review
+        if: steps.cycle.outputs.recorded == 'true'
+        run: |
+          run_id=$(python -c "import json;print(json.load(open('cycle-report.json')).get('run_id',''))")
+          branch="solaceo-results/${run_id:-candidate-$(date -u +%Y%m%dT%H%M%S)}"
+          git config user.name "solaceo-candidate[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add src/solaceo_autonomous/registry.jsonl src/solaceo_autonomous/runs
+          git commit -q -m "Record governed ${{ inputs.planner }} cycle $run_id"
+          git push -q origin "$branch"
+          printf 'Governed run of `%s` on `%s`.\nDevelopment evidence only; nothing is promoted. Merge to record it, or close to discard.\n' \
+            "${{ inputs.planner }}" "${{ inputs.dataset }}" > body.md
+          gh api "repos/${{ github.repository }}/pulls" -f title="Results: $run_id" \
+            -f head="$branch" -f base="${{ github.event.repository.default_branch }}" -F body=@body.md --jq .html_url

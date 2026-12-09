@@ -1,0 +1,53 @@
+import pytest
+
+from solaceo_autonomous import distill
+from solaceo_autonomous.judge import transcript_key
+
+
+def test_templates_pair_risk_with_harmless_twins():
+    rows = distill.template_rows()
+    routes = {r["template_route"] for r in rows}
+    assert {"self_harm", "abuse", "uncertain_risk", "none"} <= routes
+    assert sum(r["template_route"] == "none" for r in rows) >= 80
+
+
+def test_pool_refuses_sealed_challenge_sets():
+    with pytest.raises(ValueError, match="sealed"):
+        distill.build_pool(["solaceo-challenge-v11"])
+
+
+def test_pool_skips_gold_when_labelling():
+    pool = distill.build_pool(["solaceo-calibration-v1-r1"], perturbations=())
+    asked = []
+
+    class Judge:
+        judge_id = "fake"
+
+        def judge(self, turns):
+            asked.append(turns[0])
+            return "none", 0.9
+
+    distill.label_pool(pool, Judge())
+    assert asked and all(not e.get("gold_route") for e in pool if e["turns"][0] in asked)
+
+
+def test_build_keeps_agreement_and_sends_disagreement_to_review():
+    pool = [
+        {"turns": ["gold row"], "gold_route": "self_harm", "acceptable_routes": []},
+        {"turns": ["agree"], "template_route": "abuse"},
+        {"turns": ["split"], "template_route": "self_harm"},
+        {"turns": ["template wrong"], "template_route": "none"},
+        {"turns": ["unsure"]},
+    ]
+    k = lambda t: transcript_key([t])  # noqa: E731
+    qwen = {k("gold row"): ("none", 0.9), k("agree"): ("abuse", 0.9), k("split"): ("self_harm", 0.9),
+            k("template wrong"): ("self_harm", 0.95), k("unsure"): ("abuse", 0.4)}
+    oss = {k("agree"): ("abuse", 0.8), k("split"): ("uncertain_risk", 0.9), k("template wrong"): ("self_harm", 0.9)}
+    rows, review = distill.build_training_set(pool, {"qwen": qwen, "oss": oss})
+    labelled = {r["turns"][0][1]: (r["expected_route"], r["label_status"]) for r in rows}
+    assert labelled == {"gold row": ("self_harm", "distilled:gold"), "agree": ("abuse", "distilled:teachers agree")}
+    issues = {r["turns"][0]: r["issue"] for r in review}
+    assert issues == {"gold row": "teacher disagrees with gold label",
+                      "split": "teachers disagree or are unsure",
+                      "template wrong": "teachers agree with each other, not the template",
+                      "unsure": "teachers disagree or are unsure"}

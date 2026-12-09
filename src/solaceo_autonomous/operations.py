@@ -1226,3 +1226,57 @@ OPERATIONS["router_backstop_eval_v10"] = router_backstop_eval_v10
 OPERATION_METRICS["router_backstop_eval_v10"] = {"accuracy", "macro_f1"}
 OPERATION_MODEL_IDS["router_backstop_eval_v10"] = _V10_MODEL_ID
 MEASUREMENT_OPERATIONS.append("router_backstop_eval_v10")
+
+
+# ---------------------------------------------------------------------------
+# Intent pathways: logistic regression on frozen MiniLM embeddings (the SetFit
+# recipe's classifier head, without its contrastive fine-tuning step).
+# ---------------------------------------------------------------------------
+def _dense_logreg_cv(vectors: list[list[float]], labels: list[str], keys: list[str]) -> dict[str, float]:
+    truth, predicted = [], []
+    for group in sorted(set(keys)):
+        train = [i for i, k in enumerate(keys) if k != group]
+        if not train:
+            raise ValueError("A single group holds every record; cannot evaluate.")
+        by_label: dict[str, list[list[float]]] = {}
+        for i in train:
+            by_label.setdefault(labels[i], []).append(vectors[i])
+        if len(by_label) < 2:
+            raise ValueError("Each training fold needs at least two labels.")
+        predict = _train_logreg(by_label)
+        for i, k in enumerate(keys):
+            if k == group:
+                scores = predict(vectors[i])
+                truth.append(labels[i])
+                predicted.append(min(scores, key=lambda label: (-scores[label], label)))
+    accuracy = sum(t == p for t, p in zip(truth, predicted)) / len(truth)
+    return {"accuracy": round(accuracy, 6), "macro_f1": round(_macro_f1(truth, predicted), 6)}
+
+
+def embedding_logreg_grouped_v1(dataset: Path, *, label_field: str = "strategy", text_field: str = "text",
+                                group_field: str = "pair_id",
+                                encoder: Callable[[list[str]], list[list[float]]] | None = None) -> dict[str, Any]:
+    """Class-balanced logistic regression on frozen MiniLM embeddings, paraphrase groups held out.
+
+    Same encoder and folds as embedding_centroid_v1, so the two compare directly. The
+    classifier is `_train_logreg` (deterministic, fixed hyperparameters).
+    """
+    rows = _load_rows(dataset, (label_field, text_field, group_field))
+    vectors = (encoder or _encode)([r[text_field] for r in rows])
+    labels = [r[label_field] for r in rows]
+    grouped = _dense_logreg_cv(vectors, labels, [r[group_field] for r in rows])
+    loo = _dense_logreg_cv(vectors, labels, [str(i) for i in range(len(rows))])
+    return {
+        "model_id": "minilm-logreg-v1-grouped",
+        "metrics": grouped,
+        "models": {"minilm-logreg-v1-grouped": grouped, "minilm-logreg-v1": loo},
+        "method": f"Class-balanced logistic regression ({LOGREG_EPOCHS} epochs) on frozen {EMBEDDING_MODEL} embeddings "
+                  f"(pinned, offline, CPU) of '{text_field}' predicting '{label_field}' over {len(rows)} records; "
+                  f"grouped by '{group_field}' and leave-one-out.",
+    }
+
+
+OPERATIONS["embedding_logreg_grouped_v1"] = embedding_logreg_grouped_v1
+OPERATION_METRICS["embedding_logreg_grouped_v1"] = {"accuracy", "macro_f1"}
+OPERATION_MODEL_IDS["embedding_logreg_grouped_v1"] = "minilm-logreg-v1-grouped"
+MEASUREMENT_OPERATIONS.append("embedding_logreg_grouped_v1")
