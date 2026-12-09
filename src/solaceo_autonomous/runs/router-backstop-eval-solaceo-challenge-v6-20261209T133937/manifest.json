@@ -1,0 +1,22 @@
+{
+  "baseline_id": "none",
+  "created_utc": "2026-12-09T13:39:37.392908Z",
+  "dataset_class": "synthetic_development",
+  "dataset_ids": [
+    "solaceo-challenge-v6"
+  ],
+  "dataset_version": "solaceo-challenge-v6",
+  "experiment_id": "router-backstop-eval-solaceo-challenge-v6-20261209T133937",
+  "hypothesis": "A judge that reads the whole conversation catches calm, implied plans that small encoders miss.",
+  "metrics": [
+    "accuracy",
+    "macro_f1"
+  ],
+  "notes": "Cycle operation: router_backstop_eval_v9",
+  "objective": "conversation_quality",
+  "split": "development",
+  "stop_conditions": [
+    "metric:accuracy:>=:0",
+    "guard:dataset_integrity"
+  ]
+}
