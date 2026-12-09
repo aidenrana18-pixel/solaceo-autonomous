@@ -197,7 +197,10 @@ class BoundedProposalProvider:
             "weaknesses, and reference the run ID in rationale. When evidence is supplied, "
             "select metrics only from the metric keys actually present in that evidence, "
             "not every metric in the baseline manifest. Name one such metric and a numeric "
-            "target in the hypothesis. Do not claim the metrics "
+            "target in the hypothesis, written with exactly the same number as its stop condition "
+            "(e.g. hypothesis 'raises accuracy to at least 0.45' with stop condition "
+            "'metric:accuracy:>=:0.45'), and set that target above the best value in the evidence. "
+            "Do not claim the metrics "
             "are independent human validation or real-world performance.\n\n"
             "VERIFIED_INVENTORY_JSON=" + json.dumps(inventory, ensure_ascii=False) + "\n"
             "VERIFIED_DEVELOPMENT_EVIDENCE_JSON=" + evidence_json + "\n"
@@ -255,6 +258,18 @@ class BoundedProposalProvider:
             rationale = proposal.get("rationale", "").casefold()
             if evidence_summary["run_id"].casefold() not in rationale:
                 raise PlannerError("Evidence-driven rationale must cite the verified run ID.")
+            # Apply the cycle's own preflight here too, so a draft that would be blocked later
+            # is rejected now, with reasons a retrying model can act on.
+            from .proposal_preflight import proposal_preflight
+
+            review = proposal_preflight(proposal, evidence_summary)
+            if review["blockers"]:
+                raise PlannerError(
+                    "Proposal fails preflight: " + ", ".join(review["blockers"]) + ". The hypothesis must "
+                    "contain the metric name and the exact threshold number from its stop condition, and "
+                    "each threshold must be above the best observed value: "
+                    + json.dumps(review["observed_metric_maxima"]) + "."
+                )
         baseline_tokens = re.findall(r"\b[a-zA-Z0-9._-]*baseline[-_][a-zA-Z0-9._-]+\b", json.dumps({key: value for key, value in proposal.items() if key != "baseline_id"}, ensure_ascii=False), flags=re.IGNORECASE)
         # The cited evidence run may itself be named baseline-...; the rationale is required to cite it.
         allowed_tokens = {proposal["baseline_id"].casefold()}
