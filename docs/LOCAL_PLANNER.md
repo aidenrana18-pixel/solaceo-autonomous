@@ -101,8 +101,25 @@ Ollama and `qwen3:4b` installed fresh each time, and does up to 3 governed cycle
   shown to the planner, so it cannot tune on them. On the router data, recipes reached
   97–99% dev accuracy but 24–53% on held-back challenge sets: dev accuracy alone is not
   evidence. Leave the promotion gate sets out of `SOLACEO_HOLDOUT` so they stay unseen.
-- **It stops itself** after 30 recipes (`--max-recipes`) or 8 recipes without
-  improvement, and waits for a human.
+- **Only real gains count.** Each invented run saves its out-of-fold predictions. A new
+  recipe becomes the "confirmed best" only if a paired bootstrap (400 resamples) says it
+  beats the current one with p < 0.05. A gain of a point or two on a small set is usually
+  luck, so it no longer resets the plateau counter. Each run also records a 95% interval
+  for its accuracy (`accuracy_95ci` in the run's cycle report).
+- **Safety-first scoring (router data).** Set `SOLACEO_NO_RISK_LABEL` (e.g. `none`) and
+  every recipe also records `critical_recall` (the share of risky cases *not* sent to the
+  no-risk route) and `safety_score` (harmonic mean of critical recall and macro F1), and
+  the planner aims at `safety_score`. Set `SOLACEO_UNSURE_LABEL` (e.g. `uncertain_risk`)
+  and recipes may add `abstain_margin`: when the top two routes are too close, the case
+  goes to that safe route instead of a guess. On solaceo-v1-dev, a 0.2 margin raised
+  held-back critical recall on challenge v1 from 0.89 to 1.0, at a cost in accuracy.
+- **It learns from its mistakes.** The prompt includes up to 8 development examples the
+  confirmed best gets wrong, spread across error types. Held-back examples never appear.
+- **Caching.** The Ollama model, MiniLM and every computed embedding are cached between
+  runs (`actions/cache`; `SOLACEO_EMBED_CACHE` keyed by model revision and text hash), so
+  a run no longer downloads ~2.5 GB or re-embeds the same texts.
+- **It stops itself** after 30 recipes (`--max-recipes`) or 8 recipes without a
+  confirmed improvement, and waits for a human.
 - **No approval per run.** Every run commits its records to one rolling branch,
   `solaceo-results`, with one open pull request "Autonomous results (rolling)". The next
   run continues from that branch. Merge the PR whenever you want the findings on main.
@@ -114,7 +131,7 @@ Ollama and `qwen3:4b` installed fresh each time, and does up to 3 governed cycle
   (Settings > Secrets and variables > Actions > Variables), or disable the workflow.
 - **Settings:** repository variables `SOLACEO_DATASET`, `SOLACEO_GOAL`,
   `SOLACEO_LOCAL_MODEL`, `SOLACEO_LABEL_FIELD`, `SOLACEO_TEXT_FIELD`, `SOLACEO_HOLDOUT`
-  (comma-separated dataset IDs).
+  (comma-separated dataset IDs), `SOLACEO_NO_RISK_LABEL`, `SOLACEO_UNSURE_LABEL`.
 - For it to open pull requests, tick *Allow GitHub Actions to create and approve pull
   requests* under Settings > Actions > General. Otherwise it pushes the branch and warns.
 - **Cost:** private repos get about 2,000 free minutes a month. A run of 3 cycles uses

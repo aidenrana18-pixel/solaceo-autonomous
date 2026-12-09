@@ -141,7 +141,7 @@ def verified_completed_runs() -> list[dict[str, Any]]:
             for model_id, values in dev_models.items():
                 if not isinstance(model_id, str) or not isinstance(values, dict) or not values:
                     raise ResearchHistoryError("Development metric entry is malformed.")
-                if set(values) - {"accuracy", "macro_f1", "pair_consistency"}:
+                if set(values) - {"accuracy", "macro_f1", "pair_consistency", "critical_recall", "safety_score"}:
                     raise ResearchHistoryError("Result contains a metric outside the development allowlist.")
                 clean: dict[str, float] = {}
                 for key, value in values.items():

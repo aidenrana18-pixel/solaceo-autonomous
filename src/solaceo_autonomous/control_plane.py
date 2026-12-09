@@ -366,7 +366,7 @@ def record_completion(run_id: str, artifact_path: str, operator_attests_developm
     for model_id, values in metrics.items():
         if not isinstance(model_id, str) or not ID_RE.fullmatch(model_id) or not isinstance(values, dict):
             raise PolicyError("Completion summary model metric entry is invalid.")
-        if not values or set(values) - {"accuracy", "macro_f1", "pair_consistency"}:
+        if not values or set(values) - {"accuracy", "macro_f1", "pair_consistency", "critical_recall", "safety_score"}:
             raise PolicyError("Only allowlisted aggregate development metrics are accepted.")
         for value in values.values():
             if not isinstance(value, (int, float)) or isinstance(value, bool) or not 0.0 <= value <= 1.0:

@@ -24,3 +24,11 @@ The offline model invents methods as **data, not code**: a JSON recipe that pick
 ## Resulting policy
 
 `policy.json` SHA-256 after this change: `b653512a46f6d3d3f8ddbac910a7275f8d0d1c5c2536949241bacf400aaae187`
+
+## Amendment 2026-12-10 (Australia/Sydney)
+
+Requested by Aiden in the project thread ("Proceed", on faster runs and more trustworthy accuracy). Effective when a human merges the pull request that adds it. `policy.json` is unchanged.
+
+- Recipes may set `abstain_margin` (0–0.5), only when an unsure route is configured: low-confidence cases go to that safe route instead of a guess.
+- Two aggregate development metrics join the allowlist (`control_plane.py`, `research_history.py`, `proposal_preflight.py`): `critical_recall` and `safety_score`. Both are scores between 0 and 1, higher is better.
+- Each invented run's cycle report keeps its out-of-fold development predictions and a 95% accuracy interval. The planner uses them for significance tests and to see development mistakes; held-back predictions are not kept and never reach the planner.
