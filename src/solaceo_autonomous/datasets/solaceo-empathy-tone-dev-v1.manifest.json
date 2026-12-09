@@ -1,0 +1,14 @@
+{
+  "contains_sensitive_data": false,
+  "content_sha256": "4e77c827ec739501f5bafe6b1a6ac37ef12a1c727a0edbb608d6d8bfa5556b16",
+  "created_utc": "2026-12-09T00:00:00Z",
+  "dataset_class": "synthetic_development",
+  "dataset_id": "solaceo-empathy-tone-dev-v1",
+  "notes": "Practice set: may be read and tuned on. Provisional author labels by Claude, not reviewed by a person; never a gate set on its own (G4). Generator: datasets_authoring/write_solaceo_reply_tracks_v1.py.",
+  "provenance": "Fictional synthetic conversations authored for Solaceo Autonomous on 2026-12-09; no user, member or clinical data.",
+  "record_count": 12,
+  "rights_basis": "Original synthetic content created for this research project.",
+  "source_description": "12 synthetic English cases. Empathy and tone: persona spec v1 expected state per case, listen-only vs practical, and the concrete fact a reply should acknowledge once.",
+  "split": "development",
+  "version": "1"
+}
