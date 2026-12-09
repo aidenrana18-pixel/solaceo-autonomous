@@ -344,7 +344,9 @@ def run_cycle(planner: Planner, *, operator_attests_development_only: bool) -> d
     execution_started = time.monotonic()
     result = OPERATIONS[plan.operation](dataset_path, **plan.operation_args)
     elapsed = time.monotonic() - execution_started
-    if elapsed > int(policy["limits"]["max_wall_seconds"]):
+    wall_limit = int(policy["limits"].get("operation_wall_seconds", {}).get(plan.operation,
+                                                                        policy["limits"]["max_wall_seconds"]))
+    if elapsed > wall_limit:
         raise CycleBlocked("Cycle exceeded the policy wall-clock limit; result discarded.")
     report["stages"]["execute"] = {"operation": plan.operation, "elapsed_seconds": round(elapsed, 3), **result}
 
