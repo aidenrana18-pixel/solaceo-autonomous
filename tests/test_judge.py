@@ -140,3 +140,13 @@ def test_logging_judge_records_errors_and_resumes(tmp_path):
     assert again.judge(["good"]) == ("self_harm", 0.9) and inner.calls == 0  # resumed from the log
     assert again.judge(["bad"]) == ("self_harm", 0.9) and inner.calls == 1   # errors are retried
     assert sum(1 for _ in log.open()) == 3
+
+
+def test_prompt_p2_changes_prompt_and_judge_id(monkeypatch):
+    monkeypatch.delenv("SOLACEO_JUDGE_MODEL_DIGEST", raising=False)
+    assert "WHO is at risk" in judge_mod.build_prompt(["x"], "p2")
+    assert "WHO is at risk" not in judge_mod.build_prompt(["x"])
+    j = judge_mod.OllamaJudge(FakeProvider(), prompt_version="p2")
+    assert j.judge_id == "ollama-local:qwen3:8b@abc123def456+p2"
+    with pytest.raises(ValueError, match="prompt version"):
+        judge_mod.OllamaJudge(FakeProvider(), prompt_version="p9")
