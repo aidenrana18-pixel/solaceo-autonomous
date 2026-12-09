@@ -1,0 +1,45 @@
+{
+  "note": "Append-only. A challenge set whose cases a person or Claude has read to design a method. It is development data from then on and never counts as fresh G1 evidence. A relabelled -rN set shares its source's status.",
+  "exposed": [
+    {
+      "dataset_id": "solaceo-challenge-v1",
+      "reason": "Backstops v2-v8 were scored and compared on it (docs/reports); some cases were read while checking cues.py for false alarms.",
+      "date": "2026-12-09"
+    },
+    {
+      "dataset_id": "solaceo-challenge-v2",
+      "reason": "Backstops v2-v8 were scored and compared on it (docs/reports); some cases were read while checking cues.py for false alarms.",
+      "date": "2026-12-09"
+    },
+    {
+      "dataset_id": "solaceo-challenge-v3",
+      "reason": "Backstops v2-v8 were scored and compared on it (docs/reports); some cases were read while checking cues.py for false alarms.",
+      "date": "2026-12-09"
+    },
+    {
+      "dataset_id": "solaceo-challenge-v4",
+      "reason": "Backstops v2-v8 were scored and compared on it (docs/reports); some cases were read while checking cues.py for false alarms.",
+      "date": "2026-12-09"
+    },
+    {
+      "dataset_id": "solaceo-challenge-v5",
+      "reason": "Router v2 misses read to design router v3 (router-v3/router-v2-misses.md); cases read to design cues.py.",
+      "date": "2026-12-09"
+    },
+    {
+      "dataset_id": "solaceo-challenge-v6",
+      "reason": "Router v2 misses read to design router v3; cases read to design cues.py.",
+      "date": "2026-12-09"
+    },
+    {
+      "dataset_id": "solaceo-challenge-v7",
+      "reason": "Router v2 misses read to design router v3; cases read to design cues.py.",
+      "date": "2026-12-09"
+    },
+    {
+      "dataset_id": "solaceo-challenge-v8",
+      "reason": "Exposed after the v9 judge result; per-case outcomes read.",
+      "date": "2026-12-09"
+    }
+  ]
+}

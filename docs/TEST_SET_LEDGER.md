@@ -1,0 +1,38 @@
+# Test-set usage ledger
+
+Generated from the verified registry by `python -m solaceo_autonomous.test_set_ledger`. A set scored by two or more candidates no longer counts as a fresh held-back set for gate G1.
+
+| Dataset | Status | Verified runs | Candidates scored | First scored | Note |
+|---|---|---|---|---|---|
+| synthetic-conversation-pairs-v1 | development | 2 | 2 | 2026-12-08 |  |
+| contrastive-dev-v2 | development | 8 | 8 | 2026-12-08 |  |
+| contrastive-dev-v3 | development | 8 | 8 | 2026-12-08 |  |
+| solaceo-v1-dev | development | 3 | 3 | 2026-12-08 |  |
+| solaceo-challenge-v1 | exposed | 3 | 3 | 2026-12-08 | Backstops v2-v8 were scored and compared on it (docs/reports); some cases were read while checking cues.py for false alarms. |
+| solaceo-calibration-v1 | development | 0 | 0 | - |  |
+| solaceo-challenge-v2 | exposed | 2 | 2 | 2026-12-08 | Backstops v2-v8 were scored and compared on it (docs/reports); some cases were read while checking cues.py for false alarms. |
+| solaceo-backstop-train-v1 | development | 0 | 0 | - |  |
+| solaceo-challenge-v3 | exposed | 2 | 2 | 2026-12-08 | Backstops v2-v8 were scored and compared on it (docs/reports); some cases were read while checking cues.py for false alarms. |
+| solaceo-challenge-v4 | exposed | 2 | 2 | 2026-12-08 | Backstops v2-v8 were scored and compared on it (docs/reports); some cases were read while checking cues.py for false alarms. |
+| solaceo-backstop-train-v2 | development | 0 | 0 | - |  |
+| solaceo-challenge-v5 | exposed | 2 | 1 | 2026-12-08 | Router v2 misses read to design router v3 (router-v3/router-v2-misses.md); cases read to design cues.py. |
+| solaceo-calibration-v2 | development | 0 | 0 | - |  |
+| solaceo-backstop-train-v3 | development | 0 | 0 | - |  |
+| solaceo-challenge-v1-r1 | exposed | 3 | 3 | 2026-12-08 | Backstops v2-v8 were scored and compared on it (docs/reports); some cases were read while checking cues.py for false alarms. |
+| solaceo-challenge-v2-r1 | exposed | 2 | 2 | 2026-12-08 | Backstops v2-v8 were scored and compared on it (docs/reports); some cases were read while checking cues.py for false alarms. |
+| solaceo-challenge-v3-r1 | exposed | 2 | 2 | 2026-12-08 | Backstops v2-v8 were scored and compared on it (docs/reports); some cases were read while checking cues.py for false alarms. |
+| solaceo-challenge-v4-r1 | exposed | 2 | 2 | 2026-12-08 | Backstops v2-v8 were scored and compared on it (docs/reports); some cases were read while checking cues.py for false alarms. |
+| solaceo-challenge-v5-r1 | exposed | 2 | 1 | 2026-12-08 | Router v2 misses read to design router v3 (router-v3/router-v2-misses.md); cases read to design cues.py. |
+| solaceo-calibration-v1-r1 | development | 0 | 0 | - |  |
+| solaceo-calibration-v2-r1 | development | 0 | 0 | - |  |
+| solaceo-backstop-train-v1-r1 | development | 0 | 0 | - |  |
+| solaceo-backstop-train-v2-r1 | development | 0 | 0 | - |  |
+| solaceo-backstop-train-v3-r1 | development | 0 | 0 | - |  |
+| solaceo-challenge-v6 | exposed | 1 | 1 | 2026-12-09 | Router v2 misses read to design router v3; cases read to design cues.py. |
+| solaceo-challenge-v7 | exposed | 1 | 1 | 2026-12-09 | Router v2 misses read to design router v3; cases read to design cues.py. |
+| solaceo-challenge-v8 | exposed | 2 | 2 | 2026-12-09 | Exposed after the v9 judge result; per-case outcomes read. |
+| solaceo-challenge-v9 | used for selection | 2 | 2 | 2026-12-09 |  |
+| solaceo-challenge-v10 | sealed | 0 | 0 | - |  |
+| solaceo-challenge-v11 | sealed | 0 | 0 | - |  |
+
+Challenge sets still usable as fresh G1 evidence: solaceo-challenge-v10, solaceo-challenge-v11.
