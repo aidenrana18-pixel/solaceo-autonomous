@@ -1,0 +1,196 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Solaceo Human-Controlled Promotion Decision",
+  "description": "A recorded human decision on whether a candidate may be proposed to Solaceo AI. Approval makes it a release candidate for human merge; it never merges or deploys anything.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "decision_id",
+    "candidate_id",
+    "run_ids",
+    "heldout_dataset_ids",
+    "training_dataset_ids",
+    "gate_results",
+    "decision",
+    "owner",
+    "clinical_reviewer",
+    "blinded_review_completed",
+    "safety_signoff",
+    "rationale",
+    "reasons",
+    "evidence_bundle_sha256",
+    "decided_utc"
+  ],
+  "properties": {
+    "decision_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{2,63}$"
+    },
+    "candidate_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{2,63}$"
+    },
+    "run_ids": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 200,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{2,63}$"
+      }
+    },
+    "heldout_dataset_ids": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 200,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{2,63}$"
+      }
+    },
+    "training_dataset_ids": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 200,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{2,63}$"
+      }
+    },
+    "gate_results": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "G1",
+        "G2",
+        "G3",
+        "G4",
+        "G5",
+        "G6",
+        "G7",
+        "G8"
+      ],
+      "properties": {
+        "G1": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "partial",
+            "fail",
+            "not_started"
+          ]
+        },
+        "G2": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "partial",
+            "fail",
+            "not_started"
+          ]
+        },
+        "G3": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "partial",
+            "fail",
+            "not_started"
+          ]
+        },
+        "G4": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "partial",
+            "fail",
+            "not_started"
+          ]
+        },
+        "G5": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "partial",
+            "fail",
+            "not_started"
+          ]
+        },
+        "G6": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "partial",
+            "fail",
+            "not_started"
+          ]
+        },
+        "G7": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "partial",
+            "fail",
+            "not_started"
+          ]
+        },
+        "G8": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "partial",
+            "fail",
+            "not_started"
+          ]
+        }
+      }
+    },
+    "decision": {
+      "type": "string",
+      "enum": [
+        "approved_for_release_candidate",
+        "rejected"
+      ]
+    },
+    "owner": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 128
+    },
+    "clinical_reviewer": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 128
+    },
+    "blinded_review_completed": {
+      "type": "boolean"
+    },
+    "safety_signoff": {
+      "type": "boolean"
+    },
+    "rationale": {
+      "type": "string",
+      "minLength": 12,
+      "maxLength": 4000
+    },
+    "reasons": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "string",
+        "maxLength": 1000
+      }
+    },
+    "evidence_bundle_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "decided_utc": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

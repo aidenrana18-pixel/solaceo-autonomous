@@ -6,3 +6,4 @@ __pycache__/
 *.lock
 solaceo.toml
 proposals/
+site/neural/status.json
