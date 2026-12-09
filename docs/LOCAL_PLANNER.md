@@ -115,6 +115,26 @@ Ollama and `qwen3:4b` installed fresh each time, and does up to 3 governed cycle
   held-back critical recall on challenge v1 from 0.89 to 1.0, at a cost in accuracy.
 - **It learns from its mistakes.** The prompt includes up to 8 development examples the
   confirmed best gets wrong, spread across error types. Held-back examples never appear.
+- **Bigger toolbox.** Feature blocks also include `last_turn` (words of the final user
+  turn) and `keywords` (hit counts from a fixed, reviewed crisis lexicon in `composer.py`).
+  Classifiers also include `logreg` and `linear_svm` (pure-Python SGD; scored by 10-fold
+  CV because leave-one-out would be too slow).
+- **Ensembles.** The planner can name 2-3 tried recipes in `ensemble_of` to average their
+  route probabilities. When its own drafts fail, the fallback sometimes tries the average
+  of the top three.
+- **Auto-tuning.** `"tune": true` (centroid, kNN, naive Bayes; datasets up to 200 records)
+  picks the best of up to 9 numeric neighbours (weights, k, abstain margin) by a 3-fold
+  search inside each training fold, so the reported score never sees its own test cases.
+- **Memory.** The prompt carries `LESSONS_FROM_PAST_RUNS`: for each trait (classifier,
+  feature type, abstaining, ensembles...) how its recipes ranked on average on their
+  dataset, computed from the verified registry. Nothing the model writes is stored.
+- **Multi-turn data.** With `SOLACEO_TEXT_FIELD=turns` the approved ladder is skipped
+  (its operations read a plain `text` field): the loop records the majority baseline and
+  goes straight to invention.
+- **Rotating held-back sets.** Add `auto` to `SOLACEO_HOLDOUT`. Before each run, every
+  daily challenge set you merged (`datasets_authoring/auto`) is registered as a dataset
+  (merging after checking labels is the approval), and the three newest are scored as
+  held-back sets. Hand-written gate sets are never picked by `auto`.
 - **Caching.** The Ollama model, MiniLM and every computed embedding are cached between
   runs (`actions/cache`; `SOLACEO_EMBED_CACHE` keyed by model revision and text hash), so
   a run no longer downloads ~2.5 GB or re-embeds the same texts.

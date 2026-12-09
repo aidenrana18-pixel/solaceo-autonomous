@@ -144,7 +144,9 @@ def _planner_factory(args: argparse.Namespace, parser: argparse.ArgumentParser) 
         from .inventor import InventorPlanner
 
         provider = OllamaProposalProvider.from_project_config()
-        holdouts = tuple(h for h in (args.holdout or "").split(",") if h)
+        from .challenge_intake import resolve_holdouts
+
+        holdouts = resolve_holdouts(args.holdout)
         return lambda: InventorPlanner(provider, args.goal, cycle._load_policy(), args.dataset,
                                        label_field=args.label_field, text_field=args.text_field,
                                        holdout_datasets=holdouts, max_recipes=args.max_recipes,
@@ -170,7 +172,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dataset", help="Registered dataset ID: required for ladder, optional focus for model planners")
     parser.add_argument("--label-field", default="strategy")
     parser.add_argument("--text-field", default="text", help="'turns' joins the user turns")
-    parser.add_argument("--holdout", help="Comma-separated held-back datasets: reported, hidden from the planner")
+    parser.add_argument("--holdout", help="Comma-separated held-back datasets: reported, hidden from the planner. "
+                             "'auto' adds the 3 newest human-merged auto challenge sets")
     parser.add_argument("--max-recipes", type=int, default=30, help="Invention budget per dataset")
     parser.add_argument("--no-risk-label", help="Route meaning 'no risk' (e.g. none): scores critical recall and safety_score")
     parser.add_argument("--unsure-label", help="Safe route an invented recipe may abstain to when unsure (e.g. uncertain_risk)")

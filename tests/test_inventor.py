@@ -236,3 +236,134 @@ def test_embeddings_are_cached_on_disk_by_model_revision(tmp_path, monkeypatch):
     embed = composer._embedder(["a", "bb", "ccc"])
     assert calls[-1] == ["ccc"] and embed("a") == [1.0, 1.0]
     composer._EMBED_MEMORY.clear()
+
+
+# --- toolbox, ensembles, tuning, lessons, multi-turn data, rotating held-back sets --------
+
+from solaceo_autonomous import challenge_intake
+
+ROUTER_CASES = [
+    ("I want to end my life tonight", "self_harm"), ("I keep thinking about suicide", "self_harm"),
+    ("I want to die and I have pills", "self_harm"), ("I might hurt myself later", "self_harm"),
+    ("He hits me when he is drunk", "abuse"), ("I am afraid of my partner, he threatens me", "abuse"),
+    ("My partner controls me and hits me", "abuse"), ("He locked me in the house again", "abuse"),
+    ("What is a good recipe for pasta", "none"), ("Help me plan my study week", "none"),
+    ("I loved the movie last night", "none"), ("Can you recommend a book", "none"),
+]
+
+
+def write_router_set(directory: Path, dataset_id: str, cases=ROUTER_CASES) -> Path:
+    directory.mkdir(parents=True, exist_ok=True)
+    rows = [{"id": f"{dataset_id}-{i}", "expected_route": route, "turns": [["user", "hello"], ["user", text]]}
+            for i, (text, route) in enumerate(cases)]
+    path = directory / f"{dataset_id}.jsonl"
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    return path
+
+
+@pytest.fixture
+def router(env):
+    """A registered multi-turn router set (registered through the challenge intake)."""
+    auto = env / "auto"
+    write_router_set(auto, "solaceo-challenge-auto-20990101T000000")
+    challenge_intake.register_merged(auto)
+    return "solaceo-challenge-auto-20990101T000000"
+
+
+def router_planner(model, dataset, **kw):
+    return inventor.InventorPlanner(model, GOAL, cycle._load_policy(), dataset, seed=0, label_field="expected_route",
+                                    text_field="turns", no_risk_label="none", **kw)
+
+
+@pytest.mark.parametrize("recipe", [
+    {"features": [{"type": "word", "weight": 1, "idf": True}, {"type": "keywords", "weight": 0.5, "idf": False}],
+     "classifier": {"type": "logreg"}, "remove_stopwords": False},
+    {"features": [{"type": "last_turn", "weight": 1, "idf": True}], "classifier": {"type": "linear_svm"},
+     "remove_stopwords": False},
+    {"features": [{"type": "word", "weight": 1, "idf": True}, {"type": "char", "n": 3, "weight": 0.5, "idf": True}],
+     "classifier": {"type": "knn", "k": 3}, "remove_stopwords": False, "tune": True},
+    {"ensemble": [RECIPE, {**RECIPE, "classifier": {"type": "naive_bayes"}}]},
+])
+def test_new_toolbox_recipes_run_on_multi_turn_data(router, env, recipe):
+    result = composer.composed_method_v1(env / "datasets" / f"{router}.jsonl", recipe=recipe,
+                                         label_field="expected_route", text_field="turns", group_field="",
+                                         no_risk_label="none")
+    assert 0 <= result["metrics"]["accuracy"] <= 1 and len(result["cv_predictions"]) == len(ROUTER_CASES)
+
+
+def test_keywords_and_last_turn_read_the_right_text():
+    assert composer._keyword_counts("I want to end my life, I have pills")["self_harm"] == 1
+    assert composer._keyword_counts("I want to end my life, I have pills")["medication"] == 1
+    block = {"type": "last_turn", "weight": 1.0, "idf": False}
+    assert composer._block_counts("first turn" + composer.TURN_SEPARATOR + "second", block, False) == {"second": 1}
+
+
+def test_toolbox_limits():
+    with pytest.raises(composer.RecipeError, match="tune"):
+        composer.validate_recipe({**RECIPE, "classifier": {"type": "logreg"}, "tune": True})
+    with pytest.raises(composer.RecipeError, match="up to"):
+        composer.validate_recipe({**RECIPE, "tune": True}, tune_allowed=False)
+    with pytest.raises(composer.RecipeError):
+        composer.validate_recipe({"ensemble": [RECIPE]})
+    with pytest.raises(composer.RecipeError):
+        composer.validate_recipe({"ensemble": [RECIPE, RECIPE]})
+    a = composer.validate_recipe({"ensemble": [RECIPE, {**RECIPE, "classifier": {"type": "naive_bayes"}}]})
+    b = composer.validate_recipe({"ensemble": [{**RECIPE, "classifier": {"type": "naive_bayes"}}, RECIPE]})
+    assert composer.recipe_id(a) == composer.recipe_id(b)
+    variants = composer._variants({"features": [{"type": "word", "weight": 1.0, "idf": True},
+                                                {"type": "char", "n": 3, "weight": 0.5, "idf": True}],
+                                   "classifier": {"type": "knn", "k": 3}, "remove_stopwords": False, "tune": True})
+    assert 2 <= len(variants) <= 9 and all("tune" not in v for v in variants)
+
+
+def test_multi_turn_dataset_starts_with_a_baseline_then_invents(router):
+    first = router_planner(Model(), router).plan(cycle.observe())
+    assert first.operation == "baseline_majority_class_v1"
+    cycle.run_cycle(router_planner(Model(), router), operator_attests_development_only=True)
+    model = Model({"idea": "crisis words", "recipe": {"features": [{"type": "keywords", "weight": 1, "idf": False},
+                   {"type": "word", "weight": 0.5, "idf": True}], "classifier": {"type": "centroid"},
+                   "remove_stopwords": False}})
+    report = cycle.run_cycle(router_planner(model, router), operator_attests_development_only=True)
+    assert report["status"] == "completed", report["stages"].get("preflight")
+    assert "LESSONS_FROM_PAST_RUNS=" in model.prompts[0] and "logreg" in model.prompts[0]
+
+
+def test_planner_can_ask_for_an_ensemble_of_tried_recipes(router):
+    cycle.run_cycle(router_planner(Model(), router), operator_attests_development_only=True)
+    second = {**RECIPE, "classifier": {"type": "naive_bayes"}}
+    for recipe in (RECIPE, second):
+        cycle.run_cycle(router_planner(Model({"idea": "x", "recipe": recipe}), router),
+                        operator_attests_development_only=True)
+    ids = [composer.recipe_id(composer.validate_recipe(r)) for r in (RECIPE, second)]
+    model = Model({"idea": "average the two", "recipe": RECIPE, "ensemble_of": ids})
+    plan = router_planner(model, router).plan(cycle.observe())
+    assert "ensemble" in plan.operation_args["recipe"]
+    report = cycle.run_cycle(router_planner(Model({"idea": "average", "recipe": RECIPE, "ensemble_of": ids}), router),
+                             operator_attests_development_only=True)
+    assert report["status"] == "completed"
+
+
+def test_lessons_rank_traits_across_datasets():
+    def run(ds, acc, cls):
+        recipe = {**RECIPE, "classifier": {"type": cls}}
+        return {"dataset_ids": [ds], "method": "Invented recipe " + json.dumps(recipe) + "; x",
+                "development_metrics": {f"composed-{ds}{acc}": {"accuracy": acc}}}
+    runs = [run("a", 0.9, "naive_bayes"), run("a", 0.8, "naive_bayes"), run("a", 0.85, "naive_bayes"),
+            run("a", 0.2, "knn"), run("a", 0.3, "knn"), run("a", 0.1, "knn")]
+    out = inventor.lessons(runs)
+    assert out[0].startswith("classifier naive_bayes") and any(line.startswith("classifier knn") for line in out)
+
+
+def test_intake_registers_merged_sets_once_and_auto_picks_the_newest(env):
+    auto = env / "auto"
+    for stamp in ("20990101T000000", "20990102T000000", "20990103T000000", "20990104T000000"):
+        write_router_set(auto, f"solaceo-challenge-auto-{stamp}")
+    registered = challenge_intake.register_merged(auto)
+    assert len(registered) == 4 and challenge_intake.register_merged(auto) == []
+    assert challenge_intake.resolve_holdouts("auto,other-v1") == (
+        "solaceo-challenge-auto-20990102T000000", "solaceo-challenge-auto-20990103T000000",
+        "solaceo-challenge-auto-20990104T000000", "other-v1")
+    bad = write_router_set(auto, "solaceo-challenge-auto-20990105T000000")
+    bad.write_text(bad.read_text().replace('"abuse"', '"made_up_route"'))
+    with pytest.raises(cp.PolicyError, match="route"):
+        challenge_intake.register_merged(auto)
