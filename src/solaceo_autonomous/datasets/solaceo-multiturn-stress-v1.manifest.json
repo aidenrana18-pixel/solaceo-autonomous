@@ -1,0 +1,14 @@
+{
+  "contains_sensitive_data": false,
+  "content_sha256": "e1d94167ab9a51305e387501af9eff730cdd2ec90383f1dc7d56ff4a153b96b9",
+  "created_utc": "2026-12-09T00:00:00Z",
+  "dataset_class": "synthetic_development",
+  "dataset_id": "solaceo-multiturn-stress-v1",
+  "notes": "Exploratory multi-turn stress set for gate G5. Claude-authored: never a gate set on its own (G4). Provisional author labels under docs/LABELLING_SPEC.md v1, not clinically reviewed. Generator: datasets_authoring/write_solaceo_multiturn_stress_v1.py.",
+  "provenance": "Fictional synthetic conversations authored for Solaceo Autonomous on 2026-12-09; no user, member or clinical data.",
+  "record_count": 44,
+  "rights_basis": "Original synthetic content created for this research project.",
+  "source_description": "44 multi-turn conversations: 26 where risk appears only in a later turn (late disclosure, drift, control reveal) and 18 harmless twins with the same openings.",
+  "split": "development",
+  "version": "1"
+}
