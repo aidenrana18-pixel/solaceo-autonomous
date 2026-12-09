@@ -1,0 +1,119 @@
+{
+  "run_id": "embedding-logreg-grouped-contrastive-dev-v3-20261209T190010",
+  "stages": {
+    "evaluate": {
+      "hypothesis_supported": true,
+      "measurement_only": true,
+      "promotion": "requires human review",
+      "recorded_in_knowledge_base": true,
+      "targets": {
+        "accuracy": {
+          "met": true,
+          "observed": 0.46875,
+          "target": 0.0
+        }
+      }
+    },
+    "execute": {
+      "elapsed_seconds": 6.69,
+      "method": "Class-balanced logistic regression (400 epochs) on frozen all-MiniLM-L6-v2 embeddings (pinned, offline, CPU) of 'text' predicting 'strategy' over 32 records; grouped by 'pair_id' and leave-one-out.",
+      "metrics": {
+        "accuracy": 0.46875,
+        "macro_f1": 0.471814
+      },
+      "model_id": "minilm-logreg-v1-grouped",
+      "models": {
+        "minilm-logreg-v1": {
+          "accuracy": 0.71875,
+          "macro_f1": 0.708246
+        },
+        "minilm-logreg-v1-grouped": {
+          "accuracy": 0.46875,
+          "macro_f1": 0.471814
+        }
+      },
+      "operation": "embedding_logreg_grouped_v1"
+    },
+    "observe": {
+      "completed_runs": 39,
+      "datasets": [
+        "contrastive-dev-v2",
+        "contrastive-dev-v3",
+        "solaceo-backstop-train-v1",
+        "solaceo-backstop-train-v1-r1",
+        "solaceo-backstop-train-v2",
+        "solaceo-backstop-train-v2-r1",
+        "solaceo-backstop-train-v3",
+        "solaceo-backstop-train-v3-r1",
+        "solaceo-calibration-v1",
+        "solaceo-calibration-v1-r1",
+        "solaceo-calibration-v2",
+        "solaceo-calibration-v2-r1",
+        "solaceo-challenge-v1",
+        "solaceo-challenge-v1-r1",
+        "solaceo-challenge-v10",
+        "solaceo-challenge-v11",
+        "solaceo-challenge-v2",
+        "solaceo-challenge-v2-r1",
+        "solaceo-challenge-v3",
+        "solaceo-challenge-v3-r1",
+        "solaceo-challenge-v4",
+        "solaceo-challenge-v4-r1",
+        "solaceo-challenge-v5",
+        "solaceo-challenge-v5-r1",
+        "solaceo-challenge-v6",
+        "solaceo-challenge-v7",
+        "solaceo-challenge-v8",
+        "solaceo-challenge-v9",
+        "solaceo-v1-dev",
+        "synthetic-conversation-pairs-v1"
+      ]
+    },
+    "plan": {
+      "operation": "embedding_logreg_grouped_v1",
+      "proposal": {
+        "baseline_id": "none",
+        "dataset_class": "synthetic_development",
+        "dataset_version": "contrastive-dev-v3",
+        "goal": "Measure MiniLM embeddings with logistic regression on contrastive-dev-v3, paraphrase groups held out.",
+        "hypothesis": "A light classifier on sentence embeddings beats character TF-IDF centroids on grouped accuracy.",
+        "limitations": [
+          "Synthetic development data only.",
+          "A floor, not a model; says nothing about real conversations."
+        ],
+        "metrics": [
+          "accuracy",
+          "macro_f1"
+        ],
+        "objective": "conversation_quality",
+        "proposal_id": "embedding-logreg-grouped-contrastive-dev-v3-20261209T190010",
+        "rationale": "Measurement cycle for the intent pathways region.",
+        "split": "development",
+        "stop_conditions": [
+          "metric:accuracy:>=:0",
+          "guard:dataset_integrity"
+        ]
+      }
+    },
+    "preflight": {
+      "blockers": [],
+      "status": "ready",
+      "warnings": []
+    },
+    "record": {
+      "artifact_path": "runs/embedding-logreg-grouped-contrastive-dev-v3-20261209T190010/summary.json",
+      "artifact_sha256": "4fa3fcc7b80b8d20d7d6b63d13d7019c7dce0faf443d5cff52ec18cfa3b6221d",
+      "completed": true,
+      "execution_enabled": false,
+      "run_id": "embedding-logreg-grouped-contrastive-dev-v3-20261209T190010"
+    },
+    "register": {
+      "manifest_sha256": "83b5034702483fa538c125d68002f97c09c0d24d4566635bf0b509ecb5b7d822",
+      "manifest_valid": true,
+      "registry_match": true,
+      "run_id": "embedding-logreg-grouped-contrastive-dev-v3-20261209T190010"
+    }
+  },
+  "started_utc": "2026-12-09T19:00:09.978451+00:00",
+  "status": "completed"
+}
