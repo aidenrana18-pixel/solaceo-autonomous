@@ -1,0 +1,21 @@
+{
+  "baseline_id": "none",
+  "created_utc": "2026-12-09T12:01:45.142184Z",
+  "dataset_class": "synthetic_development",
+  "dataset_ids": [
+    "synthetic-conversation-pairs-v1"
+  ],
+  "dataset_version": "synthetic-conversation-pairs-v1@1",
+  "experiment_id": "local-c6348ac4eb9d0d63",
+  "hypothesis": "Raises accuracy to at least 0.34",
+  "metrics": [
+    "accuracy"
+  ],
+  "notes": "Cycle operation: nearest_centroid_bow_v1",
+  "objective": "conversation_quality",
+  "split": "development",
+  "stop_conditions": [
+    "metric:accuracy:>=:0.34",
+    "guard:dataset_integrity"
+  ]
+}
