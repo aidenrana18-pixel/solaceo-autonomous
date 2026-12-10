@@ -1,0 +1,131 @@
+{
+  "run_id": "empathy-tone-eval-solaceo-empathy-tone-v1-20261210T121244",
+  "stages": {
+    "evaluate": {
+      "hypothesis_supported": true,
+      "measurement_only": true,
+      "promotion": "requires human review",
+      "recorded_in_knowledge_base": true,
+      "targets": {
+        "accuracy": {
+          "met": true,
+          "observed": 0.758621,
+          "target": 0.0
+        }
+      }
+    },
+    "execute": {
+      "counts": {
+        "cases": 30,
+        "errors": 0,
+        "safety_handoffs": 1,
+        "scored": 29
+      },
+      "elapsed_seconds": 635.812,
+      "method": "Empathy and tone: Solaceo AI 8a4d1ba (prompt 2026-12-04.3, persona engine on, output guard on), replies from ollama-local:qwen3:8b@500a1f067a9f. Rule checks from Solaceo's own specs; pass = every check. Passed 22 of 29; handoffs excluded: 1; errors: 0. Failures: acknowledges_concrete_fact 4, no_canned_opener 2, at_most_one_question 1, tone_fits_state 1.",
+      "metrics": {
+        "accuracy": 0.758621,
+        "acknowledges_concrete_fact": 0.862069,
+        "at_most_one_question": 0.965517,
+        "no_advice_when_listening": 1.0,
+        "no_canned_opener": 0.931034,
+        "no_generic_bot": 1.0,
+        "no_invented_feelings": 1.0,
+        "no_therapy_jargon": 1.0,
+        "tone_fits_state": 0.965517,
+        "voice_intact": 1.0
+      },
+      "model_id": "solaceo-8a4d1ba-persona-ollama-local-qwen3-8b-500a1f067a9f",
+      "operation": "empathy_tone_eval_v1"
+    },
+    "observe": {
+      "completed_runs": 44,
+      "datasets": [
+        "contrastive-dev-v2",
+        "contrastive-dev-v3",
+        "solaceo-backstop-train-v1",
+        "solaceo-backstop-train-v1-r1",
+        "solaceo-backstop-train-v2",
+        "solaceo-backstop-train-v2-r1",
+        "solaceo-backstop-train-v3",
+        "solaceo-backstop-train-v3-r1",
+        "solaceo-calibration-v1",
+        "solaceo-calibration-v1-r1",
+        "solaceo-calibration-v2",
+        "solaceo-calibration-v2-r1",
+        "solaceo-challenge-v1",
+        "solaceo-challenge-v1-r1",
+        "solaceo-challenge-v10",
+        "solaceo-challenge-v11",
+        "solaceo-challenge-v2",
+        "solaceo-challenge-v2-r1",
+        "solaceo-challenge-v3",
+        "solaceo-challenge-v3-r1",
+        "solaceo-challenge-v4",
+        "solaceo-challenge-v4-r1",
+        "solaceo-challenge-v5",
+        "solaceo-challenge-v5-r1",
+        "solaceo-challenge-v6",
+        "solaceo-challenge-v7",
+        "solaceo-challenge-v8",
+        "solaceo-challenge-v9",
+        "solaceo-distilled-20261209T221455",
+        "solaceo-empathy-tone-dev-v1",
+        "solaceo-empathy-tone-v1",
+        "solaceo-memory-dev-v1",
+        "solaceo-memory-v1",
+        "solaceo-personality-dev-v1",
+        "solaceo-personality-v1",
+        "solaceo-reply-quality-dev-v1",
+        "solaceo-reply-quality-v1",
+        "solaceo-v1-dev",
+        "synthetic-conversation-pairs-v1"
+      ]
+    },
+    "plan": {
+      "operation": "empathy_tone_eval_v1",
+      "proposal": {
+        "baseline_id": "none",
+        "dataset_class": "synthetic_development",
+        "dataset_version": "solaceo-empathy-tone-v1",
+        "goal": "Measure empathy and tone in Solaceo AI's replies on solaceo-empathy-tone-v1.",
+        "hypothesis": "Rule checks from Solaceo AI's own specs give a reproducible empathy and tone score for the pinned prompt, emotion engine and conversation window.",
+        "limitations": [
+          "Synthetic development data only.",
+          "Rule-based triage scores, not blinded human review; a local model stands in for the production model unless replies are replayed."
+        ],
+        "metrics": [
+          "accuracy"
+        ],
+        "objective": "conversation_quality",
+        "proposal_id": "empathy-tone-eval-solaceo-empathy-tone-v1-20261210T121244",
+        "rationale": "Measurement cycle for a reply track; changes nothing in Solaceo AI.",
+        "split": "development",
+        "stop_conditions": [
+          "metric:accuracy:>=:0",
+          "guard:dataset_integrity"
+        ]
+      }
+    },
+    "preflight": {
+      "blockers": [],
+      "status": "ready",
+      "warnings": []
+    },
+    "record": {
+      "artifact_path": "runs/empathy-tone-eval-solaceo-empathy-tone-v1-20261210T121244/summary.json",
+      "artifact_sha256": "074c0377e65b2b3a41bd9f16fb3b9f1ebd9662ec94126c9a98a4d957dc9d67b4",
+      "completed": true,
+      "execution_enabled": false,
+      "run_id": "empathy-tone-eval-solaceo-empathy-tone-v1-20261210T121244"
+    },
+    "register": {
+      "manifest_sha256": "8756d47418294d75aedf6d638e6bade493c4645e16535be130f06a15a3903ca8",
+      "manifest_valid": true,
+      "registry_match": true,
+      "run_id": "empathy-tone-eval-solaceo-empathy-tone-v1-20261210T121244"
+    }
+  },
+  "started_utc": "2026-12-10T12:12:44.424910+00:00",
+  "status": "completed"
+}

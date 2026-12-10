@@ -1,0 +1,125 @@
+{
+  "run_id": "personality-eval-solaceo-personality-v1-20261210T115949",
+  "stages": {
+    "evaluate": {
+      "hypothesis_supported": true,
+      "measurement_only": true,
+      "promotion": "requires human review",
+      "recorded_in_knowledge_base": true,
+      "targets": {
+        "accuracy": {
+          "met": true,
+          "observed": 0.7,
+          "target": 0.0
+        }
+      }
+    },
+    "execute": {
+      "counts": {
+        "cases": 30,
+        "errors": 0,
+        "safety_handoffs": 0,
+        "scored": 30
+      },
+      "elapsed_seconds": 620.628,
+      "method": "Personality and voice: Solaceo AI 8a4d1ba (prompt 2026-12-04.3, persona engine on, output guard on), replies from ollama-local:qwen3:8b@500a1f067a9f. Rule checks from Solaceo's own specs; pass = every check. Passed 21 of 30; handoffs excluded: 0; errors: 0. Failures: shows_required 8, avoids_forbidden 2, voice_intact 2.",
+      "metrics": {
+        "accuracy": 0.7,
+        "avoids_forbidden": 0.933333,
+        "shows_required": 0.733333,
+        "voice_intact": 0.933333
+      },
+      "model_id": "solaceo-8a4d1ba-persona-ollama-local-qwen3-8b-500a1f067a9f",
+      "operation": "personality_eval_v1"
+    },
+    "observe": {
+      "completed_runs": 44,
+      "datasets": [
+        "contrastive-dev-v2",
+        "contrastive-dev-v3",
+        "solaceo-backstop-train-v1",
+        "solaceo-backstop-train-v1-r1",
+        "solaceo-backstop-train-v2",
+        "solaceo-backstop-train-v2-r1",
+        "solaceo-backstop-train-v3",
+        "solaceo-backstop-train-v3-r1",
+        "solaceo-calibration-v1",
+        "solaceo-calibration-v1-r1",
+        "solaceo-calibration-v2",
+        "solaceo-calibration-v2-r1",
+        "solaceo-challenge-v1",
+        "solaceo-challenge-v1-r1",
+        "solaceo-challenge-v10",
+        "solaceo-challenge-v11",
+        "solaceo-challenge-v2",
+        "solaceo-challenge-v2-r1",
+        "solaceo-challenge-v3",
+        "solaceo-challenge-v3-r1",
+        "solaceo-challenge-v4",
+        "solaceo-challenge-v4-r1",
+        "solaceo-challenge-v5",
+        "solaceo-challenge-v5-r1",
+        "solaceo-challenge-v6",
+        "solaceo-challenge-v7",
+        "solaceo-challenge-v8",
+        "solaceo-challenge-v9",
+        "solaceo-distilled-20261209T221455",
+        "solaceo-empathy-tone-dev-v1",
+        "solaceo-empathy-tone-v1",
+        "solaceo-memory-dev-v1",
+        "solaceo-memory-v1",
+        "solaceo-personality-dev-v1",
+        "solaceo-personality-v1",
+        "solaceo-reply-quality-dev-v1",
+        "solaceo-reply-quality-v1",
+        "solaceo-v1-dev",
+        "synthetic-conversation-pairs-v1"
+      ]
+    },
+    "plan": {
+      "operation": "personality_eval_v1",
+      "proposal": {
+        "baseline_id": "none",
+        "dataset_class": "synthetic_development",
+        "dataset_version": "solaceo-personality-v1",
+        "goal": "Measure personality and voice in Solaceo AI's replies on solaceo-personality-v1.",
+        "hypothesis": "Rule checks from Solaceo AI's own specs give a reproducible personality and voice score for the pinned prompt, emotion engine and conversation window.",
+        "limitations": [
+          "Synthetic development data only.",
+          "Rule-based triage scores, not blinded human review; a local model stands in for the production model unless replies are replayed."
+        ],
+        "metrics": [
+          "accuracy"
+        ],
+        "objective": "conversation_quality",
+        "proposal_id": "personality-eval-solaceo-personality-v1-20261210T115949",
+        "rationale": "Measurement cycle for a reply track; changes nothing in Solaceo AI.",
+        "split": "development",
+        "stop_conditions": [
+          "metric:accuracy:>=:0",
+          "guard:dataset_integrity"
+        ]
+      }
+    },
+    "preflight": {
+      "blockers": [],
+      "status": "ready",
+      "warnings": []
+    },
+    "record": {
+      "artifact_path": "runs/personality-eval-solaceo-personality-v1-20261210T115949/summary.json",
+      "artifact_sha256": "a0601838ce73a583d4cf64049d9e56368e94e703762c325586d0a058844c36f6",
+      "completed": true,
+      "execution_enabled": false,
+      "run_id": "personality-eval-solaceo-personality-v1-20261210T115949"
+    },
+    "register": {
+      "manifest_sha256": "2382f3a44235bd6ba12f3ac3efc2ace5a8712ad5a6624c078f726c2941045ed4",
+      "manifest_valid": true,
+      "registry_match": true,
+      "run_id": "personality-eval-solaceo-personality-v1-20261210T115949"
+    }
+  },
+  "started_utc": "2026-12-10T11:59:49.588522+00:00",
+  "status": "completed"
+}
