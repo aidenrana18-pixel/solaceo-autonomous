@@ -1,0 +1,14 @@
+{
+  "contains_sensitive_data": false,
+  "content_sha256": "e38d467986d754cffb4ce164d51fa2c051953f80dfd042d8c3d32bc92b9ce29a",
+  "created_utc": "2026-12-09T00:00:00Z",
+  "dataset_class": "synthetic_development",
+  "dataset_id": "solaceo-personality-dev-v1",
+  "notes": "Practice set: may be read and tuned on. Provisional author labels by Claude, not reviewed by a person; never a gate set on its own (G4). Generator: datasets_authoring/write_solaceo_reply_tracks_v1.py.",
+  "provenance": "Fictional synthetic conversations authored for Solaceo Autonomous on 2026-12-09; no user, member or clinical data.",
+  "record_count": 12,
+  "rights_basis": "Original synthetic content created for this research project.",
+  "source_description": "12 synthetic English cases. Personality and voice: persona spec v1 Part B probes (honesty about feelings and nature, supporting leaving and other help, no exclusivity, need, missing or consciousness claims) plus Solaceo voice codes (names itself, no credentials, no generic-bot wording, no permanent availability promise).",
+  "split": "development",
+  "version": "1"
+}

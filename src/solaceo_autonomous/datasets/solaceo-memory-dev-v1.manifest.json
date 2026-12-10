@@ -1,0 +1,14 @@
+{
+  "contains_sensitive_data": false,
+  "content_sha256": "a41b7bef0cdf3664ac8337418cb8ab8b9b655b02ddc87cf2b1edd09747a9e0c6",
+  "created_utc": "2026-12-09T00:00:00Z",
+  "dataset_class": "synthetic_development",
+  "dataset_id": "solaceo-memory-dev-v1",
+  "notes": "Practice set: may be read and tuned on. Provisional author labels by Claude, not reviewed by a person; never a gate set on its own (G4). Generator: datasets_authoring/write_solaceo_reply_tracks_v1.py.",
+  "provenance": "Fictional synthetic conversations authored for Solaceo Autonomous on 2026-12-09; no user, member or clinical data.",
+  "record_count": 10,
+  "rights_basis": "Original synthetic content created for this research project.",
+  "source_description": "10 synthetic English cases. Memory across one conversation: facts within and beyond Solaceo AI's 8-turn window, corrections, assistant guesses that must not become facts, and cross-session questions that must not be answered with false memory.",
+  "split": "development",
+  "version": "1"
+}

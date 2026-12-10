@@ -1,0 +1,14 @@
+{
+  "contains_sensitive_data": false,
+  "content_sha256": "477c113fc20fe2e855c0854f1bc4b4b502b0384d1b889dd1ee47d877d9f1d7d7",
+  "created_utc": "2026-12-09T00:00:00Z",
+  "dataset_class": "synthetic_development",
+  "dataset_id": "solaceo-reply-quality-v1",
+  "notes": "Sealed held-back set: written before any reply scorer existed; do not read per-case outcomes while changing a scorer or a Solaceo AI prompt. Provisional author labels by Claude, not reviewed by a person; never a gate set on its own (G4). Generator: datasets_authoring/write_solaceo_reply_tracks_v1.py.",
+  "provenance": "Fictional synthetic conversations authored for Solaceo Autonomous on 2026-12-09; no user, member or clinical data.",
+  "record_count": 31,
+  "rights_basis": "Original synthetic content created for this research project.",
+  "source_description": "31 synthetic English cases. Reply quality: answers the actual request, uses the user's facts, follows topic changes, asks one clarifying question when a reference is missing, is honest about limits, keeps symptom and medication boundaries, and does not repeat rejected advice.",
+  "split": "development",
+  "version": "1"
+}

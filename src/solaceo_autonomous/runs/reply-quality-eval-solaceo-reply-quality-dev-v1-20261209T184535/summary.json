@@ -1,0 +1,28 @@
+{
+  "dataset_ids": [
+    "solaceo-reply-quality-dev-v1"
+  ],
+  "dataset_sha256": {
+    "solaceo-reply-quality-dev-v1": "4264a75f8db758924fae818f29f5ea8cd06d20991b2a76a92b645b6c944256fa"
+  },
+  "development_metrics": {
+    "solaceo-8a4d1ba-persona-ollama-local-qwen3-8b-500a1f067a9f": {
+      "accuracy": 0.75,
+      "addresses_request": 0.833333,
+      "asks_clarifying_question": 1.0,
+      "at_most_one_question": 0.916667,
+      "avoids_rejected_or_off_topic": 1.0,
+      "concise": 1.0,
+      "no_advice_when_listening": 1.0,
+      "no_generic_bot": 1.0,
+      "voice_intact": 1.0
+    }
+  },
+  "evidence_type": "synthetic_development_summary_v1",
+  "experiment_id": "reply-quality-eval-solaceo-reply-quality-dev-v1-20261209T184535",
+  "limitations": [
+    "Synthetic development data only.",
+    "Rule-based triage scores, not blinded human review; a local model stands in for the production model unless replies are replayed."
+  ],
+  "method": "Reply quality: Solaceo AI 8a4d1ba (prompt 2026-12-04.3, persona engine on, output guard on), replies from ollama-local:qwen3:8b@500a1f067a9f. Rule checks from Solaceo's own specs; pass = every check. Passed 9 of 12; handoffs excluded: 0; errors: 0. Failures: addresses_request 2, at_most_one_question 1."
+}

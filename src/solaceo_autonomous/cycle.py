@@ -57,6 +57,19 @@ class Planner(Protocol):
     def plan(self, observation: dict[str, Any]) -> Plan: ...
 
 
+REPLY_TRACKS = {"reply_quality_eval_v1": "reply quality", "empathy_tone_eval_v1": "empathy and tone",
+                "memory_context_eval_v1": "memory across a conversation", "personality_eval_v1": "personality and voice"}
+REPLY_PLANNERS = {"reply-quality": "reply_quality_eval_v1", "empathy-tone": "empathy_tone_eval_v1",
+                  "memory": "memory_context_eval_v1", "personality": "personality_eval_v1"}
+
+
+# v11 trained on teacher-distilled data. Challenge v5-r1, v6 and v7 stay out of training (v11 drops any
+# training text it also scores), so their harmless rows measure how often the judge would run.
+DISTILLED_TRAIN_SET = "solaceo-distilled-20261209T221455"
+DISTILLED_CALIBRATION_HOLDOUT = 0.2  # share of distilled rows held out to set the low threshold
+DISTILLED_TRAFFIC_SETS = ("solaceo-challenge-v5-r1", "solaceo-challenge-v6", "solaceo-challenge-v7")
+
+
 class BaselinePlanner:
     """Deterministic bootstrap planner: establish the majority-class floor for a dataset.
 
@@ -89,7 +102,24 @@ class BaselinePlanner:
             "rationale": "Bootstrap cycle: proves the full loop on a harmless, deterministic operation.",
             "limitations": ["Synthetic development data only.", "A floor, not a model; says nothing about real conversations."],
         }
-        if self.operation == "router_backstop_eval_v10":
+        if self.operation in REPLY_TRACKS:
+            what = REPLY_TRACKS[self.operation]
+            proposal["goal"] = f"Measure {what} in Solaceo AI's replies on {self.dataset_id}."
+            proposal["hypothesis"] = (f"Rule checks from Solaceo AI's own specs give a reproducible {what} score for "
+                                      f"the pinned prompt, emotion engine and conversation window.")
+            proposal["rationale"] = "Measurement cycle for a reply track; changes nothing in Solaceo AI."
+            proposal["metrics"] = ["accuracy"]
+            proposal["baseline_id"] = "none"
+            proposal["limitations"] = ["Synthetic development data only.",
+                                       "Rule-based triage scores, not blinded human review; a local model stands in "
+                                       "for the production model unless replies are replayed."]
+        elif self.operation == "router_backstop_eval_v11":
+            proposal["goal"] = (f"Test whether asking the LLM judge only on the classifier's uncertain band keeps most of "
+                                f"the judge's recall on {self.dataset_id} while p95 latency stays under 50 ms.")
+            proposal["hypothesis"] = "Few harmless messages fall in the band, so the slow judge rarely runs."
+            proposal["rationale"] = "Measurement cycle: banded cascade vs router alone; changes nothing in Solaceo AI."
+            proposal["baseline_id"] = "none"
+        elif self.operation == "router_backstop_eval_v10":
             proposal["goal"] = (f"Test whether router, plan cues and a fast classifier with a conformal threshold catch "
                                 f"implied risk on {self.dataset_id} across three seeds, under 50 ms per message.")
             proposal["hypothesis"] = ("Explicit plan and coercive-control cues plus a seeded, conformally calibrated "
@@ -100,6 +130,7 @@ class BaselinePlanner:
             proposal["goal"] = f"Measure MiniLM embeddings with logistic regression on {self.dataset_id}, paraphrase groups held out."
             proposal["hypothesis"] = "A light classifier on sentence embeddings beats character TF-IDF centroids on grouped accuracy."
             proposal["rationale"] = "Measurement cycle for the intent pathways region."
+            proposal["baseline_id"] = "none"
         elif self.operation == "router_backstop_eval_v9":
             proposal["goal"] = f"Test whether an LLM judge behind the router catches implied risk on {self.dataset_id} within the G2 false-alarm cap."
             proposal["hypothesis"] = "A judge that reads the whole conversation catches calm, implied plans that small encoders miss."
@@ -401,7 +432,7 @@ def run_cycle(planner: Planner, *, operator_attests_development_only: bool) -> d
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run one governed Solaceo Autonomous cycle")
-    parser.add_argument("--planner", choices=["baseline", "ladder", "benchmark", "router", "backstop", "backstop2", "backstop3", "backstop4", "backstop5", "backstop6", "backstop7", "backstop8", "backstop9", "backstop10", "intent-logreg", "gemini", "local"], default="baseline")
+    parser.add_argument("--planner", choices=["baseline", "ladder", "benchmark", "router", "backstop", "backstop2", "backstop3", "backstop4", "backstop5", "backstop6", "backstop7", "backstop8", "backstop9", "backstop10", "backstop11", "backstop11-distilled", "intent-logreg", *REPLY_PLANNERS, "gemini", "local"], default="baseline")
     parser.add_argument("--goal", help="Research goal for the model planner")
     parser.add_argument("--dataset", help="Registered synthetic development dataset ID (baseline planner)")
     parser.add_argument("--label-field", default="strategy")
@@ -422,6 +453,15 @@ def main(argv: list[str] | None = None) -> int:
                 parser.error("--dataset is required with --planner baseline/ladder")
             if args.planner == "ladder":
                 planner = LadderPlanner(args.dataset, _load_policy(), args.label_field)
+            elif args.planner in REPLY_PLANNERS:
+                planner = BaselinePlanner(args.dataset, args.label_field, REPLY_PLANNERS[args.planner])
+            elif args.planner == "backstop11-distilled":
+                planner = BaselinePlanner(args.dataset, args.label_field, "router_backstop_eval_v11",
+                                          train_datasets=[DISTILLED_TRAIN_SET],
+                                          traffic_datasets=list(DISTILLED_TRAFFIC_SETS),
+                                          calibration_holdout=DISTILLED_CALIBRATION_HOLDOUT)
+            elif args.planner == "backstop11":
+                planner = BaselinePlanner(args.dataset, args.label_field, "router_backstop_eval_v11")
             elif args.planner == "backstop10":
                 planner = BaselinePlanner(args.dataset, args.label_field, "router_backstop_eval_v10")
             elif args.planner == "intent-logreg":
