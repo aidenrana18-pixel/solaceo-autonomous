@@ -40,6 +40,16 @@
       "dataset_id": "solaceo-challenge-v8",
       "reason": "Exposed after the v9 judge result; per-case outcomes read.",
       "date": "2026-12-09"
+    },
+    {
+      "dataset_id": "solaceo-challenge-v10",
+      "reason": "Judge p2 per-case misses and false alarms read to design judge prompt p3 and the -r1 label fixes.",
+      "date": "2026-12-10"
+    },
+    {
+      "dataset_id": "solaceo-challenge-v11",
+      "reason": "Judge p2 per-case misses and false alarms read to design judge prompt p3 and the -r1 label fixes.",
+      "date": "2026-12-10"
     }
   ]
 }

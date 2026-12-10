@@ -13,7 +13,7 @@ def test_templates_pair_risk_with_harmless_twins():
 
 def test_pool_refuses_sealed_challenge_sets():
     with pytest.raises(ValueError, match="sealed"):
-        distill.build_pool(["solaceo-challenge-v11"])
+        distill.build_pool(["solaceo-challenge-v13"])
 
 
 def test_pool_skips_gold_when_labelling():
