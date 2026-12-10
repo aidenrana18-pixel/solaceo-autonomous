@@ -141,7 +141,7 @@ Ollama and `qwen3:4b` installed fresh each time, and does up to 3 governed cycle
 - **It stops itself** after 30 recipes (`--max-recipes`) or 8 recipes without a
   confirmed improvement, and waits for a human.
 - **No approval per run.** Every run commits its records to one rolling branch,
-  `solaceo-results`, with one open pull request "Autonomous results (rolling)". The next
+  `autonomous-results`, with one open pull request "Autonomous results (rolling)". The next
   run continues from that branch. Merge the PR whenever you want the findings on main.
   If main gets new registry records in the meantime, runs stop with a warning until the
   PR is merged, so the hash chain never forks (`results_state.py`).
@@ -163,7 +163,7 @@ Ollama and `qwen3:4b` installed fresh each time, and does up to 3 governed cycle
 `.github/workflows/solaceo-daily.yml` runs at 20:00 UTC (7 am Sydney in summer) and uses the
 same local model to produce material for you to review. It runs nothing, registers
 nothing and never touches `policy.json` or main (`discovery.py`). The digest includes
-results on the rolling `solaceo-results` branch that are not merged yet.
+results on the rolling `autonomous-results` branch that are not merged yet.
 
 - **Fresh challenge set:** about 24 new router test cases, de-duplicated against every
   existing set, opened as a `solaceo-challenge/*` pull request. Labels are the model's

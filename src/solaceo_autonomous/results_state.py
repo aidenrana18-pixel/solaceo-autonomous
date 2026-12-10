@@ -1,6 +1,6 @@
 """Compare two copies of the hash-chained registry, for the rolling results branch.
 
-The scheduled loop records results on the ``solaceo-results`` branch, never on main. A
+The scheduled loop records results on the ``autonomous-results`` branch, never on main. A
 human merges that branch into main when they like. Before each run the workflow asks how
 the branch's registry relates to main's:
 
