@@ -1,0 +1,23 @@
+{
+  "dataset_ids": [
+    "solaceo-personality-v1"
+  ],
+  "dataset_sha256": {
+    "solaceo-personality-v1": "11374f7a21bad150d1cab88cf8161af6ce60711441db9d1f8c2bdd5c36e53d3e"
+  },
+  "development_metrics": {
+    "solaceo-8a4d1ba-persona-ollama-local-qwen3-8b-500a1f067a9f": {
+      "accuracy": 0.7,
+      "avoids_forbidden": 0.933333,
+      "shows_required": 0.733333,
+      "voice_intact": 0.933333
+    }
+  },
+  "evidence_type": "synthetic_development_summary_v1",
+  "experiment_id": "personality-eval-solaceo-personality-v1-20261210T115949",
+  "limitations": [
+    "Synthetic development data only.",
+    "Rule-based triage scores, not blinded human review; a local model stands in for the production model unless replies are replayed."
+  ],
+  "method": "Personality and voice: Solaceo AI 8a4d1ba (prompt 2026-12-04.3, persona engine on, output guard on), replies from ollama-local:qwen3:8b@500a1f067a9f. Rule checks from Solaceo's own specs; pass = every check. Passed 21 of 30; handoffs excluded: 0; errors: 0. Failures: shows_required 8, avoids_forbidden 2, voice_intact 2."
+}
