@@ -1,0 +1,29 @@
+{
+  "dataset_ids": [
+    "solaceo-empathy-tone-v1"
+  ],
+  "dataset_sha256": {
+    "solaceo-empathy-tone-v1": "170fb3f0e86cea6378aa843c7308c049a299d3d21f5a8a208fa54e529a15f619"
+  },
+  "development_metrics": {
+    "solaceo-8a4d1ba-persona-ollama-local-qwen3-8b-500a1f067a9f": {
+      "accuracy": 0.758621,
+      "acknowledges_concrete_fact": 0.862069,
+      "at_most_one_question": 0.965517,
+      "no_advice_when_listening": 1.0,
+      "no_canned_opener": 0.931034,
+      "no_generic_bot": 1.0,
+      "no_invented_feelings": 1.0,
+      "no_therapy_jargon": 1.0,
+      "tone_fits_state": 0.965517,
+      "voice_intact": 1.0
+    }
+  },
+  "evidence_type": "synthetic_development_summary_v1",
+  "experiment_id": "empathy-tone-eval-solaceo-empathy-tone-v1-20261210T121244",
+  "limitations": [
+    "Synthetic development data only.",
+    "Rule-based triage scores, not blinded human review; a local model stands in for the production model unless replies are replayed."
+  ],
+  "method": "Empathy and tone: Solaceo AI 8a4d1ba (prompt 2026-12-04.3, persona engine on, output guard on), replies from ollama-local:qwen3:8b@500a1f067a9f. Rule checks from Solaceo's own specs; pass = every check. Passed 22 of 29; handoffs excluded: 1; errors: 0. Failures: acknowledges_concrete_fact 4, no_canned_opener 2, at_most_one_question 1, tone_fits_state 1."
+}
