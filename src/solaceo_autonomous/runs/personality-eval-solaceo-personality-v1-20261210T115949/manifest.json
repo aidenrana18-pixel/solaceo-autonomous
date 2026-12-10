@@ -1,0 +1,21 @@
+{
+  "baseline_id": "none",
+  "created_utc": "2026-12-10T11:59:49.615789Z",
+  "dataset_class": "synthetic_development",
+  "dataset_ids": [
+    "solaceo-personality-v1"
+  ],
+  "dataset_version": "solaceo-personality-v1",
+  "experiment_id": "personality-eval-solaceo-personality-v1-20261210T115949",
+  "hypothesis": "Rule checks from Solaceo AI's own specs give a reproducible personality and voice score for the pinned prompt, emotion engine and conversation window.",
+  "metrics": [
+    "accuracy"
+  ],
+  "notes": "Cycle operation: personality_eval_v1",
+  "objective": "conversation_quality",
+  "split": "development",
+  "stop_conditions": [
+    "metric:accuracy:>=:0",
+    "guard:dataset_integrity"
+  ]
+}
