@@ -39,3 +39,5 @@ Requested by Aiden in the project thread ("proceed", on the next round of improv
 
 - Recipe menu: `last_turn` and `keywords` feature blocks (the lexicon is fixed in `composer.py`), `logreg` and `linear_svm` classifiers, ensembles of 2-3 plain recipes, and `tune` (nested numeric search inside each training fold, datasets up to 200 records). Still data run by fixed code; the wall-clock limit in `policy.json` still applies to every run.
 - Merged challenge sets: a challenge set the daily workflow drafted and a human merged (after checking labels) is registered automatically by `challenge_intake.py`, with its manifest refreshed from the merged file. Such sets are used only as held-back sets, through `SOLACEO_HOLDOUT=auto`. No other dataset is registered automatically.
+
+Note 2026-12-10: the rolling branch was renamed `autonomous-results`, because other workflows push `solaceo-results/<run>` branches and git cannot also hold a branch named `solaceo-results`.

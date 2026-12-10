@@ -10,7 +10,7 @@ name: Solaceo neural page
 
 on:
   push:
-    branches: [main, solaceo-results]
+    branches: [main, autonomous-results]
   schedule:
     - cron: "41 * * * *"   # hourly, so "loop activity" fades when the loop is idle
   workflow_dispatch:
@@ -24,7 +24,7 @@ concurrency:
 
 env:
   SITE_BRANCH: neural-site
-  RESULTS_BRANCH: solaceo-results
+  RESULTS_BRANCH: autonomous-results
   REGISTRY: src/solaceo_autonomous/registry.jsonl
 
 jobs:

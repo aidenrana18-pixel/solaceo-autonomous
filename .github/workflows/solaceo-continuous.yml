@@ -2,7 +2,7 @@
 # the runner; no API key). The planner works through the approved operations, then invents
 # its own methods as recipes for composed_method_v1 (data, run by fixed reviewed code).
 #
-# Results go to the rolling `solaceo-results` branch and one open pull request, "Autonomous
+# Results go to the rolling `autonomous-results` branch and one open pull request, "Autonomous
 # results (rolling)". No per-run approval: the loop keeps going while that PR stays open.
 # Merge it whenever you like to bring the findings into main. This workflow never writes
 # to main and nothing it does changes Solaceo AI.
@@ -46,7 +46,9 @@ env:
   SOLACEO_LOCAL_MODEL_TIMEOUT: "900"
   SOLACEO_KERNEL_DIR: ${{ github.workspace }}/../solaceo-kernel
   SOLACEO_MODELS_DIR: ${{ github.workspace }}/../solaceo-models
-  RESULTS_BRANCH: solaceo-results
+  # Not "solaceo-results": other workflows push solaceo-results/<run> branches, and git
+  # cannot have a branch with the same name as that folder of branches.
+  RESULTS_BRANCH: autonomous-results
   REGISTRY: src/solaceo_autonomous/registry.jsonl
   RUNS: src/solaceo_autonomous/runs
   DATASETS: src/solaceo_autonomous/datasets
