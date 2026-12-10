@@ -1,0 +1,21 @@
+{
+  "baseline_id": "none",
+  "created_utc": "2026-12-09T22:13:43.622671Z",
+  "dataset_class": "synthetic_development",
+  "dataset_ids": [
+    "solaceo-empathy-tone-dev-v1"
+  ],
+  "dataset_version": "solaceo-empathy-tone-dev-v1",
+  "experiment_id": "empathy-tone-eval-solaceo-empathy-tone-dev-v1-20261209T221343",
+  "hypothesis": "Rule checks from Solaceo AI's own specs give a reproducible empathy and tone score for the pinned prompt, emotion engine and conversation window.",
+  "metrics": [
+    "accuracy"
+  ],
+  "notes": "Cycle operation: empathy_tone_eval_v1",
+  "objective": "conversation_quality",
+  "split": "development",
+  "stop_conditions": [
+    "metric:accuracy:>=:0",
+    "guard:dataset_integrity"
+  ]
+}

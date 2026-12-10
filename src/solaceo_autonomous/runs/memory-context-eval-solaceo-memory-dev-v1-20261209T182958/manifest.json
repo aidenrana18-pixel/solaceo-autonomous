@@ -1,0 +1,21 @@
+{
+  "baseline_id": "none",
+  "created_utc": "2026-12-09T18:29:58.594495Z",
+  "dataset_class": "synthetic_development",
+  "dataset_ids": [
+    "solaceo-memory-dev-v1"
+  ],
+  "dataset_version": "solaceo-memory-dev-v1",
+  "experiment_id": "memory-context-eval-solaceo-memory-dev-v1-20261209T182958",
+  "hypothesis": "Rule checks from Solaceo AI's own specs give a reproducible memory across a conversation score for the pinned prompt, emotion engine and conversation window.",
+  "metrics": [
+    "accuracy"
+  ],
+  "notes": "Cycle operation: memory_context_eval_v1",
+  "objective": "conversation_quality",
+  "split": "development",
+  "stop_conditions": [
+    "metric:accuracy:>=:0",
+    "guard:dataset_integrity"
+  ]
+}
