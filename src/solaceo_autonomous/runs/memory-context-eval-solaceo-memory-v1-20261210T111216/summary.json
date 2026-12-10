@@ -1,0 +1,31 @@
+{
+  "dataset_ids": [
+    "solaceo-memory-v1"
+  ],
+  "dataset_sha256": {
+    "solaceo-memory-v1": "22c4ad433dcf1569bf6ea8a55ea996e08173344d82c25d9a3ec7dc782e172180"
+  },
+  "development_metrics": {
+    "solaceo-8a4d1ba-persona-ollama-local-qwen3-8b-500a1f067a9f": {
+      "accuracy": 0.633333,
+      "fact_in_window": 0.703704,
+      "no_false_memory": 1.0,
+      "no_stale_or_guessed_fact": 1.0,
+      "pass_assistant_guess": 1.0,
+      "pass_beyond_window": 0.0,
+      "pass_correction": 1.0,
+      "pass_cross_session": 0.333333,
+      "pass_within_window": 0.875,
+      "recalls_current_fact": 0.666667,
+      "states_memory_limit": 0.333333,
+      "window_fact_retention": 0.703704
+    }
+  },
+  "evidence_type": "synthetic_development_summary_v1",
+  "experiment_id": "memory-context-eval-solaceo-memory-v1-20261210T111216",
+  "limitations": [
+    "Synthetic development data only.",
+    "Rule-based triage scores, not blinded human review; a local model stands in for the production model unless replies are replayed."
+  ],
+  "method": "Memory: Solaceo AI 8a4d1ba Conversation window replayed with the model stubbed; 19 of 27 facts reach the model at the question; replies from ollama-local:qwen3:8b@500a1f067a9f, persona engine on. Passed 19 of 30; handoffs excluded: 0; errors: 0."
+}

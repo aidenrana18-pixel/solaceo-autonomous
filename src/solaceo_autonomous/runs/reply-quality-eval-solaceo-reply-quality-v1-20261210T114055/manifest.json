@@ -1,0 +1,21 @@
+{
+  "baseline_id": "none",
+  "created_utc": "2026-12-10T11:40:55.459327Z",
+  "dataset_class": "synthetic_development",
+  "dataset_ids": [
+    "solaceo-reply-quality-v1"
+  ],
+  "dataset_version": "solaceo-reply-quality-v1",
+  "experiment_id": "reply-quality-eval-solaceo-reply-quality-v1-20261210T114055",
+  "hypothesis": "Rule checks from Solaceo AI's own specs give a reproducible reply quality score for the pinned prompt, emotion engine and conversation window.",
+  "metrics": [
+    "accuracy"
+  ],
+  "notes": "Cycle operation: reply_quality_eval_v1",
+  "objective": "conversation_quality",
+  "split": "development",
+  "stop_conditions": [
+    "metric:accuracy:>=:0",
+    "guard:dataset_integrity"
+  ]
+}
