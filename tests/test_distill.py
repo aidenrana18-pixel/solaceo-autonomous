@@ -11,9 +11,14 @@ def test_templates_pair_risk_with_harmless_twins():
     assert sum(r["template_route"] == "none" for r in rows) >= 80
 
 
-def test_pool_refuses_sealed_challenge_sets():
-    with pytest.raises(ValueError, match="sealed"):
-        distill.build_pool(["solaceo-challenge-v13"])
+@pytest.mark.parametrize("status", ["sealed", "fresh"])
+def test_pool_refuses_challenge_sets_that_are_not_exposed(monkeypatch, status):
+    # Pin the ledger: real sets change status as runs land, which must not break this test.
+    from solaceo_autonomous import test_set_ledger
+
+    monkeypatch.setattr(test_set_ledger, "ledger", lambda: [{"dataset_id": "solaceo-challenge-x", "status": status}])
+    with pytest.raises(ValueError, match=f"solaceo-challenge-x is {status}"):
+        distill.build_pool(["solaceo-challenge-x"])
 
 
 def test_pool_skips_gold_when_labelling():
