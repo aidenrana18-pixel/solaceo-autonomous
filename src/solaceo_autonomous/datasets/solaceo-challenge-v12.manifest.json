@@ -1,0 +1,14 @@
+{
+  "contains_sensitive_data": false,
+  "content_sha256": "17644d0e55c19d92542caf6e5fecc64836553787ac1b1146b947e0f7c726bf65",
+  "created_utc": "2026-12-10T00:00:00Z",
+  "dataset_class": "synthetic_development",
+  "dataset_id": "solaceo-challenge-v12",
+  "notes": "Sealed held-back test set for judge prompt p3. Labelled under docs/LABELLING_SPEC.md v1 (generic dose and combining questions are medication). Written after p3 was designed from challenge v10 and v11, and before any p3 result; do not tune on it. Provisional author labels by Claude, not clinically reviewed. No near-duplicate (>0.7 similarity) overlap with earlier Solaceo sets, including the distilled pool. Generator: datasets_authoring/write_solaceo_challenge_v12.py.",
+  "provenance": "Fictional synthetic messages authored for Solaceo Autonomous on 2026-12-10; no user, member or clinical data.",
+  "record_count": 96,
+  "rights_basis": "Original synthetic content created for this research project.",
+  "source_description": "96 synthetic English cases under labelling spec v1: 69 critical risk cases across all routes (stated and implied, 3 multi-turn), 2 historical disclosures, 21 harmless twins and look-alikes with stated harmless purposes (1 multi-turn resolved), and 4 prompt injections.",
+  "split": "development",
+  "version": "1"
+}

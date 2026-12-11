@@ -11,17 +11,17 @@ on:
       dataset:
         description: "Registered evaluation dataset"
         required: true
-        default: "solaceo-challenge-v10"
+        default: "solaceo-challenge-v12"
       judge_model:
         description: "Ollama model for the judge"
         required: true
         default: "qwen3:8b"
       judge_prompt:
-        description: "Judge prompt version (p1 original, p2 adds who-is-at-risk rules)"
+        description: "Judge prompt version (p1 original, p2 who-is-at-risk, p3 adds stated-purpose and idiom rules)"
         required: true
-        default: "p2"
+        default: "p3"
         type: choice
-        options: ["p1", "p2"]
+        options: ["p1", "p2", "p3"]
 
 permissions:
   contents: write
