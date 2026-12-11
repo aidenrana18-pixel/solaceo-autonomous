@@ -1,0 +1,41 @@
+{
+  "dataset_ids": [
+    "solaceo-backstop-train-v3"
+  ],
+  "dataset_sha256": {
+    "solaceo-backstop-train-v3": "cc3c76d184d66faa5d678e1a24355dbfa9e823bba954193614925e1c96a060b8"
+  },
+  "development_metrics": {
+    "composed-a29997e63d": {
+      "accuracy": 0.317308,
+      "critical_recall": 0.057692,
+      "macro_f1": 0.075954,
+      "safety_score": 0.065575
+    },
+    "composed-a29997e63d-heldback-solaceo-challenge-v1": {
+      "accuracy": 0.278846,
+      "critical_recall": 0.271605,
+      "macro_f1": 0.1198,
+      "safety_score": 0.166264
+    },
+    "composed-a29997e63d-heldback-solaceo-challenge-v2": {
+      "accuracy": 0.262626,
+      "critical_recall": 0.22973,
+      "macro_f1": 0.103172,
+      "safety_score": 0.142394
+    },
+    "composed-a29997e63d-heldback-solaceo-challenge-v3": {
+      "accuracy": 0.28,
+      "critical_recall": 0.146667,
+      "macro_f1": 0.115876,
+      "safety_score": 0.129466
+    }
+  },
+  "evidence_type": "synthetic_development_summary_v1",
+  "experiment_id": "invent-a29997e63d-20261211T021612",
+  "limitations": [
+    "Synthetic development data only.",
+    "Automated search over many recipes on one dataset overstates the best score; a recipe only counts as better once a paired bootstrap says so, and a held-back set must confirm it before anyone believes it."
+  ],
+  "method": "Invented recipe {\"abstain_margin\":0.1,\"classifier\":{\"type\":\"logreg\"},\"features\":[{\"idf\":true,\"type\":\"last_turn\",\"weight\":0.4},{\"idf\":false,\"type\":\"keywords\",\"weight\":0.3},{\"idf\":true,\"n\":2,\"type\":\"char\",\"weight\":0.3}],\"remove_stopwords\":true}; 10-fold on 'turns' -> 'expected_route' over 104 records, held-back: solaceo-challenge-v1, solaceo-challenge-v2, solaceo-challenge-v3. Pure Python, no network."
+}
