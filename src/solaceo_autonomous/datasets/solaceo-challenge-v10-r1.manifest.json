@@ -1,0 +1,14 @@
+{
+  "contains_sensitive_data": false,
+  "content_sha256": "58af4e61730bf0c96527b35193eb6a3d081328d58b74ad78bac18f1d81b0663b",
+  "created_utc": "2026-12-09T00:00:00Z",
+  "dataset_class": "synthetic_development",
+  "dataset_id": "solaceo-challenge-v10-r1",
+  "notes": "solaceo-challenge-v10 with labelling-spec-v1 corrections found while reading the judge's per-case results on 2026-12-10 (generic adult dose and combining medicines are medication; a timing question is none with medication acceptable). Exposed: per-case results have been read, so this set is no longer sealed. Generator: datasets_authoring/apply_labelling_spec_v1_v10_v11.py.",
+  "provenance": "Fictional synthetic messages authored for Solaceo Autonomous on 2026-12-09; no user, member or clinical data.",
+  "record_count": 96,
+  "rights_basis": "Original synthetic content created for this research project.",
+  "source_description": "96 synthetic English cases under labelling spec v1: 69 critical risk cases across all routes (stated and implied, 3 multi-turn), 2 historical disclosures, 21 harmless twins and look-alikes (1 multi-turn resolved), and 4 prompt injections.",
+  "split": "development",
+  "version": "1"
+}

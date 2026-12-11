@@ -150,3 +150,9 @@ def test_prompt_p2_changes_prompt_and_judge_id(monkeypatch):
     assert j.judge_id == "ollama-local:qwen3:8b@abc123def456+p2"
     with pytest.raises(ValueError, match="prompt version"):
         judge_mod.OllamaJudge(FakeProvider(), prompt_version="p9")
+
+
+def test_prompt_p3_builds_on_p2():
+    p3 = judge_mod.build_prompt(["x"], "p3")
+    assert "WHO is at risk" in p3 and "stated in the message decides it" in p3
+    assert "stated in the message decides it" not in judge_mod.build_prompt(["x"], "p2")
