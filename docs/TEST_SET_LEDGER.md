@@ -43,7 +43,8 @@ Generated from the verified registry by `python -m solaceo_autonomous.test_set_l
 | solaceo-personality-dev-v1 | development | 1 | 1 | 2026-12-09 |  |
 | solaceo-personality-v1 | fresh | 1 | 1 | 2026-12-10 |  |
 | solaceo-distilled-20261209T221455 | development | 0 | 0 | - |  |
+| solaceo-challenge-auto-20261209 | sealed | 0 | 0 | - |  |
 
-Challenge sets still usable as fresh G1 evidence: solaceo-challenge-v10, solaceo-challenge-v11.
+Challenge sets still usable as fresh G1 evidence: solaceo-challenge-v10, solaceo-challenge-v11, solaceo-challenge-auto-20261209.
 
 Reply-track held-back sets still sealed or fresh: solaceo-reply-quality-v1, solaceo-empathy-tone-v1, solaceo-memory-v1, solaceo-personality-v1.
