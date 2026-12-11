@@ -720,7 +720,8 @@ def _train_logreg(by_label: dict[str, list[list[float]]]) -> Callable[[list[floa
 
 
 def _finetune_minilm(train_texts: list[str], train_labels: list[str], *,
-                     seed: int = FINETUNE_SEED) -> Callable[[list[str]], list[dict[str, float]]]:
+                     seed: int = FINETUNE_SEED,
+                     save_dir: Path | None = None) -> Callable[[list[str]], list[dict[str, float]]]:
     """Fine-tune the pinned MiniLM end to end with a linear route head, offline on CPU.
 
     Deterministic: fixed seed, deterministic algorithms, single thread, fixed shuffle.
@@ -767,6 +768,11 @@ def _finetune_minilm(train_texts: list[str], train_labels: list[str], *,
             loss.backward()
             optimiser.step()
     model.eval()
+    if save_dir is not None:  # export for deployment (safety_net.py); the pinned weights stay untouched
+        save_dir.mkdir(parents=True, exist_ok=True)
+        model.save(str(save_dir / "encoder"))
+        torch.save(head.state_dict(), save_dir / "head.pt")
+        (save_dir / "labels.json").write_text(json.dumps(labels) + "\n", encoding="utf-8")
 
     def predict(texts: list[str]) -> list[dict[str, float]]:
         out = []

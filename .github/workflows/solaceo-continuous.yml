@@ -82,11 +82,20 @@ jobs:
           fi
           echo "relation=$rel" >> "$GITHUB_OUTPUT"
           echo "Results branch is: $rel"
+          if [ "$rel" = ahead ] || [ "$rel" = diverged ]; then
+            # Bring in only the branch's own new files: never overwrite main's versions.
+            new=$(git diff --name-only --diff-filter=A HEAD results-tip -- "$RUNS" "$DATASETS")
+            [ -z "$new" ] || echo "$new" | xargs git checkout results-tip --
+          fi
           case "$rel" in
-            ahead) git checkout results-tip -- "$REGISTRY" "$RUNS" "$DATASETS" ;;
+            ahead) git show "results-tip:$REGISTRY" > "$REGISTRY" ;;
             diverged)
-              echo "::warning::main and $RESULTS_BRANCH both have new registry records. Merge the 'Autonomous results (rolling)' PR (or close it and delete the branch) so the hash chain is not forked."
-              echo "run=false" >> "$GITHUB_OUTPUT"; exit 0 ;;
+              # Other work was merged into main meanwhile: keep main's chain and re-link the
+              # branch's own records after it (content unchanged), instead of stopping.
+              python -m solaceo_autonomous.results_state rechain "$REGISTRY" /tmp/branch-registry.jsonl /tmp/rechained.jsonl
+              cp /tmp/rechained.jsonl "$REGISTRY"
+              python -c "from solaceo_autonomous import control_plane as cp; print('chain', cp.verify_registry())"
+              echo "::notice::Re-linked the results branch's records after main's newer records." ;;
           esac
           echo "run=true" >> "$GITHUB_OUTPUT"
 
@@ -171,13 +180,20 @@ jobs:
           rel="${{ steps.state.outputs.relation }}"
           mkdir -p /tmp/state && cp "$REGISTRY" /tmp/state/registry.jsonl && cp -r "$RUNS" /tmp/state/runs \
             && cp -r "$DATASETS" /tmp/state/datasets
-          if [ "$rel" = ahead ] || [ "$rel" = same ]; then base=results-tip; push_flags=""; else base=HEAD; push_flags="--force"; fi
-          git checkout -q -f -B "$RESULTS_BRANCH" "$base"
-          cp /tmp/state/registry.jsonl "$REGISTRY"
-          rsync -a /tmp/state/runs/ "$RUNS/"
-          rsync -a /tmp/state/datasets/ "$DATASETS/"
+          main_sha=$(git rev-parse HEAD)
           git config user.name "solaceo-continuous[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          case "$rel" in
+            ahead|same|diverged)
+              base=results-tip; push_flags=""
+              git checkout -q -f -B "$RESULTS_BRANCH" results-tip
+              # Keep the branch current with main; registry, runs and datasets come from the state below.
+              git merge -q --no-ff --no-commit "$main_sha" || true ;;
+            *) base=HEAD; push_flags="--force"; git checkout -q -f -B "$RESULTS_BRANCH" "$main_sha" ;;
+          esac
+          cp /tmp/state/registry.jsonl "$REGISTRY"
+          cp -a /tmp/state/runs/. "$RUNS/"
+          cp -a /tmp/state/datasets/. "$DATASETS/"
           git add "$REGISTRY" "$RUNS" "$DATASETS"
           n=$(grep -c '"status": "completed"' cycle-log.jsonl || true)
           git commit -q -m "Record $n governed cycle(s) ($SOLACEO_DATASET, offline planner $SOLACEO_LOCAL_MODEL)"
