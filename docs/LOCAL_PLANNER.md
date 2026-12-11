@@ -143,8 +143,10 @@ Ollama and `qwen3:4b` installed fresh each time, and does up to 3 governed cycle
 - **No approval per run.** Every run commits its records to one rolling branch,
   `autonomous-results`, with one open pull request "Autonomous results (rolling)". The next
   run continues from that branch. Merge the PR whenever you want the findings on main.
-  If main gets new registry records in the meantime, runs stop with a warning until the
-  PR is merged, so the hash chain never forks (`results_state.py`).
+  If other work adds registry records to main in the meantime, the next run keeps main's
+  chain exactly and re-links the branch's own records after it (content and timestamps
+  unchanged, only the chain links recomputed), merges main into the branch, and carries
+  on, so the PR stays mergeable and the chain never forks (`results_state.py rechain`).
 - Nothing here can change Solaceo AI, `policy.json` or the kill switch. Promotion stays
   human, through `docs/governance/PROMOTION_GATES.md`.
 - **Kill switch:** set the repository variable `SOLACEO_KILL_SWITCH` to `on`

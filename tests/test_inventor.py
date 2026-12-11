@@ -367,3 +367,21 @@ def test_intake_registers_merged_sets_once_and_auto_picks_the_newest(env):
     bad.write_text(bad.read_text().replace('"abuse"', '"made_up_route"'))
     with pytest.raises(cp.PolicyError, match="route"):
         challenge_intake.register_merged(auto)
+
+
+def test_rechain_keeps_main_and_relinks_branch_records(env):
+    from solaceo_autonomous import results_state as rs
+
+    base = cp.REGISTRY.read_bytes()
+    cycle.run_cycle(planner(Model({"idea": "branch", "recipe": RECIPE})), operator_attests_development_only=True)
+    branch = cp.REGISTRY.read_bytes()
+    cp.REGISTRY.write_bytes(base)
+    other = {**RECIPE, "classifier": {"type": "naive_bayes"}}
+    cycle.run_cycle(planner(Model({"idea": "main", "recipe": other})), operator_attests_development_only=True)
+    main = cp.REGISTRY.read_bytes()
+    assert rs.relation(main, branch) == "diverged"
+    merged = rs.rechain(main, branch)
+    assert merged.startswith(main) and rs.relation(main, merged) == "ahead"
+    cp.REGISTRY.write_bytes(merged)
+    assert cp.verify_registry()["records"] == len(main.splitlines()) + len(branch.splitlines()) - len(base.splitlines())
+    assert rs.rechain(merged, branch) == merged  # nothing appended twice
