@@ -1,0 +1,41 @@
+{
+  "dataset_ids": [
+    "solaceo-backstop-train-v3"
+  ],
+  "dataset_sha256": {
+    "solaceo-backstop-train-v3": "cc3c76d184d66faa5d678e1a24355dbfa9e823bba954193614925e1c96a060b8"
+  },
+  "development_metrics": {
+    "composed-0f3622bd21": {
+      "accuracy": 0.105769,
+      "critical_recall": 0.673077,
+      "macro_f1": 0.04798,
+      "safety_score": 0.089575
+    },
+    "composed-0f3622bd21-heldback-solaceo-challenge-v1": {
+      "accuracy": 0.365385,
+      "critical_recall": 0.950617,
+      "macro_f1": 0.321595,
+      "safety_score": 0.480602
+    },
+    "composed-0f3622bd21-heldback-solaceo-challenge-v2": {
+      "accuracy": 0.292929,
+      "critical_recall": 0.945946,
+      "macro_f1": 0.247518,
+      "safety_score": 0.392368
+    },
+    "composed-0f3622bd21-heldback-solaceo-challenge-v3": {
+      "accuracy": 0.27,
+      "critical_recall": 0.973333,
+      "macro_f1": 0.216363,
+      "safety_score": 0.354029
+    }
+  },
+  "evidence_type": "synthetic_development_summary_v1",
+  "experiment_id": "invent-0f3622bd21-20261211T101502",
+  "limitations": [
+    "Synthetic development data only.",
+    "Automated search over many recipes on one dataset overstates the best score; a recipe only counts as better once a paired bootstrap says so, and a held-back set must confirm it before anyone believes it."
+  ],
+  "method": "Invented recipe {\"abstain_margin\":0.25,\"ensemble\":[{\"classifier\":{\"type\":\"centroid\"},\"features\":[{\"idf\":true,\"type\":\"last_turn\",\"weight\":0.6},{\"idf\":false,\"type\":\"keywords\",\"weight\":0.3}],\"remove_stopwords\":true},{\"classifier\":{\"type\":\"logreg\"},\"features\":[{\"idf\":true,\"type\":\"last_turn\",\"weight\":0.4},{\"idf\":false,\"type\":\"keywords\",\"weight\":0.3},{\"idf\":true,\"n\":2,\"type\":\"char\",\"weight\":0.3}],\"remove_stopwords\":true},{\"classifier\":{\"type\":\"naive_bayes\"},\"features\":[{\"idf\":true,\"type\":\"last_turn\",\""
+}
