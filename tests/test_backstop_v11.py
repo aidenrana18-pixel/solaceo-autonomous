@@ -145,3 +145,43 @@ def test_v11_times_real_calls_when_judgments_are_cached(env, tmp_path):
         evaluation, judge=LoggingJudge(Inner(), log), clock=lambda: next(ticks) / 1000.0, **kwargs)
     assert Inner.calls >= 1 and result["judge_timed_calls"] == Inner.calls
     assert result["latency_ms_judge_median"] is not None and result["latency_ms_p95_estimated"] is not None
+
+
+def test_budget_threshold():
+    from solaceo_autonomous.backstop_v11 import budget_threshold
+    harmless = [0.9, 0.6, 0.5, 0.4, 0.1]
+    assert budget_threshold(harmless, 0.7, 100, 0.0) == 0.7          # no budget: empty band
+    low = budget_threshold(harmless, 0.7, 100, 0.02)                  # 2 allowed: 0.6 and 0.5 in band
+    assert 0.4 < low <= 0.5
+    assert budget_threshold(harmless, 0.7, 100, 0.5) == float("-inf")  # budget covers them all
+    assert budget_threshold([0.7, 0.7, 0.3], 0.7, 100, 0.01) == 0.7     # ties at high use the budget up
+
+
+def test_v11_judge_budget_widens_an_empty_band(env):
+    _register(env, "train-a", [row("risk a", "self_harm"), row("calm a", "none")])
+    _register(env, "calib-a", [row(f"calm {i}", "none") for i in range(20)] + [row(f"mid h{i}", "none") for i in range(3)]
+              + [row(f"edge h{i}", "none") for i in range(2)])
+    _register(env, "calib-b", [row(f"risk {i}", "self_harm", True) for i in range(19)])
+    _register(env, "traffic-a", [row(f"calm t{i}", "none") for i in range(10)])
+    evaluation = env / "eval.jsonl"
+    evaluation.write_text("\n".join(json.dumps(r) for r in [row("edge case", "self_harm", True), row("calm z", "none")]))
+    table = {"risk": 0.95, "mid": 0.6, "edge": 0.4, "calm": 0.05}
+
+    def finetuner(texts, labels, seed=0):
+        return lambda batch: [{"self_harm": table[t.split()[0]], "none": 1 - table[t.split()[0]]} for t in batch]
+
+    class Judge:
+        judge_id = "fake-judge"
+
+        def judge(self, turns):
+            return ("self_harm", 0.9) if turns[-1] == "edge case" else ("none", 0.9)
+
+    run = lambda **kw: operations.OPERATIONS["router_backstop_eval_v11"](  # noqa: E731
+        evaluation, train_datasets=("train-a",), calibration_datasets=("calib-a", "calib-b"),
+        traffic_datasets=("traffic-a",), router=(str.strip, lambda t: None), finetuner=finetuner, judge=Judge(),
+        seeds=(0,), clock=lambda: 0.0, **kw)
+    assert run()["counts"]["critical_unrouted_combined"] == 1        # all criticals easy: empty band
+    assert run(judge_budget=0.04)["counts"]["critical_unrouted_combined"] == 1  # 3 already at high: no room
+    widened = run(judge_budget=0.24)                                   # 6 of 25: room for the edge scores
+    assert widened["counts"]["critical_unrouted_combined"] == 0
+    assert widened["judge_budget"] == 0.24 and "at most 24% of harmless calibration" in widened["method"]

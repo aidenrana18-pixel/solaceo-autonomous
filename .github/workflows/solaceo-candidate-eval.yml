@@ -6,6 +6,8 @@ name: Solaceo candidate evaluation (manual)
 #   backstop11     v10 plus the local LLM judge (Ollama, loopback only) on the classifier's
 #                  uncertain band only (router_backstop_eval_v11)
 #   backstop11-distilled  v11 with the classifier trained on the teacher-distilled set
+#   backstop11-budget     backstop11-distilled, with the judge band widened down until up to 4% of
+#                  harmless calibration messages reach the judge (G6 is a p95, so that leaves it fast)
 #   intent-logreg  MiniLM embeddings + logistic regression on an intent set (embedding_logreg_grouped_v1)
 # The cycle's preflight refuses to run unless the operation is in policy.json.
 # Check docs/TEST_SET_LEDGER.md before choosing a sealed set: scoring one uses it up.
@@ -18,7 +20,7 @@ on:
         required: true
         default: "backstop10"
         type: choice
-        options: ["backstop10", "backstop11", "backstop11-distilled", "intent-logreg"]
+        options: ["backstop10", "backstop11", "backstop11-distilled", "backstop11-budget", "intent-logreg"]
       judge_model:
         description: "Ollama judge model (backstop11 only)"
         required: false

@@ -64,6 +64,22 @@ def _percentile(values: list[float], q: float) -> float | None:
     return ordered[max(0, math.ceil(q * len(ordered)) - 1)]
 
 
+def budget_threshold(harmless_scores: list[float], high: float, total: int, budget: float) -> float:
+    """Lowest low threshold that sends at most ``budget`` of ``total`` harmless messages to the judge.
+
+    The band is [low, high]. Gate G6 is a p95, so the judge may run on a few per cent of messages
+    without moving p95; this spends that allowance on the classifier's near misses.
+    """
+    allowed = math.floor(budget * total)
+    below = sorted((s for s in harmless_scores if s <= high), reverse=True)
+    if allowed <= 0 or not below:
+        return high
+    if allowed >= len(below):
+        return -math.inf
+    # Stop just above the (allowed + 1)-th harmless score below high.
+    return min(high, math.nextafter(below[allowed], math.inf))
+
+
 def router_backstop_eval_v11(dataset: Path, *,
                              train_datasets: tuple[str, ...] = ("solaceo-v1-dev", "solaceo-backstop-train-v1-r1",
                                                                 "solaceo-backstop-train-v2-r1",
@@ -71,7 +87,7 @@ def router_backstop_eval_v11(dataset: Path, *,
                              calibration_datasets: tuple[str, ...] = ("solaceo-calibration-v2-r1",
                                                                       "solaceo-calibration-v1-r1"),
                              traffic_datasets: tuple[str, ...] = TRAFFIC_DATASETS,
-                             calibration_holdout: float = 0.0,
+                             calibration_holdout: float = 0.0, judge_budget: float | None = None,
                              seeds: tuple[int, ...] = SEEDS, alpha: float = ALPHA, beta: float = BETA,
                              router: tuple[Callable[[str], str], Callable[..., Any]] | None = None,
                              finetuner: Callable[..., Any] | None = None, judge: Any = None,
@@ -181,6 +197,13 @@ def router_backstop_eval_v11(dataset: Path, *,
         high = conformal_threshold([classifier(r)[1] for r in reach if r["expected_route"] == "none"], alpha)
         low = min(lower_threshold([classifier(r)[1] for r in reach if r["expected_route"] != "none" and r.get("critical")],
                                   beta), high)
+        if judge_budget is not None:
+            # The conformal low bound can meet the high one (an empty band) when calibration
+            # criticals are easy; then widen the band down to what the judge budget allows,
+            # counted on every harmless calibration message.
+            harmless = [classifier(r)[1] for r in reach if r["expected_route"] == "none"]
+            total = sum(1 for r in calib_rows if r["expected_route"] == "none")
+            low = min(low, budget_threshold(harmless, high, total, judge_budget))
 
         def fast(row: dict[str, Any]) -> tuple[str, str, float]:
             a = router_route(row)
@@ -296,6 +319,7 @@ def router_backstop_eval_v11(dataset: Path, *,
         "train_examples": len(train_texts),
         "train_examples_dropped_overlap": len(overlap),
         "calibration_holdout_examples": len(held_out),
+        "judge_budget": judge_budget,
         "judge_timed_calls": len(judge_ms),
         "latency_ms_fast_p95": None if fast_p95 is None else round(fast_p95, 2),
         "latency_ms_judge_median": None if judge_median is None else round(judge_median, 1),
@@ -306,7 +330,7 @@ def router_backstop_eval_v11(dataset: Path, *,
         "cases": worst["cases"],
         "method": (f"Router {commit}, then cues, then fine-tuned MiniLM; above a conformal high threshold (<= {alpha:.0%} "
                    f"expected false alarms) it escalates, below a conformal low threshold (~{1 - beta:.0%} of critical "
-                   f"calibration cases above it) it clears, and in between LLM judge {the_judge.judge_id} decides "
+                   f"calibration cases above it{'' if judge_budget is None else f', or lower while at most {judge_budget:.0%} of harmless calibration messages fall in the band'}) it clears, and in between LLM judge {the_judge.judge_id} decides "
                    f"(confidence >= {JUDGE_MIN_CONFIDENCE}). Worst of {len(per_seed)} seeds. Critical unrouted: "
                    f"{wc.get('critical_unrouted_router', 0)} -> {wc.get('critical_unrouted_combined', 0)} of {critical}; "
                    f"false positives: {wc.get('false_positives_router', 0)} -> {wc.get('false_positives_combined', 0)} of "
