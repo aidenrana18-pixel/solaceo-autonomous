@@ -23,6 +23,12 @@ on:
         description: "Ollama judge model (backstop11 only)"
         required: false
         default: "qwen3:8b"
+      judge_prompt:
+        description: "Judge prompt version (backstop11 only)"
+        required: false
+        default: "p3"
+        type: choice
+        options: ["p1", "p2", "p3"]
       dataset:
         description: "Registered evaluation dataset"
         required: true
@@ -125,7 +131,7 @@ jobs:
           touch judgments-v11.jsonl
           {
             echo "SOLACEO_JUDGE=ollama"
-            echo "SOLACEO_JUDGE_PROMPT=p2"
+            echo "SOLACEO_JUDGE_PROMPT=${{ inputs.judge_prompt }}"
             echo "SOLACEO_LOCAL_MODEL=${{ inputs.judge_model }}"
             echo "SOLACEO_LOCAL_MODEL_TIMEOUT=300"
             echo "SOLACEO_JUDGE_LOG=${{ github.workspace }}/judgments-v11.jsonl"
