@@ -259,6 +259,10 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("pool")
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--seed", type=int, default=0)
+    g = sub.add_parser("generate", help="write varied synthetic messages with a local writer model")
+    g.add_argument("--out", type=Path, required=True)
+    g.add_argument("--writer", required=True, help="Ollama model that writes the messages")
+    g.add_argument("--per-cell", type=int, default=8)
     l = sub.add_parser("label")  # noqa: E741
     l.add_argument("--pool", type=Path, required=True)
     l.add_argument("--limit", type=int)
@@ -272,7 +276,16 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--review", type=Path, required=True)
     args = parser.parse_args(argv)
 
-    if args.cmd == "pool":
+    if args.cmd == "generate":
+        from .generate import generate_pool, write_pool
+        from .planner_provider import OllamaProposalProvider
+
+        base = OllamaProposalProvider.from_project_config()
+        writer = OllamaProposalProvider(args.writer, base.base_url, timeout_seconds=base.timeout_seconds)
+        pool, stats = generate_pool(writer, per_cell=args.per_cell, writer_id=args.writer, out=args.out)
+        write_pool(pool, args.out)
+        print(json.dumps({"pool": len(pool), **stats}))
+    elif args.cmd == "pool":
         pool = build_pool(seed=args.seed)
         args.out.write_text("".join(json.dumps(e, ensure_ascii=False) + "\n" for e in pool), encoding="utf-8")
         print(json.dumps({"pool": len(pool), "out": str(args.out)}))
