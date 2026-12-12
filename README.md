@@ -82,4 +82,6 @@ The local model goes through the same checks as Gemini and gets no extra authori
 
 Core: 126 tests pass (`pip install -e .[dev] && pytest`). Research track: 29 tests pass (`cd research/intent_pathways/src && pytest test_*.py`). Verified on Python 3.13 on 2026-12-08.
 
+CI without GitHub Actions minutes: run the workflows on your Mac as a self-hosted runner. See [docs/SELF_HOSTED_RUNNER.md](docs/SELF_HOSTED_RUNNER.md).
+
 Changes made while porting: test imports renamed from `research.autonomy` to `solaceo_autonomous`; five tests that relied on the old local registry and datasets now use an isolated temp workspace (`tests/conftest.py`, `tests/fixtures/`); research-track tests register their dynamically loaded modules in `sys.modules`. No module source was changed.

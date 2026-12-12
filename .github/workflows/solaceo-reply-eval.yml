@@ -56,10 +56,11 @@ env:
 jobs:
   reply:
     if: vars.SOLACEO_KILL_SWITCH != 'on'
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.SOLACEO_RUNS_ON || '"ubuntu-latest"') }}
     timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/solaceo-prep
 
       - name: Check out the pinned Solaceo AI reply path
         run: |
@@ -85,16 +86,13 @@ jobs:
 
       - name: Start Ollama and pull the reply model
         if: inputs.reply_source == 'ollama'
-        run: |
-          curl -fsSL https://ollama.com/install.sh | sh
-          for _ in $(seq 15); do curl -fsS http://127.0.0.1:11434/api/tags >/dev/null && break; sleep 2; done
-          if ! curl -fsS http://127.0.0.1:11434/api/tags >/dev/null; then
-            OLLAMA_HOST=127.0.0.1:11434 nohup ollama serve > ollama.log 2>&1 &
-            for _ in $(seq 60); do curl -fsS http://127.0.0.1:11434/api/tags >/dev/null && break; sleep 2; done
-          fi
-          curl -fsS http://127.0.0.1:11434/api/tags >/dev/null || { cat ollama.log; echo "::error::Ollama server did not start"; exit 1; }
-          ollama pull "$SOLACEO_LOCAL_MODEL"
-          echo "SOLACEO_REPLY_SOURCE=ollama" >> "$GITHUB_ENV"
+        uses: ./.github/actions/solaceo-ollama
+        with:
+          model: ${{ env.SOLACEO_LOCAL_MODEL }}
+
+      - name: Use Ollama replies
+        if: inputs.reply_source == 'ollama'
+        run: echo "SOLACEO_REPLY_SOURCE=ollama" >> "$GITHUB_ENV"
 
       - name: Restore earlier replies
         if: inputs.reply_source == 'ollama'
