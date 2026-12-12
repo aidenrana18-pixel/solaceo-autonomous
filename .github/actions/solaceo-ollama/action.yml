@@ -1,0 +1,41 @@
+# Starts Ollama on loopback and pulls one model, on a hosted Ubuntu runner or a self-hosted Mac.
+# A server that is already answering (the Ollama app on the Mac) is reused as it is.
+name: Solaceo Ollama
+description: Start Ollama on 127.0.0.1:11434 and pull a model
+inputs:
+  model:
+    description: Model to pull, e.g. qwen3:8b
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        MODEL: ${{ inputs.model }}
+      run: |
+        up() { curl -fsS http://127.0.0.1:11434/api/tags >/dev/null 2>&1; }
+        log="$RUNNER_TEMP/ollama.log"
+        if [ "$RUNNER_OS" = macOS ]; then
+          app_bin=/Applications/Ollama.app/Contents/Resources/ollama
+          if ! command -v ollama >/dev/null && [ ! -x "$app_bin" ]; then
+            echo "Installing the Ollama app (no Homebrew needed)"
+            curl -fsSL -o "$RUNNER_TEMP/Ollama-darwin.zip" https://ollama.com/download/Ollama-darwin.zip
+            unzip -q -o "$RUNNER_TEMP/Ollama-darwin.zip" -d /Applications
+          fi
+          if ! command -v ollama >/dev/null; then
+            echo "/Applications/Ollama.app/Contents/Resources" >> "$GITHUB_PATH"
+            export PATH="/Applications/Ollama.app/Contents/Resources:$PATH"
+          fi
+        elif ! command -v ollama >/dev/null; then
+          curl -fsSL https://ollama.com/install.sh | sh
+          # Serve as the runner user so the model folder can be cached between runs.
+          sudo -n systemctl stop ollama 2>/dev/null || true
+        fi
+        if ! up; then
+          [ -z "${OLLAMA_MODELS:-}" ] || mkdir -p "$OLLAMA_MODELS"
+          OLLAMA_HOST=127.0.0.1:11434 nohup ollama serve > "$log" 2>&1 &
+          for _ in $(seq 60); do up && break; sleep 2; done
+        fi
+        up || { cat "$log" 2>/dev/null; echo "::error::Ollama server did not start"; exit 1; }
+        ollama pull "$MODEL"
+        curl -fsS http://127.0.0.1:11434/api/tags | python3 -c "import json,sys;[print('ollama model', m['name'], m['digest']) for m in json.load(sys.stdin)['models']]" || true

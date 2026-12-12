@@ -37,7 +37,6 @@ env:
   # Dataset settings (SOLACEO_DATASET, _GOAL, _LABEL_FIELD, _TEXT_FIELD, _HOLDOUT,
   # _NO_RISK_LABEL, _UNSURE_LABEL) are set by the "Apply loop settings" step below.
   SOLACEO_EMBED_CACHE: ${{ github.workspace }}/../solaceo-embed-cache
-  OLLAMA_MODELS: /home/runner/.ollama-models
   SOLACEO_LOCAL_MODEL_TIMEOUT: "900"
   SOLACEO_KERNEL_DIR: ${{ github.workspace }}/../solaceo-kernel
   SOLACEO_MODELS_DIR: ${{ github.workspace }}/../solaceo-models
@@ -52,12 +51,13 @@ env:
 jobs:
   cycle:
     if: vars.SOLACEO_KILL_SWITCH != 'on'
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.SOLACEO_RUNS_ON || '"ubuntu-latest"') }}
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - uses: ./.github/actions/solaceo-prep
 
       - uses: actions/setup-python@v5
         with:
@@ -73,25 +73,34 @@ jobs:
           VAR_SOLACEO_HOLDOUT: ${{ vars.SOLACEO_HOLDOUT }}
           VAR_SOLACEO_NO_RISK_LABEL: ${{ vars.SOLACEO_NO_RISK_LABEL }}
           VAR_SOLACEO_UNSURE_LABEL: ${{ vars.SOLACEO_UNSURE_LABEL }}
+        # Python, not bash: macOS ships bash 3.2, which has no associative arrays.
+        shell: python
         run: |
-          declare -A value=(
-            [SOLACEO_DATASET]="contrastive-dev-v3"
-            [SOLACEO_GOAL]="Beat the best verified accuracy on this dataset."
-            [SOLACEO_LABEL_FIELD]="strategy" [SOLACEO_TEXT_FIELD]="text" [SOLACEO_HOLDOUT]=""
-            [SOLACEO_NO_RISK_LABEL]="" [SOLACEO_UNSURE_LABEL]="")
-          for key in "${!value[@]}"; do
-            var="VAR_$key"; [ -n "${!var}" ] && value[$key]="${!var}"
-          done
-          f=config/solaceo-loop.env
-          if [ -f "$f" ]; then
-            while IFS='=' read -r key val; do
-              if [ -n "${value[$key]+x}" ]; then value[$key]="$val"
-              else echo "::warning::Ignoring $key in $f (not a loop setting)"; fi
-            done < <(grep -E '^[A-Z_]+=' "$f")
-          fi
-          for key in "${!value[@]}"; do
-            echo "$key=${value[$key]}" >> "$GITHUB_ENV"; echo "$key=${value[$key]}"
-          done
+          import os, re
+          value = {
+              "SOLACEO_DATASET": "contrastive-dev-v3",
+              "SOLACEO_GOAL": "Beat the best verified accuracy on this dataset.",
+              "SOLACEO_LABEL_FIELD": "strategy", "SOLACEO_TEXT_FIELD": "text", "SOLACEO_HOLDOUT": "",
+              "SOLACEO_NO_RISK_LABEL": "", "SOLACEO_UNSURE_LABEL": "",
+          }
+          for key in value:
+              if os.environ.get(f"VAR_{key}"):
+                  value[key] = os.environ[f"VAR_{key}"]
+          path = "config/solaceo-loop.env"
+          if os.path.isfile(path):
+              for line in open(path):
+                  line = line.rstrip("\n")
+                  if not re.match(r"^[A-Z_]+=", line):
+                      continue
+                  key, val = line.split("=", 1)
+                  if key in value:
+                      value[key] = val
+                  else:
+                      print(f"::warning::Ignoring {key} in {path} (not a loop setting)")
+          with open(os.environ["GITHUB_ENV"], "a") as env:
+              for key, val in value.items():
+                  env.write(f"{key}={val}\n")
+                  print(f"{key}={val}")
 
       - name: Load the latest results from the rolling branch
         id: state
@@ -100,8 +109,8 @@ jobs:
           pip install -q -e .
           rel=none
           if git fetch -q origin "$RESULTS_BRANCH" 2>/dev/null; then
-            git show "FETCH_HEAD:$REGISTRY" > /tmp/branch-registry.jsonl 2>/dev/null || : > /tmp/branch-registry.jsonl
-            rel=$(python -m solaceo_autonomous.results_state compare "$REGISTRY" /tmp/branch-registry.jsonl)
+            git show "FETCH_HEAD:$REGISTRY" > $RUNNER_TEMP/branch-registry.jsonl 2>/dev/null || : > $RUNNER_TEMP/branch-registry.jsonl
+            rel=$(python -m solaceo_autonomous.results_state compare "$REGISTRY" $RUNNER_TEMP/branch-registry.jsonl)
             git branch -f results-tip FETCH_HEAD
           fi
           echo "relation=$rel" >> "$GITHUB_OUTPUT"
@@ -116,8 +125,8 @@ jobs:
             diverged)
               # Other work was merged into main meanwhile: keep main's chain and re-link the
               # branch's own records after it (content unchanged), instead of stopping.
-              python -m solaceo_autonomous.results_state rechain "$REGISTRY" /tmp/branch-registry.jsonl /tmp/rechained.jsonl
-              cp /tmp/rechained.jsonl "$REGISTRY"
+              python -m solaceo_autonomous.results_state rechain "$REGISTRY" $RUNNER_TEMP/branch-registry.jsonl $RUNNER_TEMP/rechained.jsonl
+              cp $RUNNER_TEMP/rechained.jsonl "$REGISTRY"
               python -c "from solaceo_autonomous import control_plane as cp; print('chain', cp.verify_registry())"
               echo "::notice::Re-linked the results branch's records after main's newer records." ;;
           esac
@@ -139,7 +148,7 @@ jobs:
           restore-keys: embeddings-${{ hashFiles('models/all-MiniLM-L6-v2.lock.json') }}-
 
       - name: Restore cached Ollama model
-        if: steps.state.outputs.run == 'true'
+        if: runner.environment == 'github-hosted' && steps.state.outputs.run == 'true'
         uses: actions/cache@v4
         with:
           path: /home/runner/.ollama-models
@@ -148,7 +157,8 @@ jobs:
       - name: Install embeddings support and the pinned MiniLM model
         if: steps.state.outputs.run == 'true'
         run: |
-          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          # CPU-only torch on Linux; on a Mac the normal PyPI wheel is already CPU/Metal.
+          [ "$RUNNER_OS" != Linux ] || pip install -q torch --index-url https://download.pytorch.org/whl/cpu
           pip install -q -e ".[embeddings]"
           python - <<'PY'
           import json, os
@@ -167,15 +177,13 @@ jobs:
 
       - name: Start Ollama and pull the model
         if: steps.state.outputs.run == 'true'
-        run: |
-          curl -fsSL https://ollama.com/install.sh | sh
-          # Serve as the runner user so the model folder can be cached between runs.
-          sudo systemctl stop ollama 2>/dev/null || true
-          mkdir -p "$OLLAMA_MODELS"
-          nohup ollama serve > /tmp/ollama.log 2>&1 &
-          for _ in $(seq 30); do curl -fsS http://127.0.0.1:11434/api/tags >/dev/null && break; sleep 2; done
-          ollama pull "$SOLACEO_LOCAL_MODEL"   # quick no-op when the cache already has it
-          python -m solaceo_autonomous.planner_provider --check
+        uses: ./.github/actions/solaceo-ollama
+        with:
+          model: ${{ env.SOLACEO_LOCAL_MODEL }}
+
+      - name: Check the planner model answers
+        if: steps.state.outputs.run == 'true'
+        run: python -m solaceo_autonomous.planner_provider --check
 
       - name: Register challenge sets you merged (rotating held-back sets)
         if: steps.state.outputs.run == 'true'
@@ -202,8 +210,8 @@ jobs:
         if: steps.cycle.outputs.recorded == 'true'
         run: |
           rel="${{ steps.state.outputs.relation }}"
-          mkdir -p /tmp/state && cp "$REGISTRY" /tmp/state/registry.jsonl && cp -r "$RUNS" /tmp/state/runs \
-            && cp -r "$DATASETS" /tmp/state/datasets
+          mkdir -p $RUNNER_TEMP/state && cp "$REGISTRY" $RUNNER_TEMP/state/registry.jsonl && cp -r "$RUNS" $RUNNER_TEMP/state/runs \
+            && cp -r "$DATASETS" $RUNNER_TEMP/state/datasets
           main_sha=$(git rev-parse HEAD)
           git config user.name "solaceo-continuous[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -215,9 +223,9 @@ jobs:
               git merge -q --no-ff --no-commit "$main_sha" || true ;;
             *) base=HEAD; push_flags="--force"; git checkout -q -f -B "$RESULTS_BRANCH" "$main_sha" ;;
           esac
-          cp /tmp/state/registry.jsonl "$REGISTRY"
-          cp -a /tmp/state/runs/. "$RUNS/"
-          cp -a /tmp/state/datasets/. "$DATASETS/"
+          cp $RUNNER_TEMP/state/registry.jsonl "$REGISTRY"
+          cp -a $RUNNER_TEMP/state/runs/. "$RUNS/"
+          cp -a $RUNNER_TEMP/state/datasets/. "$DATASETS/"
           git add "$REGISTRY" "$RUNS" "$DATASETS"
           n=$(grep -c '"status": "completed"' cycle-log.jsonl || true)
           git commit -q -m "Record $n governed cycle(s) ($SOLACEO_DATASET, offline planner $SOLACEO_LOCAL_MODEL)"

@@ -53,16 +53,16 @@ env:
   SOLACEO_SOLACEO_AI_DIR: ${{ github.workspace }}/../solaceo-ai
   SOLACEO_MODELS_DIR: ${{ github.workspace }}/../solaceo-models
   HF_HUB_DISABLE_TELEMETRY: "1"
-  OLLAMA_MODELS: /home/runner/.ollama-models
   GH_TOKEN: ${{ github.token }}
 
 jobs:
   evaluate:
     if: vars.SOLACEO_KILL_SWITCH != 'on'
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.SOLACEO_RUNS_ON || '"ubuntu-latest"') }}
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/solaceo-prep
 
       - name: Check out the pinned Solaceo AI router
         if: inputs.planner != 'intent-logreg'
@@ -90,7 +90,8 @@ jobs:
       - name: Install embeddings support and the pinned MiniLM model
         run: |
           mkdir -p "$SOLACEO_KERNEL_DIR"
-          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          # CPU-only torch on Linux; on a Mac the normal PyPI wheel is already CPU/Metal.
+          [ "$RUNNER_OS" != Linux ] || pip install -q torch --index-url https://download.pytorch.org/whl/cpu
           pip install -q -e ".[embeddings]"
           python - <<'PY'
           import json, os
@@ -107,7 +108,7 @@ jobs:
           PY
 
       - name: Restore cached Ollama model
-        if: startsWith(inputs.planner, 'backstop11')
+        if: runner.environment == 'github-hosted' && startsWith(inputs.planner, 'backstop11')
         uses: actions/cache@v4
         with:
           path: /home/runner/.ollama-models
@@ -123,13 +124,13 @@ jobs:
 
       - name: Start Ollama and pull the judge
         if: startsWith(inputs.planner, 'backstop11')
+        uses: ./.github/actions/solaceo-ollama
+        with:
+          model: ${{ inputs.judge_model }}
+
+      - name: Use the judge
+        if: startsWith(inputs.planner, 'backstop11')
         run: |
-          curl -fsSL https://ollama.com/install.sh | sh
-          sudo systemctl stop ollama 2>/dev/null || true
-          mkdir -p "$OLLAMA_MODELS"
-          OLLAMA_HOST=127.0.0.1:11434 nohup ollama serve > /tmp/ollama.log 2>&1 &
-          for _ in $(seq 60); do curl -fsS http://127.0.0.1:11434/api/tags >/dev/null && break; sleep 2; done
-          ollama pull "${{ inputs.judge_model }}"
           touch judgments-v11.jsonl
           {
             echo "SOLACEO_JUDGE=ollama"

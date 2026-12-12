@@ -1,0 +1,38 @@
+# Unit tests on every pull request and on pushes to main.
+#
+# This runs ONLY on the self-hosted Mac runner (once the repository variable SOLACEO_RUNS_ON is
+# set, see docs/SELF_HOSTED_RUNNER.md), so tests never use GitHub-hosted minutes. Until then
+# the job is skipped; run `bash scripts/mac/run_ci_local.sh` instead.
+name: Solaceo tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: solaceo-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pytest:
+    if: vars.SOLACEO_RUNS_ON != ''
+    runs-on: ${{ fromJSON(vars.SOLACEO_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/solaceo-prep
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q -e ".[dev]" numpy   # two tests need numpy
+      - name: Test
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" -m pytest -q
