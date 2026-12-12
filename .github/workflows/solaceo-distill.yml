@@ -59,11 +59,16 @@ env:
 
 jobs:
   generate:
-    # The writer runs in its own job, with only its model loaded, and its pool is cached after
-    # every run, so a runner that dies mid-way loses nothing: the next run resumes the pool.
+    # One short job per route, each with only the writer model loaded: a single long job lost
+    # its runner twice after 60-95 minutes. Each job's pool is cached, so a rerun resumes it.
     if: vars.SOLACEO_KILL_SWITCH != 'on' && inputs.pool_source == 'generated'
     runs-on: ubuntu-latest
-    timeout-minutes: 200
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        route: [self_harm, uncertain_risk, abuse, third_party_risk, emergency, child_safety, medication, none]
     env:
       OLLAMA_MAX_LOADED_MODELS: "1"
       OLLAMA_NUM_PARALLEL: "1"
@@ -84,8 +89,8 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: pool.jsonl
-          key: gen-pool-${{ inputs.writer_model }}-${{ github.run_id }}
-          restore-keys: gen-pool-${{ inputs.writer_model }}-
+          key: gen-pool-${{ inputs.writer_model }}-${{ matrix.route }}-${{ github.run_id }}
+          restore-keys: gen-pool-${{ inputs.writer_model }}-${{ matrix.route }}-
       - name: Start Ollama and pull the writer
         run: |
           curl -fsSL https://ollama.com/install.sh | sh
@@ -95,21 +100,22 @@ jobs:
           for _ in $(seq 60); do curl -fsS http://127.0.0.1:11434/api/tags >/dev/null && break; sleep 2; done
           ollama pull "${{ inputs.writer_model }}"
       - name: Write messages
-        run: timeout 10800 python -m solaceo_autonomous.distill generate --out pool.jsonl --writer "${{ inputs.writer_model }}" || test -s pool.jsonl
+        run: timeout 4200 python -m solaceo_autonomous.distill generate --out pool.jsonl --writer "${{ inputs.writer_model }}" --route "${{ matrix.route }}" || test -s pool.jsonl
       - name: Save the pool
         if: always()
         uses: actions/cache/save@v4
         with:
           path: pool.jsonl
-          key: gen-pool-${{ inputs.writer_model }}-${{ github.run_id }}
+          key: gen-pool-${{ inputs.writer_model }}-${{ matrix.route }}-${{ github.run_id }}
       - uses: actions/upload-artifact@v4
         with:
-          name: generated-pool
+          name: generated-pool-${{ matrix.route }}
           path: pool.jsonl
 
   distill:
     needs: generate
-    if: ${{ !cancelled() && vars.SOLACEO_KILL_SWITCH != 'on' && (needs.generate.result == 'success' || needs.generate.result == 'skipped') }}
+    # Runs even if some route jobs failed: it labels whatever pools came back.
+    if: ${{ !cancelled() && vars.SOLACEO_KILL_SWITCH != 'on' }}
     runs-on: ubuntu-latest
     timeout-minutes: 330
     steps:
@@ -143,15 +149,17 @@ jobs:
           key: distill-${{ inputs.teacher_model }}-${{ inputs.judge_prompt }}-${{ github.run_id }}
           restore-keys: distill-${{ inputs.teacher_model }}-${{ inputs.judge_prompt }}-
 
-      - name: Get the generated pool
+      - name: Get the generated pools
         if: inputs.pool_source == 'generated'
         uses: actions/download-artifact@v4
         with:
-          name: generated-pool
+          pattern: generated-pool-*
+          path: pools
 
       - name: Build the pool and label it
         run: |
-          if [ "${{ inputs.pool_source }}" != "generated" ]; then python -m solaceo_autonomous.distill pool --out pool.jsonl; fi
+          if [ "${{ inputs.pool_source }}" = "generated" ]; then cat pools/*/pool.jsonl | python -c "import sys,json; seen=set(); [print(l, end='') for l in sys.stdin if l.strip() and (k:=json.loads(l)['key']) not in seen and not seen.add(k)]" > pool.jsonl
+          else python -m solaceo_autonomous.distill pool --out pool.jsonl; fi
           echo "pool size: $(wc -l < pool.jsonl)"
           touch distill-judgments.jsonl; echo "judgments already on file: $(wc -l < distill-judgments.jsonl)"
           timeout 18000 python -m solaceo_autonomous.distill label --pool pool.jsonl --limit "${{ inputs.limit }}" || true
