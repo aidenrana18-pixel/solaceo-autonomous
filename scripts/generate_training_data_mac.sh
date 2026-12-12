@@ -15,10 +15,14 @@ cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
 mkdir -p "$WORK"
 
-if ! command -v ollama >/dev/null; then
-  if command -v brew >/dev/null; then brew install ollama
-  else echo "Install Ollama first: https://ollama.com/download (then run this again)"; exit 1; fi
+# Use the Ollama app (no Homebrew): download it once into /Applications if it isn't there.
+APP_BIN=/Applications/Ollama.app/Contents/Resources/ollama
+if ! command -v ollama >/dev/null && [ ! -x "$APP_BIN" ]; then
+  echo "Downloading the Ollama app..."
+  curl -fL -o /tmp/Ollama-darwin.zip https://ollama.com/download/Ollama-darwin.zip
+  unzip -q -o /tmp/Ollama-darwin.zip -d /Applications
 fi
+command -v ollama >/dev/null || export PATH="/Applications/Ollama.app/Contents/Resources:$PATH"
 if ! curl -fsS http://127.0.0.1:11434/api/tags >/dev/null 2>&1; then
   (OLLAMA_HOST=127.0.0.1:11434 nohup ollama serve > "$WORK/ollama.log" 2>&1 &)
   for _ in $(seq 60); do curl -fsS http://127.0.0.1:11434/api/tags >/dev/null 2>&1 && break; sleep 2; done
