@@ -1,0 +1,27 @@
+# Makes a job run the same way on a GitHub-hosted Ubuntu runner and on Aiden's Mac
+# (a self-hosted runner, which uses no Actions minutes). Run it right after checkout.
+#  - GitHub-hosted: Ollama keeps its models in /home/runner/.ollama-models, so actions/cache can save them.
+#  - Self-hosted Mac: Ollama uses its normal folder (~/.ollama/models), which simply stays on disk.
+#    Work folders from an earlier run (kernel, Solaceo AI checkout) are cleared, so every run starts
+#    as clean as on a fresh hosted runner, and GNU `timeout` is provided if macOS lacks it.
+name: Solaceo runner prep
+description: Prepare a hosted or self-hosted runner for Solaceo jobs
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        if [ "${{ runner.environment }}" = "github-hosted" ]; then
+          echo "OLLAMA_MODELS=/home/runner/.ollama-models" >> "$GITHUB_ENV"
+          exit 0
+        fi
+        echo "Self-hosted runner on ${{ runner.os }} ($(uname -m)); clearing work folders from earlier runs."
+        parent="$(cd "$GITHUB_WORKSPACE/.." && pwd)"
+        rm -rf "$parent/solaceo-kernel" "$parent/solaceo-ai"
+        if ! command -v timeout >/dev/null; then
+          bin="$RUNNER_TEMP/solaceo-bin"; mkdir -p "$bin"
+          # Stand-in for GNU `timeout SECONDS CMD...` (the workflows only check success or failure).
+          printf '%s\n' '#!/bin/sh' 'secs="$1"; shift' 'exec perl -e '"'"'alarm shift; exec @ARGV'"'"' "$secs" "$@"' > "$bin/timeout"
+          chmod +x "$bin/timeout"
+          echo "$bin" >> "$GITHUB_PATH"
+        fi

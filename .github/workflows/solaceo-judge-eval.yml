@@ -45,10 +45,11 @@ env:
 jobs:
   judge:
     if: vars.SOLACEO_KILL_SWITCH != 'on'
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.SOLACEO_RUNS_ON || '"ubuntu-latest"') }}
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/solaceo-prep
 
       - name: Check out the pinned Solaceo AI router
         run: |
@@ -71,17 +72,9 @@ jobs:
         run: pip install -q -e .
 
       - name: Start Ollama and pull the judge model
-        run: |
-          curl -fsSL https://ollama.com/install.sh | sh
-          # The installer's service does not always come up; start the server ourselves if it is not answering.
-          for _ in $(seq 15); do curl -fsS http://127.0.0.1:11434/api/tags >/dev/null && break; sleep 2; done
-          if ! curl -fsS http://127.0.0.1:11434/api/tags >/dev/null; then
-            OLLAMA_HOST=127.0.0.1:11434 nohup ollama serve > ollama.log 2>&1 &
-            for _ in $(seq 60); do curl -fsS http://127.0.0.1:11434/api/tags >/dev/null && break; sleep 2; done
-          fi
-          curl -fsS http://127.0.0.1:11434/api/tags >/dev/null || { cat ollama.log; echo "::error::Ollama server did not start"; exit 1; }
-          ollama pull "$SOLACEO_LOCAL_MODEL"
-          curl -fsS http://127.0.0.1:11434/api/tags | python3 -c "import json,sys;[print('judge model', m['name'], m['digest']) for m in json.load(sys.stdin)['models']]"
+        uses: ./.github/actions/solaceo-ollama
+        with:
+          model: ${{ env.SOLACEO_LOCAL_MODEL }}
 
       # Judgments from an earlier, interrupted run of the same model are reused, so a re-run resumes.
       - name: Restore earlier judgments

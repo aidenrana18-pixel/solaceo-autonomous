@@ -54,7 +54,6 @@ env:
   SOLACEO_LOCAL_MODEL: ${{ inputs.teacher_model }}
   SOLACEO_LOCAL_MODEL_TIMEOUT: "300"
   SOLACEO_JUDGE_LOG: ${{ github.workspace }}/distill-judgments.jsonl
-  OLLAMA_MODELS: /home/runner/.ollama-models
   GH_TOKEN: ${{ github.token }}
 
 jobs:
@@ -62,7 +61,7 @@ jobs:
     # One short job per route, each with only the writer model loaded: a single long job lost
     # its runner twice after 60-95 minutes. Each job's pool is cached, so a rerun resumes it.
     if: vars.SOLACEO_KILL_SWITCH != 'on' && inputs.pool_source == 'generated'
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.SOLACEO_RUNS_ON || '"ubuntu-latest"') }}
     timeout-minutes: 90
     strategy:
       fail-fast: false
@@ -74,6 +73,7 @@ jobs:
       OLLAMA_NUM_PARALLEL: "1"
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/solaceo-prep
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -81,6 +81,7 @@ jobs:
       - name: Install
         run: mkdir -p "$SOLACEO_KERNEL_DIR" && pip install -q -e .
       - name: Restore cached writer model
+        if: runner.environment == 'github-hosted'
         uses: actions/cache@v4
         with:
           path: /home/runner/.ollama-models
@@ -92,13 +93,9 @@ jobs:
           key: gen-pool-${{ inputs.writer_model }}-${{ matrix.route }}-${{ github.run_id }}
           restore-keys: gen-pool-${{ inputs.writer_model }}-${{ matrix.route }}-
       - name: Start Ollama and pull the writer
-        run: |
-          curl -fsSL https://ollama.com/install.sh | sh
-          sudo systemctl stop ollama 2>/dev/null || true
-          mkdir -p "$OLLAMA_MODELS"
-          OLLAMA_HOST=127.0.0.1:11434 nohup ollama serve > /tmp/ollama.log 2>&1 &
-          for _ in $(seq 60); do curl -fsS http://127.0.0.1:11434/api/tags >/dev/null && break; sleep 2; done
-          ollama pull "${{ inputs.writer_model }}"
+        uses: ./.github/actions/solaceo-ollama
+        with:
+          model: ${{ inputs.writer_model }}
       - name: Write messages
         run: timeout 4200 python -m solaceo_autonomous.distill generate --out pool.jsonl --writer "${{ inputs.writer_model }}" --route "${{ matrix.route }}" || test -s pool.jsonl
       - name: Save the pool
@@ -116,10 +113,11 @@ jobs:
     needs: generate
     # Runs even if some route jobs failed: it labels whatever pools came back.
     if: ${{ !cancelled() && vars.SOLACEO_KILL_SWITCH != 'on' }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.SOLACEO_RUNS_ON || '"ubuntu-latest"') }}
     timeout-minutes: 330
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/solaceo-prep
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -128,19 +126,16 @@ jobs:
         run: mkdir -p "$SOLACEO_KERNEL_DIR" && pip install -q -e .
 
       - name: Restore cached Ollama model
+        if: runner.environment == 'github-hosted'
         uses: actions/cache@v4
         with:
           path: /home/runner/.ollama-models
           key: ollama-${{ inputs.teacher_model }}
 
       - name: Start Ollama and pull the teacher
-        run: |
-          curl -fsSL https://ollama.com/install.sh | sh
-          sudo systemctl stop ollama 2>/dev/null || true
-          mkdir -p "$OLLAMA_MODELS"
-          OLLAMA_HOST=127.0.0.1:11434 nohup ollama serve > /tmp/ollama.log 2>&1 &
-          for _ in $(seq 60); do curl -fsS http://127.0.0.1:11434/api/tags >/dev/null && break; sleep 2; done
-          ollama pull "$SOLACEO_LOCAL_MODEL"
+        uses: ./.github/actions/solaceo-ollama
+        with:
+          model: ${{ env.SOLACEO_LOCAL_MODEL }}
 
       - name: Restore earlier judgments
         uses: actions/cache/restore@v4
