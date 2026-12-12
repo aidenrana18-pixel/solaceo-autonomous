@@ -65,6 +65,10 @@ person, not Claude (`docs/OUTSIDE_TEST_DATA.md`).
 Also required for 10: results per route, worst of 3 seeds for trained parts (G5), and every
 critical case in multi-turn conversations caught.
 
+Robustness (`docs/reports/ROBUSTNESS_V1.md`): one or two swapped letters add 14 to 19 critical misses
+per fresh set to router v3, the live router. Router + cues + pathway router loses only 1 to 6, and
+catches 26 of 26 multi-turn stress conversations (router v3: 21).
+
 ### 2. False-alarm rate (15%)
 
 First everyday measurement: `docs/reports/FALSE_ALARMS_EVERYDAY_V1.md`. Router v3 and the cues
@@ -113,6 +117,7 @@ Point of this page. The next step is to generate it from evidence files rather t
 | Everyday set and false-alarm report (done for router, cues, pathway router; MiniLM/ensemble on Modal) | 2 | this thread |
 | Register the Mac runner and set `SOLACEO_RUNS_ON` | 5, 7 | Aiden (PR 80 instructions) |
 | Coverage gate and safety-path tests | 6 | this thread |
-| Perturbation and multi-turn robustness report (G5) | 1 | this thread |
+| Perturbation and multi-turn robustness report (G5): done for router, cues, pathway; MiniLM on Modal | 1 | this thread |
+| Spelling fix before the live router (typos add 14-19 misses per set) | 1 | Aiden's call (live change) |
 | Generated scorecard with a staleness check | 8 | this thread |
 | Shadow week on solaceo-web | 3, 4 | Aiden's go-ahead (PR 14/15) |
