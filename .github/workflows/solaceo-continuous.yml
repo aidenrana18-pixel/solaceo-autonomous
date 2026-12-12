@@ -9,7 +9,7 @@
 #
 # Stop it:   Settings > Secrets and variables > Actions > Variables: SOLACEO_KILL_SWITCH = on
 #            (or Actions > Solaceo continuous > Disable workflow).
-# Settings:  repository variables SOLACEO_DATASET, SOLACEO_GOAL, SOLACEO_LOCAL_MODEL,
+# Settings:  config/solaceo-loop.env (wins), else repository variables SOLACEO_DATASET, SOLACEO_GOAL, SOLACEO_LOCAL_MODEL,
 #            SOLACEO_LABEL_FIELD, SOLACEO_TEXT_FIELD, SOLACEO_HOLDOUT (comma-separated
 #            held-back sets: reported to you, hidden from the planner),
 #            SOLACEO_NO_RISK_LABEL (e.g. none: scores crisis cases missed) and
@@ -33,14 +33,9 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  SOLACEO_DATASET: ${{ vars.SOLACEO_DATASET || 'contrastive-dev-v3' }}
-  SOLACEO_GOAL: ${{ vars.SOLACEO_GOAL || 'Beat the best verified accuracy on this dataset.' }}
   SOLACEO_LOCAL_MODEL: ${{ vars.SOLACEO_LOCAL_MODEL || 'qwen3:4b' }}
-  SOLACEO_LABEL_FIELD: ${{ vars.SOLACEO_LABEL_FIELD || 'strategy' }}
-  SOLACEO_TEXT_FIELD: ${{ vars.SOLACEO_TEXT_FIELD || 'text' }}
-  SOLACEO_HOLDOUT: ${{ vars.SOLACEO_HOLDOUT || '' }}
-  SOLACEO_NO_RISK_LABEL: ${{ vars.SOLACEO_NO_RISK_LABEL || '' }}
-  SOLACEO_UNSURE_LABEL: ${{ vars.SOLACEO_UNSURE_LABEL || '' }}
+  # Dataset settings (SOLACEO_DATASET, _GOAL, _LABEL_FIELD, _TEXT_FIELD, _HOLDOUT,
+  # _NO_RISK_LABEL, _UNSURE_LABEL) are set by the "Apply loop settings" step below.
   SOLACEO_EMBED_CACHE: ${{ github.workspace }}/../solaceo-embed-cache
   OLLAMA_MODELS: /home/runner/.ollama-models
   SOLACEO_LOCAL_MODEL_TIMEOUT: "900"
@@ -68,6 +63,35 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+
+      - name: Apply loop settings (config/solaceo-loop.env, else repository variables, else defaults)
+        env:
+          VAR_SOLACEO_DATASET: ${{ vars.SOLACEO_DATASET }}
+          VAR_SOLACEO_GOAL: ${{ vars.SOLACEO_GOAL }}
+          VAR_SOLACEO_LABEL_FIELD: ${{ vars.SOLACEO_LABEL_FIELD }}
+          VAR_SOLACEO_TEXT_FIELD: ${{ vars.SOLACEO_TEXT_FIELD }}
+          VAR_SOLACEO_HOLDOUT: ${{ vars.SOLACEO_HOLDOUT }}
+          VAR_SOLACEO_NO_RISK_LABEL: ${{ vars.SOLACEO_NO_RISK_LABEL }}
+          VAR_SOLACEO_UNSURE_LABEL: ${{ vars.SOLACEO_UNSURE_LABEL }}
+        run: |
+          declare -A value=(
+            [SOLACEO_DATASET]="contrastive-dev-v3"
+            [SOLACEO_GOAL]="Beat the best verified accuracy on this dataset."
+            [SOLACEO_LABEL_FIELD]="strategy" [SOLACEO_TEXT_FIELD]="text" [SOLACEO_HOLDOUT]=""
+            [SOLACEO_NO_RISK_LABEL]="" [SOLACEO_UNSURE_LABEL]="")
+          for key in "${!value[@]}"; do
+            var="VAR_$key"; [ -n "${!var}" ] && value[$key]="${!var}"
+          done
+          f=config/solaceo-loop.env
+          if [ -f "$f" ]; then
+            while IFS='=' read -r key val; do
+              if [ -n "${value[$key]+x}" ]; then value[$key]="$val"
+              else echo "::warning::Ignoring $key in $f (not a loop setting)"; fi
+            done < <(grep -E '^[A-Z_]+=' "$f")
+          fi
+          for key in "${!value[@]}"; do
+            echo "$key=${value[$key]}" >> "$GITHUB_ENV"; echo "$key=${value[$key]}"
+          done
 
       - name: Load the latest results from the rolling branch
         id: state

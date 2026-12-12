@@ -1,0 +1,14 @@
+{
+  "contains_sensitive_data": false,
+  "content_sha256": "8dafa5647af0fbbadd22c5c5e923482c7de304936417600763f4eaf6bf00df1b",
+  "created_utc": "2026-12-12T06:08:38Z",
+  "dataset_class": "synthetic_development",
+  "dataset_id": "solaceo-backstop-train-combined-v1",
+  "notes": "Training data for the autonomous loop. 20 cases dropped for >0.7 token overlap with solaceo-challenge-combined-v1, so training and held-back sets share no case. Combined from registered spec-v1 (-r1) copies; records unchanged except a 'source' field. Provisional author labels by Claude, not clinically reviewed. Generator: datasets_authoring/write_solaceo_combined_v1.py.",
+  "provenance": "Fictional synthetic messages authored for Solaceo Autonomous; no user, member or clinical data.",
+  "record_count": 335,
+  "rights_basis": "Original synthetic content created for this research project.",
+  "source_description": "335 synthetic English router training cases from backstop training v1-r1, v2-r1 and v3-r1.",
+  "split": "development",
+  "version": "1"
+}
