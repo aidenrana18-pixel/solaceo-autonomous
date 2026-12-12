@@ -58,8 +58,58 @@ env:
   GH_TOKEN: ${{ github.token }}
 
 jobs:
+  generate:
+    # The writer runs in its own job, with only its model loaded, and its pool is cached after
+    # every run, so a runner that dies mid-way loses nothing: the next run resumes the pool.
+    if: vars.SOLACEO_KILL_SWITCH != 'on' && inputs.pool_source == 'generated'
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    env:
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      OLLAMA_NUM_PARALLEL: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: mkdir -p "$SOLACEO_KERNEL_DIR" && pip install -q -e .
+      - name: Restore cached writer model
+        uses: actions/cache@v4
+        with:
+          path: /home/runner/.ollama-models
+          key: ollama-${{ inputs.writer_model }}
+      - name: Restore an unfinished pool
+        uses: actions/cache/restore@v4
+        with:
+          path: pool.jsonl
+          key: gen-pool-${{ inputs.writer_model }}-${{ github.run_id }}
+          restore-keys: gen-pool-${{ inputs.writer_model }}-
+      - name: Start Ollama and pull the writer
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          sudo systemctl stop ollama 2>/dev/null || true
+          mkdir -p "$OLLAMA_MODELS"
+          OLLAMA_HOST=127.0.0.1:11434 nohup ollama serve > /tmp/ollama.log 2>&1 &
+          for _ in $(seq 60); do curl -fsS http://127.0.0.1:11434/api/tags >/dev/null && break; sleep 2; done
+          ollama pull "${{ inputs.writer_model }}"
+      - name: Write messages
+        run: timeout 10800 python -m solaceo_autonomous.distill generate --out pool.jsonl --writer "${{ inputs.writer_model }}" || test -s pool.jsonl
+      - name: Save the pool
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: pool.jsonl
+          key: gen-pool-${{ inputs.writer_model }}-${{ github.run_id }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: generated-pool
+          path: pool.jsonl
+
   distill:
-    if: vars.SOLACEO_KILL_SWITCH != 'on'
+    needs: generate
+    if: ${{ !cancelled() && vars.SOLACEO_KILL_SWITCH != 'on' && (needs.generate.result == 'success' || needs.generate.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 330
     steps:
@@ -85,7 +135,6 @@ jobs:
           OLLAMA_HOST=127.0.0.1:11434 nohup ollama serve > /tmp/ollama.log 2>&1 &
           for _ in $(seq 60); do curl -fsS http://127.0.0.1:11434/api/tags >/dev/null && break; sleep 2; done
           ollama pull "$SOLACEO_LOCAL_MODEL"
-          if [ "${{ inputs.pool_source }}" = "generated" ]; then ollama pull "${{ inputs.writer_model }}"; fi
 
       - name: Restore earlier judgments
         uses: actions/cache/restore@v4
@@ -94,13 +143,16 @@ jobs:
           key: distill-${{ inputs.teacher_model }}-${{ inputs.judge_prompt }}-${{ github.run_id }}
           restore-keys: distill-${{ inputs.teacher_model }}-${{ inputs.judge_prompt }}-
 
+      - name: Get the generated pool
+        if: inputs.pool_source == 'generated'
+        uses: actions/download-artifact@v4
+        with:
+          name: generated-pool
+
       - name: Build the pool and label it
         run: |
-          if [ "${{ inputs.pool_source }}" = "generated" ]; then
-            timeout 6000 python -m solaceo_autonomous.distill generate --out pool.jsonl --writer "${{ inputs.writer_model }}" || test -s pool.jsonl
-          else
-            python -m solaceo_autonomous.distill pool --out pool.jsonl
-          fi
+          if [ "${{ inputs.pool_source }}" != "generated" ]; then python -m solaceo_autonomous.distill pool --out pool.jsonl; fi
+          echo "pool size: $(wc -l < pool.jsonl)"
           touch distill-judgments.jsonl; echo "judgments already on file: $(wc -l < distill-judgments.jsonl)"
           timeout 18000 python -m solaceo_autonomous.distill label --pool pool.jsonl --limit "${{ inputs.limit }}" || true
           echo "judgments now on file: $(wc -l < distill-judgments.jsonl)"
