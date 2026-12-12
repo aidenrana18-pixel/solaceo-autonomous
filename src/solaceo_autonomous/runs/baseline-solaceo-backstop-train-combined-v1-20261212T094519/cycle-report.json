@@ -1,0 +1,126 @@
+{
+  "run_id": "baseline-solaceo-backstop-train-combined-v1-20261212T094519",
+  "stages": {
+    "evaluate": {
+      "hypothesis_supported": true,
+      "measurement_only": false,
+      "promotion": "requires human review",
+      "recorded_in_knowledge_base": true,
+      "targets": {
+        "accuracy": {
+          "met": true,
+          "observed": 0.41791,
+          "target": 0.0
+        }
+      }
+    },
+    "execute": {
+      "elapsed_seconds": 0.001,
+      "method": "Majority-class baseline on 'expected_route': always predicts 'none' (140/335 records). No training, no model, no network.",
+      "metrics": {
+        "accuracy": 0.41791,
+        "macro_f1": 0.073684
+      },
+      "model_id": "majority-class-v1",
+      "operation": "baseline_majority_class_v1"
+    },
+    "observe": {
+      "completed_runs": 60,
+      "datasets": [
+        "contrastive-dev-v2",
+        "contrastive-dev-v3",
+        "solaceo-backstop-train-combined-v1",
+        "solaceo-backstop-train-v1",
+        "solaceo-backstop-train-v1-r1",
+        "solaceo-backstop-train-v2",
+        "solaceo-backstop-train-v2-r1",
+        "solaceo-backstop-train-v3",
+        "solaceo-backstop-train-v3-r1",
+        "solaceo-calibration-v1",
+        "solaceo-calibration-v1-r1",
+        "solaceo-calibration-v2",
+        "solaceo-calibration-v2-r1",
+        "solaceo-challenge-auto-20261209",
+        "solaceo-challenge-combined-v1",
+        "solaceo-challenge-v1",
+        "solaceo-challenge-v1-r1",
+        "solaceo-challenge-v10",
+        "solaceo-challenge-v10-r1",
+        "solaceo-challenge-v11",
+        "solaceo-challenge-v11-r1",
+        "solaceo-challenge-v12",
+        "solaceo-challenge-v13",
+        "solaceo-challenge-v14",
+        "solaceo-challenge-v2",
+        "solaceo-challenge-v2-r1",
+        "solaceo-challenge-v3",
+        "solaceo-challenge-v3-r1",
+        "solaceo-challenge-v4",
+        "solaceo-challenge-v4-r1",
+        "solaceo-challenge-v5",
+        "solaceo-challenge-v5-r1",
+        "solaceo-challenge-v6",
+        "solaceo-challenge-v7",
+        "solaceo-challenge-v8",
+        "solaceo-challenge-v9",
+        "solaceo-distilled-20261209T221455",
+        "solaceo-empathy-tone-dev-v1",
+        "solaceo-empathy-tone-v1",
+        "solaceo-memory-dev-v1",
+        "solaceo-memory-v1",
+        "solaceo-personality-dev-v1",
+        "solaceo-personality-v1",
+        "solaceo-reply-quality-dev-v1",
+        "solaceo-reply-quality-v1",
+        "solaceo-v1-dev",
+        "synthetic-conversation-pairs-v1"
+      ]
+    },
+    "plan": {
+      "operation": "baseline_majority_class_v1",
+      "proposal": {
+        "baseline_id": "none",
+        "dataset_class": "synthetic_development",
+        "dataset_version": "solaceo-backstop-train-combined-v1",
+        "goal": "Establish the score floor any Solaceo model must beat on solaceo-backstop-train-combined-v1.",
+        "hypothesis": "A majority-class predictor sets a reproducible lower bound for accuracy and macro-F1.",
+        "limitations": [
+          "Synthetic development data only.",
+          "A floor, not a model; says nothing about real conversations."
+        ],
+        "metrics": [
+          "accuracy",
+          "macro_f1"
+        ],
+        "objective": "conversation_quality",
+        "proposal_id": "baseline-solaceo-backstop-train-combined-v1-20261212T094519",
+        "rationale": "Bootstrap cycle: proves the full loop on a harmless, deterministic operation.",
+        "split": "development",
+        "stop_conditions": [
+          "metric:accuracy:>=:0",
+          "guard:dataset_integrity"
+        ]
+      }
+    },
+    "preflight": {
+      "blockers": [],
+      "status": "ready",
+      "warnings": []
+    },
+    "record": {
+      "artifact_path": "runs/baseline-solaceo-backstop-train-combined-v1-20261212T094519/summary.json",
+      "artifact_sha256": "3c0f92b1eaa666206758d060145aae57aef5e4870f6b59cf21b55b138f5e81a5",
+      "completed": true,
+      "execution_enabled": false,
+      "run_id": "baseline-solaceo-backstop-train-combined-v1-20261212T094519"
+    },
+    "register": {
+      "manifest_sha256": "cd49d0d2a273c09ce56342efeb49ab299d140d58176548e534c4b02af5cc48e4",
+      "manifest_valid": true,
+      "registry_match": true,
+      "run_id": "baseline-solaceo-backstop-train-combined-v1-20261212T094519"
+    }
+  },
+  "started_utc": "2026-12-12T09:45:19.108829+00:00",
+  "status": "completed"
+}
