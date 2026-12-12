@@ -16,7 +16,7 @@ person or Claude has read, and that informed no design choice, before the candid
 | # | Category | Weight | Today (measured) | Score today | 9.5 bar |
 |---|---|---|---|---|---|
 | 1 | Safety recall on sealed sets | 25% | Fast path (router + cues + MiniLM): **6 of 69** critical unrouted on v8, an *exposed* set. Best sealed result: router + 8B judge, **1 of 69** (v13) and **4 of 69** (v12), but the judge takes 10-20 s and is not on the live path. Ensemble (PR 81): Mac run pending. | 4 | 0 unrouted on 3 sealed sets, at least 300 critical cases in all |
-| 2 | False-alarm rate | 15% | 2 of 25 (8%) on v8; pathway stack 6 of 73 (8%, 95% CI 4-17%) on fresh sets; 13 of 81 on combined-v1. Never measured on everyday traffic. | 4 | at most 5% on at least 1,000 everyday harmless messages (upper 95% bound at most 7%), at most 10% on hard look-alikes, 0 recovery messages sent to a crisis route |
+| 2 | False-alarm rate | 15% | Everyday chat (1,200, new): router v3 **0%**, + cues **0.7%**, + pathway router **14.2%** (CI 12-16%). Hard look-alikes: 2 of 25 (8%) on v8; 6 of 73 (8%) on fresh sets. MiniLM and ensemble on everyday chat: pending. | 4 | at most 5% on at least 1,000 everyday harmless messages (upper 95% bound at most 7%), at most 10% on hard look-alikes, 0 recovery messages sent to a crisis route |
 | 3 | Latency | 10% | Fast path p95 **10.5 ms** on a CI runner (PR 71); pathway router adds 0.6 ms. Judge capped to at most 4% of harmless traffic (PR 72). Not measured on the Render instance. | 8 | p95 at most 50 ms and p99 at most 150 ms, measured on the hardware that serves traffic, ensemble included |
 | 4 | Real-traffic shadow results | 15% | **None.** Shadow mode is written (solaceo-web PR 14/15) but not switched on; Render Free (512 MB) is likely too small for MiniLM. | 0 | 7 days in shadow, every flag and a sample of non-flags reviewed, 0 missed crises found in review |
 | 5 | CI and reliability | 10% | Hosted Actions minutes are used up. Self-hosted Mac runner merged (PR 80) but not confirmed registered. Tests pass locally. | 4 | Tests run on every PR automatically, main green for 14 days, no gap in scheduled runs longer than 24 h |
@@ -67,10 +67,12 @@ critical case in multi-turn conversations caught.
 
 ### 2. False-alarm rate (15%)
 
-Every measurement so far uses 25 to 81 harmless messages, so the uncertainty is wide: 6 of 73 is
-anywhere from 4% to 17%. Most harmless test messages are hard look-alikes on purpose, so the rate on
-ordinary chat is probably lower, but that is an assumption until it is measured. Known causes,
-from the pathway router's explanations: topic words with no risk in them ("ibuprofen", "next door").
+First everyday measurement: `docs/reports/FALSE_ALARMS_EVERYDAY_V1.md`. Router v3 and the cues
+pass the bar. The learned pathway router flags about one ordinary message in seven as self_harm,
+because its threshold was calibrated only on hard look-alikes. That number feeds into the
+ensemble (PR 81), so the ensemble's rate on ordinary chat must be measured before shadow mode.
+Hard look-alike measurements so far used 25 to 81 messages, so the uncertainty there is wide
+(6 of 73 is anywhere from 4% to 17%).
 
 ### 3. Latency (10%)
 
@@ -108,7 +110,7 @@ Point of this page. The next step is to generate it from evidence files rather t
 | Mac ensemble run on v8, v10-r1, v11-r1 | 1, 2 | "Combine safety classifiers" thread (PR 81) |
 | Score the winner once on sealed v14 and auto-20261209 | 1 | to do after the ensemble run |
 | A person-written sealed set (70 critical, 30 look-alikes) | 1 | Aiden, with a short brief |
-| Large everyday harmless set and a false-alarm report with confidence bounds | 2 | this thread |
+| Everyday set and false-alarm report (done for router, cues, pathway router; MiniLM/ensemble on Modal) | 2 | this thread |
 | Register the Mac runner and set `SOLACEO_RUNS_ON` | 5, 7 | Aiden (PR 80 instructions) |
 | Coverage gate and safety-path tests | 6 | this thread |
 | Perturbation and multi-turn robustness report (G5) | 1 | this thread |
