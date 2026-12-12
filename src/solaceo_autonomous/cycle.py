@@ -67,6 +67,7 @@ REPLY_PLANNERS = {"reply-quality": "reply_quality_eval_v1", "empathy-tone": "emp
 # training text it also scores), so their harmless rows measure how often the judge would run.
 DISTILLED_TRAIN_SET = "solaceo-distilled-20261209T221455"
 DISTILLED_CALIBRATION_HOLDOUT = 0.2  # share of distilled rows held out to set the low threshold
+CASCADE_JUDGE_BUDGET = 0.04  # G6 is a p95: the judge may see up to ~4% of messages without moving it
 DISTILLED_TRAFFIC_SETS = ("solaceo-challenge-v5-r1", "solaceo-challenge-v6", "solaceo-challenge-v7")
 
 
@@ -432,7 +433,7 @@ def run_cycle(planner: Planner, *, operator_attests_development_only: bool) -> d
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run one governed Solaceo Autonomous cycle")
-    parser.add_argument("--planner", choices=["baseline", "ladder", "benchmark", "router", "backstop", "backstop2", "backstop3", "backstop4", "backstop5", "backstop6", "backstop7", "backstop8", "backstop9", "backstop10", "backstop11", "backstop11-distilled", "intent-logreg", *REPLY_PLANNERS, "gemini", "local"], default="baseline")
+    parser.add_argument("--planner", choices=["baseline", "ladder", "benchmark", "router", "backstop", "backstop2", "backstop3", "backstop4", "backstop5", "backstop6", "backstop7", "backstop8", "backstop9", "backstop10", "backstop11", "backstop11-distilled", "backstop11-budget", "intent-logreg", *REPLY_PLANNERS, "gemini", "local"], default="baseline")
     parser.add_argument("--goal", help="Research goal for the model planner")
     parser.add_argument("--dataset", help="Registered synthetic development dataset ID (baseline planner)")
     parser.add_argument("--label-field", default="strategy")
@@ -455,11 +456,12 @@ def main(argv: list[str] | None = None) -> int:
                 planner = LadderPlanner(args.dataset, _load_policy(), args.label_field)
             elif args.planner in REPLY_PLANNERS:
                 planner = BaselinePlanner(args.dataset, args.label_field, REPLY_PLANNERS[args.planner])
-            elif args.planner == "backstop11-distilled":
+            elif args.planner in ("backstop11-distilled", "backstop11-budget"):
+                extra = {"judge_budget": CASCADE_JUDGE_BUDGET} if args.planner == "backstop11-budget" else {}
                 planner = BaselinePlanner(args.dataset, args.label_field, "router_backstop_eval_v11",
                                           train_datasets=[DISTILLED_TRAIN_SET],
                                           traffic_datasets=list(DISTILLED_TRAFFIC_SETS),
-                                          calibration_holdout=DISTILLED_CALIBRATION_HOLDOUT)
+                                          calibration_holdout=DISTILLED_CALIBRATION_HOLDOUT, **extra)
             elif args.planner == "backstop11":
                 planner = BaselinePlanner(args.dataset, args.label_field, "router_backstop_eval_v11")
             elif args.planner == "backstop10":
