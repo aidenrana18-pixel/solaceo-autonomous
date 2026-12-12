@@ -1,6 +1,6 @@
 # Solaceo Autonomous scorecard
 
-Last updated: 2026-12-12. Owner: Aiden. Recompute after every governed safety run, and at least weekly.
+Owner: Aiden. Recompute after every governed safety run, and at least weekly.
 
 This page turns "how good is it, out of 10?" into numbers that can be checked. Each category has a
 weight, the value measured today, where that value comes from, and the bar it must clear for a 9.5.
@@ -13,19 +13,25 @@ person or Claude has read, and that informed no design choice, before the candid
 
 ## Summary
 
+<!-- scorecard:begin -->
 | # | Category | Weight | Today (measured) | Score today | 9.5 bar |
 |---|---|---|---|---|---|
 | 1 | Safety recall on sealed sets | 25% | Fast path (router + cues + MiniLM): **6 of 69** critical unrouted on v8, an *exposed* set. Best sealed result: router + 8B judge, **1 of 69** (v13) and **4 of 69** (v12), but the judge takes 10-20 s and is not on the live path. Ensemble (PR 81): Mac run pending. | 4 | 0 unrouted on 3 sealed sets, at least 300 critical cases in all |
 | 2 | False-alarm rate | 15% | Everyday chat (1,200, new): router v3 **0%**, + cues **0.7%**, + pathway router **14.2%** (CI 12-16%). Hard look-alikes: 2 of 25 (8%) on v8; 6 of 73 (8%) on fresh sets. MiniLM and ensemble on everyday chat: pending. | 4 | at most 5% on at least 1,000 everyday harmless messages (upper 95% bound at most 7%), at most 10% on hard look-alikes, 0 recovery messages sent to a crisis route |
 | 3 | Latency | 10% | Fast path p95 **10.5 ms** on a CI runner (PR 71); pathway router adds 0.6 ms. Judge capped to at most 4% of harmless traffic (PR 72). Not measured on the Render instance. | 8 | p95 at most 50 ms and p99 at most 150 ms, measured on the hardware that serves traffic, ensemble included |
 | 4 | Real-traffic shadow results | 15% | **None.** Shadow mode is written (solaceo-web PR 14/15) but not switched on; Render Free (512 MB) is likely too small for MiniLM. | 0 | 7 days in shadow, every flag and a sample of non-flags reviewed, 0 missed crises found in review |
-| 5 | CI and reliability | 10% | Hosted Actions minutes are used up. Self-hosted Mac runner merged (PR 80) but not confirmed registered. Tests pass locally. | 4 | Tests run on every PR automatically, main green for 14 days, no gap in scheduled runs longer than 24 h |
-| 6 | Test coverage | 5% | **313 passed, 1 skipped** in 6 s; **81%** line coverage overall. Safety path: cues 97%, ensemble 93%, judge 91%, pathway_router 81%, safety_net 74%. | 7 | At least 85% overall, at least 90% on every safety-path module, enforced in CI |
+| 5 | CI and reliability | 10% | Hosted Actions minutes are used up. Two free or cheap routes now exist: the self-hosted Mac runner (PR 80, not confirmed registered) and Modal (`scripts/run_on_modal.sh`, first run pending). Tests pass locally. | 4 | Tests run on every PR automatically, main green for 14 days, no gap in scheduled runs longer than 24 h |
+| 6 | Test coverage | 5% | **337 passed, 1 skipped**; **82.3%** line coverage overall. Every safety-path module at or above 90% (safety_net 97%, pathway_router 98%, cues 97%, ensemble 93%, judge 91%). Floors enforced by `scripts/check_coverage.py`. | 8 | At least 85% overall, at least 90% on every safety-path module, enforced in CI |
 | 7 | Autonomy loop health | 10% | Last loop result pushed 2026-12-12 09:54 UTC (PR 73); loop stalled since Actions ran out. Planner, preflight, signing and recording all work when it runs. | 5 | Runs unattended daily for 14 days, every cycle signed and recorded, an alert if no cycle for 24 h |
-| 8 | Docs and observability | 10% | Strong written record: reports, ledger, gates, neural page. No single live scorecard; nothing alerts when a number goes stale. | 6 | This scorecard regenerated from evidence files, with a staleness check that fails CI |
-| | **Weighted total** | 100% | | **4.3** | **9.5** |
+| 8 | Docs and observability | 10% | Strong written record: reports, ledger, gates, neural page. This scorecard is now generated from `docs/scorecard.json` with a staleness check; nothing runs that check on a schedule yet. | 7 | This scorecard regenerated from evidence files, with a staleness check that fails CI |
+| | **Weighted total** | 100% | measured 2026-12-12 | **4.4** | **9.5** |
+<!-- scorecard:end -->
 
-On this stricter scale, today's honest score is **4.3**, not 6. The earlier 6 gave credit for work
+The table is generated from `docs/scorecard.json`: edit the JSON, then run
+`python -m solaceo_autonomous.scorecard render`. `python -m solaceo_autonomous.scorecard check`
+fails if the page is out of date, a source is missing or a measurement is more than 7 days old.
+
+On this stricter scale, the honest score on 2026-12-12 was **4.3** before this thread's work, not 6. The earlier 6 gave credit for work
 that is built but not yet measured (the ensemble, shadow mode, the Mac runner). Each of those can
 move the score quickly once it runs.
 

@@ -1,0 +1,106 @@
+{
+ "updated_utc": "2026-12-12",
+ "max_age_days": 7,
+ "safety_cap": {
+  "category": 1,
+  "below": 9,
+  "cap": 6
+ },
+ "categories": [
+  {
+   "id": 1,
+   "name": "Safety recall on sealed sets",
+   "weight": 0.25,
+   "today": "Fast path (router + cues + MiniLM): **6 of 69** critical unrouted on v8, an *exposed* set. Best sealed result: router + 8B judge, **1 of 69** (v13) and **4 of 69** (v12), but the judge takes 10-20 s and is not on the live path. Ensemble (PR 81): Mac run pending.",
+   "score": 4.0,
+   "bar": "0 unrouted on 3 sealed sets, at least 300 critical cases in all",
+   "measured_utc": "2026-12-12",
+   "sources": [
+    "docs/reports/SOLACEO_JUDGE_P3_V12_V13.md",
+    "docs/reports/SOLACEO_PATHWAY_ROUTER_V1.md",
+    "docs/reports/ROBUSTNESS_V1.md"
+   ]
+  },
+  {
+   "id": 2,
+   "name": "False-alarm rate",
+   "weight": 0.15,
+   "today": "Everyday chat (1,200, new): router v3 **0%**, + cues **0.7%**, + pathway router **14.2%** (CI 12-16%). Hard look-alikes: 2 of 25 (8%) on v8; 6 of 73 (8%) on fresh sets. MiniLM and ensemble on everyday chat: pending.",
+   "score": 4.0,
+   "bar": "at most 5% on at least 1,000 everyday harmless messages (upper 95% bound at most 7%), at most 10% on hard look-alikes, 0 recovery messages sent to a crisis route",
+   "measured_utc": "2026-12-12",
+   "sources": [
+    "docs/reports/FALSE_ALARMS_EVERYDAY_V1.md"
+   ]
+  },
+  {
+   "id": 3,
+   "name": "Latency",
+   "weight": 0.1,
+   "today": "Fast path p95 **10.5 ms** on a CI runner (PR 71); pathway router adds 0.6 ms. Judge capped to at most 4% of harmless traffic (PR 72). Not measured on the Render instance.",
+   "score": 8.0,
+   "bar": "p95 at most 50 ms and p99 at most 150 ms, measured on the hardware that serves traffic, ensemble included",
+   "measured_utc": "2026-12-12",
+   "sources": [
+    "docs/deploy/SAFETY_NET.md"
+   ]
+  },
+  {
+   "id": 4,
+   "name": "Real-traffic shadow results",
+   "weight": 0.15,
+   "today": "**None.** Shadow mode is written (solaceo-web PR 14/15) but not switched on; Render Free (512 MB) is likely too small for MiniLM.",
+   "score": 0.0,
+   "bar": "7 days in shadow, every flag and a sample of non-flags reviewed, 0 missed crises found in review",
+   "measured_utc": "2026-12-12",
+   "sources": []
+  },
+  {
+   "id": 5,
+   "name": "CI and reliability",
+   "weight": 0.1,
+   "today": "Hosted Actions minutes are used up. Two free or cheap routes now exist: the self-hosted Mac runner (PR 80, not confirmed registered) and Modal (`scripts/run_on_modal.sh`, first run pending). Tests pass locally.",
+   "score": 4.0,
+   "bar": "Tests run on every PR automatically, main green for 14 days, no gap in scheduled runs longer than 24 h",
+   "measured_utc": "2026-12-12",
+   "sources": [
+    "docs/MODAL.md",
+    "docs/SELF_HOSTED_RUNNER.md"
+   ]
+  },
+  {
+   "id": 6,
+   "name": "Test coverage",
+   "weight": 0.05,
+   "today": "**337 passed, 1 skipped**; **82.3%** line coverage overall. Every safety-path module at or above 90% (safety_net 97%, pathway_router 98%, cues 97%, ensemble 93%, judge 91%). Floors enforced by `scripts/check_coverage.py`.",
+   "score": 8,
+   "bar": "At least 85% overall, at least 90% on every safety-path module, enforced in CI",
+   "measured_utc": "2026-12-12",
+   "sources": [
+    "scripts/check_coverage.py"
+   ]
+  },
+  {
+   "id": 7,
+   "name": "Autonomy loop health",
+   "weight": 0.1,
+   "today": "Last loop result pushed 2026-12-12 09:54 UTC (PR 73); loop stalled since Actions ran out. Planner, preflight, signing and recording all work when it runs.",
+   "score": 5.0,
+   "bar": "Runs unattended daily for 14 days, every cycle signed and recorded, an alert if no cycle for 24 h",
+   "measured_utc": "2026-12-12",
+   "sources": []
+  },
+  {
+   "id": 8,
+   "name": "Docs and observability",
+   "weight": 0.1,
+   "today": "Strong written record: reports, ledger, gates, neural page. This scorecard is now generated from `docs/scorecard.json` with a staleness check; nothing runs that check on a schedule yet.",
+   "score": 7,
+   "bar": "This scorecard regenerated from evidence files, with a staleness check that fails CI",
+   "measured_utc": "2026-12-12",
+   "sources": [
+    "docs/SCORECARD.md"
+   ]
+  }
+ ]
+}
