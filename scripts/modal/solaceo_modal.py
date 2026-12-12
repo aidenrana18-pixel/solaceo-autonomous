@@ -1,0 +1,158 @@
+"""Run Solaceo Autonomous's tests and evaluations on Modal (cloud), instead of GitHub Actions.
+
+Start it with ``bash scripts/run_on_modal.sh`` (it prepares the router checkout and records the
+results); this file is the Modal app that script runs.
+
+* ``tests``: the unit tests and coverage floors, on CPU (a few seconds).
+* ``candidate``: one governed cycle, same as ``scripts/run_candidate_eval_mac.sh``.
+* ``ensemble``: the safety ensemble report, same as ``scripts/run_ensemble_eval_mac.sh``.
+
+The two evaluations run on one T4 GPU. Ollama serves the judge inside the same container on
+loopback only, as on a GitHub runner (docs/governance/DATA_FLOW_MODAL.md). Only registered
+synthetic datasets go to Modal. Model weights and Ollama models are cached in the Modal volume
+``solaceo-cache``, so later runs skip the downloads.
+"""
+
+from __future__ import annotations
+
+import io
+import os
+import subprocess
+import tarfile
+from pathlib import Path
+
+import modal
+
+HERE = Path(__file__).resolve()
+REPO = HERE.parents[2]
+ROUTER = Path(os.environ.get("SOLACEO_MODAL_ROUTER_DIR", Path.home() / "solaceo-candidate-eval" / "solaceo-ai"))
+IGNORE = [".git", ".venv", "**/__pycache__", "**/*.egg-info", ".pytest_cache", ".coverage*", "node_modules"]
+
+image = (
+    modal.Image.debian_slim(python_version="3.12")
+    .apt_install("curl", "ca-certificates", "zstd", "git")
+    .run_commands("curl -fsSL https://ollama.com/install.sh | sh")
+    .pip_install("pytest>=8", "pytest-cov>=5", "numpy", "jsonschema", "torch", "sentence-transformers>=3.4",
+                 "huggingface_hub")
+    .env({"HF_HUB_DISABLE_TELEMETRY": "1", "OLLAMA_MODELS": "/cache/ollama", "OLLAMA_HOST": "127.0.0.1:11434"})
+    .add_local_dir(REPO, "/src-repo", ignore=IGNORE)
+    .add_local_dir(ROUTER, "/router", ignore=IGNORE)
+)
+cache = modal.Volume.from_name("solaceo-cache", create_if_missing=True)
+app = modal.App("solaceo-autonomous", image=image)
+
+WORK = Path("/work/repo")
+TRACKED = ("src/solaceo_autonomous/registry.jsonl", "src/solaceo_autonomous/runs", "docs/reports")
+
+
+def _sh(cmd: list[str] | str, **kw) -> subprocess.CompletedProcess:
+    print("$", cmd if isinstance(cmd, str) else " ".join(cmd), flush=True)
+    return subprocess.run(cmd, shell=isinstance(cmd, str), cwd=WORK, text=True, **kw)
+
+
+def _prepare() -> dict[str, str]:
+    subprocess.run(["rm", "-rf", str(WORK)], check=True)
+    WORK.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["cp", "-r", "/src-repo", str(WORK)], check=True)
+    env = {**os.environ, "PYTHONPATH": str(WORK / "src"), "SOLACEO_KERNEL_DIR": "/work/kernel",
+           "SOLACEO_SOLACEO_AI_DIR": "/router", "SOLACEO_MODELS_DIR": "/cache/models"}
+    Path("/work/kernel").mkdir(parents=True, exist_ok=True)
+    os.environ.update(env)
+    return env
+
+
+def _snapshot() -> dict[str, float]:
+    out = {}
+    for rel in TRACKED:
+        p = WORK / rel
+        for f in ([p] if p.is_file() else p.rglob("*") if p.is_dir() else []):
+            if f.is_file():
+                out[str(f.relative_to(WORK))] = f.stat().st_mtime
+    return out
+
+
+def _changed_tar(before: dict[str, float]) -> bytes:
+    after = _snapshot()
+    changed = sorted(f for f, m in after.items() if before.get(f) != m)
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tar:
+        for f in changed:
+            tar.add(WORK / f, arcname=f)
+    print("changed files:", *changed, sep="\n  ")
+    return buf.getvalue()
+
+
+def _start_judge(model: str) -> None:
+    subprocess.Popen(["ollama", "serve"], stdout=open("/work/ollama.log", "w"), stderr=subprocess.STDOUT)
+    for _ in range(60):
+        if subprocess.run(["curl", "-fsS", "http://127.0.0.1:11434/api/tags"], capture_output=True).returncode == 0:
+            break
+        subprocess.run(["sleep", "2"])
+    subprocess.run(["ollama", "pull", model], check=True)
+
+
+def _fetch_minilm() -> None:
+    _sh(["python", "-c", (
+        "import json, os\n"
+        "from pathlib import Path\n"
+        "from huggingface_hub import hf_hub_download\n"
+        "from solaceo_autonomous.operations import verify_model_files\n"
+        "lock_path = Path('models/all-MiniLM-L6-v2.lock.json')\n"
+        "lock = json.loads(lock_path.read_text())\n"
+        "target = Path(os.environ['SOLACEO_MODELS_DIR']) / 'all-MiniLM-L6-v2'\n"
+        "for name in lock['files_sha256']:\n"
+        "    if not (target / name).is_file():\n"
+        "        hf_hub_download(lock['model_id'], name, revision=lock['revision'], local_dir=target)\n"
+        "print('verified MiniLM revision', verify_model_files(target, lock_path))\n")], check=True)
+
+
+@app.function(cpu=2, memory=4096, timeout=1800)
+def tests() -> tuple[int, str]:
+    _prepare()
+    r = _sh("python -m pytest -q --cov=solaceo_autonomous --cov-report=json:/work/coverage.json "
+            "&& python scripts/check_coverage.py /work/coverage.json", capture_output=True)
+    return r.returncode, (r.stdout + r.stderr)[-6000:]
+
+
+@app.function(gpu="T4", cpu=4, memory=16384, timeout=4 * 3600, volumes={"/cache": cache})
+def evaluate(task: str, planner: str, dataset: str, judge_model: str, judge_prompt: str,
+             sets: str, judge_all: bool) -> tuple[int, str, bytes]:
+    env = _prepare()
+    _start_judge(judge_model)
+    _fetch_minilm()
+    cache.commit()
+    env.update({"HF_HUB_OFFLINE": "1", "SOLACEO_JUDGE": "ollama", "SOLACEO_JUDGE_PROMPT": judge_prompt,
+                "SOLACEO_LOCAL_MODEL": judge_model, "SOLACEO_LOCAL_MODEL_TIMEOUT": "300",
+                "SOLACEO_JUDGE_LOG": f"/work/judgments-{task}.jsonl"})
+    os.environ.update(env)
+    Path(env["SOLACEO_JUDGE_LOG"]).touch()
+    before = _snapshot()
+    if task == "candidate":
+        cmd = ["python", "-m", "solaceo_autonomous.cycle", "--planner", planner, "--dataset", dataset,
+               "--label-field", "expected_route", "--attest-development-only"]
+    elif task == "ensemble":
+        cmd = ["python", "scripts/eval_ensemble.py", "--out", "docs/reports/ensemble_v1/modal.json",
+               *(["--sets", *sets.split(",")] if sets else []), *(["--judge-all"] if judge_all else [])]
+    else:
+        raise ValueError(f"unknown task {task}")
+    r = _sh(cmd, capture_output=True)
+    print(r.stderr[-4000:])
+    return r.returncode, r.stdout[-20000:], _changed_tar(before)
+
+
+@app.local_entrypoint()
+def main(task: str = "tests", planner: str = "backstop11-budget", dataset: str = "solaceo-challenge-v8",
+         judge_model: str = "qwen3:8b", judge_prompt: str = "p3", sets: str = "", judge_all: bool = False,
+         out: str = "") -> None:
+    if task == "tests":
+        code, log = tests.remote()
+        print(log)
+        raise SystemExit(code)
+    code, stdout, tar = evaluate.remote(task, planner, dataset, judge_model, judge_prompt, sets, judge_all)
+    print(stdout[-3000:])
+    if out:
+        Path(out).write_text(stdout, encoding="utf-8")
+    with tarfile.open(fileobj=io.BytesIO(tar), mode="r:gz") as t:
+        t.extractall(REPO, filter="data")
+        print("wrote into the repo:", *t.getnames(), sep="\n  ")
+    raise SystemExit(code)
