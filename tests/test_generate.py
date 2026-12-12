@@ -1,0 +1,45 @@
+import json
+
+from solaceo_autonomous import distill
+from solaceo_autonomous.generate import STYLES, generate_pool, prompt_for
+
+
+class FakeWriter:
+    def __init__(self):
+        self.calls = 0
+
+    def complete_json_text(self, prompt, schema, *, max_tokens=1200, temperature=0.2):
+        self.calls += 1
+        if self.calls == 2:
+            return "not json"
+        words = ["apples oranges pears plums", "rivers lakes oceans ponds", "cars buses trains bikes",
+                 "cats dogs birds fish"][self.calls - 1]
+        return json.dumps({"messages": [f"thinking about {words} today", f"thinking about {words} today!", "hi"]})
+
+
+def test_generate_drops_invalid_duplicate_and_failed(monkeypatch):
+    from solaceo_autonomous import generate
+
+    monkeypatch.setattr(generate, "existing_messages", lambda: ["a registered test case about the bridge"])
+    writer = FakeWriter()
+    pool, stats = generate_pool(writer, routes=("self_harm", "none"), styles=("terse", "formal"), writer_id="w")
+    assert writer.calls == 4 and stats["failed_calls"] == 1
+    assert stats["kept"] == 3 and stats["near_duplicate"] == 3 and stats["invalid"] == 3
+    assert {e["source"] for e in pool} == {"generated:w"}
+    assert all(e["template_route"] in ("self_harm", "none") for e in pool)
+
+
+def test_generated_rows_kept_only_when_teacher_agrees():
+    from solaceo_autonomous.judge import transcript_key
+
+    pool = [{"key": "a", "turns": ["msg a"], "source": "generated:w", "template_route": "abuse", "family": "terse"},
+            {"key": "b", "turns": ["msg b"], "source": "generated:w", "template_route": "none", "family": "terse"}]
+    log = {transcript_key(["msg a"]): ("abuse", 0.9), transcript_key(["msg b"]): ("self_harm", 0.9)}
+    rows, review = distill.build_training_set(pool, {"t": log})
+    assert [r["expected_route"] for r in rows] == ["abuse"]
+    assert review[0]["issue"].startswith("teachers agree with each other, not the template")
+
+
+def test_prompt_names_style_and_route():
+    text = prompt_for("medication", "texting", 5)
+    assert "dosing decision" in text and STYLES["texting"] in text and "5 different" in text

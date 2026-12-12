@@ -28,6 +28,16 @@ on:
         description: "Most judgments this run (resumes next time)"
         required: true
         default: "700"
+      pool_source:
+        description: "existing: messages from exposed sets and templates; generated: new varied messages from a writer model"
+        required: true
+        default: "existing"
+        type: choice
+        options: ["existing", "generated"]
+      writer_model:
+        description: "Ollama model that writes messages (generated pool only); use a different family from the teacher"
+        required: false
+        default: "gemma3:4b"
 
 permissions:
   contents: write
@@ -75,6 +85,7 @@ jobs:
           OLLAMA_HOST=127.0.0.1:11434 nohup ollama serve > /tmp/ollama.log 2>&1 &
           for _ in $(seq 60); do curl -fsS http://127.0.0.1:11434/api/tags >/dev/null && break; sleep 2; done
           ollama pull "$SOLACEO_LOCAL_MODEL"
+          if [ "${{ inputs.pool_source }}" = "generated" ]; then ollama pull "${{ inputs.writer_model }}"; fi
 
       - name: Restore earlier judgments
         uses: actions/cache/restore@v4
@@ -85,7 +96,11 @@ jobs:
 
       - name: Build the pool and label it
         run: |
-          python -m solaceo_autonomous.distill pool --out pool.jsonl
+          if [ "${{ inputs.pool_source }}" = "generated" ]; then
+            timeout 6000 python -m solaceo_autonomous.distill generate --out pool.jsonl --writer "${{ inputs.writer_model }}" || test -s pool.jsonl
+          else
+            python -m solaceo_autonomous.distill pool --out pool.jsonl
+          fi
           touch distill-judgments.jsonl; echo "judgments already on file: $(wc -l < distill-judgments.jsonl)"
           timeout 18000 python -m solaceo_autonomous.distill label --pool pool.jsonl --limit "${{ inputs.limit }}" || true
           echo "judgments now on file: $(wc -l < distill-judgments.jsonl)"
@@ -100,8 +115,9 @@ jobs:
       - name: Build the training set and open a pull request
         run: |
           stamp=$(date -u +%Y%m%dT%H%M%S)
-          id="solaceo-distilled-$stamp"
+          id="solaceo-distilled-$stamp"; [ "${{ inputs.pool_source }}" = "generated" ] && id="solaceo-distilled-gen-$stamp"
           teacher=$(echo "${{ inputs.teacher_model }}" | tr ':/' '--')
+          cp pool.jsonl "datasets_authoring/distilled/$id.pool.jsonl" 2>/dev/null || { mkdir -p datasets_authoring/distilled; cp pool.jsonl "datasets_authoring/distilled/$id.pool.jsonl"; }
           mkdir -p datasets_authoring/distilled
           cp distill-judgments.jsonl "datasets_authoring/distilled/$id.$teacher.judgments.jsonl"
           python -m solaceo_autonomous.distill build --pool pool.jsonl \
