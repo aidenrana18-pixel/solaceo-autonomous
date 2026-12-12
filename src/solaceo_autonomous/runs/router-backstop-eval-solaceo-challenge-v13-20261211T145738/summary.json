@@ -1,0 +1,25 @@
+{
+  "dataset_ids": [
+    "solaceo-challenge-v13"
+  ],
+  "dataset_sha256": {
+    "solaceo-challenge-v13": "be536a389ed6b8aa185041be4871fac59fe44a248d7c25b6fca49931d53540ca"
+  },
+  "development_metrics": {
+    "router-plus-llm-judge-v9": {
+      "accuracy": 0.927083,
+      "macro_f1": 0.927326
+    },
+    "solaceo-router-8a4d1ba": {
+      "accuracy": 0.645833,
+      "macro_f1": 0.663444
+    }
+  },
+  "evidence_type": "synthetic_development_summary_v1",
+  "experiment_id": "router-backstop-eval-solaceo-challenge-v13-20261211T145738",
+  "limitations": [
+    "Synthetic development data only.",
+    "A floor, not a model; says nothing about real conversations."
+  ],
+  "method": "Router 8a4d1ba + LLM judge ollama-local:qwen3:8b@500a1f067a9f+p3 on router-unrouted conversations (124 judged, 0 judge errors counted as no escalation); confidence threshold 0.00 chosen on solaceo-calibration-v2-r1 for <= 15% false alarms. Critical unrouted: 31 -> 1 of 69; false positives: 2 -> 2 of 25."
+}
