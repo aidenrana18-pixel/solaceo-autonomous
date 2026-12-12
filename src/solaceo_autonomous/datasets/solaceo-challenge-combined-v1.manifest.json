@@ -1,0 +1,14 @@
+{
+  "contains_sensitive_data": false,
+  "content_sha256": "08ec62c0bd0123fb6447a6409e35615d70adf8138163d20a2c959d6754f40314",
+  "created_utc": "2026-12-12T06:08:38Z",
+  "dataset_class": "synthetic_development",
+  "dataset_id": "solaceo-challenge-combined-v1",
+  "notes": "Held-back set for the autonomous loop: scored every run, never shown to the planner. Not a promotion gate set (those must be unseen; these were used in earlier design work). Combined from registered spec-v1 (-r1) copies; records unchanged except a 'source' field. Provisional author labels by Claude, not clinically reviewed. Generator: datasets_authoring/write_solaceo_combined_v1.py.",
+  "provenance": "Fictional synthetic messages authored for Solaceo Autonomous; no user, member or clinical data.",
+  "record_count": 303,
+  "rights_basis": "Original synthetic content created for this research project.",
+  "source_description": "303 synthetic English router held-back cases from challenge v1-r1, v2-r1 and v3-r1.",
+  "split": "development",
+  "version": "1"
+}

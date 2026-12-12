@@ -151,7 +151,7 @@ Ollama and `qwen3:4b` installed fresh each time, and does up to 3 governed cycle
   human, through `docs/governance/PROMOTION_GATES.md`.
 - **Kill switch:** set the repository variable `SOLACEO_KILL_SWITCH` to `on`
   (Settings > Secrets and variables > Actions > Variables), or disable the workflow.
-- **Settings:** repository variables `SOLACEO_DATASET`, `SOLACEO_GOAL`,
+- **Settings:** `config/solaceo-loop.env` (wins, so settings can change by pull request), else repository variables `SOLACEO_DATASET`, `SOLACEO_GOAL`,
   `SOLACEO_LOCAL_MODEL`, `SOLACEO_LABEL_FIELD`, `SOLACEO_TEXT_FIELD`, `SOLACEO_HOLDOUT`
   (comma-separated dataset IDs), `SOLACEO_NO_RISK_LABEL`, `SOLACEO_UNSURE_LABEL`.
 - For it to open pull requests, tick *Allow GitHub Actions to create and approve pull

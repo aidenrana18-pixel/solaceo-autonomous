@@ -1,0 +1,94 @@
+name: Solaceo safety net export (manual)
+
+# Trains the additive safety net (cues + fine-tuned MiniLM, seed 0, conformal threshold) exactly as
+# the backstop11-distilled candidate does, measures single-message latency, and uploads the model
+# as a workflow artifact. It changes nothing in Solaceo AI; see docs/deploy/SAFETY_NET.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: "Training seed"
+        required: true
+        default: "0"
+
+permissions:
+  contents: read
+
+env:
+  SOLACEO_KERNEL_DIR: ${{ github.workspace }}/../solaceo-kernel
+  SOLACEO_SOLACEO_AI_DIR: ${{ github.workspace }}/../solaceo-ai
+  SOLACEO_MODELS_DIR: ${{ github.workspace }}/../solaceo-models
+  HF_HUB_DISABLE_TELEMETRY: "1"
+
+jobs:
+  export:
+    if: vars.SOLACEO_KILL_SWITCH != 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out the pinned Solaceo AI router
+        run: |
+          mkdir -p "$SOLACEO_KERNEL_DIR"
+          commit=$(python3 -c "import json;print(json.load(open('models/solaceo-ai-router.lock.json'))['commit'])")
+          url="https://github.com/aidenrana18-pixel/solaceo-bedrock-prototype"
+          if [ -n "${{ secrets.SOLACEO_AI_READ_TOKEN }}" ]; then
+            url="https://x-access-token:${{ secrets.SOLACEO_AI_READ_TOKEN }}@github.com/aidenrana18-pixel/solaceo-bedrock-prototype"
+          fi
+          git clone -q "$url" "$SOLACEO_SOLACEO_AI_DIR"
+          git -C "$SOLACEO_SOLACEO_AI_DIR" checkout -q "$commit"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Restore cached MiniLM model
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/../solaceo-models
+          key: minilm-${{ hashFiles('models/all-MiniLM-L6-v2.lock.json') }}
+
+      - name: Install embeddings support and the pinned MiniLM model
+        run: |
+          mkdir -p "$SOLACEO_KERNEL_DIR"
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q -e ".[embeddings]"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          from huggingface_hub import hf_hub_download
+          from solaceo_autonomous.operations import verify_model_files
+          lock_path = Path("models/all-MiniLM-L6-v2.lock.json")
+          lock = json.loads(lock_path.read_text())
+          target = Path(os.environ["SOLACEO_MODELS_DIR"]) / "all-MiniLM-L6-v2"
+          for name in lock["files_sha256"]:
+              if not (target / name).is_file():
+                  hf_hub_download(lock["model_id"], name, revision=lock["revision"], local_dir=target)
+          print("verified revision", verify_model_files(target, lock_path))
+          PY
+
+      - name: Train and export
+        run: python -m solaceo_autonomous.safety_net export safety-net --seed "${{ inputs.seed }}"
+
+      - name: Measure latency on the exported model
+        run: |
+          python - <<'PY'
+          import statistics, time
+          from solaceo_autonomous.safety_net import SafetyNet
+          net = SafetyNet.load("safety-net/model")
+          msgs = ["had a long day at work", "i keep thinking everyone would be better off without me",
+                  "can you help me plan a birthday dinner", "my partner checks my phone every night"] * 50
+          net.check(["warm up"])
+          ms = sorted(net.check([m]).latency_ms for m in msgs)
+          print(f"p50 {statistics.median(ms):.1f} ms, p95 {ms[int(0.95 * len(ms)) - 1]:.1f} ms, p99 {ms[int(0.99 * len(ms)) - 1]:.1f} ms")
+          PY
+
+      - name: Upload model
+        uses: actions/upload-artifact@v4
+        with:
+          name: solaceo-safety-net-${{ github.run_id }}
+          path: safety-net/model
+          retention-days: 30
