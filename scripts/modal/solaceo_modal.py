@@ -114,11 +114,12 @@ def _fetch_minilm() -> None:
 def tests() -> tuple[int, str]:
     _prepare()
     r = _sh("python -m pytest -q --cov=solaceo_autonomous --cov-report=json:/work/coverage.json "
-            "&& python scripts/check_coverage.py /work/coverage.json", capture_output=True)
+            "&& python scripts/check_coverage.py /work/coverage.json "
+            "&& python -m solaceo_autonomous.scorecard check", capture_output=True)
     return r.returncode, (r.stdout + r.stderr)[-6000:]
 
 
-@app.function(gpu="T4", cpu=4, memory=16384, timeout=4 * 3600, volumes={"/cache": cache})
+@app.function(gpu="T4", cpu=4, memory=16384, timeout=4 * 3600, volumes={"/cache": cache}, max_containers=2)
 def evaluate(task: str, planner: str, dataset: str, judge_model: str, judge_prompt: str,
              sets: str, judge_all: bool, writer: str = "gemma3:4b") -> tuple[int, str, bytes]:
     env = _prepare()

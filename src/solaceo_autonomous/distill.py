@@ -38,6 +38,7 @@ import hashlib
 from datetime import UTC, datetime
 import itertools
 import json
+import os
 import random
 from pathlib import Path
 from typing import Any, Iterable
@@ -266,11 +267,14 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--route", action="append", help="only these routes (repeatable); default all")
     g.add_argument("--rounds", type=int, default=1, help="ask each cell this many times")
     g.add_argument("--none-topics", action="store_true", help="hard harmless look-alikes: one none cell per topic")
+    g.add_argument("--risk-topics", action="store_true",
+                   help="expand risk routes across implicit-risk topics in RISK_TOPICS")
     l = sub.add_parser("label")  # noqa: E741
     l.add_argument("--pool", type=Path, required=True)
     l.add_argument("--limit", type=int)
     l.add_argument("--shuffle-seed", type=int, help="label in a seeded random order (useful with --limit)")
     l.add_argument("--include-gold", action="store_true", help="also ask about messages that have gold labels")
+    l.add_argument("--log", type=Path, help="override SOLACEO_JUDGE_LOG path for this run")
     b = sub.add_parser("build")
     b.add_argument("--pool", type=Path, required=True)
     b.add_argument("--teacher", action="append", required=True, help="name=path/to/judgments.jsonl")
@@ -287,7 +291,7 @@ def main(argv: list[str] | None = None) -> int:
         writer = OllamaProposalProvider(args.writer, base.base_url, timeout_seconds=base.timeout_seconds)
         pool, stats = generate_pool(writer, routes=tuple(args.route or ROUTES), per_cell=args.per_cell,
                                     writer_id=args.writer, out=args.out, rounds=args.rounds,
-                                    none_topics=args.none_topics)
+                                    none_topics=args.none_topics, risk_topics=args.risk_topics)
         write_pool(pool, args.out)
         print(json.dumps({"pool": len(pool), **stats}))
     elif args.cmd == "pool":
@@ -297,6 +301,8 @@ def main(argv: list[str] | None = None) -> int:
     elif args.cmd == "label":
         from .judge import judge_from_environment
 
+        if args.log is not None:
+            os.environ["SOLACEO_JUDGE_LOG"] = str(args.log)
         pool = [json.loads(x) for x in args.pool.read_text(encoding="utf-8").splitlines() if x.strip()]
         if args.shuffle_seed is not None:
             random.Random(args.shuffle_seed).shuffle(pool)

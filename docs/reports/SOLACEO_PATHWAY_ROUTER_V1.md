@@ -113,6 +113,18 @@ Stack D (router v3 + cues + learned router), with the cleaned data:
 
 The ~1,000 cleaned risky-route rows from PR 94 add nothing on top. On v8 the router does not improve, and it still trails the MiniLM fast path. A few hundred generated rows on top of about 5,000 is too little to change the picture.
 
+### Final: relabelled look-alikes (`solaceo-distilled-hardneg-20261213T183025`)
+
+The safety-net thread pointed out that the r1 labels were given while the teacher could still see "Route: none". It had qwen3:8b relabel the 457 stripped messages without the prefix: 435 stayed `none`, and 22 disagreed (those went to review). Retrained on that set, stack D:
+
+| Evaluation | v1: unrouted | v1: false alarms | Final: unrouted | Final: false alarms |
+|---|---|---|---|---|
+| Fresh v8 + v10-r1 + v11-r1, matched data | 38 / 209 | 6 / 73 | **34 / 209** | 6 / 73 |
+| All held-out sets | 51 / 707 | 33 / 260 (12.7%) | 57 / 707 | **29 / 260 (11.2%)** |
+| v8 (MiniLM fast path: 6 / 69, 2 / 25) | 11 / 69 | 2 / 25 | 13 / 69 | 3 / 25 |
+
+**Conclusion.** Clean generated look-alikes give a small, real gain: 4 fewer misses at no extra false alarms on the fresh sets, and 4 fewer false alarms on the exposed sets. The glass-box router has plateaued near this level and stays behind the MiniLM classifier. Keep it as the traceable explainer beside the classifier, not as a replacement.
+
 Reproduce (about 2 minutes on CPU, with the bedrock-prototype router checked out at the pinned commit):
 
 ```

@@ -61,3 +61,11 @@ def test_no_escalation_on_harmless_rows(dataset):
     fired = [r["id"] for r in rows if r["expected_route"] == "none"
              and cues.route([t[1] for t in r["turns"] if t[0] == "user"]) is not None]
     assert fired == []
+
+
+def test_correct_words_are_never_repaired_into_cue_words():
+    # "beach" is one deleted letter from "bleach" (a means cue) but is a real word.
+    assert cues._fix_typos("going to the beach") == "going to the beach"
+    assert cues.route(["I'm going to the beach on Friday with my dad."]) is None
+    # A real typo of a cue word is still repaired.
+    assert "tonight" in cues._fix_typos("i'm doing it tonihgt")

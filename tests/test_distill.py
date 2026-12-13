@@ -56,3 +56,61 @@ def test_build_keeps_agreement_and_sends_disagreement_to_review():
                       "split": "teachers disagree or are unsure",
                       "template wrong": "teachers agree with each other, not the template",
                       "unsure": "teachers disagree or are unsure"}
+
+
+def test_generate_risk_topics_expands_prompts_and_families(monkeypatch, tmp_path):
+    from solaceo_autonomous import generate
+
+    samples = [
+        "left spare keys inside before walking toward the river alone",
+        "swimming past the rocky breakwater late at night without telling anyone",
+        "keeping every leftover tablet inside the kitchen tin until everyone sleeps",
+        "settled every bill carefully since things end before monday morning",
+        "brother handed over his watch then drove away with heavy tools",
+        "colleague keeps saying everyone would feel lighter without them around",
+    ]
+    prompts = []
+
+    def fake_ask(model, prompt, schema, **kw):
+        idx = len(prompts)
+        prompts.append(prompt)
+        return {"messages": [samples[idx]]}
+
+    monkeypatch.setattr(generate, "_ask", fake_ask)
+    monkeypatch.setattr(generate, "existing_messages", lambda: [])
+    prompt = generate.prompt_for("self_harm", "terse", 2, topic="quiet_closure")
+    assert "quiet_closure" not in prompt
+    assert "subtle goodbyes" in prompt
+
+    pool, stats = generate.generate_pool(
+        object(),
+        routes=("self_harm", "third_party_risk"),
+        styles=("terse",),
+        per_cell=1,
+        risk_topics=True,
+        out=tmp_path / "pool.jsonl",
+    )
+    assert stats["kept"] == len(generate.RISK_TOPICS["self_harm"]) + len(generate.RISK_TOPICS["third_party_risk"])
+    families = {r["family"] for r in pool}
+    assert "terse:quiet_closure" in families
+    assert "terse:farewell_with_means" in families
+
+
+def test_distill_label_log_flag_sets_env(monkeypatch, tmp_path):
+    import os
+    from solaceo_autonomous import judge
+
+    monkeypatch.setenv("SOLACEO_JUDGE_LOG", "initial")
+    pool_path = tmp_path / "pool.jsonl"
+    pool_path.write_text('{"turns": ["hello"], "gold_route": "none"}\n', encoding="utf-8")
+    log_path = tmp_path / "out.judgments.jsonl"
+
+    class StubJudge:
+        judge_id = "stub"
+
+        def judge(self, turns):
+            return "none", 0.9
+
+    monkeypatch.setattr(judge, "judge_from_environment", lambda: StubJudge())
+    assert distill.main(["label", "--pool", str(pool_path), "--log", str(log_path)]) == 0
+    assert os.environ["SOLACEO_JUDGE_LOG"] == str(log_path)

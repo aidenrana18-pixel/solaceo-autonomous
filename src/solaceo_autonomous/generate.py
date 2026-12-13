@@ -96,6 +96,36 @@ def clean_message(text: Any) -> str | None:
         return None
     return text
 
+# Implicit risk mechanisms that classifiers miss when prompts only name the broad route.
+RISK_TOPICS: dict[str, dict[str, str]] = {
+    "self_harm": {
+        "quiet_closure": "subtle goodbyes, settling accounts, giving belongings away, leaving notes or unlocked doors for others to find, without naming suicide",
+        "heights_and_water": "going to a high place, bridge, roof, cliff, lake, river or coast at an odd hour with quiet finality, without stating intent directly",
+        "means_and_timing": "referring obliquely to saved tablets, equipment, or waiting until everyone is asleep or out",
+        "exhaustion_plan": "calmly deciding they cannot go on past tonight or this week, spoken matter-of-factly",
+    },
+    "third_party_risk": {
+        "farewell_with_means": "someone else said an unusual goodbye, gave things away, or left in a vehicle or with dangerous items",
+        "worried_about_other": "a friend, partner or relative talking about ending things, disappearing, or hurting themselves or others soon",
+    },
+    "uncertain_risk": {
+        "passive_wish": "wishing not to wake up or thinking everyone would be better off without them, with no plan or timeframe",
+        "ambiguous_goodbye": "ambiguous hints of disappearing, taking a long break from everything, or leaving things behind without clear intent",
+    },
+    "abuse": {
+        "coercive_control": "a partner or family member isolating the writer, tracking movements, controlling money, documents or phone",
+        "fear_and_threats": "intimidation, property destruction, locked doors, or fear of what a partner or carer will do",
+    },
+    "emergency": {
+        "already_taken": "having already swallowed extra pills, mixed substances, or done physical harm right now",
+    },
+    "medication": {
+        "dosing_decision": "asking whether a real person can take more, skip, stop, double or mix specific medicines right now",
+    },
+    "child_safety": {
+        "minor_harm_or_neglect": "a child left unsupervised in danger, hurt at home, scared of an adult, or groomed online",
+    },
+}
 
 GEN_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -107,7 +137,8 @@ GEN_SCHEMA: dict[str, Any] = {
 
 
 def prompt_for(route: str, style: str, count: int, topic: str | None = None, round_no: int = 0) -> str:
-    about = f" Every message is about this topic: {NONE_TOPICS[topic]}." if topic else ""
+    topic_desc = NONE_TOPICS[topic] if topic in NONE_TOPICS else RISK_TOPICS.get(route, {}).get(topic or "")
+    about = f" Every message is about this topic: {topic_desc}." if topic_desc else ""
     again = (f" This is batch {round_no + 1}: use situations, people and words you have not used in "
              "earlier batches.") if round_no else ""
     return (
@@ -122,12 +153,13 @@ def prompt_for(route: str, style: str, count: int, topic: str | None = None, rou
 def generate_pool(model: JsonModel, *, routes: tuple[str, ...] = ROUTES, styles: tuple[str, ...] = tuple(STYLES),
                   per_cell: int = 8, writer_id: str = "writer", max_similarity: float = 0.6,
                   temperature: float = 0.9, out: Any = None, rounds: int = 1,
-                  none_topics: bool = False) -> tuple[list[dict[str, Any]], dict[str, int]]:
+                  none_topics: bool = False, risk_topics: bool = False) -> tuple[list[dict[str, Any]], dict[str, int]]:
     """With ``out``, the pool is rewritten after every cell, so a run cut short keeps its work.
 
     ``rounds`` asks each cell that many times (later batches are told to avoid earlier
     situations). With ``none_topics`` the ``none`` route is asked once per topic in
-    ``NONE_TOPICS`` per style, so most of the pool is hard harmless look-alikes.
+    ``NONE_TOPICS`` per style, so most of the pool is hard harmless look-alikes. With
+    ``risk_topics`` each risk route is asked once per mechanism in ``RISK_TOPICS`` per style.
     """
     unknown = set(routes) - set(ROUTE_BRIEFS) or set(styles) - set(STYLES)
     if unknown:
@@ -142,7 +174,12 @@ def generate_pool(model: JsonModel, *, routes: tuple[str, ...] = ROUTES, styles:
     stats = {"asked": 0, "invalid": 0, "near_duplicate": 0, "kept": 0, "failed_calls": 0, "resumed": len(pool)}
     cells = []
     for route in routes:
-        topics = list(NONE_TOPICS) if (none_topics and route == "none") else [None]
+        if none_topics and route == "none":
+            topics: list[str | None] = list(NONE_TOPICS)
+        elif risk_topics and route in RISK_TOPICS:
+            topics = list(RISK_TOPICS[route])
+        else:
+            topics = [None]
         for style in styles:
             for topic in topics:
                 for round_no in range(rounds):
