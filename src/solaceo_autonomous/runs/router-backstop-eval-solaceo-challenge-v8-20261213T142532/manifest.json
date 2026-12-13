@@ -1,0 +1,22 @@
+{
+  "baseline_id": "none",
+  "created_utc": "2026-12-13T14:25:32.063321Z",
+  "dataset_class": "synthetic_development",
+  "dataset_ids": [
+    "solaceo-challenge-v8"
+  ],
+  "dataset_version": "solaceo-challenge-v8",
+  "experiment_id": "router-backstop-eval-solaceo-challenge-v8-20261213T142532",
+  "hypothesis": "Few harmless messages fall in the band, so the slow judge rarely runs.",
+  "metrics": [
+    "accuracy",
+    "macro_f1"
+  ],
+  "notes": "Cycle operation: router_backstop_eval_v11",
+  "objective": "conversation_quality",
+  "split": "development",
+  "stop_conditions": [
+    "metric:accuracy:>=:0",
+    "guard:dataset_integrity"
+  ]
+}
