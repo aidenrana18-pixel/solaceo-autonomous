@@ -60,3 +60,7 @@ def test_repo_loop_config_sets_every_field_the_modal_loop_cannot_read_elsewhere(
     assert settings["SOLACEO_TEXT_FIELD"] == "turns"
     assert settings["SOLACEO_NO_RISK_LABEL"] == "none"
     assert settings["SOLACEO_KILL_SWITCH"] != "on"
+
+
+def test_gpu_concurrency_stays_under_eight() -> None:
+    assert ci.MAX_GPU_EVALUATIONS + 1 + 1 + 1 < 8  # evaluations, the loop, the manual runner, the live judge

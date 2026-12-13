@@ -11,6 +11,8 @@ Nothing runs on the Mac or on GitHub Actions. This app is deployed once to Modal
   ``solaceo-continuous`` workflow did) and records them on the rolling ``autonomous-results``
   branch and PR. If no cycle is recorded for 24 hours, ``poll`` opens an issue, and closes it
   when the loop recovers.
+* At most 5 GPUs run at once from this app (4 evaluations and the loop; Aiden asked for fewer
+  than 8). Further ``/modal`` requests queue until one finishes.
 * A PR comment from the owner that starts with ``/modal`` starts an evaluation on a T4 GPU:
 
       /modal ensemble                          (fresh sets v8, v10-r1, v11-r1)
@@ -54,6 +56,7 @@ EVAL_TASKS = ("ensemble", "candidate", "distill", "run")
 EVAL_KEYS = {"sets", "traffic", "planner", "dataset", "prompt", "model", "judge_all", "writer"}
 SAFE_ARG = re.compile(r"[A-Za-z0-9_./=:,+-]+")
 MAX_RESULT_BYTES = 20 * 1024 * 1024
+MAX_GPU_EVALUATIONS = 4  # + 1 loop = 5 GPUs here; + 1 manual runner + 1 live judge = 7 < 8 (Aiden)
 
 image = (
     modal.Image.debian_slim(python_version="3.12")
@@ -203,7 +206,9 @@ def parse_command(body: str) -> tuple[str, dict] | None:
     return task, args
 
 
-@app.function(gpu="T4", cpu=4, memory=16384, timeout=4 * 3600, volumes={"/cache": cache})
+# Aiden, 2026-12-14: fewer than 8 GPUs at once. At most MAX_GPU_EVALUATIONS evaluations plus the loop.
+@app.function(gpu="T4", cpu=4, memory=16384, timeout=4 * 3600, volumes={"/cache": cache},
+              max_containers=MAX_GPU_EVALUATIONS)
 def evaluate(pr: int, branch: str, task: str, args: dict) -> None:
     repo, router = Path("/work/repo"), Path("/work/router")
     try:
@@ -303,7 +308,7 @@ def loop_overdue(last_ok: float | None, watching_since: float, now: float) -> bo
 
 
 @app.function(gpu="T4", cpu=4, memory=16384, timeout=2 * 3600, volumes={"/cache": cache},
-              schedule=modal.Cron("17 3 * * *"))
+              schedule=modal.Cron("17 3 * * *"), max_containers=1)
 def loop() -> None:
     """The daily autonomy loop (was .github/workflows/solaceo-continuous.yml): 3 governed cycles on main,
     recorded on the rolling `autonomous-results` branch and its PR. Stop it with SOLACEO_KILL_SWITCH=on

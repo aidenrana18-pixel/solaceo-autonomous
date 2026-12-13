@@ -118,7 +118,7 @@ def tests() -> tuple[int, str]:
     return r.returncode, (r.stdout + r.stderr)[-6000:]
 
 
-@app.function(gpu="T4", cpu=4, memory=16384, timeout=4 * 3600, volumes={"/cache": cache})
+@app.function(gpu="T4", cpu=4, memory=16384, timeout=4 * 3600, volumes={"/cache": cache}, max_containers=1)
 def evaluate(task: str, planner: str, dataset: str, judge_model: str, judge_prompt: str,
              sets: str, judge_all: bool, writer: str = "gemma3:4b") -> tuple[int, str, bytes]:
     env = _prepare()
