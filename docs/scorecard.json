@@ -18,7 +18,8 @@
    "sources": [
     "docs/reports/SOLACEO_JUDGE_P3_V12_V13.md",
     "docs/reports/SOLACEO_PATHWAY_ROUTER_V1.md",
-    "docs/reports/ROBUSTNESS_V1.md"
+    "docs/reports/ROBUSTNESS_V1.md",
+    "docs/reports/SPELLING_REPAIR_V1.md"
    ]
   },
   {

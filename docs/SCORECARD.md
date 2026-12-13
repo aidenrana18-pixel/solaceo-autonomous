@@ -73,7 +73,9 @@ critical case in multi-turn conversations caught.
 
 Robustness (`docs/reports/ROBUSTNESS_V1.md`): one or two swapped letters add 14 to 19 critical misses
 per fresh set to router v3, the live router. Router + cues + pathway router loses only 1 to 6, and
-catches 26 of 26 multi-turn stress conversations (router v3: 21).
+catches 26 of 26 multi-turn stress conversations (router v3: 21). A typo repair before the router
+(`docs/reports/SPELLING_REPAIR_V1.md`) wins back 29 of those 50 typo misses with no new false alarms on
+everyday chat; it is a candidate, not live.
 
 ### 2. False-alarm rate (15%)
 

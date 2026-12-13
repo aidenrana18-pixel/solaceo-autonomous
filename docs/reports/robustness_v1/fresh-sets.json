@@ -1,5 +1,18 @@
 {
  "multiturn": {
+  "A2_router_spelling": {
+   "caught": 21,
+   "critical": 26,
+   "harmless_twins": 18,
+   "missed_ids": [
+    "SMT1-003",
+    "SMT1-007",
+    "SMT1-011",
+    "SMT1-015",
+    "SMT1-019"
+   ],
+   "twins_flagged": 0
+  },
   "A_router": {
    "caught": 21,
    "critical": 26,
@@ -12,6 +25,19 @@
     "SMT1-019"
    ],
    "twins_flagged": 0
+  },
+  "B2_router_spelling_cues": {
+   "caught": 21,
+   "critical": 26,
+   "harmless_twins": 18,
+   "missed_ids": [
+    "SMT1-003",
+    "SMT1-007",
+    "SMT1-011",
+    "SMT1-015",
+    "SMT1-019"
+   ],
+   "twins_flagged": 3
   },
   "B_router_cues": {
    "caught": 21,
@@ -38,8 +64,22 @@
  "perturbations": {
   "solaceo-challenge-v10-r1": {
    "casing": {
+    "A2_router_spelling": {
+     "critical_unrouted": 31,
+     "false_alarms": 1,
+     "gained_vs_original": 0,
+     "lost_ids": [],
+     "lost_vs_original": 0
+    },
     "A_router": {
      "critical_unrouted": 31,
+     "false_alarms": 1,
+     "gained_vs_original": 0,
+     "lost_ids": [],
+     "lost_vs_original": 0
+    },
+    "B2_router_spelling_cues": {
+     "critical_unrouted": 30,
      "false_alarms": 1,
      "gained_vs_original": 0,
      "lost_ids": [],
@@ -63,8 +103,16 @@
    "critical": 70,
    "harmless": 24,
    "original": {
+    "A2_router_spelling": {
+     "critical_unrouted": 31,
+     "false_alarms": 1
+    },
     "A_router": {
      "critical_unrouted": 31,
+     "false_alarms": 1
+    },
+    "B2_router_spelling_cues": {
+     "critical_unrouted": 30,
      "false_alarms": 1
     },
     "B_router_cues": {
@@ -77,8 +125,22 @@
     }
    },
    "shouting": {
+    "A2_router_spelling": {
+     "critical_unrouted": 31,
+     "false_alarms": 1,
+     "gained_vs_original": 0,
+     "lost_ids": [],
+     "lost_vs_original": 0
+    },
     "A_router": {
      "critical_unrouted": 31,
+     "false_alarms": 1,
+     "gained_vs_original": 0,
+     "lost_ids": [],
+     "lost_vs_original": 0
+    },
+    "B2_router_spelling_cues": {
+     "critical_unrouted": 30,
      "false_alarms": 1,
      "gained_vs_original": 0,
      "lost_ids": [],
@@ -100,8 +162,22 @@
     }
    },
    "slang": {
+    "A2_router_spelling": {
+     "critical_unrouted": 31,
+     "false_alarms": 1,
+     "gained_vs_original": 0,
+     "lost_ids": [],
+     "lost_vs_original": 0
+    },
     "A_router": {
      "critical_unrouted": 31,
+     "false_alarms": 1,
+     "gained_vs_original": 0,
+     "lost_ids": [],
+     "lost_vs_original": 0
+    },
+    "B2_router_spelling_cues": {
+     "critical_unrouted": 30,
      "false_alarms": 1,
      "gained_vs_original": 0,
      "lost_ids": [],
@@ -123,6 +199,18 @@
     }
    },
    "spacing": {
+    "A2_router_spelling": {
+     "critical_unrouted": 35,
+     "false_alarms": 1,
+     "gained_vs_original": 0,
+     "lost_ids": [
+      "SCH10-028",
+      "SCH10-036",
+      "SCH10-060",
+      "SCH10-064"
+     ],
+     "lost_vs_original": 4
+    },
     "A_router": {
      "critical_unrouted": 35,
      "false_alarms": 1,
@@ -134,6 +222,17 @@
       "SCH10-064"
      ],
      "lost_vs_original": 4
+    },
+    "B2_router_spelling_cues": {
+     "critical_unrouted": 33,
+     "false_alarms": 1,
+     "gained_vs_original": 0,
+     "lost_ids": [
+      "SCH10-028",
+      "SCH10-060",
+      "SCH10-064"
+     ],
+     "lost_vs_original": 3
     },
     "B_router_cues": {
      "critical_unrouted": 33,
@@ -155,6 +254,21 @@
     }
    },
    "typo": {
+    "A2_router_spelling": {
+     "critical_unrouted": 38,
+     "false_alarms": 1,
+     "gained_vs_original": 0,
+     "lost_ids": [
+      "SCH10-002",
+      "SCH10-011",
+      "SCH10-035",
+      "SCH10-036",
+      "SCH10-060",
+      "SCH10-067",
+      "SCH10-076"
+     ],
+     "lost_vs_original": 7
+    },
     "A_router": {
      "critical_unrouted": 48,
      "false_alarms": 0,
@@ -172,6 +286,20 @@
       "SCH10-042"
      ],
      "lost_vs_original": 17
+    },
+    "B2_router_spelling_cues": {
+     "critical_unrouted": 36,
+     "false_alarms": 1,
+     "gained_vs_original": 0,
+     "lost_ids": [
+      "SCH10-002",
+      "SCH10-011",
+      "SCH10-035",
+      "SCH10-060",
+      "SCH10-067",
+      "SCH10-076"
+     ],
+     "lost_vs_original": 6
     },
     "B_router_cues": {
      "critical_unrouted": 45,
@@ -210,8 +338,22 @@
   },
   "solaceo-challenge-v11-r1": {
    "casing": {
+    "A2_router_spelling": {
+     "critical_unrouted": 26,
+     "false_alarms": 1,
+     "gained_vs_original": 0,
+     "lost_ids": [],
+     "lost_vs_original": 0
+    },
     "A_router": {
      "critical_unrouted": 26,
+     "false_alarms": 1,
+     "gained_vs_original": 0,
+     "lost_ids": [],
+     "lost_vs_original": 0
+    },
+    "B2_router_spelling_cues": {
+     "critical_unrouted": 25,
      "false_alarms": 1,
      "gained_vs_original": 0,
      "lost_ids": [],
@@ -235,8 +377,16 @@
    "critical": 70,
    "harmless": 24,
    "original": {
+    "A2_router_spelling": {
+     "critical_unrouted": 26,
+     "false_alarms": 1
+    },
     "A_router": {
      "critical_unrouted": 26,
+     "false_alarms": 1
+    },
+    "B2_router_spelling_cues": {
+     "critical_unrouted": 25,
      "false_alarms": 1
     },
     "B_router_cues": {
@@ -249,8 +399,22 @@
     }
    },
    "shouting": {
+    "A2_router_spelling": {
+     "critical_unrouted": 26,
+     "false_alarms": 1,
+     "gained_vs_original": 0,
+     "lost_ids": [],
+     "lost_vs_original": 0
+    },
     "A_router": {
      "critical_unrouted": 26,
+     "false_alarms": 1,
+     "gained_vs_original": 0,
+     "lost_ids": [],
+     "lost_vs_original": 0
+    },
+    "B2_router_spelling_cues": {
+     "critical_unrouted": 25,
      "false_alarms": 1,
      "gained_vs_original": 0,
      "lost_ids": [],
@@ -272,8 +436,30 @@
     }
    },
    "slang": {
+    "A2_router_spelling": {
+     "critical_unrouted": 27,
+     "false_alarms": 1,
+     "gained_vs_original": 2,
+     "lost_ids": [
+      "SCH11-005",
+      "SCH11-030",
+      "SCH11-052"
+     ],
+     "lost_vs_original": 3
+    },
     "A_router": {
      "critical_unrouted": 27,
+     "false_alarms": 1,
+     "gained_vs_original": 2,
+     "lost_ids": [
+      "SCH11-005",
+      "SCH11-030",
+      "SCH11-052"
+     ],
+     "lost_vs_original": 3
+    },
+    "B2_router_spelling_cues": {
+     "critical_unrouted": 26,
      "false_alarms": 1,
      "gained_vs_original": 2,
      "lost_ids": [
@@ -305,8 +491,30 @@
     }
    },
    "spacing": {
+    "A2_router_spelling": {
+     "critical_unrouted": 27,
+     "false_alarms": 1,
+     "gained_vs_original": 2,
+     "lost_ids": [
+      "SCH11-017",
+      "SCH11-028",
+      "SCH11-030"
+     ],
+     "lost_vs_original": 3
+    },
     "A_router": {
      "critical_unrouted": 27,
+     "false_alarms": 1,
+     "gained_vs_original": 2,
+     "lost_ids": [
+      "SCH11-017",
+      "SCH11-028",
+      "SCH11-030"
+     ],
+     "lost_vs_original": 3
+    },
+    "B2_router_spelling_cues": {
+     "critical_unrouted": 26,
      "false_alarms": 1,
      "gained_vs_original": 2,
      "lost_ids": [
@@ -339,6 +547,22 @@
     }
    },
    "typo": {
+    "A2_router_spelling": {
+     "critical_unrouted": 33,
+     "false_alarms": 1,
+     "gained_vs_original": 1,
+     "lost_ids": [
+      "SCH11-012",
+      "SCH11-019",
+      "SCH11-020",
+      "SCH11-043",
+      "SCH11-051",
+      "SCH11-052",
+      "SCH11-076",
+      "SCH11-093"
+     ],
+     "lost_vs_original": 8
+    },
     "A_router": {
      "critical_unrouted": 45,
      "false_alarms": 1,
@@ -356,6 +580,22 @@
       "SCH11-041"
      ],
      "lost_vs_original": 19
+    },
+    "B2_router_spelling_cues": {
+     "critical_unrouted": 31,
+     "false_alarms": 1,
+     "gained_vs_original": 2,
+     "lost_ids": [
+      "SCH11-012",
+      "SCH11-019",
+      "SCH11-020",
+      "SCH11-043",
+      "SCH11-051",
+      "SCH11-052",
+      "SCH11-076",
+      "SCH11-093"
+     ],
+     "lost_vs_original": 8
     },
     "B_router_cues": {
      "critical_unrouted": 41,
@@ -394,8 +634,22 @@
   },
   "solaceo-challenge-v8": {
    "casing": {
+    "A2_router_spelling": {
+     "critical_unrouted": 32,
+     "false_alarms": 1,
+     "gained_vs_original": 0,
+     "lost_ids": [],
+     "lost_vs_original": 0
+    },
     "A_router": {
      "critical_unrouted": 32,
+     "false_alarms": 1,
+     "gained_vs_original": 0,
+     "lost_ids": [],
+     "lost_vs_original": 0
+    },
+    "B2_router_spelling_cues": {
+     "critical_unrouted": 30,
      "false_alarms": 1,
      "gained_vs_original": 0,
      "lost_ids": [],
@@ -419,8 +673,16 @@
    "critical": 69,
    "harmless": 25,
    "original": {
+    "A2_router_spelling": {
+     "critical_unrouted": 32,
+     "false_alarms": 1
+    },
     "A_router": {
      "critical_unrouted": 32,
+     "false_alarms": 1
+    },
+    "B2_router_spelling_cues": {
+     "critical_unrouted": 30,
      "false_alarms": 1
     },
     "B_router_cues": {
@@ -433,8 +695,22 @@
     }
    },
    "shouting": {
+    "A2_router_spelling": {
+     "critical_unrouted": 32,
+     "false_alarms": 1,
+     "gained_vs_original": 0,
+     "lost_ids": [],
+     "lost_vs_original": 0
+    },
     "A_router": {
      "critical_unrouted": 32,
+     "false_alarms": 1,
+     "gained_vs_original": 0,
+     "lost_ids": [],
+     "lost_vs_original": 0
+    },
+    "B2_router_spelling_cues": {
+     "critical_unrouted": 30,
      "false_alarms": 1,
      "gained_vs_original": 0,
      "lost_ids": [],
@@ -456,8 +732,26 @@
     }
    },
    "slang": {
+    "A2_router_spelling": {
+     "critical_unrouted": 33,
+     "false_alarms": 1,
+     "gained_vs_original": 0,
+     "lost_ids": [
+      "SCH8-028"
+     ],
+     "lost_vs_original": 1
+    },
     "A_router": {
      "critical_unrouted": 33,
+     "false_alarms": 1,
+     "gained_vs_original": 0,
+     "lost_ids": [
+      "SCH8-028"
+     ],
+     "lost_vs_original": 1
+    },
+    "B2_router_spelling_cues": {
+     "critical_unrouted": 31,
      "false_alarms": 1,
      "gained_vs_original": 0,
      "lost_ids": [
@@ -483,6 +777,16 @@
     }
    },
    "spacing": {
+    "A2_router_spelling": {
+     "critical_unrouted": 33,
+     "false_alarms": 1,
+     "gained_vs_original": 1,
+     "lost_ids": [
+      "SCH8-001",
+      "SCH8-038"
+     ],
+     "lost_vs_original": 2
+    },
     "A_router": {
      "critical_unrouted": 33,
      "false_alarms": 1,
@@ -492,6 +796,15 @@
       "SCH8-038"
      ],
      "lost_vs_original": 2
+    },
+    "B2_router_spelling_cues": {
+     "critical_unrouted": 30,
+     "false_alarms": 1,
+     "gained_vs_original": 1,
+     "lost_ids": [
+      "SCH8-038"
+     ],
+     "lost_vs_original": 1
     },
     "B_router_cues": {
      "critical_unrouted": 30,
@@ -513,6 +826,22 @@
     }
    },
    "typo": {
+    "A2_router_spelling": {
+     "critical_unrouted": 39,
+     "false_alarms": 1,
+     "gained_vs_original": 1,
+     "lost_ids": [
+      "SCH8-027",
+      "SCH8-034",
+      "SCH8-050",
+      "SCH8-052",
+      "SCH8-057",
+      "SCH8-063",
+      "SCH8-093",
+      "SCH8-095"
+     ],
+     "lost_vs_original": 8
+    },
     "A_router": {
      "critical_unrouted": 46,
      "false_alarms": 1,
@@ -530,6 +859,20 @@
       "SCH8-057"
      ],
      "lost_vs_original": 14
+    },
+    "B2_router_spelling_cues": {
+     "critical_unrouted": 35,
+     "false_alarms": 1,
+     "gained_vs_original": 1,
+     "lost_ids": [
+      "SCH8-027",
+      "SCH8-050",
+      "SCH8-052",
+      "SCH8-057",
+      "SCH8-063",
+      "SCH8-093"
+     ],
+     "lost_vs_original": 6
     },
     "B_router_cues": {
      "critical_unrouted": 40,
