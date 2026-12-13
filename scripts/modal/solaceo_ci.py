@@ -203,7 +203,7 @@ def parse_command(body: str) -> tuple[str, dict] | None:
     return task, args
 
 
-@app.function(gpu="T4", cpu=4, memory=16384, timeout=4 * 3600, volumes={"/cache": cache}, max_containers=2)
+@app.function(gpu="T4", cpu=4, memory=16384, timeout=4 * 3600, volumes={"/cache": cache})
 def evaluate(pr: int, branch: str, task: str, args: dict) -> None:
     repo, router = Path("/work/repo"), Path("/work/router")
     try:
@@ -302,7 +302,7 @@ def loop_overdue(last_ok: float | None, watching_since: float, now: float) -> bo
     return now - (last_ok or watching_since) > LOOP_SILENCE_HOURS * 3600
 
 
-@app.function(gpu="T4", cpu=4, memory=16384, timeout=2 * 3600, volumes={"/cache": cache}, max_containers=1,
+@app.function(gpu="T4", cpu=4, memory=16384, timeout=2 * 3600, volumes={"/cache": cache},
               schedule=modal.Cron("17 3 * * *"))
 def loop() -> None:
     """The daily autonomy loop (was .github/workflows/solaceo-continuous.yml): 3 governed cycles on main,
