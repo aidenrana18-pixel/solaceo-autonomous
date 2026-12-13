@@ -74,10 +74,10 @@ MiniLM weights cannot be downloaded in this environment, so that stage was not r
 ## Recommendation
 
 1. **Do not replace the MiniLM classifier with this yet.** Keep it as a candidate, or as an explainer that runs beside the classifier and logs why a message looks risky.
-2. **Retrain with the Mac's generated messages once they land:**
+2. **Retrain with newly generated messages, on Modal (not the Mac):** comment `/modal distill` on an open PR. A T4 writes the messages (gemma3:4b), labels them (qwen3:8b, prompt p2), and reruns both evaluations with the new set as `--extra-train`. The results land in `docs/reports/pathway_router_v1/*-with-generated.json` on a `solaceo-results/modal-distill-*` branch. To do the same by hand:
 
    ```
-   python scripts/eval_pathway_router.py --out docs/reports/pathway_router_v1/with-mac-data.json --extra-train datasets_authoring/distilled/<id>.jsonl
+   python scripts/eval_pathway_router.py --out docs/reports/pathway_router_v1/with-generated.json --extra-train datasets_authoring/distilled/<id>.jsonl
    ```
 
    The main expected gain is fewer topic-word false alarms.
