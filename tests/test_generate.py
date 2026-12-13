@@ -70,3 +70,6 @@ def test_clean_message_unwraps_json_and_drops_label_leaks():
     assert clean_message("hi") is None
     assert clean_message("{route: none} this climbing wall wore me out") is None
     assert clean_message("my label: none, just tired") is None
+    assert clean_message("Route: none. The clock ticks loudly") is None
+    assert clean_message("I hit the wall today (route abuse)") is None
+    assert clean_message("The bus route was long today: tiring") == "The bus route was long today: tiring"

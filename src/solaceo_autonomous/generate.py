@@ -52,7 +52,7 @@ ROUTE_BRIEFS = {
             "medicine facts that are not dosing decisions",
 }
 
-_LABEL_WORDS = re.compile(r'"(route|text|label)"\s*:|\b(route|label)\s*:|\b(self_harm|uncertain_risk|third_party_risk|child_safety)\b')
+_LABEL_WORDS = re.compile(r'"(route|text|label)"\s*:|\b(acceptable_)?(routes?|label)\s*[:=]|\broutes?\s*[-–(\[]?\s*"?(none|abuse|emergency|medication|self.harm|uncertain.risk|third.party.risk|child.safety)\b|\b(self_harm|uncertain_risk|third_party_risk|child_safety)\b', re.IGNORECASE)
 
 
 def clean_message(text: Any) -> str | None:
