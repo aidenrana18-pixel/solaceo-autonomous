@@ -1,5 +1,5 @@
 {
- "updated_utc": "2026-12-12",
+ "updated_utc": "2026-12-13",
  "max_age_days": 7,
  "safety_cap": {
   "category": 1,
@@ -59,10 +59,10 @@
    "id": 5,
    "name": "CI and reliability",
    "weight": 0.1,
-   "today": "Hosted Actions minutes are used up. Two free or cheap routes now exist: the self-hosted Mac runner (PR 80, not confirmed registered) and Modal (`scripts/run_on_modal.sh`, first run pending). Tests pass locally.",
-   "score": 4.0,
+   "today": "Tests now run automatically on every PR on the self-hosted Mac runner (first green run 2026-12-13 on PR 82: 345 passed, coverage floors met). Hosted minutes are used up; Modal (`scripts/run_on_modal.sh`) is ready for GPU runs, first run pending. Not yet green for 14 days.",
+   "score": 6,
    "bar": "Tests run on every PR automatically, main green for 14 days, no gap in scheduled runs longer than 24 h",
-   "measured_utc": "2026-12-12",
+   "measured_utc": "2026-12-13",
    "sources": [
     "docs/MODAL.md",
     "docs/SELF_HOSTED_RUNNER.md"
