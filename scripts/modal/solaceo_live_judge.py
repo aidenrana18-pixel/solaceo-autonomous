@@ -71,7 +71,7 @@ def _ollama(path: str, body: dict | None, timeout: float) -> dict:
     data = None if body is None else json.dumps(body).encode()
     request = urllib.request.Request(OLLAMA + path, data=data, method="GET" if body is None else "POST",
                                      headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310 - loopback only
+    with urllib.request.urlopen(request, timeout=timeout) as response:
         return json.loads(response.read())
 
 
