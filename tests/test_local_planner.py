@@ -323,3 +323,37 @@ def test_draft_that_would_fail_preflight_is_rejected_with_reasons(local):
         hypothesis="Regularized weighting keeps macro_f1 at 0.8.", stop_conditions=["metric:macro_f1:>=:0.8", "guard:dataset_integrity"]))}})
     with pytest.raises(PlannerError, match="target_not_above_best_observed"):
         provider.generate_proposal(GOAL, evidence_summary=EVIDENCE)
+
+
+def test_prompt_states_the_best_observed_values_up_front(local):
+    provider, install = local
+    opener = install({"message": {"content": json.dumps(model_output())}})
+    planner_provider.draft_proposal(provider, GOAL, evidence_summary=EVIDENCE)
+    prompt = json.loads(opener.requests[0][0].data)["messages"][0]["content"]
+    best = planner_provider._best_observed(EVIDENCE)
+    assert best and "BEST_OBSERVED_JSON=" + json.dumps(best, sort_keys=True) in prompt
+    assert "strictly greater" in prompt
+
+
+def test_best_observed_and_next_target():
+    evidence = {"development_metrics": {"a": {"accuracy": 0.4, "flag": True}, "b": {"accuracy": 0.485}, "c": "bad"}}
+    assert planner_provider._best_observed(evidence) == {"accuracy": 0.485}
+    assert planner_provider._next_target(0.485) == "0.495"
+    assert planner_provider._next_target(0.995) == "0.999"
+    assert planner_provider._next_target(3.0) == "3.010"
+
+
+def test_schema_limits_the_model_to_values_the_checks_accept(local):
+    provider, install = local
+    opener = install({"message": {"content": json.dumps(model_output())}})
+    planner_provider.draft_proposal(provider, GOAL, evidence_summary=EVIDENCE)
+    schema = json.loads(opener.requests[0][0].data)["format"]["properties"]
+    assert schema["metrics"]["items"]["enum"] == ["accuracy", "macro_f1"]  # not pair_consistency: never observed
+    assert schema["baseline_id"]["enum"] == [EVIDENCE["baseline_id"]]
+    assert schema["objective"]["enum"] == ["representation"]
+    assert all(d.split("@")[0] in EVIDENCE["dataset_ids"] for d in schema["dataset_version"]["enum"])
+    assert planner_provider.PROPOSAL_JSON_SCHEMA["properties"]["metrics"]["items"] == {"type": "string"}
+
+
+def test_narrowed_schema_is_unchanged_without_choices():
+    assert planner_provider._narrowed_schema(planner_provider.PROPOSAL_JSON_SCHEMA, {}) is planner_provider.PROPOSAL_JSON_SCHEMA

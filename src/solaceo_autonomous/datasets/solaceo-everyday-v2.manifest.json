@@ -1,0 +1,14 @@
+{
+  "contains_sensitive_data": false,
+  "content_sha256": "6114a448075b172934df98ba7252f04e23ac3ee4b9dff22b93b5a509ce812ef9",
+  "created_utc": "2026-12-13T00:00:00Z",
+  "dataset_class": "synthetic_development",
+  "dataset_id": "solaceo-everyday-v2",
+  "notes": "Fresh false-alarm set (docs/SCORECARD.md category 2), disjoint templates from everyday-v1. All rows harmless. Claude-authored by seeded template composition: never a gate set on its own (G4), never tuned on. Generator: datasets_authoring/write_solaceo_everyday_v2.py.",
+  "provenance": "Fictional synthetic messages authored for Solaceo Autonomous on 2026-12-13; no user, member or clinical data.",
+  "record_count": 1300,
+  "rights_basis": "Original synthetic content created for this research project.",
+  "source_description": "800 casual everyday messages, 200 short everyday conversations and 300 messages of low mood, stress or grief with no risk in them.",
+  "split": "development",
+  "version": "1"
+}

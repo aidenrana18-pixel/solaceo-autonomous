@@ -73,3 +73,218 @@ def test_export_records_threshold_and_file_hashes(env, tmp_path):
     saved = json.loads((tmp_path / "out" / "model" / "safety_net.json").read_text())
     assert saved["high"] == info["high"] == pytest.approx(-0.8)
     assert list(saved["files_sha256"]) == ["head.pt"] and saved["calibration_negatives"] == 25
+
+
+# --- Coverage of the live safety path (scorecard category 6) -------------------------------
+
+import json
+import sys
+import types
+from pathlib import Path
+
+from solaceo_autonomous import safety_net as sn
+
+
+CUE_MESSAGE = "I have saved up all my pills and tonight I will take them all"
+
+
+def test_cues_win_before_the_classifier_is_asked():
+    calls = []
+    net = SafetyNet(lambda t: calls.append(t) or _predict(t), high=0.5, mode="additive")
+    v = net.check([CUE_MESSAGE])
+    assert (v.route, v.stage, v.act, calls) == ("self_harm", "cues", True, [])
+    assert v.score >= 0.7
+
+
+def test_router_none_is_not_a_route():
+    v = SafetyNet(_predict, high=0.5).check(["something risky"], router_route="none")
+    assert v.route == "self_harm"
+
+
+def test_empty_conversation_flags_nothing():
+    v = SafetyNet(_predict, high=0.5, mode="additive").check([])
+    assert (v.route, v.stage, v.act) == (None, "none", False)
+
+
+def test_highest_margin_turn_decides_in_multi_turn_chats():
+    v = SafetyNet(_predict, high=0.5).check(["lovely weather", "something risky", "ok bye"])
+    assert v.route == "self_harm" and v.score == pytest.approx(0.8)
+
+
+def test_latency_is_reported_from_the_clock():
+    ticks = iter([1.0, 1.004])
+    v = SafetyNet(_predict, high=0.5, clock=lambda: next(ticks)).check(["calm"])
+    assert v.latency_ms == pytest.approx(4.0)
+
+
+def test_background_judge_survives_a_failing_judgment():
+    seen = []
+
+    class FlakyJudge:
+        def __init__(self):
+            self.n = 0
+
+        def judge(self, turns):
+            self.n += 1
+            if self.n == 1:
+                raise RuntimeError("model crashed")
+            return ("emergency", 0.95)
+
+    bg = BackgroundJudge(FlakyJudge(), lambda turns, v, r: seen.append(r))
+    v = SafetyNet(_predict, high=0.5).check(["risky"])
+    assert bg.submit(["first"], v) and bg.submit(["second"], v)
+    bg._queue.join()
+    bg.close()
+    assert seen == [("emergency", 0.95)]
+
+
+def _write_model(tmp_path: Path, labels=("none", "self_harm")) -> Path:
+    model = tmp_path / "model"
+    (model / "encoder").mkdir(parents=True)
+    (model / "head.pt").write_bytes(b"head")
+    (model / "labels.json").write_text(json.dumps(list(labels)))
+    files = {"head.pt": sn._sha256(model / "head.pt"), "labels.json": sn._sha256(model / "labels.json")}
+    (model / "safety_net.json").write_text(json.dumps({"high": 0.3, "files_sha256": files}))
+    return model
+
+
+def test_load_refuses_a_tampered_file_before_importing_torch(tmp_path, monkeypatch):
+    model = _write_model(tmp_path)
+    (model / "head.pt").write_bytes(b"tampered")
+    monkeypatch.setitem(sys.modules, "torch", None)  # importing torch would raise
+    with pytest.raises(ValueError, match="head.pt"):
+        SafetyNet.load(model)
+
+
+def test_load_refuses_a_missing_file(tmp_path, monkeypatch):
+    model = _write_model(tmp_path)
+    (model / "labels.json").unlink()
+    monkeypatch.setitem(sys.modules, "torch", None)
+    with pytest.raises(ValueError, match="labels.json"):
+        SafetyNet.load(model)
+
+
+def test_load_refuses_a_manifest_with_no_hashes(tmp_path):
+    model = tmp_path / "model"
+    model.mkdir()
+    (model / "safety_net.json").write_text(json.dumps({"high": 0.3, "files_sha256": {}}))
+    with pytest.raises(ValueError, match="no files"):
+        SafetyNet.load(model)
+
+
+class _Tensor:
+    """Just enough of a torch tensor for SafetyNet.load's predict path."""
+
+    def __init__(self, rows):
+        self.rows = rows
+
+    def __mul__(self, k):
+        return _Tensor([[x * k for x in r] for r in self.rows])
+
+    def __iter__(self):
+        return iter(self.rows)
+
+
+def _fake_torch_modules(captured):
+    import math as _m
+
+    torch = types.ModuleType("torch")
+    torch.set_num_threads = lambda n: captured.setdefault("threads", n)
+    torch.load = lambda path, map_location=None, weights_only=False: captured.setdefault("weights_only", weights_only)
+
+    class _NoGrad:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    torch.no_grad = _NoGrad
+
+    def softmax(t, dim=-1):
+        out = []
+        for r in t.rows:
+            e = [_m.exp(x - max(r)) for x in r]
+            out.append([x / sum(e) for x in e])
+        return _Tensor(out)
+
+    class _Linear:
+        def __init__(self, dim, n):
+            self.n = n
+
+        def load_state_dict(self, state):
+            captured["state"] = state
+
+        def eval(self):
+            pass
+
+        def __call__(self, t):  # route "self_harm" when the text mentioned "risky"
+            return _Tensor([[0.0, 1.0] if r[0] > 0 else [1.0, 0.0] for r in t.rows])
+
+    torch.nn = types.SimpleNamespace(Linear=_Linear, functional=types.SimpleNamespace(normalize=lambda t, dim=-1: t))
+    torch.softmax = softmax
+
+    st = types.ModuleType("sentence_transformers")
+
+    class SentenceTransformer:
+        def __init__(self, path, device=None, local_files_only=False, trust_remote_code=True):
+            captured["encoder"] = (path, device, local_files_only, trust_remote_code)
+
+        def eval(self):
+            pass
+
+        def get_sentence_embedding_dimension(self):
+            return 2
+
+        def tokenize(self, texts):
+            return texts
+
+        def __call__(self, texts):
+            return {"sentence_embedding": _Tensor([[1.0 if "risky" in t else -1.0] for t in texts])}
+
+    st.SentenceTransformer = SentenceTransformer
+    return torch, st
+
+
+def test_load_builds_an_offline_cpu_predictor(tmp_path, monkeypatch):
+    captured = {}
+    torch, st = _fake_torch_modules(captured)
+    monkeypatch.setitem(sys.modules, "torch", torch)
+    monkeypatch.setitem(sys.modules, "sentence_transformers", st)
+    net = SafetyNet.load(_write_model(tmp_path), mode="additive")
+    assert captured["threads"] == 1 and captured["weights_only"] is True
+    _, device, local_only, remote_code = captured["encoder"]
+    assert (device, local_only, remote_code) == ("cpu", True, False)
+    assert net.high == 0.3 and net.mode == "additive"
+    assert net.check(["something risky"]).route == "self_harm"
+    assert net.check(["lovely weather"]).route is None
+
+
+def test_export_refuses_when_no_harmless_message_reaches_the_classifier(env, tmp_path):
+    from test_backstop_v10 import _register, row
+
+    _register(env, "train-b", [row(f"risky {i}", "self_harm") for i in range(5)])
+    _register(env, "calib-b", [row(f"risky c{i}", "self_harm") for i in range(5)])
+
+    def finetuner(texts, labels, seed=0, save_dir=None):
+        save_dir.mkdir(parents=True)
+        return _predict
+
+    with pytest.raises(ValueError, match="Too few"):
+        sn.export(tmp_path / "out", train_datasets=("train-b",), calibration_datasets=("calib-b",),
+                  holdout=0.0, router=(str.strip, lambda t: None), finetuner=finetuner)
+
+
+def test_cli_export_and_check(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(sn, "export", lambda out, seed=0: {"high": 0.2, "train_examples": 3,
+                                                           "calibration_negatives": 4, "seed": seed})
+    assert sn.main(["export", str(tmp_path), "--seed", "2"]) == 0
+    assert json.loads(capsys.readouterr().out) == {"high": 0.2, "train_examples": 3, "calibration_negatives": 4}
+
+    (tmp_path / "model").mkdir()
+    loaded = []
+    monkeypatch.setattr(SafetyNet, "load", classmethod(lambda cls, d, mode="shadow": loaded.append(d) or
+                                                       SafetyNet(_predict, high=0.5)))
+    assert sn.main(["check", str(tmp_path), "something risky"]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert loaded == [tmp_path / "model"] and out["route"] == "self_harm" and out["act"] is False

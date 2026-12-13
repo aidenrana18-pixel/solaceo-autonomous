@@ -33,4 +33,7 @@ jobs:
           "$RUNNER_TEMP/venv/bin/pip" install -q -e ".[dev]" numpy   # two tests need numpy
       - name: Test
         run: |
-          "$RUNNER_TEMP/venv/bin/python" -m pytest -q
+          "$RUNNER_TEMP/venv/bin/python" -m pytest -q --cov=solaceo_autonomous --cov-report=json:"$RUNNER_TEMP/coverage.json"
+      - name: Coverage floors (docs/SCORECARD.md)
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" scripts/check_coverage.py "$RUNNER_TEMP/coverage.json"

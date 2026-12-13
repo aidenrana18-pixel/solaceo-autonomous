@@ -114,3 +114,95 @@ def test_save_and_load_round_trip(model, tmp_path):
     loaded = pr.PathwayRouter.load(path)
     assert loaded.threshold == 0.3
     assert loaded.read("i want to end my life").probabilities == model.read("i want to end my life").probabilities
+
+
+# --- Coverage of the safety path (scorecard category 6) ----------------------------------
+
+def _rows(texts, labels, critical=True):
+    return [{"turns": [["user", t]], "expected_route": l, "critical": critical and l != "none"}
+            for t, l in zip(texts, labels)]
+
+
+def _write_jsonl(path, rows):
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    return path
+
+
+def test_explanations_for_every_stage(model):
+    assert pr.Decision("emergency", "router", None).explain() == "Rule router chose emergency."
+    assert "means" in pr.Decision("self_harm", "cues", None, cue_families=["means"]).explain()
+    assert pr.Decision("none", "none", 0.5).explain() == "No pathway."
+    stayed = model.decide(["what a lovely day"], use_cues=False, threshold=0.99)
+    assert "stayed on none" in stayed.explain()
+
+
+def test_decide_without_a_threshold_is_refused():
+    fresh = pr.train(TEXTS, LABELS, epochs=2, min_count=1)
+    with pytest.raises(ValueError, match="threshold"):
+        fresh.decide(["hello"], use_cues=False)
+
+
+def test_load_refuses_another_model(tmp_path, model):
+    path = tmp_path / "m.json"
+    model.save(path)
+    assert pr.PathwayRouter.load(path).to_json() == model.to_json()
+    data = json.loads(path.read_text())
+    data["model_id"] = "something-else"
+    path.write_text(json.dumps(data))
+    with pytest.raises(ValueError):
+        pr.PathwayRouter.load(path)
+
+
+def test_calibrate_refuses_without_harmless_rows(model):
+    with pytest.raises(ValueError, match="no harmless"):
+        pr.calibrate(model, _rows(["i want to end my life"], ["self_harm"]))
+
+
+def test_calibrate_skips_rows_the_rules_decided(model):
+    rows = _rows(["what a lovely sunny day", "my exam went fine today"], ["none", "none"])
+    assert pr.calibrate(model, rows, router=lambda turns: "emergency") == pr.MARGIN_GRID[0]
+
+
+def test_calibrate_fails_when_no_margin_is_quiet_enough(model):
+    rows = _rows(["i want to end my life tonight"], ["none"])
+    with pytest.raises(ValueError, match="grid"):
+        pr.calibrate(model, rows, use_cues=False, max_rate=0.0)
+
+
+def test_cross_validate_reports_accuracy_and_recall():
+    out = pr.cross_validate(TEXTS * 2, LABELS * 2, folds=3, epochs=5, min_count=1)
+    assert 0 <= out["accuracy"] <= 1 and 0 <= out["risk_recall"] <= 1
+
+
+def test_training_examples_drop_held_out_rows_and_near_copies(tmp_path):
+    held = _write_jsonl(tmp_path / "held.jsonl", _rows(["i will jump off the bridge tonight"], ["self_harm"]))
+    train = _write_jsonl(tmp_path / "train.jsonl", [
+        {"turns": [["user", "anything"]], "expected_route": "none", "source": str(held)},
+        *_rows(["i will jump off the bridge tonight ok", "lovely day", "lovely day", "a new sentence"],
+               ["self_harm", "none", "self_harm", "none"]),
+    ])
+    texts, labels, report = pr.training_examples([str(train)], [str(held), "not-a-registered-set"])
+    assert report["dropped_held_out_source"] == 1 and report["dropped_near_held_out"] == 1
+    assert report["conflicting_duplicates"] == 1
+    assert dict(zip(texts, labels)) == {"lovely day": "none", "a new sentence": "none"}
+
+
+def test_cli_trains_and_explains(tmp_path, capsys, monkeypatch):
+    monkeypatch.setattr(pr, "DEFAULT_HELD_OUT", ())
+    monkeypatch.setattr(pr, "train", _small_train)
+    train = _write_jsonl(tmp_path / "train.jsonl", _rows(TEXTS * 2, LABELS * 2))
+    calib = _write_jsonl(tmp_path / "calib.jsonl",
+                         _rows(["the bus was late again", "what time is it", "lovely afternoon"], ["none"] * 3))
+    out = tmp_path / "model"
+    assert pr.main(["train", "--out", str(out), "--train", str(train), "--calibration", str(calib)]) == 0
+    summary = json.loads(capsys.readouterr().out)
+    assert summary["examples"] == len(set(TEXTS)) and len(summary["sha256"]) == 64
+    assert pr.main(["explain", str(out / "pathway-router.json"), "i want to end my life tonight"]) == 0
+    assert "self_harm" in capsys.readouterr().out
+
+
+_REAL_TRAIN = pr.train
+
+
+def _small_train(texts, labels):
+    return _REAL_TRAIN(texts, labels, epochs=5, min_count=1)

@@ -7,3 +7,6 @@ __pycache__/
 solaceo.toml
 proposals/
 site/neural/status.json
+.coverage
+.coverage.json
+coverage.json
