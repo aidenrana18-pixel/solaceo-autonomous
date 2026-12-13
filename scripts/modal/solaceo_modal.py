@@ -23,8 +23,9 @@ from pathlib import Path
 
 import modal
 
+# Inside the container this file sits at /root/solaceo_modal.py, so local paths only make sense locally.
 HERE = Path(__file__).resolve()
-REPO = HERE.parents[2]
+REPO = HERE.parents[2] if modal.is_local() else Path("/src-repo")
 ROUTER = Path(os.environ.get("SOLACEO_MODAL_ROUTER_DIR", Path.home() / "solaceo-candidate-eval" / "solaceo-ai"))
 IGNORE = [".git", ".venv", "**/__pycache__", "**/*.egg-info", ".pytest_cache", ".coverage*", "node_modules"]
 
