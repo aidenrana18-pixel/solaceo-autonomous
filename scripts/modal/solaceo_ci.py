@@ -12,6 +12,7 @@ Nothing runs on the Mac or on GitHub Actions. This app is deployed once to Modal
       /modal ensemble                          (fresh sets v8, v10-r1, v11-r1)
       /modal ensemble sets=solaceo-everyday-v1
       /modal candidate planner=backstop11-budget dataset=solaceo-challenge-v8 prompt=p3
+      /modal distill [writer=gemma3:4b] [model=qwen3:8b]  (new training data, then retrain the pathway router)
       /modal run python scripts/eval_ensemble.py --out docs/reports/ensemble_v1/modal.json --judge-all
       /modal run python -m solaceo_autonomous.pathway_router train --out models/pathway
 
@@ -45,8 +46,8 @@ OWNER = "aidenrana18-pixel"
 REPO = f"{OWNER}/solaceo-autonomous"
 ROUTER_REPO = f"{OWNER}/solaceo-bedrock-prototype"
 CONTEXT = "modal/tests"
-EVAL_TASKS = ("ensemble", "candidate", "run")
-EVAL_KEYS = {"sets", "traffic", "planner", "dataset", "prompt", "model", "judge_all"}
+EVAL_TASKS = ("ensemble", "candidate", "distill", "run")
+EVAL_KEYS = {"sets", "traffic", "planner", "dataset", "prompt", "model", "judge_all", "writer"}
 SAFE_ARG = re.compile(r"[A-Za-z0-9_./=:,+-]+")
 MAX_RESULT_BYTES = 20 * 1024 * 1024
 
@@ -175,7 +176,7 @@ def evaluate(pr: int, branch: str, task: str, args: dict) -> None:
         commit = json.loads((repo / "models/solaceo-ai-router.lock.json").read_text())["commit"]
         clone(ROUTER_REPO, router, commit)
         env = repo_env(repo)
-        model, prompt = args.get("model", "qwen3:8b"), args.get("prompt", "p3")
+        model, prompt = args.get("model", "qwen3:8b"), args.get("prompt", "p2" if task == "distill" else "p3")
         subprocess.Popen(["ollama", "serve"], stdout=open("/work/ollama.log", "w"), stderr=subprocess.STDOUT)
         for _ in range(60):
             if sh("curl -fsS http://127.0.0.1:11434/api/tags", show=False).returncode == 0:
@@ -183,6 +184,8 @@ def evaluate(pr: int, branch: str, task: str, args: dict) -> None:
             time.sleep(2)
         if sh(f"ollama pull {shlex.quote(model)}").returncode:
             raise RuntimeError(f"could not pull judge model {model}")
+        if task == "distill" and sh(f"ollama pull {shlex.quote(args.get('writer', 'gemma3:4b'))}").returncode:
+            raise RuntimeError("could not pull the writer model")
         fetch = sh("python - <<'PY'\n"
                    "import json, os\nfrom pathlib import Path\nfrom huggingface_hub import hf_hub_download\n"
                    "from solaceo_autonomous.operations import verify_model_files\n"
@@ -201,6 +204,23 @@ def evaluate(pr: int, branch: str, task: str, args: dict) -> None:
         Path(env["SOLACEO_JUDGE_LOG"]).touch()
         if task == "run":
             cmd = args["command"]
+        elif task == "distill":
+            stamp = time.strftime("%Y%m%dT%H%M%S", time.gmtime())
+            ds, teacher_id = f"solaceo-distilled-gen-{stamp}", model.replace(":", "-").replace("/", "-")
+            out_dir, pool, judged = "datasets_authoring/distilled", "/work/pool.jsonl", env["SOLACEO_JUDGE_LOG"]
+            writer = shlex.quote(args.get("writer", "gemma3:4b"))
+            data = f"{out_dir}/{ds}.jsonl"
+            reports = "docs/reports/pathway_router_v1"
+            cmd = " && ".join([
+                f"SOLACEO_LOCAL_MODEL={writer} python -m solaceo_autonomous.distill generate --out {pool} --writer {writer}",
+                f"python -m solaceo_autonomous.distill label --pool {pool}",
+                f"python -m solaceo_autonomous.distill build --pool {pool} --teacher {teacher_id}={judged}"
+                f" --dataset-id {ds} --out-dir {out_dir} --review {out_dir}/{ds}.review.jsonl",
+                f"cp {pool} {out_dir}/{ds}.pool.jsonl", f"cp {judged} {out_dir}/{ds}.{teacher_id}.judgments.jsonl",
+                f"python scripts/eval_pathway_router.py --out {reports}/all-held-out-with-generated.json --extra-train {data}",
+                f"python scripts/eval_pathway_router.py --out {reports}/fresh-sets-matched-data-with-generated.json"
+                f" --extra-train {data} --held-out solaceo-challenge-v8 solaceo-challenge-v10-r1 solaceo-challenge-v11-r1",
+            ])
         elif task == "candidate":
             cmd = (f"python -m solaceo_autonomous.cycle --planner {shlex.quote(args.get('planner', 'backstop11-budget'))}"
                    f" --dataset {shlex.quote(args.get('dataset', 'solaceo-challenge-v8'))}"

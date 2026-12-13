@@ -13,6 +13,7 @@ on GitHub Actions. Use the always-on CI below; `scripts/run_on_modal.sh` is only
   to a `solaceo-results/modal-*` branch, then replies on the PR:
   - `/modal ensemble [sets=a,b] [traffic=c,d] [judge_all=1]`
   - `/modal candidate [planner=...] [dataset=...] [prompt=p3] [model=qwen3:8b]`
+  - `/modal distill [writer=gemma3:4b] [model=qwen3:8b]`: new training data, then the pathway router retrained on it
   - `/modal run [prompt=p3] python scripts/<script>.py <args>` or `python -m solaceo_autonomous.<module> <args>`
   Claude threads post these comments too (they comment with Aiden's GitHub login).
 

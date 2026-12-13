@@ -13,6 +13,7 @@ spec.loader.exec_module(ci)
 
 @pytest.mark.parametrize("body,expected", [
     ("/modal ensemble", ("ensemble", {})),
+    ("/modal distill writer=gemma3:4b", ("distill", {"writer": "gemma3:4b"})),
     ("/modal ensemble sets=a,b traffic=x,y judge_all=1", ("ensemble", {"sets": "a,b", "traffic": "x,y", "judge_all": "1"})),
     ("/modal candidate planner=backstop11-budget\nmore text", ("candidate", {"planner": "backstop11-budget"})),
     ("/modal run prompt=p3 python scripts/eval_ensemble.py --out docs/r.json --judge-all",
