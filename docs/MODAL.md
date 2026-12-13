@@ -1,5 +1,33 @@
 # Running tests and evaluations on Modal
 
+Standing rule (Aiden, 2026-12-13): every test and evaluation runs on Modal, not on the Mac and not
+on GitHub Actions. Use the always-on CI below; `scripts/run_on_modal.sh` is only for a manual run.
+
+## Always-on CI (nothing runs on the Mac)
+
+`scripts/modal/solaceo_ci.py` is deployed once and then runs by itself on Modal:
+
+- Every 5 minutes it tests the head commit of main and of every open PR that has no `modal/tests`
+  status yet, and posts the result as that status (with the failing log as a PR comment).
+- A PR comment from Aiden's account starting with `/modal` starts a GPU run and pushes the results
+  to a `solaceo-results/modal-*` branch, then replies on the PR:
+  - `/modal ensemble [sets=a,b] [traffic=c,d] [judge_all=1]`
+  - `/modal candidate [planner=...] [dataset=...] [prompt=p3] [model=qwen3:8b]`
+  - `/modal run [prompt=p3] python scripts/<script>.py <args>` or `python -m solaceo_autonomous.<module> <args>`
+  Claude threads post these comments too (they comment with Aiden's GitHub login).
+
+One-time setup (about a minute; the only step on the Mac, and it does no heavy work):
+
+1. Create a fine-grained GitHub token at https://github.com/settings/personal-access-tokens/new:
+   repository access *Only select repositories*: `solaceo-autonomous` and `solaceo-bedrock-prototype`.
+   Permissions: Contents read and write, Commit statuses read and write, Pull requests read and write,
+   Issues read and write. Expiry: 90 days.
+2. In Terminal: `python3 -m modal secret create solaceo-github GITHUB_TOKEN=<paste the token>`
+3. In a checkout of this repo: `python3 -m modal deploy scripts/modal/solaceo_ci.py`
+
+To stop it: `python3 -m modal app stop solaceo-ci`.
+
+
 GitHub Actions minutes for this private repository ran out in December 2026. Modal runs the same
 work in the cloud, billed per second, with $30 of free credit a month on the Starter plan
 (checked 2026-12-12: CPU about $0.05 per core-hour, T4 GPU about $0.54 an hour).
