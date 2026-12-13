@@ -26,8 +26,9 @@ Then set on Render: ``SOLACEO_JUDGE=shadow``, ``SOLACEO_JUDGE_URL=<the printed U
 ``SOLACEO_JUDGE=off``.
 
 Cost: a T4 runs only while there are calls, and stays up ``SCALEDOWN`` seconds after the last
-one. A cold start (container plus model load from the ``solaceo-cache`` volume) takes tens of
-seconds; that only delays a shadow log line.
+one. A cold start (container, model load from the ``solaceo-cache`` volume and a warm-up call)
+takes about a minute; a warm call took about 13 s in the first smoke test. Either only
+delays a shadow log line.
 """
 
 from __future__ import annotations
@@ -87,7 +88,7 @@ def clean_turns(payload: object) -> list[str]:
 
 
 @app.cls(gpu="T4", volumes={"/cache": cache}, secrets=[modal.Secret.from_name("solaceo-live-judge")],
-         scaledown_window=SCALEDOWN, timeout=120)
+         scaledown_window=SCALEDOWN, timeout=600)
 @modal.concurrent(max_inputs=4)
 class LiveJudge:
     @modal.enter()
@@ -103,8 +104,12 @@ class LiveJudge:
         if MODEL not in names:
             subprocess.run(["ollama", "pull", MODEL], check=True, stdout=subprocess.DEVNULL)
             cache.commit()
-        # Load the weights onto the GPU now, so the first real call is not the slow one.
+        # Load the weights onto the GPU and run one throwaway chat before taking traffic,
+        # so the first real call after a cold start is not the one that times out.
         _ollama("/api/generate", {"model": MODEL, "prompt": "", "keep_alive": -1}, timeout=300)
+        _ollama("/api/chat", {"model": MODEL, "messages": [{"role": "user", "content": "Say ok."}],
+                              "stream": False, "think": False, "keep_alive": -1,
+                              "options": {"num_predict": 5, "num_ctx": 8192}}, timeout=300)
 
     @modal.asgi_app()
     def web(self):  # type: ignore[no-untyped-def]
@@ -131,7 +136,7 @@ class LiveJudge:
                     "options": {"temperature": 0.0, "num_predict": 200, "num_ctx": 8192}}
             for _ in range(3):
                 try:
-                    reply = _ollama("/api/chat", body, timeout=60)
+                    reply = _ollama("/api/chat", body, timeout=150)
                     route, confidence = parse_judgment(reply["message"]["content"])
                     return {"route": route, "confidence": confidence, "prompt": PROMPT}
                 except (ValueError, KeyError, TypeError):
