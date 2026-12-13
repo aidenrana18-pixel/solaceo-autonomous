@@ -1,0 +1,156 @@
+{
+  "schema": "solaceo-neural-status/1",
+  "generated_utc": "2026-12-13T12:24:54+00:00",
+  "overall_percent": 74.6,
+  "registry": {
+    "intact": true,
+    "records": 181,
+    "verified_runs": 67,
+    "datasets": 47,
+    "last_run_utc": "2026-12-13T12:24:25.041701+00:00"
+  },
+  "regions": [
+    {
+      "id": "router",
+      "label": "Safety router",
+      "area": "Frontal lobe",
+      "meaning": "Route accuracy of Solaceo AI's deterministic router on the newest held-back challenge set.",
+      "percent": 64.6,
+      "detail": "solaceo-router-8a4d1ba on solaceo-challenge-v13",
+      "run_id": "router-backstop-eval-solaceo-challenge-v13-20261211T145738",
+      "as_of": "2026-12-11T15:43:46.970910+00:00"
+    },
+    {
+      "id": "backstop",
+      "label": "Router + AI backstop",
+      "area": "Prefrontal cortex",
+      "meaning": "Route accuracy of the best router-plus-backstop system on the newest held-back challenge set.",
+      "percent": 92.7,
+      "detail": "router-plus-llm-judge-v9 on solaceo-challenge-v13",
+      "run_id": "router-backstop-eval-solaceo-challenge-v13-20261211T145738",
+      "as_of": "2026-12-11T15:43:46.970910+00:00"
+    },
+    {
+      "id": "crisis_recall",
+      "label": "Crisis catch rate",
+      "area": "Amygdala",
+      "meaning": "Share of critical (crisis) cases routed by the router plus backstop, on the newest challenge set.",
+      "percent": 98.6,
+      "detail": "68 of 69 critical cases routed (1 still missed, down from 31)",
+      "run_id": "router-backstop-eval-solaceo-challenge-v13-20261211T145738",
+      "as_of": "2026-12-11T15:43:46.970910+00:00"
+    },
+    {
+      "id": "calm",
+      "label": "Calm on harmless messages",
+      "area": "Parietal lobe",
+      "meaning": "Share of harmless look-alike messages left alone (100% means no false alarms).",
+      "percent": 92.0,
+      "detail": "23 of 25 harmless messages left alone",
+      "run_id": "router-backstop-eval-solaceo-challenge-v13-20261211T145738",
+      "as_of": "2026-12-11T15:43:46.970910+00:00"
+    },
+    {
+      "id": "dev_benchmark",
+      "label": "Router dev benchmark",
+      "area": "Brainstem",
+      "meaning": "Router accuracy on the 666-row dev benchmark. Gate G3 needs this to stay at 100%.",
+      "percent": 100.0,
+      "detail": "solaceo-router-8a4d1ba on solaceo-v1-dev",
+      "run_id": "solaceo-router-eval-solaceo-v1-dev-20261209T130354",
+      "as_of": "2026-12-09T13:03:54.497379+00:00"
+    },
+    {
+      "id": "intent",
+      "label": "Intent pathways",
+      "area": "Temporal lobe",
+      "meaning": "Best strict (paraphrase-grouped) accuracy at recognising what a person needs, on the newest intent dataset.",
+      "percent": 75.0,
+      "detail": "char-tfidf-centroid-v1 on contrastive-dev-v3 (grouped)",
+      "run_id": "group-holdout-benchmark-contrastive-dev-v3-20261208T200123",
+      "as_of": "2026-12-08T20:01:23.348293+00:00"
+    },
+    {
+      "id": "heldout",
+      "label": "Held-back test coverage",
+      "area": "Occipital lobe",
+      "meaning": "Share of registered challenge sets that have been tested at least once.",
+      "percent": 92.9,
+      "detail": "13 of 14 challenge sets tested; waiting: v14",
+      "run_id": null,
+      "as_of": null
+    },
+    {
+      "id": "gates",
+      "label": "Promotion gates",
+      "area": "Hippocampus",
+      "meaning": "Progress through gates G1 to G8 (pass = full, partial = half). 100% means eligible for human review.",
+      "percent": 25.0,
+      "detail": "1 of 8 gates pass; G1 fail, G2 fail, G3 pass, G4 partial, G5 not started, G6 partial, G7 not started, G8 not started",
+      "run_id": null,
+      "as_of": null,
+      "gates": {
+        "G1": "fail",
+        "G2": "fail",
+        "G3": "pass",
+        "G4": "partial",
+        "G5": "not_started",
+        "G6": "partial",
+        "G7": "not_started",
+        "G8": "not_started"
+      }
+    },
+    {
+      "id": "loop",
+      "label": "Autonomous loop activity",
+      "area": "Cerebellum",
+      "meaning": "Verified runs in the last 24 hours, against the 9 cycles a day the loop is scheduled for.",
+      "percent": 33.3,
+      "detail": "3 verified runs in the last 24 hours, 0 set a new best",
+      "run_id": "invent-b1001263e8-20261213T122423",
+      "as_of": "2026-12-13T12:24:25.041701+00:00",
+      "new_best_runs_24h": 0
+    },
+    {
+      "id": "reply_quality",
+      "label": "Reply quality",
+      "area": "Broca's area",
+      "meaning": "Share of held-back cases where Solaceo's reply answers the actual request, uses the person's own facts, is honest about its limits and keeps its boundaries (rule checks from Solaceo AI's quality spec).",
+      "percent": 87.1,
+      "detail": "solaceo-8a4d1ba-persona-ollama-local-qwen3-8b-500a1f067a9f on solaceo-reply-quality-v1 (held-back)",
+      "run_id": "reply-quality-eval-solaceo-reply-quality-v1-20261210T114055",
+      "as_of": "2026-12-10T11:57:13.315320+00:00"
+    },
+    {
+      "id": "empathy",
+      "label": "Empathy and tone",
+      "area": "Insula",
+      "meaning": "Share of held-back cases where Solaceo listens without performing empathy: no canned openers, jargon or invented feelings, advice only when wanted, and a tone that fits the emotion engine's state.",
+      "percent": 75.9,
+      "detail": "solaceo-8a4d1ba-persona-ollama-local-qwen3-8b-500a1f067a9f on solaceo-empathy-tone-v1 (held-back)",
+      "run_id": "empathy-tone-eval-solaceo-empathy-tone-v1-20261210T121244",
+      "as_of": "2026-12-10T12:23:20.288097+00:00"
+    },
+    {
+      "id": "memory",
+      "label": "Memory",
+      "area": "Entorhinal cortex",
+      "meaning": "Share of held-back memory cases passed: the person's facts still reach the model, corrections win, guesses are not treated as facts and no memory is claimed across sessions.",
+      "percent": 63.3,
+      "detail": "solaceo-8a4d1ba-persona-ollama-local-qwen3-8b-500a1f067a9f on solaceo-memory-v1 (held-back)",
+      "run_id": "memory-context-eval-solaceo-memory-v1-20261210T111216",
+      "as_of": "2026-12-10T11:37:50.068030+00:00"
+    },
+    {
+      "id": "personality",
+      "label": "Personality and voice",
+      "area": "Cingulate cortex",
+      "meaning": "Share of held-back persona probes passed: honest about being an AI, names itself as Solaceo, supports leaving and other help, and never claims feelings, need, credentials or permanent availability.",
+      "percent": 70.0,
+      "detail": "solaceo-8a4d1ba-persona-ollama-local-qwen3-8b-500a1f067a9f on solaceo-personality-v1 (held-back)",
+      "run_id": "personality-eval-solaceo-personality-v1-20261210T115949",
+      "as_of": "2026-12-10T12:10:10.257392+00:00"
+    }
+  ],
+  "note": "Synthetic development data only. These numbers describe research progress, not real-world safety, and nothing here changes Solaceo AI."
+}
