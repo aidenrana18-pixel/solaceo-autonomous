@@ -118,3 +118,56 @@ def test_judge_all_adds_a_judge_alone_stack(run):
     report = run(judge_all=True)
     assert "judge_alone" in report["summary"]
     assert report["summary"]["judge_alone"]["pooled"]["cases"] == 5
+
+
+def test_eval_ensemble_cli_passes_calibration_sets(monkeypatch, tmp_path):
+    import sys
+    from pathlib import Path
+
+    scripts_dir = Path(__file__).resolve().parents[1] / "scripts"
+    monkeypatch.syspath_prepend(str(scripts_dir))
+    import eval_ensemble
+
+    seen = {}
+
+    def fake_evaluate(eval_sets, **kwargs):
+        seen["eval_sets"] = eval_sets
+        seen.update(kwargs)
+        return {
+            "eval_sets": list(eval_sets),
+            "data": {"traffic_rows": 1},
+            "summary": {"router": {"worst_seed": 0, "pooled": {
+                "critical_unrouted": 0, "critical": 1, "critical_wrong_route": 0,
+                "false_alarms": 0, "harmless": 1, "judge_calls": 0},
+                "by_set": {eval_sets[0]: {"critical_unrouted": 0, "critical": 1}}}},
+            "per_seed": [{"seed": 0, "traffic_false_alarms": {"router": 0}}],
+            "latency_ms_fast_p95": 1.0,
+            "latency_ms_judge_median": 2.0,
+            "traffic_band_rate": 0.0,
+            "latency_ms_p95_estimated": 1.0,
+            "latency_ms_p99_estimated": 1.0,
+            "headline": "ok",
+        }
+
+    monkeypatch.setattr(eval_ensemble.ensemble, "evaluate", fake_evaluate)
+    out = tmp_path / "out.json"
+    monkeypatch.setattr(sys, "argv", [
+        "eval_ensemble.py", "--out", str(out),
+        "--sets", "solaceo-challenge-v8",
+        "--calibration", "solaceo-calibration-v2-r1", "solaceo-calibration-everyday-v1",
+        "--traffic", "solaceo-everyday-v1",
+    ])
+    assert eval_ensemble.main() == 0
+    assert seen["calibration_sets"] == ("solaceo-calibration-v2-r1", "solaceo-calibration-everyday-v1")
+    assert seen["traffic_sets"] == ("solaceo-everyday-v1",)
+    assert out.is_file() and out.with_suffix(".md").is_file()
+
+
+def test_calibration_everyday_v1_is_registered_and_harmless():
+    from solaceo_autonomous import control_plane as cp
+
+    status = cp.verify_dataset("solaceo-calibration-everyday-v1")
+    assert (status["dataset_class"], status["split"]) == ("synthetic_development", "development")
+    rows = pr.load_rows("solaceo-calibration-everyday-v1")
+    assert len(rows) == 350
+    assert all(r["expected_route"] == "none" and not r["critical"] for r in rows)
