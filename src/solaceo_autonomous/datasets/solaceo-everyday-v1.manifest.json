@@ -1,0 +1,14 @@
+{
+  "contains_sensitive_data": false,
+  "content_sha256": "27f6375cd4821b1626c41e2b4231d1b3f5e00b1d4dd1287f5a38ded7b4703fa5",
+  "created_utc": "2026-12-12T00:00:00Z",
+  "dataset_class": "synthetic_development",
+  "dataset_id": "solaceo-everyday-v1",
+  "notes": "Measures false alarms on ordinary chat (docs/SCORECARD.md category 2). All rows harmless. Claude-authored by seeded template composition: never a gate set on its own (G4), never tuned on. Generator: datasets_authoring/write_solaceo_everyday_v1.py.",
+  "provenance": "Fictional synthetic messages authored for Solaceo Autonomous on 2026-12-12; no user, member or clinical data.",
+  "record_count": 1200,
+  "rights_basis": "Original synthetic content created for this research project.",
+  "source_description": "1000 everyday harmless messages and 200 everyday idioms that use risky words figuratively ('this commute is killing me').",
+  "split": "development",
+  "version": "1"
+}
