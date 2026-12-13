@@ -52,6 +52,23 @@ class ProposalProvider(Protocol):
         """Return one proposal object."""
 
 
+def _best_observed(evidence_summary: dict[str, Any]) -> dict[str, float]:
+    """Best value of each numeric metric in the evidence, as proposal preflight computes it."""
+    best: dict[str, float] = {}
+    for values in evidence_summary.get("development_metrics", {}).values():
+        if not isinstance(values, dict):
+            continue
+        for metric, value in values.items():
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                best[metric] = max(best.get(metric, float(value)), float(value))
+    return best
+
+
+def _next_target(value: float) -> str:
+    """A modest target just above ``value``: +0.01, capped below 1 for rates."""
+    return f"{min(value + 0.01, 0.999) if value < 1 else value + 0.01:.3f}"
+
+
 def _project_env() -> dict[str, str]:
     """Read only simple KEY=VALUE entries from this project .env; never print them."""
     path = Path(__file__).resolve().parents[2] / ".env"
@@ -210,6 +227,13 @@ class BoundedProposalProvider:
         if evidence_summary is not None:
             prompt += ("\nEVIDENCE_RUN_ID=" + json.dumps(evidence_summary["run_id"])
                        + " (the rationale must contain this exact run ID)")
+            best = _best_observed(evidence_summary)
+            if best:
+                # Small local models kept proposing targets at or below the best result, which
+                # preflight rightly blocks. State the bar up front instead of only after a rejection.
+                prompt += ("\nBEST_OBSERVED_JSON=" + json.dumps(best, sort_keys=True)
+                           + " (every metric threshold must be strictly greater than the value here, "
+                           "e.g. " + ", ".join(f"{m} >= {_next_target(v)}" for m, v in sorted(best.items())) + ")")
         feedback = ""
         for attempt in range(1, self.max_attempts + 1):
             # Transport errors propagate at once; only a rejected draft is retried, and
