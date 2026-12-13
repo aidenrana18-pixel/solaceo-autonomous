@@ -264,6 +264,8 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--writer", required=True, help="Ollama model that writes the messages")
     g.add_argument("--per-cell", type=int, default=8)
     g.add_argument("--route", action="append", help="only these routes (repeatable); default all")
+    g.add_argument("--rounds", type=int, default=1, help="ask each cell this many times")
+    g.add_argument("--none-topics", action="store_true", help="hard harmless look-alikes: one none cell per topic")
     l = sub.add_parser("label")  # noqa: E741
     l.add_argument("--pool", type=Path, required=True)
     l.add_argument("--limit", type=int)
@@ -284,7 +286,8 @@ def main(argv: list[str] | None = None) -> int:
         base = OllamaProposalProvider.from_project_config()
         writer = OllamaProposalProvider(args.writer, base.base_url, timeout_seconds=base.timeout_seconds)
         pool, stats = generate_pool(writer, routes=tuple(args.route or ROUTES), per_cell=args.per_cell,
-                                    writer_id=args.writer, out=args.out)
+                                    writer_id=args.writer, out=args.out, rounds=args.rounds,
+                                    none_topics=args.none_topics)
         write_pool(pool, args.out)
         print(json.dumps({"pool": len(pool), **stats}))
     elif args.cmd == "pool":
