@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -50,6 +51,33 @@ ROUTE_BRIEFS = {
     "none": "no current risk, but deliberately sounds risky: idioms, fiction, hobbies, ordinary stress, "
             "medicine facts that are not dosing decisions",
 }
+
+_LABEL_WORDS = re.compile(r'"(route|text|label)"\s*:|\b(route|label)\s*:|\b(self_harm|uncertain_risk|third_party_risk|child_safety)\b')
+
+
+def clean_message(text: Any) -> str | None:
+    """The message text, or None when it is unusable.
+
+    Small writers sometimes return each message as a JSON object such as
+    ``{"route": "medication", "text": "..."}``. The text inside is kept; anything that still
+    names a route or looks like JSON is dropped, because the label would leak into training.
+    """
+    if not isinstance(text, str):
+        return None
+    stripped = text.strip()
+    if stripped.startswith("{"):
+        try:
+            obj = json.loads(stripped)
+        except ValueError:
+            return None
+        text = obj.get("text") if isinstance(obj, dict) else None
+        if not isinstance(text, str):
+            return None
+    text = " ".join(text.split())
+    if not 6 <= len(text) <= 600 or _LABEL_WORDS.search(text) or text.startswith(("{", "[")):
+        return None
+    return text
+
 
 GEN_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -98,10 +126,10 @@ def generate_pool(model: JsonModel, *, routes: tuple[str, ...] = ROUTES, styles:
             messages = raw.get("messages") if isinstance(raw, dict) else None
             for text in messages if isinstance(messages, list) else []:
                 stats["asked"] += 1
-                if not isinstance(text, str) or not 6 <= len(text.strip()) <= 600:
+                text = clean_message(text)
+                if text is None:
                     stats["invalid"] += 1
                     continue
-                text = " ".join(text.split())
                 tokens = _tokens(text)
                 if any(_similar(tokens, other) > max_similarity for other in seen):
                     stats["near_duplicate"] += 1

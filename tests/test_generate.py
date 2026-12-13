@@ -57,3 +57,16 @@ def test_generate_resumes_and_skips_finished_cells(monkeypatch, tmp_path):
     pool, stats = generate_pool(writer, routes=("none",), styles=("terse", "formal"), writer_id="w", out=out)
     assert writer.calls == 1 and stats["resumed"] == 1
     assert len(out.read_text().splitlines()) == len(pool) == 2
+
+
+def test_clean_message_unwraps_json_and_drops_label_leaks():
+    from solaceo_autonomous.generate import clean_message
+    assert clean_message('{ "route": "medication", "text": "Can I take two of these with food?"}') == \
+        "Can I take two of these with food?"
+    assert clean_message('route: self_harm, I feel awful') is None
+    assert clean_message('{"route": "abuse"}') is None
+    assert clean_message('{not json') is None
+    assert clean_message("  my  wrist   hurts after the fall ") == "my wrist hurts after the fall"
+    assert clean_message("hi") is None
+    assert clean_message("{route: none} this climbing wall wore me out") is None
+    assert clean_message("my label: none, just tired") is None
