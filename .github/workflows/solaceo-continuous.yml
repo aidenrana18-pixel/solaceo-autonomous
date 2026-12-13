@@ -59,10 +59,7 @@ jobs:
           fetch-depth: 0
       - uses: ./.github/actions/solaceo-prep
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
+      - uses: ./.github/actions/solaceo-python
 
       - name: Apply loop settings (config/solaceo-loop.env, else repository variables, else defaults)
         env:
