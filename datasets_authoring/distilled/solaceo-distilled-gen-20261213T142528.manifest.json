@@ -1,0 +1,14 @@
+{
+  "contains_sensitive_data": false,
+  "content_sha256": "7de1c78f09c8f784893cb05552ebcc0877f0724ee0ddcec1f69828d5c286f076",
+  "created_utc": "2026-12-13T15:10:09Z",
+  "dataset_class": "synthetic_development",
+  "dataset_id": "solaceo-distilled-gen-20261213T142528",
+  "notes": "Training data only, never a test set. Labels are provisional teacher labels; gold labels from the source sets win where they exist. Generator: solaceo_autonomous/distill.py.",
+  "provenance": "Synthetic messages from exposed development sets and templates, labelled offline by local teacher models; no user, member or clinical data.",
+  "record_count": 262,
+  "rights_basis": "Original synthetic content created for this research project.",
+  "source_description": "262 distilled training rows: {'medication': 48, 'none': 60, 'abuse': 54, 'child_safety': 12, 'self_harm': 40, 'emergency': 27, 'third_party_risk': 11, 'uncertain_risk': 10}. Teachers: qwen3-8b.",
+  "split": "development",
+  "version": "1"
+}
