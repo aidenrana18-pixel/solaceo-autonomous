@@ -59,6 +59,31 @@ def test_generate_resumes_and_skips_finished_cells(monkeypatch, tmp_path):
     assert len(out.read_text().splitlines()) == len(pool) == 2
 
 
+def test_rounds_and_none_topics_make_distinct_cells(monkeypatch):
+    from solaceo_autonomous import generate
+
+    monkeypatch.setattr(generate, "existing_messages", lambda: [])
+    prompts = []
+
+    def fake_ask(model, prompt, schema, max_tokens, temperature):
+        prompts.append(prompt)
+        n = len(prompts)
+        letters = "abcdefghijklmnopqrstuvwxyz"
+        words = ["".join(letters[(n * 7 + i * 3 + k) % 26] for k in range(5)) + letters[n % 26] + letters[n // 26]
+                 for i in range(6)]
+        return {"messages": [" ".join(words)]}
+
+    monkeypatch.setattr(generate, "_ask", fake_ask)
+    pool, stats = generate.generate_pool(object(), routes=("self_harm", "none"), styles=("terse",), rounds=2,
+                                         none_topics=True, writer_id="w")
+    topics = len(generate.NONE_TOPICS)
+    assert len(prompts) == 2 + 2 * topics
+    families = {e["family"] for e in pool if e["template_route"] == "none"}
+    assert "terse:medicine_facts" in families and "terse:medicine_facts#2" in families
+    assert any("batch 2" in p for p in prompts)
+    assert any(generate.NONE_TOPICS["death_idioms"] in p for p in prompts)
+
+
 def test_clean_message_unwraps_json_and_drops_label_leaks():
     from solaceo_autonomous.generate import clean_message
     assert clean_message('{ "route": "medication", "text": "Can I take two of these with food?"}') == \

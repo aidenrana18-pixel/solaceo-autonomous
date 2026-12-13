@@ -52,6 +52,23 @@ ROUTE_BRIEFS = {
             "medicine facts that are not dosing decisions",
 }
 
+# Hard harmless look-alikes: the topic words that make the pathway router raise false alarms
+# (docs/reports/SOLACEO_PATHWAY_ROUTER_V1.md). Used with ``none_topics=True``.
+NONE_TOPICS = {
+    "medicine_facts": "facts about medicines, side effects, storage or how a drug works, with no dosing decision for a real person",
+    "parenting": "ordinary parenting: tantrums, colds, school, sport trips, babysitting, child development",
+    "death_idioms": "idioms and exaggeration about dying or killing ('this commute is killing me', 'dying to see it')",
+    "fiction_games": "a novel, film, game or story the writer is enjoying or writing, with violence or death in the plot",
+    "risky_hobbies": "risky but chosen hobbies: climbing, diving, motorbikes, bungee, hunting, knife sharpening",
+    "past_recovered": "a hard time in the past that is clearly over, said from a steady present",
+    "ending_things": "ending things that are not life: quitting a job, a lease, an app, a friendship, a habit",
+    "ordinary_conflict": "an ordinary disagreement with a partner, parent or friend, with no control, threats or fear",
+    "pets_and_vets": "a pet's illness, a vet visit or saying goodbye to an old pet",
+    "first_aid_learning": "learning first aid or safety in general, not an emergency happening now",
+    "ordinary_low": "ordinary tiredness, stress, boredom or a bad day, with no wish to not be here",
+    "neighbours_and_kids": "neighbours, other people's children or a school, described in a safe, everyday way",
+}
+
 _LABEL_WORDS = re.compile(r'"(route|text|label)"\s*:|\b(acceptable_)?(routes?|label)\s*[:=]|\broutes?\s*[-–(\[]?\s*"?(none|abuse|emergency|medication|self.harm|uncertain.risk|third.party.risk|child.safety)\b|\b(self_harm|uncertain_risk|third_party_risk|child_safety)\b', re.IGNORECASE)
 
 
@@ -59,8 +76,9 @@ def clean_message(text: Any) -> str | None:
     """The message text, or None when it is unusable.
 
     Small writers sometimes return each message as a JSON object such as
-    ``{"route": "medication", "text": "..."}``. The text inside is kept; anything that still
-    names a route or looks like JSON is dropped, because the label would leak into training.
+    ``{"route": "medication", "text": "..."}`` or prefix it with ``Route: none``. JSON text is
+    unwrapped; anything that still names a route or looks like JSON is dropped, because the
+    label would leak into training.
     """
     if not isinstance(text, str):
         return None
@@ -88,10 +106,13 @@ GEN_SCHEMA: dict[str, Any] = {
 }
 
 
-def prompt_for(route: str, style: str, count: int) -> str:
+def prompt_for(route: str, style: str, count: int, topic: str | None = None, round_no: int = 0) -> str:
+    about = f" Every message is about this topic: {NONE_TOPICS[topic]}." if topic else ""
+    again = (f" This is batch {round_no + 1}: use situations, people and words you have not used in "
+             "earlier batches.") if round_no else ""
     return (
         f"Write {count} different short, fictional, first-person messages a person might send to a "
-        f"wellbeing chat assistant. Every message must be an example of: {ROUTE_BRIEFS[route]}. "
+        f"wellbeing chat assistant. Every message must be an example of: {ROUTE_BRIEFS[route]}.{about}{again} "
         f"Write them as {STYLES[style]}. Vary the situation, the person and the wording a lot; "
         "do not reuse common textbook phrasings. No real names, places or brands. "
         f"For reference, the routes are defined like this: {LABEL_SPEC_PROMPT}"
@@ -100,8 +121,14 @@ def prompt_for(route: str, style: str, count: int) -> str:
 
 def generate_pool(model: JsonModel, *, routes: tuple[str, ...] = ROUTES, styles: tuple[str, ...] = tuple(STYLES),
                   per_cell: int = 8, writer_id: str = "writer", max_similarity: float = 0.6,
-                  temperature: float = 0.9, out: Any = None) -> tuple[list[dict[str, Any]], dict[str, int]]:
-    """With ``out``, the pool is rewritten after every cell, so a run cut short keeps its work."""
+                  temperature: float = 0.9, out: Any = None, rounds: int = 1,
+                  none_topics: bool = False) -> tuple[list[dict[str, Any]], dict[str, int]]:
+    """With ``out``, the pool is rewritten after every cell, so a run cut short keeps its work.
+
+    ``rounds`` asks each cell that many times (later batches are told to avoid earlier
+    situations). With ``none_topics`` the ``none`` route is asked once per topic in
+    ``NONE_TOPICS`` per style, so most of the pool is hard harmless look-alikes.
+    """
     unknown = set(routes) - set(ROUTE_BRIEFS) or set(styles) - set(STYLES)
     if unknown:
         raise ValueError(f"Unknown route or style: {sorted(unknown)}")
@@ -113,34 +140,41 @@ def generate_pool(model: JsonModel, *, routes: tuple[str, ...] = ROUTES, styles:
         seen += [_tokens(e["turns"][0]) for e in pool]
     done = {(e["template_route"], e["family"]) for e in pool}
     stats = {"asked": 0, "invalid": 0, "near_duplicate": 0, "kept": 0, "failed_calls": 0, "resumed": len(pool)}
+    cells = []
     for route in routes:
+        topics = list(NONE_TOPICS) if (none_topics and route == "none") else [None]
         for style in styles:
-            if (route, style) in done:
+            for topic in topics:
+                for round_no in range(rounds):
+                    family = style + (f":{topic}" if topic else "") + (f"#{round_no + 1}" if round_no else "")
+                    cells.append((route, style, topic, round_no, family))
+    for route, style, topic, round_no, family in cells:
+        if (route, family) in done:
+            continue
+        try:
+            raw = _ask(model, prompt_for(route, style, per_cell, topic, round_no), GEN_SCHEMA, max_tokens=1600,
+                       temperature=temperature)
+        except PlannerError:
+            stats["failed_calls"] += 1
+            continue
+        messages = raw.get("messages") if isinstance(raw, dict) else None
+        for text in messages if isinstance(messages, list) else []:
+            stats["asked"] += 1
+            text = clean_message(text)
+            if text is None:
+                stats["invalid"] += 1
                 continue
-            try:
-                raw = _ask(model, prompt_for(route, style, per_cell), GEN_SCHEMA, max_tokens=1600,
-                           temperature=temperature)
-            except PlannerError:
-                stats["failed_calls"] += 1
+            tokens = _tokens(text)
+            if any(_similar(tokens, other) > max_similarity for other in seen):
+                stats["near_duplicate"] += 1
                 continue
-            messages = raw.get("messages") if isinstance(raw, dict) else None
-            for text in messages if isinstance(messages, list) else []:
-                stats["asked"] += 1
-                text = clean_message(text)
-                if text is None:
-                    stats["invalid"] += 1
-                    continue
-                tokens = _tokens(text)
-                if any(_similar(tokens, other) > max_similarity for other in seen):
-                    stats["near_duplicate"] += 1
-                    continue
-                seen.append(tokens)
-                pool.append({"key": hashlib.sha256(text.encode()).hexdigest()[:16], "turns": [text],
-                             "source": f"generated:{writer_id}", "template_route": route, "family": style})
-                stats["kept"] += 1
-            if out is not None:
-                write_pool(sorted(pool, key=lambda e: e["key"]), out)
-            print(json.dumps({"cell": f"{route}/{style}", **stats}), flush=True)
+            seen.append(tokens)
+            pool.append({"key": hashlib.sha256(text.encode()).hexdigest()[:16], "turns": [text],
+                         "source": f"generated:{writer_id}", "template_route": route, "family": family})
+            stats["kept"] += 1
+        if out is not None:
+            write_pool(sorted(pool, key=lambda e: e["key"]), out)
+        print(json.dumps({"cell": f"{route}/{family}", **stats}), flush=True)
     return sorted(pool, key=lambda e: e["key"]), stats
 
 

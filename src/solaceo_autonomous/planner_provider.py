@@ -69,6 +69,61 @@ def _next_target(value: float) -> str:
     return f"{min(value + 0.01, 0.999) if value < 1 else value + 0.01:.3f}"
 
 
+def _evidence_choices(inventory: dict[str, Any], evidence_summary: dict[str, Any]) -> dict[str, list[str]]:
+    """The only values the checks below accept for an evidence-driven proposal.
+
+    A schema-constrained model (Ollama) gets these as enums, so it cannot pick a metric,
+    baseline or dataset that would be rejected anyway. The checks themselves are unchanged.
+    """
+    baseline = str(evidence_summary.get("baseline_id", ""))
+    details = inventory.get("baseline_details", {}).get(baseline, {})
+    supported = set(details.get("metrics", []))
+    metrics = sorted(m for m in _best_observed(evidence_summary) if m in supported)
+    datasets = [d for d in inventory.get("datasets", [])
+                if d.split("@", 1)[0] in (evidence_summary.get("dataset_ids") or [])]
+    choices: dict[str, list[str]] = {"metrics": metrics, "baseline_id": [baseline] if baseline in inventory.get("baselines", []) else [],
+               "dataset_version": datasets}
+    if details.get("objective"):
+        choices["objective"] = [details["objective"]]
+    return {key: values for key, values in choices.items() if values}
+
+
+def _narrowed_schema(schema: dict[str, Any], choices: dict[str, list[str]]) -> dict[str, Any]:
+    """A copy of ``schema`` whose fields in ``choices`` may only take those values."""
+    if not choices:
+        return schema
+    narrowed = json.loads(json.dumps(schema))
+    for key, values in choices.items():
+        if key == "metrics":
+            narrowed["properties"]["metrics"]["items"] = {"type": "string", "enum": values}
+            narrowed["properties"]["metrics"]["maxItems"] = len(values)
+        else:
+            narrowed["properties"][key] = {"type": "string", "enum": values}
+    return narrowed
+
+
+def _state_targets(hypothesis: str, stop_conditions: Any) -> str:
+    """For a hypothesis with no numbers at all, append "Target: <metric> >= <threshold>." for each
+    metric stop condition. The hypothesis then states the very targets the run is held
+    to (preflight checks the same text); thresholds still come from the model and are still
+    checked against the best observed values."""
+    from .proposal_preflight import _METRIC_STOP
+
+    text = hypothesis if isinstance(hypothesis, str) else ""
+    if re.search(r"(?<![A-Za-z_])[0-9]", text):  # a number, not the 1 in F1 or macro_f1
+        # The model wrote its own numbers: leave them for preflight to check, never paper over
+        # a hypothesis that may claim a different target than its stop condition.
+        return text
+    for condition in stop_conditions if isinstance(stop_conditions, list) else []:
+        match = _METRIC_STOP.fullmatch(condition) if isinstance(condition, str) else None
+        if not match:
+            continue
+        metric, operator, threshold = match.groups()
+        if metric.casefold() not in text.casefold() or threshold not in text:
+            text = f"{text.rstrip()} Target: {metric} {operator} {threshold}.".strip()
+    return text
+
+
 def _project_env() -> dict[str, str]:
     """Read only simple KEY=VALUE entries from this project .env; never print them."""
     path = Path(__file__).resolve().parents[2] / ".env"
@@ -234,6 +289,8 @@ class BoundedProposalProvider:
                 prompt += ("\nBEST_OBSERVED_JSON=" + json.dumps(best, sort_keys=True)
                            + " (every metric threshold must be strictly greater than the value here, "
                            "e.g. " + ", ".join(f"{m} >= {_next_target(v)}" for m, v in sorted(best.items())) + ")")
+        # Values an evidence-driven proposal may use; a schema-constrained backend gets them as enums.
+        self._choices = _evidence_choices(inventory, evidence_summary) if evidence_summary is not None else {}
         feedback = ""
         for attempt in range(1, self.max_attempts + 1):
             # Transport errors propagate at once; only a rejected draft is retried, and
@@ -286,6 +343,7 @@ class BoundedProposalProvider:
             # is rejected now, with reasons a retrying model can act on.
             from .proposal_preflight import proposal_preflight
 
+            proposal["hypothesis"] = _state_targets(proposal.get("hypothesis", ""), proposal.get("stop_conditions"))
             review = proposal_preflight(proposal, evidence_summary)
             if review["blockers"]:
                 raise PlannerError(
@@ -492,7 +550,8 @@ class OllamaProposalProvider(BoundedProposalProvider):
         return {"provider_id": self.provider_id, "reachable": True, "model_available": wanted in names}
 
     def _request_text(self, prompt: str) -> str:
-        return self.complete_json_text(prompt, PROPOSAL_JSON_SCHEMA, max_tokens=1200)
+        schema = _narrowed_schema(PROPOSAL_JSON_SCHEMA, getattr(self, "_choices", {}))
+        return self.complete_json_text(prompt, schema, max_tokens=1200)
 
     def complete_json_text(self, prompt: str, schema: dict[str, Any], *, max_tokens: int = 1200,
                            temperature: float = 0.2) -> str:

@@ -452,7 +452,7 @@ def run_cycle(planner: Planner, *, operator_attests_development_only: bool) -> d
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run one governed Solaceo Autonomous cycle")
-    parser.add_argument("--planner", choices=["baseline", "ladder", "benchmark", "router", "backstop", "backstop2", "backstop3", "backstop4", "backstop5", "backstop6", "backstop7", "backstop8", "backstop9", "backstop10", "backstop11", "backstop11-distilled", "backstop11-distilled-all", "backstop11-budget", "intent-logreg", *REPLY_PLANNERS, "gemini", "local"], default="baseline")
+    parser.add_argument("--planner", choices=["baseline", "ladder", "benchmark", "router", "backstop", "backstop2", "backstop3", "backstop4", "backstop5", "backstop6", "backstop7", "backstop8", "backstop9", "backstop10", "backstop11", "backstop11-distilled", "backstop11-distilled-all", "backstop11-budget", "backstop11-background", "intent-logreg", *REPLY_PLANNERS, "gemini", "local"], default="baseline")
     parser.add_argument("--goal", help="Research goal for the model planner")
     parser.add_argument("--dataset", help="Registered synthetic development dataset ID (baseline planner)")
     parser.add_argument("--label-field", default="strategy")
@@ -475,8 +475,13 @@ def main(argv: list[str] | None = None) -> int:
                 planner = LadderPlanner(args.dataset, _load_policy(), args.label_field)
             elif args.planner in REPLY_PLANNERS:
                 planner = BaselinePlanner(args.dataset, args.label_field, REPLY_PLANNERS[args.planner])
-            elif args.planner in ("backstop11-distilled", "backstop11-distilled-all", "backstop11-budget"):
-                extra = {"judge_budget": CASCADE_JUDGE_BUDGET} if args.planner == "backstop11-budget" else {}
+            elif args.planner in ("backstop11-distilled", "backstop11-distilled-all", "backstop11-budget",
+                                  "backstop11-background"):
+                extra: dict[str, Any] = {}
+                if args.planner in ("backstop11-budget", "backstop11-background"):
+                    extra["judge_budget"] = CASCADE_JUDGE_BUDGET
+                if args.planner == "backstop11-background":
+                    extra["judge_background"] = True  # reply on the fast path; the judge escalates after
                 train = (distilled_train_sets() if args.planner == "backstop11-distilled-all"
                          else [DISTILLED_TRAIN_SET])
                 planner = BaselinePlanner(args.dataset, args.label_field, "router_backstop_eval_v11",
