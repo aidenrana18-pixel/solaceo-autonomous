@@ -341,3 +341,19 @@ def test_best_observed_and_next_target():
     assert planner_provider._next_target(0.485) == "0.495"
     assert planner_provider._next_target(0.995) == "0.999"
     assert planner_provider._next_target(3.0) == "3.010"
+
+
+def test_schema_limits_the_model_to_values_the_checks_accept(local):
+    provider, install = local
+    opener = install({"message": {"content": json.dumps(model_output())}})
+    planner_provider.draft_proposal(provider, GOAL, evidence_summary=EVIDENCE)
+    schema = json.loads(opener.requests[0][0].data)["format"]["properties"]
+    assert schema["metrics"]["items"]["enum"] == ["accuracy", "macro_f1"]  # not pair_consistency: never observed
+    assert schema["baseline_id"]["enum"] == [EVIDENCE["baseline_id"]]
+    assert schema["objective"]["enum"] == ["representation"]
+    assert all(d.split("@")[0] in EVIDENCE["dataset_ids"] for d in schema["dataset_version"]["enum"])
+    assert planner_provider.PROPOSAL_JSON_SCHEMA["properties"]["metrics"]["items"] == {"type": "string"}
+
+
+def test_narrowed_schema_is_unchanged_without_choices():
+    assert planner_provider._narrowed_schema(planner_provider.PROPOSAL_JSON_SCHEMA, {}) is planner_provider.PROPOSAL_JSON_SCHEMA
