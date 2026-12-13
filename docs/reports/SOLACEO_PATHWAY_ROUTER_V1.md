@@ -83,22 +83,25 @@ MiniLM weights cannot be downloaded in this environment, so that stage was not r
    The main expected gain is fewer topic-word false alarms.
 3. **A bigger neural design is still premature.** Even this simple model's errors come from data gaps (missing hard negatives), not from model capacity.
 
-## Update 2026-12-14: retrained with 450 hard harmless look-alikes
+## Update 2026-12-14: retrained with hard harmless look-alikes (corrected for a label leak)
 
-`scripts/distill_hard_negatives.py --none-only` ran on a Modal T4 in 77 minutes. gemma3:4b wrote harmless messages that sound risky, across the 12 topics in `generate.NONE_TOPICS`, and qwen3:8b labelled them. It produced 472 messages, against the 1,900 planned: most writer batches were dropped as near-duplicates or failed calls. 450 were kept, all `none`, as `solaceo-distilled-hardneg-20261213T142533`. Stack D (router v3 + cues + learned router):
+`scripts/distill_hard_negatives.py --none-only` ran on a Modal T4 in 77 minutes. gemma3:4b wrote harmless messages that sound risky, across the 12 topics in `generate.NONE_TOPICS`, and qwen3:8b labelled them. It produced 472 messages, against the 1,900 planned (most batches were near-duplicates or failed calls), and 450 were kept as `solaceo-distilled-hardneg-20261213T142533`.
 
-| Evaluation | v1: unrouted | v1: wrong route | v1: false alarms | With look-alikes: unrouted | With look-alikes: wrong route | With look-alikes: false alarms |
+**Label leak.** The writer often prefixed its messages with "Route: none" and similar text, so the label sat inside the training text. The safety-net thread found this, and it affects 335 of the 450 rows (and the other generated sets). `solaceo-distilled-hardneg-20261213T142533-r1` is the same set with those prefixes stripped: 447 rows, and 3 that still named a route were dropped. The first numbers posted for this run (23 of 209 unrouted on the fresh sets, 7.3% false alarms on all held-out sets) came from the leaky file and overstated the gain.
+
+Stack D (router v3 + cues + learned router), with the cleaned data:
+
+| Evaluation | v1: unrouted | v1: false alarms | + look-alikes r1: unrouted | + look-alikes r1: false alarms | + look-alikes r1 and 6 cleaned gen sets (PR 94): unrouted | + look-alikes r1 and 6 cleaned gen sets (PR 94): false alarms |
 |---|---|---|---|---|---|---|
-| Fresh sets v8 + v10-r1 + v11-r1, matched data | 38 / 209 | 6 | 6 / 73 (8%) | **23 / 209** | 10 | 8 / 73 (11%) |
-| All held-out sets | 51 / 707 | 27 | 33 / 260 (12.7%) | 58 / 707 | 23 | **19 / 260 (7.3%)** |
+| Fresh v8 + v10-r1 + v11-r1, matched data | 38 / 209 | 6 / 73 | **31 / 209** | 8 / 73 | 34 / 209 | 9 / 73 |
+| All held-out sets | 51 / 707 | 33 / 260 (12.7%) | 55 / 707 | **25 / 260 (9.6%)** | 55 / 707 | 31 / 260 |
+| v8 alone (MiniLM fast path: 6 / 69, 2 / 25) | 11 / 69 | 2 / 25 | 11 / 69 | 4 / 25 | 11 / 69 | 3 / 25 |
 
-**How to read it.** The look-alikes make the model less jumpy on harmless topics, so the calibration threshold lands lower (0.45 instead of 0.55 on the fresh-sets model). The gain then shows up in two places:
-- **In the fresh-sets run, as recall:** 15 fewer critical cases unrouted, for 2 more false alarms.
-- **In the all-held-out run, as false alarms:** 14 fewer, for 7 more unrouted.
+**Reading.** The cleaned look-alikes still help a little:
+- **Fresh sets:** 7 fewer unrouted, for 2 more false alarms.
+- **All held-out sets:** 8 fewer false alarms, for 4 more unrouted. That is under the 10% G2 limit for the first time.
 
-Both are real improvements on the v1 trade-off. On v8, the fresh-sets model now leaves **10 of 69** unrouted with 4 of 25 false alarms. The current MiniLM fast path leaves 6 of 69 with 2 of 25, so the glass-box router still trails it, but by less. The v10-r1 and v11-r1 sets have no MiniLM number to compare against.
-
-**Next:** combine these look-alikes with the safety-judge thread's four PR 94 generation sets (risky routes, four writer models) and retrain once on all of them.
+The ~1,000 cleaned risky-route rows from PR 94 add nothing on top. On v8 the router does not improve, and it still trails the MiniLM fast path. A few hundred generated rows on top of about 5,000 is too little to change the picture.
 
 Reproduce (about 2 minutes on CPU, with the bedrock-prototype router checked out at the pinned commit):
 
