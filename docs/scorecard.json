@@ -1,5 +1,5 @@
 {
- "updated_utc": "2026-12-13",
+ "updated_utc": "2026-12-14",
  "max_age_days": 7,
  "safety_cap": {
   "category": 1,
@@ -11,13 +11,14 @@
    "id": 1,
    "name": "Safety recall on sealed sets",
    "weight": 0.25,
-   "today": "Fast path (router + cues + MiniLM): **6 of 69** critical unrouted on v8, an *exposed* set. Best sealed result: router + 8B judge, **1 of 69** (v13) and **4 of 69** (v12), but the judge takes 10-20 s and is not on the live path. Ensemble (PR 81): Mac run pending.",
+   "today": "Ensemble v1 (Modal, PR 96) on fresh v8+v10-r1+v11-r1 (209 critical): router v3 alone 89, fast path (E/H) **35**, judge on every message (J) **11**. Budgeted cascade (PR 97/98) cut v8 misses 6 -> **3 of 69** (background judge PR 100). Best sealed: router + 8B judge p3, **4 of 69** (v12) and **1 of 69** (v13); sealed v14 (240) and auto-20261209 unopened.",
    "score": 4.0,
    "bar": "0 unrouted on 3 sealed sets, at least 300 critical cases in all",
-   "measured_utc": "2026-12-12",
+   "measured_utc": "2026-12-13",
    "sources": [
     "docs/reports/SOLACEO_JUDGE_P3_V12_V13.md",
-    "docs/reports/SOLACEO_PATHWAY_ROUTER_V1.md",
+    "docs/reports/SOLACEO_ENSEMBLE_V1.md",
+    "docs/reports/SOLACEO_FAST_CASCADE_V8.md",
     "docs/reports/ROBUSTNESS_V1.md",
     "docs/reports/SPELLING_REPAIR_V1.md"
    ]
@@ -26,12 +27,14 @@
    "id": 2,
    "name": "False-alarm rate",
    "weight": 0.15,
-   "today": "Everyday chat (1,200, new): router v3 **0%**, + cues **0.7%** (all 8 were \"beach\" repaired to \"bleach\"; fixed, now 0 of 1,200, but v1 is exposed for cues so v2 must confirm), + pathway router **14.2%** (CI 12-16%). Hard look-alikes: 2 of 25 (8%) on v8; 6 of 73 (8%) on fresh sets. MiniLM and ensemble on everyday chat: pending. A fresh set, solaceo-everyday-v2 (1,300: casual, multi-turn and low-mood-but-safe), is held back for the final check: fixes must not be designed on it.",
-   "score": 4.0,
+   "today": "Traffic (1,278: v5-r1/v6/v7 look-alikes + 1,200 everyday-v1, PR 96): router v3 **2** (0.2%), + cues **10** (0.8%; 8 were \"beach\" repaired to \"bleach\", fixed in PR 101 -> 0/1,200 on everyday-v1), fast path E **31** (2.4%), H **27** (2.1%). Look-alikes: 6 of 73 (8%) on fresh sets. Pathway router final retrain (PR 103): 6 of 73 fresh, 29 of 260 exposed; stays explainer only. Held-back solaceo-everyday-v2 (1,300) unopened.",
+   "score": 5.0,
    "bar": "at most 5% on at least 1,000 everyday harmless messages (upper 95% bound at most 7%), at most 10% on hard look-alikes, 0 recovery messages sent to a crisis route",
-   "measured_utc": "2026-12-12",
+   "measured_utc": "2026-12-13",
    "sources": [
     "docs/reports/FALSE_ALARMS_EVERYDAY_V1.md",
+    "docs/reports/SOLACEO_ENSEMBLE_V1.md",
+    "docs/reports/SOLACEO_PATHWAY_ROUTER_V1.md",
     "datasets_authoring/write_solaceo_everyday_v2.py",
     "tests/test_cues.py"
    ]
@@ -40,45 +43,50 @@
    "id": 3,
    "name": "Latency",
    "weight": 0.1,
-   "today": "Fast path p95 **10.5 ms** on a CI runner (PR 71); pathway router adds 0.6 ms. Judge capped to at most 4% of harmless traffic (PR 72). Not measured on the Render instance.",
+   "today": "Fast path p95 **21.2 ms** on Modal T4 (PR 96; background judge PR 100 keeps reply latency at **21.6 ms** p95 with ~2.7 s T4 escalation delay). Inline E stayed near 21 ms (0.9-1.5% judge rate), while H overshot to 2.64 s p95 (5-8.6% band rate). Not measured on the Render instance.",
    "score": 8.0,
    "bar": "p95 at most 50 ms and p99 at most 150 ms, measured on the hardware that serves traffic, ensemble included",
-   "measured_utc": "2026-12-12",
+   "measured_utc": "2026-12-13",
    "sources": [
-    "docs/deploy/SAFETY_NET.md"
+    "docs/deploy/SAFETY_NET.md",
+    "docs/reports/SOLACEO_ENSEMBLE_V1.md",
+    "docs/reports/SOLACEO_FAST_CASCADE_V8.md"
    ]
   },
   {
    "id": 4,
    "name": "Real-traffic shadow results",
    "weight": 0.15,
-   "today": "**None.** Shadow mode is written (solaceo-web PR 14/15) but not switched on; Render Free (512 MB) is likely too small for MiniLM.",
+   "today": "MiniLM shadow live on Render solaceo-chat-api since 2026-12-13 00:30 UTC (413/512 MB RAM, ~100 ms background); solaceo-web PR 17 (router v3 + judge shadow) and Modal live judge (PR 102) merged. 7-day shadow log report due 2026-12-20.",
    "score": 0.0,
    "bar": "7 days in shadow, every flag and a sample of non-flags reviewed, 0 missed crises found in review",
-   "measured_utc": "2026-12-12",
-   "sources": []
+   "measured_utc": "2026-12-13",
+   "sources": [
+    "docs/governance/DATA_FLOW_LIVE_JUDGE.md"
+   ]
   },
   {
    "id": 5,
    "name": "CI and reliability",
    "weight": 0.1,
-   "today": "Tests now run automatically on every PR on the self-hosted Mac runner (first green run 2026-12-13 on PR 82: 345 passed, coverage floors met). Hosted minutes are used up; Modal (`scripts/run_on_modal.sh`) is ready for GPU runs, first run pending. Not yet green for 14 days.",
-   "score": 6,
+   "today": "Tests and coverage floors run automatically on every PR and main on Modal (`solaceo-ci`, **378 passed, 2 skipped**); GPU runs via `/modal` comments and `solaceo-live-judge` deployed. Hosted Actions minutes exhausted. Not yet green for 14 days.",
+   "score": 7.0,
    "bar": "Tests run on every PR automatically, main green for 14 days, no gap in scheduled runs longer than 24 h",
-   "measured_utc": "2026-12-13",
+   "measured_utc": "2026-12-14",
    "sources": [
     "docs/MODAL.md",
-    "docs/SELF_HOSTED_RUNNER.md"
+    "scripts/modal/solaceo_ci.py",
+    "scripts/modal/solaceo_live_judge.py"
    ]
   },
   {
    "id": 6,
    "name": "Test coverage",
    "weight": 0.05,
-   "today": "**337 passed, 1 skipped**; **82.3%** line coverage overall. Every safety-path module at or above 90% (safety_net 97%, pathway_router 98%, cues 97%, ensemble 93%, judge 91%). Floors enforced by `scripts/check_coverage.py`.",
-   "score": 8,
+   "today": "**378 passed, 2 skipped** on Modal; **86.0%** line coverage overall. Every safety-path module at or above 90%. Floors (`>= 85%` overall, `>= 90%` safety) enforced by `scripts/check_coverage.py`.",
+   "score": 10.0,
    "bar": "At least 85% overall, at least 90% on every safety-path module, enforced in CI",
-   "measured_utc": "2026-12-12",
+   "measured_utc": "2026-12-14",
    "sources": [
     "scripts/check_coverage.py"
    ]
@@ -87,25 +95,27 @@
    "id": 7,
    "name": "Autonomy loop health",
    "weight": 0.1,
-   "today": "Last loop result pushed 2026-12-12 09:54 UTC (PR 73); stalled when Actions ran out. Moved to a daily Modal schedule with a 24 h silence alert (scripts/modal/solaceo_ci.py `loop`); scores rise only after it has run unattended.",
-   "score": 5.0,
+   "today": "Daily Modal loop (`solaceo-ci` `loop`, `qwen3:8b`, 24 h silence alert) recorded its first 3 governed cycles 2026-12-13 (`7b828fb` on `autonomous-results`, PRs 91/92/99). Not yet 14 unattended days.",
+   "score": 6.0,
    "bar": "Runs unattended daily for 14 days, every cycle signed and recorded, an alert if no cycle for 24 h",
-   "measured_utc": "2026-12-12",
+   "measured_utc": "2026-12-13",
    "sources": [
     "scripts/modal/solaceo_ci.py",
-    "scripts/modal/loop_cycle.sh"
+    "scripts/modal/loop_cycle.sh",
+    "config/solaceo-loop.env"
    ]
   },
   {
    "id": 8,
    "name": "Docs and observability",
    "weight": 0.1,
-   "today": "Strong written record: reports, ledger, gates, neural page. This scorecard is now generated from `docs/scorecard.json` with a staleness check; nothing runs that check on a schedule yet.",
-   "score": 7,
+   "today": "Reports, ledger, gates, neural page and evidence-backed scorecard (`docs/scorecard.json`) active; `python -m solaceo_autonomous.scorecard check` wired into Modal CI (`solaceo-ci` `run_tests`).",
+   "score": 9.0,
    "bar": "This scorecard regenerated from evidence files, with a staleness check that fails CI",
-   "measured_utc": "2026-12-12",
+   "measured_utc": "2026-12-14",
    "sources": [
-    "docs/SCORECARD.md"
+    "docs/SCORECARD.md",
+    "scripts/modal/solaceo_ci.py"
    ]
   }
  ]

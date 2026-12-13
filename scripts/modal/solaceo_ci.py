@@ -132,7 +132,9 @@ def run_tests(sha: str, pr: int | None = None) -> bool:
         clone(REPO, repo, sha)
         floors = (" && python scripts/check_coverage.py /work/coverage.json"
                   if (repo / "scripts/check_coverage.py").is_file() else "")  # branches older than the gate
-        r = sh("python -m pytest -q --cov=solaceo_autonomous --cov-report=json:/work/coverage.json" + floors,
+        card = (" && python -m solaceo_autonomous.scorecard check"
+                if (repo / "docs/scorecard.json").is_file() else "")
+        r = sh("python -m pytest -q --cov=solaceo_autonomous --cov-report=json:/work/coverage.json" + floors + card,
                cwd=repo, env=repo_env(repo))
         log = (r.stdout + r.stderr).strip()
     except Exception as exc:  # noqa: BLE001  report any setup failure as a red status

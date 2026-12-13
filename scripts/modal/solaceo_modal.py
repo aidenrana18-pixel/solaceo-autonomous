@@ -114,7 +114,8 @@ def _fetch_minilm() -> None:
 def tests() -> tuple[int, str]:
     _prepare()
     r = _sh("python -m pytest -q --cov=solaceo_autonomous --cov-report=json:/work/coverage.json "
-            "&& python scripts/check_coverage.py /work/coverage.json", capture_output=True)
+            "&& python scripts/check_coverage.py /work/coverage.json "
+            "&& python -m solaceo_autonomous.scorecard check", capture_output=True)
     return r.returncode, (r.stdout + r.stderr)[-6000:]
 
 
