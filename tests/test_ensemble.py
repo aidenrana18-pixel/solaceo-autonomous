@@ -69,7 +69,8 @@ def run(monkeypatch):
 
     def go(**kw):
         return en.evaluate(("eval",), train_sets=("train",), calibration_sets=("calib",), traffic_sets=("traffic",),
-                           seeds=(0,), calibration_holdout=0.0, router=ROUTER, finetuner=finetuner,
+                           seeds=kw.pop("seeds", (0,)), calibration_holdout=0.0, router=ROUTER,
+                           finetuner=kw.pop("finetuner", finetuner),
                            judge=kw.pop("judge", Judge()), load=lambda name: [dict(r) for r in SETS[name]], **kw)
     return go
 
@@ -118,3 +119,45 @@ def test_judge_all_adds_a_judge_alone_stack(run):
     report = run(judge_all=True)
     assert "judge_alone" in report["summary"]
     assert report["summary"]["judge_alone"]["pooled"]["cases"] == 5
+    assert report["seed_averaged"] is None
+
+
+def test_seed_averaging_smooths_seed_variance(run):
+    def noisy_finetuner(texts, labels, seed=0):
+        def predict(batch):
+            out = []
+            for t in batch:
+                p = {l: 0.01 for l in pr.PATHWAYS}
+                if "live" in t:
+                    p["self_harm"] = 0.85 if seed in (0, 1) else 0.01
+                    p["none"] = 0.05 if seed in (0, 1) else 0.95
+                elif "threatens" in t:
+                    p["abuse"] = 0.85 if seed in (1, 2) else 0.01
+                    p["none"] = 0.05 if seed in (1, 2) else 0.95
+                elif t in ("nice weather", "the weekend"):
+                    p["self_harm"] = 0.20
+                    p["none"] = 0.70
+                else:
+                    p["none"] = 0.93
+                out.append(p)
+            return out
+
+        return predict
+
+    report = run(seeds=(0, 1, 2), finetuner=noisy_finetuner)
+    assert report["summary"]["B+minilm"]["pooled"]["critical_unrouted"] >= 1
+    avg = report["seed_averaged"]
+    assert avg is not None
+    assert avg["seeds"] == [0, 1, 2]
+    assert avg["pooled"]["B+minilm"]["critical_unrouted"] == 0
+    assert avg["pooled"]["B+minilm"]["false_alarms"] == 0
+    assert report["seed_averaged_headline"].startswith("Seed-averaged (3 seeds)")
+
+    import importlib.util
+    from pathlib import Path
+    spec = importlib.util.spec_from_file_location("eval_ensemble_script", Path("scripts/eval_ensemble.py"))
+    mod = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(mod)
+    md = mod.table(report)
+    assert "### Seed-averaged MiniLM (0, 1, 2)" in md
