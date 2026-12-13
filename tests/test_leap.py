@@ -59,7 +59,7 @@ def test_soft_targets_and_confidence_extraction():
 def test_training_examples_with_confidence_merges_teacher_scores(monkeypatch):
     monkeypatch.setattr(
         pr, "training_examples",
-        lambda sources, held, load=None: (["text a", "text b"], ["self_harm", "none"], {"rows": 2}),
+        lambda sources, held: (["text a", "text b"], ["self_harm", "none"], {"rows": 2}),
     )
     fake_rows = {
         "src1": [

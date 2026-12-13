@@ -132,7 +132,7 @@ def training_examples_with_confidence(
     load: Callable[[str], list[dict[str, Any]]] = pr.load_rows,
 ) -> tuple[list[str], list[str], list[float], dict[str, Any]]:
     """Load leakage-filtered training pairs along with teacher confidence weights."""
-    texts, labels, report = pr.training_examples(list(sources), list(held_out), load=load)
+    texts, labels, report = pr.training_examples(list(sources), list(held_out))
     conf_by_text: dict[str, float] = {}
     for source in sources:
         for row in load(source):
