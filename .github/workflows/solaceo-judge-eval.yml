@@ -63,10 +63,7 @@ jobs:
           git clone -q "$url" "$SOLACEO_SOLACEO_AI_DIR"
           git -C "$SOLACEO_SOLACEO_AI_DIR" checkout -q "$commit"
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
+      - uses: ./.github/actions/solaceo-python
 
       - name: Install
         run: pip install -q -e .

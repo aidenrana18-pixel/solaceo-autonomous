@@ -38,10 +38,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/solaceo-prep
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
+      - uses: ./.github/actions/solaceo-python
       - name: Restore cached Ollama model
         if: runner.environment == 'github-hosted'
         uses: actions/cache@v4

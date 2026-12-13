@@ -26,9 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/solaceo-prep
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - uses: ./.github/actions/solaceo-python
       - name: Install
         run: |
           python -m venv "$RUNNER_TEMP/venv"
