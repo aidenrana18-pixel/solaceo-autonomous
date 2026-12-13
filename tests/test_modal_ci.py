@@ -40,7 +40,7 @@ def test_loop_settings_read_the_config_over_the_defaults() -> None:
     assert settings["SOLACEO_DATASET"] == "d1"
     assert settings["SOLACEO_HOLDOUT"] == "auto,x"
     assert settings["SOLACEO_KILL_SWITCH"] == "on"
-    assert settings["SOLACEO_LOCAL_MODEL"] == "qwen3:4b"
+    assert settings["SOLACEO_LOCAL_MODEL"] == "qwen3:8b"
     assert "OTHER" not in settings
     assert ci.loop_settings("")["SOLACEO_LABEL_FIELD"] == "strategy"
 

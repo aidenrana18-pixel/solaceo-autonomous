@@ -280,7 +280,7 @@ def evaluate(pr: int, branch: str, task: str, args: dict) -> None:
 LOOP_DEFAULTS = {
     "SOLACEO_DATASET": "contrastive-dev-v3", "SOLACEO_GOAL": "Beat the best verified accuracy on this dataset.",
     "SOLACEO_LABEL_FIELD": "strategy", "SOLACEO_TEXT_FIELD": "text", "SOLACEO_HOLDOUT": "",
-    "SOLACEO_NO_RISK_LABEL": "", "SOLACEO_UNSURE_LABEL": "", "SOLACEO_LOCAL_MODEL": "qwen3:4b",
+    "SOLACEO_NO_RISK_LABEL": "", "SOLACEO_UNSURE_LABEL": "", "SOLACEO_LOCAL_MODEL": "qwen3:8b",
     "SOLACEO_KILL_SWITCH": "",
 }
 LOOP_SILENCE_HOURS = 24
