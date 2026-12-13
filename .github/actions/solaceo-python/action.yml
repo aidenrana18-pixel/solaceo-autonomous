@@ -1,0 +1,42 @@
+# Python 3.12 for a Solaceo job, on a GitHub-hosted runner or the self-hosted Mac.
+#  - GitHub-hosted: actions/setup-python, with the pip cache.
+#  - Self-hosted Mac: actions/setup-python can't be used there. Its macOS builds only work from
+#    /Users/runner/hostedtoolcache and install with `sudo installer`, and the Mac runner has neither.
+#    Instead it uses a Python 3.12+ already on the Mac, or a relocatable one from uv (no sudo, no
+#    Homebrew), and gives the job its own virtual environment so jobs don't share installed packages.
+# Either way `python` and `pip` on PATH are Python 3.12+ for the following steps.
+name: Solaceo Python
+description: Python 3.12 on hosted or self-hosted runners
+runs:
+  using: composite
+  steps:
+    - if: runner.environment == 'github-hosted'
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+        cache: pip
+
+    - if: runner.environment != 'github-hosted'
+      shell: bash
+      run: |
+        ok() { "$1" -c 'import sys; sys.exit(sys.version_info < (3, 12))' 2>/dev/null; }
+        PY=""
+        for c in python3.13 python3.12 python3 \
+                 /Library/Frameworks/Python.framework/Versions/3.13/bin/python3 \
+                 /Library/Frameworks/Python.framework/Versions/3.12/bin/python3; do
+          if command -v "$c" >/dev/null && ok "$c"; then PY="$(command -v "$c")"; break; fi
+        done
+        if [ -z "$PY" ]; then
+          export PATH="$HOME/.local/bin:$PATH"
+          if ! command -v uv >/dev/null; then
+            echo "No Python 3.12+ on this Mac; installing uv to fetch one (no sudo needed)."
+            curl -LsSf https://astral.sh/uv/install.sh | env UV_NO_MODIFY_PATH=1 sh
+          fi
+          uv python install 3.12
+          PY="$(uv python find 3.12)"
+        fi
+        echo "Using $PY ($("$PY" --version))"
+        "$PY" -m venv "$RUNNER_TEMP/venv"
+        "$RUNNER_TEMP/venv/bin/python" -m pip install -q --upgrade pip
+        echo "VIRTUAL_ENV=$RUNNER_TEMP/venv" >> "$GITHUB_ENV"
+        echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"

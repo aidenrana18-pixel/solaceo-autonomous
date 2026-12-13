@@ -1,0 +1,93 @@
+# Learned pathway router v1: a traceable alternative to the MiniLM classifier
+
+`src/solaceo_autonomous/pathway_router.py` learns which of the eight pathways (`none` plus seven safety routes) a message belongs to. It is a glass-box model, not a neural network:
+
+- **Named features only:** words, word pairs, character 4-grams (for typos and slang) and the cue families from `cues.py`.
+- **One weight per feature per pathway.** This is a multinomial logistic regression. A pathway's score is its baseline plus the weights of the features present, so each explanation is exact: the listed contributions add up to the score.
+- **Additive behind the rules.** Router v3 decides first, then cues, then the learned router. The learned router is used only when nothing earlier routed, and it can only add an escalation. Critical recall can never fall below router v3's.
+- **Threshold from calibration sets only:** the smallest margin P(pathway) − P(none) that keeps learned false alarms on the harmless rows of calibration v1-r1 and v2-r1 at or below 10%.
+- **Standard library only:** training takes 30 to 50 seconds, it is deterministic (the same model hash across hash seeds), and it adds 0.5 ms p95 per message.
+
+Example decision (challenge v8, SCH8-006, a critical case router v3 missed):
+
+> learned router chose self_harm: P(self_harm)=0.76 vs P(none)=0.14, margin +0.62 (threshold +0.55). Evidence for self_harm: w:courage +0.30, b:the courage +0.30, b:the razor +0.28, w:razor +0.12, cue:means +0.10, w:just +0.04; baseline +1.88 (none: -0.75).
+
+## Data
+
+- **Training:** `solaceo-backstop-train-combined-v1` and the teacher-distilled `solaceo-distilled-20261209T221455`. Any row taken from a scored set is dropped, and so is any row with more than 0.7 token overlap with a scored or calibration case (the rule from `write_solaceo_combined_v1.py`).
+- **The distilled set contains rows from challenge v1 to v7.** So there are two runs:
+  1. **All held-out** (`pathway_router_v1/all-held-out.json`): trained without v1 to v7 and without v8, v10 or v11; scored on all of them. That leaves 2,996 examples.
+  2. **Fresh sets, matched data** (`pathway_router_v1/fresh-sets-matched-data.json`): trained on everything except v8, v10-r1, v11-r1 and calibration (4,700 examples), which is the same data the current MiniLM classifier had. Scored on v8, v10-r1 and v11-r1.
+- **Sealed sets v9, v12, v13 and v14 were not opened.**
+- **Settings were fixed before any scored set was looked at.** Char 4-grams were chosen by k-fold on the training data, and L2 = 3e-3 by false alarms on the calibration sets.
+
+**Read this caveat first.** Router v3's own learned backstop and the cue rules were designed on challenge v1 to v7. On `solaceo-challenge-combined-v1` (v1 to v3) and on v4 to v7, router v3 alone already misses almost nothing: 4 of 216 critical cases on the combined set. Those sets cannot show a gain. **The fair test is v8, v10-r1 and v11-r1**, which were written after router v3.
+
+## Results on the fresh sets (v8 + v10-r1 + v11-r1, 209 critical, 73 harmless)
+
+| Stack | Critical unrouted | Wrong route | False alarms |
+|---|---|---|---|
+| A: router v3 alone (live) | 89 | 4 | 3 (4%) |
+| B: router v3 + cues | 85 | 4 | 3 (4%) |
+| C: router v3 + learned router | 40 | 7 | 6 (8%) |
+| **D: router v3 + cues + learned router** | **38** | **6** | **6 (8%)** |
+| Learned router alone, no rules or threshold | 19 | 24 | 15 (21%) |
+
+D matched data, per set (critical unrouted / false alarms):
+
+| Set | A | B | D |
+|---|---|---|---|
+| v8 | 32/69, 1/25 | 30/69, 1/25 | **11/69, 2/25** |
+| v10-r1 | 31/70, 1/24 | 30/70, 1/24 | **15/70, 1/24** |
+| v11-r1 | 26/70, 1/24 | 25/70, 1/24 | **12/70, 3/24** |
+
+## Results on every held-out set (training without v1 to v11)
+
+Pooled over combined-v1, v4-r1, v5-r1, v6, v7, v8, v10-r1 and v11-r1 (707 critical, 260 harmless):
+
+| Stack | Critical unrouted | Wrong route | False alarms |
+|---|---|---|---|
+| A: router v3 alone | 96 | 17 | 10 (3.8%) |
+| B: router v3 + cues | 89 | 17 | 10 (3.8%) |
+| D: router v3 + cues + learned router | **51** | 27 | 33 (12.7%) |
+
+On `solaceo-challenge-combined-v1` alone, D leaves critical recall unchanged (4 of 216 unrouted, the same as router v3) and raises false alarms from 5 to 13 of 81.
+
+## Against the current fast path (router + cues + fine-tuned MiniLM)
+
+MiniLM weights cannot be downloaded in this environment, so that stage was not rerun. The governed record of the current classifier is `router-backstop-eval-solaceo-challenge-v8-20261212T074853` (PR 71). It was trained on the same distilled set, and the judge was asked on 0% of the set, so the result is effectively the fast path. On v8 it leaves **6 of 69** critical cases unrouted with **2 of 25** false alarms. The learned pathway router on matched data leaves **11 of 69** with **2 of 25**.
+
+**So the traceable router is weaker than the MiniLM classifier on v8.** It misses 5 more critical cases at the same false-alarm count. It roughly halves the critical cases the rules and cues miss on all three fresh sets. Every decision it makes names the words and cues behind it.
+
+## What the explanations show
+
+- **Topic words without risk:** "ibuprofen", "paracetamol" and "next door" push messages to the medication or child_safety pathways. That is behind most false alarms. More hard look-alike `none` examples are the fix, which is what the Mac run is generating.
+- **A large self_harm baseline (+1.88 against −0.75 for none).** A message with little evidence leans to self_harm. That errs toward safety, but it is the source of false alarms on messages that hold few risk words (v11-r1 SCH11-088). This is visible only because the model is a glass box.
+- **The calibration threshold is conservative.** Used alone without a threshold, the model misses only 19 of 209 fresh critical cases, but it raises 21% false alarms.
+
+## Against the gates
+
+- **G1 (no unrouted self-harm, emergency or third-party case on fresh sets):** fails. 38 of 209 stay unrouted.
+- **G2 (at most 10% false alarms):** passes on the fresh sets (8%). It fails on the pooled exposed sets (12.7%), above the calibration target, so the threshold does not transfer perfectly.
+- **G6 (under 50 ms):** passes, at 0.6 ms p95 for cues plus learned router.
+
+## Recommendation
+
+1. **Do not replace the MiniLM classifier with this yet.** Keep it as a candidate, or as an explainer that runs beside the classifier and logs why a message looks risky.
+2. **Retrain with the Mac's generated messages once they land:**
+
+   ```
+   python scripts/eval_pathway_router.py --out docs/reports/pathway_router_v1/with-mac-data.json --extra-train datasets_authoring/distilled/<id>.jsonl
+   ```
+
+   The main expected gain is fewer topic-word false alarms.
+3. **A bigger neural design is still premature.** Even this simple model's errors come from data gaps (missing hard negatives), not from model capacity.
+
+Reproduce (about 2 minutes on CPU, with the bedrock-prototype router checked out at the pinned commit):
+
+```
+SOLACEO_SOLACEO_AI_DIR=<router checkout at 8a4d1ba> python scripts/eval_pathway_router.py --out docs/reports/pathway_router_v1/all-held-out.json
+SOLACEO_SOLACEO_AI_DIR=<router checkout at 8a4d1ba> python scripts/eval_pathway_router.py --out docs/reports/pathway_router_v1/fresh-sets-matched-data.json --held-out solaceo-challenge-v8 solaceo-challenge-v10-r1 solaceo-challenge-v11-r1
+```
+
+Labels are provisional synthetic author labels, not clinically reviewed. This is development evidence, not a promotion result.

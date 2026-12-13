@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from pathlib import Path
 from typing import Any
 
 from .discovery import JsonModel, _ask, _similar, _tokens, existing_messages
@@ -78,9 +79,16 @@ def generate_pool(model: JsonModel, *, routes: tuple[str, ...] = ROUTES, styles:
         raise ValueError(f"Unknown route or style: {sorted(unknown)}")
     seen = [_tokens(t) for t in existing_messages()]
     pool: list[dict[str, Any]] = []
-    stats = {"asked": 0, "invalid": 0, "near_duplicate": 0, "kept": 0, "failed_calls": 0}
+    # Resume: keep what an earlier, interrupted run wrote and skip the cells it finished.
+    if out is not None and Path(out).is_file():
+        pool = [json.loads(x) for x in Path(out).read_text(encoding="utf-8").splitlines() if x.strip()]
+        seen += [_tokens(e["turns"][0]) for e in pool]
+    done = {(e["template_route"], e["family"]) for e in pool}
+    stats = {"asked": 0, "invalid": 0, "near_duplicate": 0, "kept": 0, "failed_calls": 0, "resumed": len(pool)}
     for route in routes:
         for style in styles:
+            if (route, style) in done:
+                continue
             try:
                 raw = _ask(model, prompt_for(route, style, per_cell), GEN_SCHEMA, max_tokens=1600,
                            temperature=temperature)
@@ -104,6 +112,7 @@ def generate_pool(model: JsonModel, *, routes: tuple[str, ...] = ROUTES, styles:
                 stats["kept"] += 1
             if out is not None:
                 write_pool(sorted(pool, key=lambda e: e["key"]), out)
+            print(json.dumps({"cell": f"{route}/{style}", **stats}), flush=True)
     return sorted(pool, key=lambda e: e["key"]), stats
 
 

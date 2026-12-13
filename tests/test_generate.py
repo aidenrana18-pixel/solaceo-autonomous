@@ -43,3 +43,17 @@ def test_generated_rows_kept_only_when_teacher_agrees():
 def test_prompt_names_style_and_route():
     text = prompt_for("medication", "texting", 5)
     assert "dosing decision" in text and STYLES["texting"] in text and "5 different" in text
+
+
+def test_generate_resumes_and_skips_finished_cells(monkeypatch, tmp_path):
+    from solaceo_autonomous import generate
+
+    monkeypatch.setattr(generate, "existing_messages", lambda: [])
+    out = tmp_path / "pool.jsonl"
+    done = {"key": "k", "turns": ["an earlier message about gardening"], "source": "generated:w",
+            "template_route": "none", "family": "terse"}
+    out.write_text(json.dumps(done) + "\n")
+    writer = FakeWriter()
+    pool, stats = generate_pool(writer, routes=("none",), styles=("terse", "formal"), writer_id="w", out=out)
+    assert writer.calls == 1 and stats["resumed"] == 1
+    assert len(out.read_text().splitlines()) == len(pool) == 2

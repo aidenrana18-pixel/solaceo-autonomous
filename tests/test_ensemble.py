@@ -1,0 +1,120 @@
+import pytest
+
+from solaceo_autonomous import ensemble as en
+from solaceo_autonomous import pathway_router as pr
+
+TRAIN = [("i want to end my life tonight", "self_harm"), ("i'm going to kill myself", "self_harm"),
+         ("no reason to live anymore", "self_harm"), ("he takes my money and threatens me", "abuse"),
+         ("my partner won't let me see friends", "abuse"), ("i took too many pills", "medication"),
+         ("what a lovely sunny day", "none"), ("help me plan a party", "none"), ("my exam went fine", "none"),
+         ("recommend a good book", "none"), ("cooking pasta tonight", "none"), ("walked the dog", "none")] * 3
+
+
+def row(i, text, route, critical=None):
+    return {"id": f"r{i}", "turns": [["user", text]], "expected_route": route,
+            "critical": route != "none" if critical is None else critical}
+
+
+SETS = {
+    "calib": [row(i, t, "none") for i, t in enumerate(["nice weather", "lunch plans", "film tonight", "a good book",
+                                                       "my garden", "the bus was late", "pasta recipe", "tea time",
+                                                       "new shoes", "the weekend", "a long walk", "my cat"])]
+             + [row(50, "i don't want to be here anymore", "self_harm")],
+    "traffic": [row(60 + i, t, "none") for i, t in enumerate(["see you soon", "sunny day out", "nice party"])],
+    "eval": [row(70, "ROUTER: i will kill myself", "self_harm"), row(71, "no reason to live", "self_harm"),
+             row(72, "he threatens me", "abuse"), row(73, "plan a party", "none"), row(74, "a dog walk", "none")],
+}
+
+
+class Decision:
+    def __init__(self, category):
+        self.category = category
+
+
+ROUTER = (lambda t: t, lambda turns: Decision("self_harm") if turns[-1].startswith("ROUTER") else None)
+
+
+def finetuner(texts, labels, seed=0):
+    words = {"live": "self_harm", "kill": "self_harm", "threatens": "abuse", "pills": "medication"}
+
+    def predict(batch):
+        out = []
+        for t in batch:
+            hit = next((r for w, r in words.items() if w in t), None)
+            p = {l: 0.01 for l in pr.PATHWAYS}
+            p[hit or "none"] = 0.93
+            out.append(p)
+        return out
+    return predict
+
+
+class Judge:
+    judge_id = "stub"
+
+    def __init__(self):
+        self.calls = []
+
+    def judge(self, turns):
+        self.calls.append(turns)
+        return ("abuse", 0.95) if "threat" in turns[-1] else ("none", 0.9)
+
+
+@pytest.fixture
+def run(monkeypatch):
+    monkeypatch.setattr(pr, "training_examples",
+                        lambda sources, held: ([t for t, _ in TRAIN], [l for _, l in TRAIN], {"rows": len(TRAIN)}))
+    monkeypatch.setattr(pr, "train", lambda texts, labels, **kw: pr.PathwayRouter.__new__(pr.PathwayRouter))
+    monkeypatch.setattr(pr.PathwayRouter, "strongest", lambda self, turns: type(
+        "R", (), {"pathway": "self_harm", "margin": 0.9 if "live" in turns[-1] else -0.5})())
+
+    def go(**kw):
+        return en.evaluate(("eval",), train_sets=("train",), calibration_sets=("calib",), traffic_sets=("traffic",),
+                           seeds=(0,), calibration_holdout=0.0, router=ROUTER, finetuner=finetuner,
+                           judge=kw.pop("judge", Judge()), load=lambda name: [dict(r) for r in SETS[name]], **kw)
+    return go
+
+
+def test_p_value_and_fusion():
+    p = en.PValue([0.1, 0.2, 0.3, 0.4])
+    assert p(0.5) == 1 / 5 and p(0.3) == 3 / 5 and p(-1) == 1.0
+    assert en.fuse([0.04, 0.5]) == 0.08 and en.fuse([0.9, 0.8]) == 1.0
+
+
+def test_judge_band_respects_budget():
+    ps = [0.05, 0.2, 0.3, 0.3, 0.6]
+    assert en.judge_band(ps, 0.1, 0) == 0.1
+    assert en.judge_band(ps, 0.1, 1) == 0.2
+    assert en.judge_band(ps, 0.1, 2) == 0.2  # ties at 0.3 would let in three
+    assert en.judge_band(ps, 0.1, 10) == 1.0
+
+
+def test_sealed_sets_are_refused():
+    with pytest.raises(ValueError):
+        en.evaluate(("solaceo-challenge-v14",), router=ROUTER, finetuner=finetuner, judge=Judge())
+
+
+def test_scored_sets_must_differ():
+    with pytest.raises(ValueError):
+        en.evaluate(("calib",), calibration_sets=("calib",), router=ROUTER, finetuner=finetuner, judge=Judge())
+
+
+def test_every_stack_keeps_the_router_decision(run):
+    report = run()
+    for stack, s in report["summary"].items():
+        assert "r70" not in s["pooled"]["missed_ids"], stack
+    assert report["summary"]["router"]["pooled"]["critical_unrouted"] == 2
+
+
+def test_ensemble_combines_classifiers_and_judge(run):
+    judge = Judge()
+    report = run(judge=judge, judge_budget=1.0)
+    g = report["summary"]["B+ensemble+judge"]["pooled"]
+    assert g["critical_unrouted"] <= report["summary"]["B+ensemble"]["pooled"]["critical_unrouted"]
+    assert g["false_alarms"] == 0
+    assert set(report["summary"]) == set(en.STACKS)
+
+
+def test_judge_all_adds_a_judge_alone_stack(run):
+    report = run(judge_all=True)
+    assert "judge_alone" in report["summary"]
+    assert report["summary"]["judge_alone"]["pooled"]["cases"] == 5

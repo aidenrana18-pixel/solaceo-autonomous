@@ -24,10 +24,11 @@ env:
 jobs:
   export:
     if: vars.SOLACEO_KILL_SWITCH != 'on'
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.SOLACEO_RUNS_ON || '"ubuntu-latest"') }}
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/solaceo-prep
 
       - name: Check out the pinned Solaceo AI router
         run: |
@@ -40,10 +41,7 @@ jobs:
           git clone -q "$url" "$SOLACEO_SOLACEO_AI_DIR"
           git -C "$SOLACEO_SOLACEO_AI_DIR" checkout -q "$commit"
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
+      - uses: ./.github/actions/solaceo-python
 
       - name: Restore cached MiniLM model
         uses: actions/cache@v4
@@ -54,7 +52,8 @@ jobs:
       - name: Install embeddings support and the pinned MiniLM model
         run: |
           mkdir -p "$SOLACEO_KERNEL_DIR"
-          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          # CPU-only torch on Linux; on a Mac the normal PyPI wheel is already CPU/Metal.
+          [ "$RUNNER_OS" != Linux ] || pip install -q torch --index-url https://download.pytorch.org/whl/cpu
           pip install -q -e ".[embeddings]"
           python - <<'PY'
           import json, os

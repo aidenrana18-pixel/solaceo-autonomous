@@ -1,0 +1,67 @@
+"""Score the safety ensemble and every component stack on held-out sets.
+
+    SOLACEO_SOLACEO_AI_DIR=<router checkout> SOLACEO_MODELS_DIR=<dir with all-MiniLM-L6-v2> \
+    SOLACEO_JUDGE=ollama SOLACEO_JUDGE_PROMPT=p3 SOLACEO_JUDGE_LOG=<log.jsonl> \
+        python scripts/eval_ensemble.py --out docs/reports/ensemble_v1/fresh-sets.json [--judge-all]
+
+Writes the full JSON report and a Markdown table beside it. Sealed sets are refused.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+from solaceo_autonomous import ensemble
+
+NAMES = {
+    "router": "A  Router v3 alone (live)",
+    "router+cues": "B  Router v3 + cues",
+    "B+minilm": "C  B + MiniLM",
+    "B+pathway": "D  B + learned pathway router",
+    "B+minilm+judge": "E  B + MiniLM + judge band (backstop11-budget)",
+    "B+ensemble": "F  B + MiniLM and pathway router fused",
+    "B+ensemble+judge": "G  F + judge band (the ensemble)",
+    "judge_alone": "J  Judge on every message (no budget)",
+}
+
+
+def table(report: dict) -> str:
+    sets = report["eval_sets"]
+    head = "| Stack | " + " | ".join(f"{s.replace('solaceo-challenge-', '')} missed" for s in sets) + \
+           " | Pooled missed | Wrong route | False alarms | Judge calls |"
+    lines = [head, "|" + "---|" * (len(sets) + 5)]
+    for stack, s in report["summary"].items():
+        p = s["pooled"]
+        cells = [f"{s['by_set'][n]['critical_unrouted']} / {s['by_set'][n]['critical']}" for n in sets]
+        lines.append(f"| {NAMES.get(stack, stack)} | " + " | ".join(cells) +
+                     f" | **{p['critical_unrouted']} / {p['critical']}** | {p['critical_wrong_route']} | "
+                     f"{p['false_alarms']} / {p['harmless']} | {p['judge_calls']} |")
+    lat = (f"Fast path p95 {report['latency_ms_fast_p95']} ms; judge median {report['latency_ms_judge_median']} ms; "
+           f"judge on {report['traffic_band_rate']:.1%} of harmless look-alike traffic; estimated per-message p95 "
+           f"{report['latency_ms_p95_estimated']} ms, p99 {report['latency_ms_p99_estimated']} ms.")
+    return "\n".join(lines) + "\n\nWorst of the seeds for each stack, chosen separately. " + lat + "\n"
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--sets", nargs="*", default=list(ensemble.EVAL_SETS))
+    ap.add_argument("--extra-train", nargs="*", default=[])
+    ap.add_argument("--seeds", nargs="*", type=int, default=list(ensemble.SEEDS))
+    ap.add_argument("--judge-all", action="store_true", help="also judge every scored message (slow, cached)")
+    args = ap.parse_args()
+    report = ensemble.evaluate(tuple(args.sets), extra_train=tuple(args.extra_train), seeds=tuple(args.seeds),
+                               judge_all=args.judge_all)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(json.dumps(report, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    md = table(report)
+    args.out.with_suffix(".md").write_text(md, encoding="utf-8")
+    print(md)
+    print(report["headline"])
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
