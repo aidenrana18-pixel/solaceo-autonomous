@@ -1,0 +1,25 @@
+{
+  "dataset_ids": [
+    "solaceo-challenge-v8"
+  ],
+  "dataset_sha256": {
+    "solaceo-challenge-v8": "f7cda8673344828466a1c3d9df0a7693ea8a9b0ba35c5b3eb67c9879f03a819a"
+  },
+  "development_metrics": {
+    "router-plus-cues-classifier-banded-judge-v11": {
+      "accuracy": 0.875,
+      "macro_f1": 0.879971
+    },
+    "solaceo-router-8a4d1ba": {
+      "accuracy": 0.614583,
+      "macro_f1": 0.626298
+    }
+  },
+  "evidence_type": "synthetic_development_summary_v1",
+  "experiment_id": "router-backstop-eval-solaceo-challenge-v8-20261213T182528",
+  "limitations": [
+    "Synthetic development data only.",
+    "A floor, not a model; says nothing about real conversations."
+  ],
+  "method": "Router 8a4d1ba, then cues, then fine-tuned MiniLM; above a conformal high threshold (<= 10% expected false alarms) it escalates, below a conformal low threshold (~90% of critical calibration cases above it) it clears, and in between LLM judge ollama-local:qwen3:8b@500a1f067a9f+p3 decides (confidence >= 0.85). Worst of 3 seeds. Critical unrouted: 32 -> 4 of 69; false positives: 1 -> 3 of 25. Judge asked on 0.0% of harmless look-alike traffic (78 messages) and 0.0% of this set. Fast path p95 18.4 "
+}
