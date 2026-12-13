@@ -85,11 +85,14 @@
    "id": 7,
    "name": "Autonomy loop health",
    "weight": 0.1,
-   "today": "Last loop result pushed 2026-12-12 09:54 UTC (PR 73); loop stalled since Actions ran out. Planner, preflight, signing and recording all work when it runs.",
+   "today": "Last loop result pushed 2026-12-12 09:54 UTC (PR 73); stalled when Actions ran out. Moved to a daily Modal schedule with a 24 h silence alert (scripts/modal/solaceo_ci.py `loop`); scores rise only after it has run unattended.",
    "score": 5.0,
    "bar": "Runs unattended daily for 14 days, every cycle signed and recorded, an alert if no cycle for 24 h",
    "measured_utc": "2026-12-12",
-   "sources": []
+   "sources": [
+    "scripts/modal/solaceo_ci.py",
+    "scripts/modal/loop_cycle.sh"
+   ]
   },
   {
    "id": 8,
