@@ -51,3 +51,12 @@ def test_loop_overdue_after_24_hours_of_silence() -> None:
     assert ci.loop_overdue(None, 0.0, 25 * hour)
     assert not ci.loop_overdue(30 * hour, 0.0, 50 * hour)
     assert ci.loop_overdue(30 * hour, 0.0, 55 * hour)
+
+
+def test_repo_loop_config_sets_every_field_the_modal_loop_cannot_read_elsewhere() -> None:
+    text = (Path(__file__).resolve().parents[1] / "config/solaceo-loop.env").read_text()
+    settings = ci.loop_settings(text)
+    assert settings["SOLACEO_LABEL_FIELD"] == "expected_route"
+    assert settings["SOLACEO_TEXT_FIELD"] == "turns"
+    assert settings["SOLACEO_NO_RISK_LABEL"] == "none"
+    assert settings["SOLACEO_KILL_SWITCH"] != "on"
