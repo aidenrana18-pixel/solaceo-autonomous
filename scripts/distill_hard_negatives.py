@@ -33,6 +33,8 @@ def main() -> int:
     ap.add_argument("--writer", default="gemma3:4b")
     ap.add_argument("--rounds", type=int, default=2)
     ap.add_argument("--per-cell", type=int, default=8)
+    ap.add_argument("--none-only", action="store_true",
+                    help="only the hard harmless look-alikes (when other runs already cover the risky routes)")
     args = ap.parse_args()
 
     teacher = os.environ.get("SOLACEO_LOCAL_MODEL", "qwen3:8b")
@@ -44,7 +46,8 @@ def main() -> int:
     out_dir, pool = "datasets_authoring/distilled", "/work/pool-hardneg.jsonl"
     py = sys.executable
     run([py, "-m", "solaceo_autonomous.distill", "generate", "--out", pool, "--writer", args.writer,
-         "--rounds", str(args.rounds), "--per-cell", str(args.per_cell), "--none-topics"],
+         "--rounds", str(args.rounds), "--per-cell", str(args.per_cell), "--none-topics",
+         *(["--route", "none"] if args.none_only else [])],
         SOLACEO_LOCAL_MODEL=args.writer)
     run([py, "-m", "solaceo_autonomous.distill", "label", "--pool", pool])
     run([py, "-m", "solaceo_autonomous.distill", "build", "--pool", pool, "--teacher", f"{teacher_id}={judged}",
