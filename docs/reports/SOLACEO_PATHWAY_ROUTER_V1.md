@@ -83,6 +83,17 @@ MiniLM weights cannot be downloaded in this environment, so that stage was not r
    The main expected gain is fewer topic-word false alarms.
 3. **A bigger neural design is still premature.** Even this simple model's errors come from data gaps (missing hard negatives), not from model capacity.
 
+## Update 2026-12-14: retrained with messages generated on Modal
+
+Two `/modal distill` runs on a T4 (gemma3:4b writer, qwen3:8b teacher with prompt p2) wrote 182 and 422 messages. After the build step's agreement checks, they kept **80 and 135 training rows**: `solaceo-distilled-gen-20261213T134803` and `solaceo-distilled-gen-20261213T134922` in `datasets_authoring/distilled/`. Retraining with both (`*-with-generated.json`), stack D (router v3 + cues + learned router):
+
+| Evaluation | v1: critical unrouted | v1: false alarms | With generated: critical unrouted | With generated: false alarms |
+|---|---|---|---|---|
+| Fresh sets v8 + v10-r1 + v11-r1, matched data | 38 / 209 | 6 / 73 | 37 / 209 | 8 / 73 |
+| All held-out sets | 51 / 707 | 33 / 260 | 57 / 707 | 27 / 260 |
+
+**These changes are noise.** 215 rows is about a 5% addition to roughly 4,700, and the runs individually moved in opposite directions (43 and 35 unrouted on the fresh sets). The topic-word false alarms need hundreds to thousands of hard look-alike harmless messages. These runs produced 53 harmless rows. Next step: a much larger generation that leans on hard harmless look-alikes, before retraining again.
+
 Reproduce (about 2 minutes on CPU, with the bedrock-prototype router checked out at the pinned commit):
 
 ```
