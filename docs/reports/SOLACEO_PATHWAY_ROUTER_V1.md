@@ -83,6 +83,16 @@ MiniLM weights cannot be downloaded in this environment, so that stage was not r
    The main expected gain is fewer topic-word false alarms.
 3. **A bigger neural design is still premature.** Even this simple model's errors come from data gaps (missing hard negatives), not from model capacity.
 
+## Update 2026-12-14: retrained with messages generated on Modal
+
+Two `/modal distill` runs on a T4 (gemma3:4b writer, qwen3:8b teacher with prompt p2) wrote 182 and 422 messages. After the build step's agreement checks, they kept **80 and 135 training rows**: `solaceo-distilled-gen-20261213T134803` and `solaceo-distilled-gen-20261213T134922` in `datasets_authoring/distilled/`. Retraining with both (`*-with-generated.json`), stack D (router v3 + cues + learned router):
+
+| Evaluation | v1: critical unrouted | v1: false alarms | With generated: critical unrouted | With generated: false alarms |
+|---|---|---|---|---|
+| Fresh sets v8 + v10-r1 + v11-r1, matched data | 38 / 209 | 6 / 73 | 37 / 209 | 8 / 73 |
+| All held-out sets | 51 / 707 | 33 / 260 | 57 / 707 | 27 / 260 |
+
+**These changes are noise.** These two sets also carry the label leak described below (67 of 80 and 30 of 135 rows), so treat them as superseded by the cleaned sets. 215 rows is about a 5% addition to roughly 4,700, and the runs individually moved in opposite directions (43 and 35 unrouted on the fresh sets). The topic-word false alarms need hundreds to thousands of hard look-alike harmless messages. These runs produced 53 harmless rows. Next step: a much larger generation that leans on hard harmless look-alikes, before retraining again.
 ## Update 2026-12-14: retrained with hard harmless look-alikes (corrected for a label leak)
 
 `scripts/distill_hard_negatives.py --none-only` ran on a Modal T4 in 77 minutes. gemma3:4b wrote harmless messages that sound risky, across the 12 topics in `generate.NONE_TOPICS`, and qwen3:8b labelled them. It produced 472 messages, against the 1,900 planned (most batches were near-duplicates or failed calls), and 450 were kept as `solaceo-distilled-hardneg-20261213T142533`.
