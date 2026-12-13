@@ -20,7 +20,7 @@ on:
         required: true
         default: "backstop10"
         type: choice
-        options: ["backstop10", "backstop11", "backstop11-distilled", "backstop11-budget", "intent-logreg"]
+        options: ["backstop10", "backstop11", "backstop11-distilled", "backstop11-budget", "backstop11-background", "intent-logreg"]
       judge_model:
         description: "Ollama judge model (backstop11 only)"
         required: false
