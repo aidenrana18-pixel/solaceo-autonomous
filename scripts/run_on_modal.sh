@@ -6,6 +6,7 @@
 #   PLANNER=backstop11-distilled DATASET=solaceo-challenge-v10-r1 bash scripts/run_on_modal.sh candidate
 #   bash scripts/run_on_modal.sh ensemble                    # ensemble report on v8, v10-r1, v11-r1
 #   SETS=solaceo-everyday-v1 bash scripts/run_on_modal.sh ensemble
+#   bash scripts/run_on_modal.sh distill                     # new training messages + pathway router retrain, T4 GPU
 #
 # First time only: python3 -m pip install modal && python3 -m modal setup   (approve in the browser)
 # Check docs/TEST_SET_LEDGER.md before choosing a sealed set: scoring one uses it up.
@@ -35,16 +36,17 @@ args=(--task "$TASK" --planner "${PLANNER:-backstop11-budget}" --dataset "${DATA
       --judge-model "${JUDGE_MODEL:-qwen3:8b}" --judge-prompt "${JUDGE_PROMPT:-p3}" --out "$WORK/modal-$TASK.out")
 [ -n "${SETS:-}" ] && args+=(--sets "$SETS")
 [ "${JUDGE_ALL:-0}" = "1" ] && args+=(--judge-all)
+[ -n "${WRITER:-}" ] && args+=(--writer "$WRITER")
 echo "== $TASK on Modal (T4 GPU). Judge runs inside the container on loopback."
 $MODAL run scripts/modal/solaceo_modal.py "${args[@]}"
 
 # Record what came back on a results branch, as the Mac scripts do.
-if [ -z "$(git status --porcelain -- src/solaceo_autonomous/registry.jsonl src/solaceo_autonomous/runs docs/reports)" ]; then
+if [ -z "$(git status --porcelain -- src/solaceo_autonomous/registry.jsonl src/solaceo_autonomous/runs docs/reports datasets_authoring/distilled)" ]; then
   echo "Nothing new to record."; exit 0
 fi
 branch="solaceo-results/modal-$TASK-$(date -u +%Y%m%dT%H%M%S)"
 git checkout -q -b "$branch"
-git add src/solaceo_autonomous/registry.jsonl src/solaceo_autonomous/runs docs/reports
+git add src/solaceo_autonomous/registry.jsonl src/solaceo_autonomous/runs docs/reports datasets_authoring/distilled
 git commit -q -m "Record $TASK run on Modal"
 git push -q origin "$branch"
 git checkout -q -
