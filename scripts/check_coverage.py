@@ -14,11 +14,17 @@ import json
 import sys
 from pathlib import Path
 
-OVERALL_FLOOR = 82.0
+OVERALL_FLOOR = 85.0
 SAFETY_FLOOR = 90.0
 SAFETY_MODULES = (
     "backstop_v11", "calibration", "conformal", "cues", "ensemble", "judge", "pathway_router", "safety_net",
 )
+
+
+def lowest_modules(report: dict, limit: int = 5) -> list[tuple[str, float]]:
+    items = [(Path(name).stem, data["summary"]["percent_covered"]) for name, data in report["files"].items()]
+    items.sort(key=lambda item: (item[1], item[0]))
+    return items[:limit]
 
 
 def check(report: dict) -> list[str]:
@@ -40,7 +46,11 @@ def main(argv: list[str]) -> int:
     problems = check(report)
     for p in problems:
         print(f"coverage: {p}")
-    if not problems:
+    if problems:
+        low = ", ".join(f"{name}={pct:.1f}%" for name, pct in lowest_modules(report))
+        if low:
+            print(f"lowest modules: {low}")
+    else:
         print(f"coverage: {report['totals']['percent_covered']:.1f}% overall; safety modules all at or above {SAFETY_FLOOR}%")
     return 1 if problems else 0
 
