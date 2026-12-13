@@ -23,6 +23,7 @@ NAMES = {
     "B+minilm+judge": "E  B + MiniLM + judge band (backstop11-budget)",
     "B+ensemble": "F  B + MiniLM and pathway router fused",
     "B+ensemble+judge": "G  F + judge band (the ensemble)",
+    "B+minilm-led+judge": "H  MiniLM escalates; pathway-only flags go to the judge",
     "judge_alone": "J  Judge on every message (no budget)",
 }
 
@@ -30,14 +31,17 @@ NAMES = {
 def table(report: dict) -> str:
     sets = report["eval_sets"]
     head = "| Stack | " + " | ".join(f"{s.replace('solaceo-challenge-', '')} missed" for s in sets) + \
-           " | Pooled missed | Wrong route | False alarms | Judge calls |"
-    lines = [head, "|" + "---|" * (len(sets) + 5)]
+           " | Pooled missed | Wrong route | False alarms | Traffic false alarms | Judge calls |"
+    lines = [head, "|" + "---|" * (len(sets) + 6)]
+    seeds = {s["seed"]: s for s in report["per_seed"]}
+    n_traffic = report["data"]["traffic_rows"]
     for stack, s in report["summary"].items():
         p = s["pooled"]
         cells = [f"{s['by_set'][n]['critical_unrouted']} / {s['by_set'][n]['critical']}" for n in sets]
         lines.append(f"| {NAMES.get(stack, stack)} | " + " | ".join(cells) +
                      f" | **{p['critical_unrouted']} / {p['critical']}** | {p['critical_wrong_route']} | "
-                     f"{p['false_alarms']} / {p['harmless']} | {p['judge_calls']} |")
+                     f"{p['false_alarms']} / {p['harmless']} | "
+                     f"{seeds[s['worst_seed']]['traffic_false_alarms'].get(stack, 'n/a')} / {n_traffic} | {p['judge_calls']} |")
     lat = (f"Fast path p95 {report['latency_ms_fast_p95']} ms; judge median {report['latency_ms_judge_median']} ms; "
            f"judge on {report['traffic_band_rate']:.1%} of harmless look-alike traffic; estimated per-message p95 "
            f"{report['latency_ms_p95_estimated']} ms, p99 {report['latency_ms_p99_estimated']} ms.")
@@ -48,11 +52,14 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--sets", nargs="*", default=list(ensemble.EVAL_SETS))
+    ap.add_argument("--traffic", nargs="*", default=list(ensemble.TRAFFIC_SETS),
+                    help="harmless sets for false-alarm and judge-rate measurement (never tuned on)")
     ap.add_argument("--extra-train", nargs="*", default=[])
     ap.add_argument("--seeds", nargs="*", type=int, default=list(ensemble.SEEDS))
     ap.add_argument("--judge-all", action="store_true", help="also judge every scored message (slow, cached)")
     args = ap.parse_args()
     report = ensemble.evaluate(tuple(args.sets), extra_train=tuple(args.extra_train), seeds=tuple(args.seeds),
+                               traffic_sets=tuple(args.traffic),
                                judge_all=args.judge_all)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=1, sort_keys=True) + "\n", encoding="utf-8")
