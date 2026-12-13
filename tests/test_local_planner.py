@@ -357,3 +357,14 @@ def test_schema_limits_the_model_to_values_the_checks_accept(local):
 
 def test_narrowed_schema_is_unchanged_without_choices():
     assert planner_provider._narrowed_schema(planner_provider.PROPOSAL_JSON_SCHEMA, {}) is planner_provider.PROPOSAL_JSON_SCHEMA
+
+
+def test_hypothesis_states_each_metric_target_exactly():
+    conditions = ["metric:macro_f1:>=:0.489", "metric:accuracy:>=:0.495", "guard:dataset_integrity"]
+    out = planner_provider._state_targets("Raise macro F1 a little.", conditions)
+    assert out == "Raise macro F1 a little. Target: macro_f1 >= 0.489. Target: accuracy >= 0.495."
+    aligned = "raises accuracy to at least 0.495"
+    assert planner_provider._state_targets(aligned, ["metric:accuracy:>=:0.495"]) == aligned
+    own_number = "raises accuracy to 0.9"  # a different claim stays for preflight to reject
+    assert planner_provider._state_targets(own_number, ["metric:accuracy:>=:0.495"]) == own_number
+    assert planner_provider._state_targets(None, "x") == ""
