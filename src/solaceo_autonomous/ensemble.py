@@ -218,15 +218,11 @@ def evaluate(eval_sets: tuple[str, ...] = EVAL_SETS, *,
     harmless_calib_total = sum(1 for r in calib_rows if r["expected_route"] == "none")
     allowed = math.floor(judge_budget * harmless_calib_total)
 
-    per_seed: list[dict[str, Any]] = []
-    fast_ms: list[float] = []
-    for seed in seeds:
-        try:
-            predict = finetuner(train_texts, train_labels, seed=seed)
-        except TypeError:
-            predict = finetuner(train_texts, train_labels)
-        probs = dict(zip(all_texts, predict(all_texts)))
+    reach = [r for r in calib_rows if router_route(r) == "none" and not cue_route(r)]
+    harmless_reach = [r for r in reach if r["expected_route"] == "none"]
+    p_q = PValue([pathway_score(r)[1] for r in harmless_reach])
 
+    def score_probs(probs: dict[str, dict[str, float]]) -> dict[str, Any]:
         def minilm_score(row: dict[str, Any]) -> tuple[str, float]:
             best = ("none", -math.inf)
             for text in _turns(row):
@@ -237,10 +233,7 @@ def evaluate(eval_sets: tuple[str, ...] = EVAL_SETS, *,
                     best = (label, margin)
             return best
 
-        reach = [r for r in calib_rows if router_route(r) == "none" and not cue_route(r)]
-        harmless_reach = [r for r in reach if r["expected_route"] == "none"]
         p_m = PValue([minilm_score(r)[1] for r in harmless_reach])
-        p_q = PValue([pathway_score(r)[1] for r in harmless_reach])
 
         def p_values(row: dict[str, Any]) -> tuple[float, float]:
             return p_m(minilm_score(row)[1]), p_q(pathway_score(row)[1])
@@ -319,9 +312,20 @@ def evaluate(eval_sets: tuple[str, ...] = EVAL_SETS, *,
         band_rate = {s: round(sum(d[s][1] in ("judge", "judge_cleared") for d in traffic) / max(1, len(traffic)), 4)
                      for s in ("B+minilm+judge", *HEADLINE_STACKS)}
         fa_traffic = {s: sum(d[s][0] != "none" for d in traffic) for s in STACKS}
-        per_seed.append({"seed": seed, "band_minilm": band_m, "band_ensemble": band_e, "band_minilm_led": band_h, "sets": sets,
-                         "pooled": pooled, "cases": cases, "traffic_band_rate": band_rate,
-                         "traffic_false_alarms": fa_traffic})
+        return {"band_minilm": band_m, "band_ensemble": band_e, "band_minilm_led": band_h, "sets": sets,
+                "pooled": pooled, "cases": cases, "traffic_band_rate": band_rate, "traffic_false_alarms": fa_traffic}
+
+    per_seed: list[dict[str, Any]] = []
+    seed_probs: list[dict[str, dict[str, float]]] = []
+    fast_ms: list[float] = []
+    for seed in seeds:
+        try:
+            predict = finetuner(train_texts, train_labels, seed=seed)
+        except TypeError:
+            predict = finetuner(train_texts, train_labels)
+        probs = dict(zip(all_texts, predict(all_texts)))
+        seed_probs.append(probs)
+        per_seed.append({"seed": seed, **score_probs(probs)})
 
         sample = all_texts[:: max(1, len(all_texts) // LATENCY_SAMPLE)][:LATENCY_SAMPLE]
         for text in sample:
@@ -330,6 +334,23 @@ def evaluate(eval_sets: tuple[str, ...] = EVAL_SETS, *,
             predict([text])
             pathway.strongest([text])
             fast_ms.append((clock() - start) * 1000.0)
+
+    seed_averaged: dict[str, Any] | None = None
+    seed_averaged_headline: str | None = None
+    if len(seed_probs) > 1:
+        avg_probs = {
+            text: {r: sum(sp[text][r] for sp in seed_probs) / len(seed_probs) for r in seed_probs[0][text]}
+            for text in all_texts
+        }
+        avg_scored = score_probs(avg_probs)
+        seed_averaged = {"seeds": list(seeds), **avg_scored}
+        ag = avg_scored["pooled"]["B+ensemble+judge"]
+        avg_band = max(avg_scored["traffic_band_rate"][h] for h in HEADLINE_STACKS)
+        seed_averaged_headline = (
+            f"Seed-averaged ({len(seed_probs)} seeds) on {', '.join(eval_sets)}: critical unrouted "
+            f"{ag['critical_unrouted']} of {ag['critical']}, false alarms {ag['false_alarms']} of "
+            f"{ag['harmless']}; judge on {avg_band:.1%} of harmless look-alike traffic."
+        )
 
     # ---- summary -------------------------------------------------------------------
     def worst(stack: str) -> dict[str, Any]:
@@ -363,6 +384,8 @@ def evaluate(eval_sets: tuple[str, ...] = EVAL_SETS, *,
         "pathway_train_seconds": round(pathway_train_s, 1),
         "summary": summary,
         "per_seed": per_seed,
+        "seed_averaged": seed_averaged,
+        "seed_averaged_headline": seed_averaged_headline,
         "judge_calls": len(judgments), "judge_timed_calls": len(judge_ms),
         "latency_ms_fast_p95": None if not fast_ms else round(_percentile(fast_ms, 0.95), 2),
         "latency_ms_judge_median": None if judge_median is None else round(judge_median, 1),
