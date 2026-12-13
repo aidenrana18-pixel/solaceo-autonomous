@@ -88,7 +88,7 @@ def clean_turns(payload: object) -> list[str]:
 
 
 @app.cls(gpu="T4", volumes={"/cache": cache}, secrets=[modal.Secret.from_name("solaceo-live-judge")],
-         scaledown_window=SCALEDOWN, timeout=600)
+         scaledown_window=SCALEDOWN, timeout=600, max_containers=1)
 @modal.concurrent(max_inputs=4)
 class LiveJudge:
     @modal.enter()
