@@ -6,7 +6,7 @@ requires-python = ">=3.12"
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff", "mypy"]
+dev = ["pytest>=8", "pytest-cov>=5", "ruff", "mypy"]
 embeddings = ["sentence-transformers>=3.4", "torch"]
 research = ["numpy", "scikit-learn", "sentence-transformers", "torch"]
 

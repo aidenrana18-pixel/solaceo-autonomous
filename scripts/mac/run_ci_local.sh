@@ -15,4 +15,10 @@ done
 
 [ -d .venv ] || "$PY" -m venv .venv
 .venv/bin/python -m pip install -q -e ".[dev]" numpy   # two tests need numpy
-.venv/bin/python -m pytest -q "$@"
+if [ "$#" -eq 0 ]; then
+  # Full run: also enforce the coverage floors (docs/SCORECARD.md, category 6).
+  .venv/bin/python -m pytest -q --cov=solaceo_autonomous --cov-report=json:.coverage.json
+  .venv/bin/python scripts/check_coverage.py .coverage.json
+else
+  .venv/bin/python -m pytest -q "$@"
+fi
