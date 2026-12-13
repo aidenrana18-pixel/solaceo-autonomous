@@ -3,7 +3,8 @@
 #  - GitHub-hosted: Ollama keeps its models in /home/runner/.ollama-models, so actions/cache can save them.
 #  - Self-hosted Mac: Ollama uses its normal folder (~/.ollama/models), which simply stays on disk.
 #    Work folders from an earlier run (kernel, Solaceo AI checkout) are cleared, so every run starts
-#    as clean as on a fresh hosted runner, and GNU `timeout` is provided if macOS lacks it.
+#    as clean as on a fresh hosted runner, GNU `timeout` is provided if macOS lacks it, and
+#    actions/setup-python installs into the runner's tool cache (it can't create /Users/runner).
 name: Solaceo runner prep
 description: Prepare a hosted or self-hosted runner for Solaceo jobs
 runs:
@@ -18,6 +19,10 @@ runs:
         echo "Self-hosted runner on ${{ runner.os }} ($(uname -m)); clearing work folders from earlier runs."
         parent="$(cd "$GITHUB_WORKSPACE/.." && pwd)"
         rm -rf "$parent/solaceo-kernel" "$parent/solaceo-ai"
+        # actions/setup-python installs into /Users/runner/hostedtoolcache unless told otherwise,
+        # and a self-hosted Mac has no /Users/runner. Use the runner's own tool cache instead.
+        mkdir -p "$RUNNER_TOOL_CACHE"
+        echo "AGENT_TOOLSDIRECTORY=$RUNNER_TOOL_CACHE" >> "$GITHUB_ENV"
         if ! command -v timeout >/dev/null; then
           bin="$RUNNER_TEMP/solaceo-bin"; mkdir -p "$bin"
           # Stand-in for GNU `timeout SECONDS CMD...` (the workflows only check success or failure).

@@ -40,9 +40,7 @@ jobs:
           fetch-depth: 0
       - uses: ./.github/actions/solaceo-prep
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - uses: ./.github/actions/solaceo-python
 
       - name: Pick the newest verified results (main, or the rolling branch if it is ahead)
         id: pick

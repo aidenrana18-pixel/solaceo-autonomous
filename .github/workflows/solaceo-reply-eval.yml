@@ -76,10 +76,7 @@ jobs:
           # Solaceo AI reads a local .env if one exists; make sure none does, so no key is ever loaded.
           rm -f "$SOLACEO_SOLACEO_AI_DIR/.env"
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
+      - uses: ./.github/actions/solaceo-python
 
       - name: Install
         run: pip install -q -e .

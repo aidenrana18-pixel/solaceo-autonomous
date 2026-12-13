@@ -74,10 +74,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/solaceo-prep
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
+      - uses: ./.github/actions/solaceo-python
       - name: Install
         run: mkdir -p "$SOLACEO_KERNEL_DIR" && pip install -q -e .
       - name: Restore cached writer model
@@ -118,10 +115,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/solaceo-prep
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
+      - uses: ./.github/actions/solaceo-python
       - name: Install
         run: mkdir -p "$SOLACEO_KERNEL_DIR" && pip install -q -e .
 
