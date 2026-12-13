@@ -126,8 +126,10 @@ def run_tests(sha: str, pr: int | None = None) -> bool:
     repo = Path("/work/repo")
     try:
         clone(REPO, repo, sha)
-        r = sh("python -m pytest -q --cov=solaceo_autonomous --cov-report=json:/work/coverage.json"
-               " && python scripts/check_coverage.py /work/coverage.json", cwd=repo, env=repo_env(repo))
+        floors = (" && python scripts/check_coverage.py /work/coverage.json"
+                  if (repo / "scripts/check_coverage.py").is_file() else "")  # branches older than the gate
+        r = sh("python -m pytest -q --cov=solaceo_autonomous --cov-report=json:/work/coverage.json" + floors,
+               cwd=repo, env=repo_env(repo))
         log = (r.stdout + r.stderr).strip()
     except Exception as exc:  # noqa: BLE001  report any setup failure as a red status
         r, log = None, f"CI setup failed: {scrub(str(exc))}"
