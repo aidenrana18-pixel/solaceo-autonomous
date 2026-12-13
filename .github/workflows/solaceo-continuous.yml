@@ -19,9 +19,9 @@
 # Speed:     the Ollama model, MiniLM and computed embeddings are cached between runs.
 name: Solaceo continuous
 
+# Since 2026-12-13 the schedule runs on Modal instead (`loop` in scripts/modal/solaceo_ci.py,
+# daily, same steps via scripts/modal/loop_cycle.sh): Actions minutes ran out. Manual runs only here.
 on:
-  schedule:
-    - cron: "17 */8 * * *"   # every 8 hours, 3 cycles each (keeps within the free minutes)
   workflow_dispatch:
 
 permissions:

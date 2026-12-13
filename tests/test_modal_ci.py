@@ -33,3 +33,21 @@ def test_accepted_commands(body, expected):
 ])
 def test_refused_commands(body):
     assert ci.parse_command(body) is None
+
+
+def test_loop_settings_read_the_config_over_the_defaults() -> None:
+    settings = ci.loop_settings("# comment\nSOLACEO_DATASET=d1\nSOLACEO_HOLDOUT=auto,x\nOTHER=1\nSOLACEO_KILL_SWITCH=on\n")
+    assert settings["SOLACEO_DATASET"] == "d1"
+    assert settings["SOLACEO_HOLDOUT"] == "auto,x"
+    assert settings["SOLACEO_KILL_SWITCH"] == "on"
+    assert settings["SOLACEO_LOCAL_MODEL"] == "qwen3:4b"
+    assert "OTHER" not in settings
+    assert ci.loop_settings("")["SOLACEO_LABEL_FIELD"] == "strategy"
+
+
+def test_loop_overdue_after_24_hours_of_silence() -> None:
+    hour = 3600.0
+    assert not ci.loop_overdue(None, 0.0, 23 * hour)
+    assert ci.loop_overdue(None, 0.0, 25 * hour)
+    assert not ci.loop_overdue(30 * hour, 0.0, 50 * hour)
+    assert ci.loop_overdue(30 * hour, 0.0, 55 * hour)
