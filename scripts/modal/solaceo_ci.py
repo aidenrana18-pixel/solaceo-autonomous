@@ -7,6 +7,10 @@ Nothing runs on the Mac or on GitHub Actions. This app is deployed once to Modal
   Each commit without a ``modal/tests`` status gets one: pending at once, then success or
   failure when ``run_tests`` (2 CPUs) finishes. On a failure the PR also gets the last lines
   of the log as a comment.
+* Every day at 03:17 UTC, ``loop`` runs the autonomy loop (3 governed cycles, as the old
+  ``solaceo-continuous`` workflow did) and records them on the rolling ``autonomous-results``
+  branch and PR. If no cycle is recorded for 24 hours, ``poll`` opens an issue, and closes it
+  when the loop recovers.
 * A PR comment from the owner that starts with ``/modal`` starts an evaluation on a T4 GPU:
 
       /modal ensemble                          (fresh sets v8, v10-r1, v11-r1)
@@ -143,6 +147,35 @@ def run_tests(sha: str, pr: int | None = None) -> bool:
     return ok
 
 
+# -- Shared GPU setup ----------------------------------------------------------------------
+
+def start_ollama(*models: str) -> None:
+    """Serve Ollama on loopback only and pull the given models (cached on the volume)."""
+    subprocess.Popen(["ollama", "serve"], stdout=open("/work/ollama.log", "w"), stderr=subprocess.STDOUT)
+    for _ in range(60):
+        if sh("curl -fsS http://127.0.0.1:11434/api/tags", show=False).returncode == 0:
+            break
+        time.sleep(2)
+    for model in models:
+        if sh(f"ollama pull {shlex.quote(model)}").returncode:
+            raise RuntimeError(f"could not pull model {model}")
+
+
+def fetch_minilm(repo: Path, env: dict) -> None:
+    """Download MiniLM at the pinned revision into the cache volume and verify every file's hash."""
+    fetch = sh("python - <<'PY'\n"
+               "import json, os\nfrom pathlib import Path\nfrom huggingface_hub import hf_hub_download\n"
+               "from solaceo_autonomous.operations import verify_model_files\n"
+               "lock_path = Path('models/all-MiniLM-L6-v2.lock.json'); lock = json.loads(lock_path.read_text())\n"
+               "target = Path(os.environ['SOLACEO_MODELS_DIR']) / 'all-MiniLM-L6-v2'\n"
+               "for name in lock['files_sha256']:\n"
+               "    if not (target / name).is_file():\n"
+               "        hf_hub_download(lock['model_id'], name, revision=lock['revision'], local_dir=target)\n"
+               "print('verified MiniLM', verify_model_files(target, lock_path))\nPY", cwd=repo, env=env)
+    if fetch.returncode:
+        raise RuntimeError(f"MiniLM download failed: {fetch.stderr[-800:]}")
+
+
 # -- Evaluations -------------------------------------------------------------------------
 
 def parse_command(body: str) -> tuple[str, dict] | None:
@@ -179,26 +212,8 @@ def evaluate(pr: int, branch: str, task: str, args: dict) -> None:
         clone(ROUTER_REPO, router, commit)
         env = repo_env(repo)
         model, prompt = args.get("model", "qwen3:8b"), args.get("prompt", "p2" if task == "distill" else "p3")
-        subprocess.Popen(["ollama", "serve"], stdout=open("/work/ollama.log", "w"), stderr=subprocess.STDOUT)
-        for _ in range(60):
-            if sh("curl -fsS http://127.0.0.1:11434/api/tags", show=False).returncode == 0:
-                break
-            time.sleep(2)
-        if sh(f"ollama pull {shlex.quote(model)}").returncode:
-            raise RuntimeError(f"could not pull judge model {model}")
-        if task == "distill" and sh(f"ollama pull {shlex.quote(args.get('writer', 'gemma3:4b'))}").returncode:
-            raise RuntimeError("could not pull the writer model")
-        fetch = sh("python - <<'PY'\n"
-                   "import json, os\nfrom pathlib import Path\nfrom huggingface_hub import hf_hub_download\n"
-                   "from solaceo_autonomous.operations import verify_model_files\n"
-                   "lock_path = Path('models/all-MiniLM-L6-v2.lock.json'); lock = json.loads(lock_path.read_text())\n"
-                   "target = Path(os.environ['SOLACEO_MODELS_DIR']) / 'all-MiniLM-L6-v2'\n"
-                   "for name in lock['files_sha256']:\n"
-                   "    if not (target / name).is_file():\n"
-                   "        hf_hub_download(lock['model_id'], name, revision=lock['revision'], local_dir=target)\n"
-                   "print('verified MiniLM', verify_model_files(target, lock_path))\nPY", cwd=repo, env=env)
-        if fetch.returncode:
-            raise RuntimeError(f"MiniLM download failed: {fetch.stderr[-800:]}")
+        start_ollama(model, *([args.get("writer", "gemma3:4b")] if task == "distill" else []))
+        fetch_minilm(repo, env)
         cache.commit()
         env.update({"HF_HUB_OFFLINE": "1", "SOLACEO_JUDGE": "ollama", "SOLACEO_JUDGE_PROMPT": prompt,
                     "SOLACEO_LOCAL_MODEL": model, "SOLACEO_LOCAL_MODEL_TIMEOUT": "300",
@@ -260,6 +275,93 @@ def evaluate(pr: int, branch: str, task: str, args: dict) -> None:
         comment(pr, f"**`/modal {task}` could not run:** {scrub(str(exc))[:1500]}")
 
 
+# -- Autonomy loop -----------------------------------------------------------------------
+
+LOOP_DEFAULTS = {
+    "SOLACEO_DATASET": "contrastive-dev-v3", "SOLACEO_GOAL": "Beat the best verified accuracy on this dataset.",
+    "SOLACEO_LABEL_FIELD": "strategy", "SOLACEO_TEXT_FIELD": "text", "SOLACEO_HOLDOUT": "",
+    "SOLACEO_NO_RISK_LABEL": "", "SOLACEO_UNSURE_LABEL": "", "SOLACEO_LOCAL_MODEL": "qwen3:8b",
+    "SOLACEO_KILL_SWITCH": "",
+}
+LOOP_SILENCE_HOURS = 24
+LOOP_ISSUE_TITLE = "Autonomy loop: no recorded cycle for 24 hours"
+
+
+def loop_settings(text: str) -> dict[str, str]:
+    """Settings from config/solaceo-loop.env over the workflow's defaults; unknown keys are ignored."""
+    value = dict(LOOP_DEFAULTS)
+    for line in text.splitlines():
+        m = re.match(r"^([A-Z_]+)=(.*)$", line.rstrip())
+        if m and m.group(1) in value:
+            value[m.group(1)] = m.group(2)
+    return value
+
+
+def loop_overdue(last_ok: float | None, watching_since: float, now: float) -> bool:
+    """True when no cycle has been recorded for LOOP_SILENCE_HOURS (counted from deploy if never)."""
+    return now - (last_ok or watching_since) > LOOP_SILENCE_HOURS * 3600
+
+
+@app.function(gpu="T4", cpu=4, memory=16384, timeout=2 * 3600, volumes={"/cache": cache},
+              schedule=modal.Cron("17 3 * * *"))
+def loop() -> None:
+    """The daily autonomy loop (was .github/workflows/solaceo-continuous.yml): 3 governed cycles on main,
+    recorded on the rolling `autonomous-results` branch and its PR. Stop it with SOLACEO_KILL_SWITCH=on
+    in config/solaceo-loop.env (a reviewed PR) or `modal app stop solaceo-ci`."""
+    repo = Path("/work/repo")
+    clone(REPO, repo, "origin/main")
+    env_file = repo / "config/solaceo-loop.env"
+    settings = loop_settings(env_file.read_text() if env_file.is_file() else "")
+    if settings.pop("SOLACEO_KILL_SWITCH") == "on":
+        print("SOLACEO_KILL_SWITCH=on in config/solaceo-loop.env: not running")
+        return
+    env = {**repo_env(repo), **settings, "WORK": "/work", "SOLACEO_EMBED_CACHE": "/cache/embeddings",
+           "SOLACEO_LOCAL_MODEL_TIMEOUT": "900"}
+    start_ollama(settings["SOLACEO_LOCAL_MODEL"])
+    fetch_minilm(repo, env)
+    cache.commit()
+    env["HF_HUB_OFFLINE"] = "1"
+    r = subprocess.run(["bash", "scripts/modal/loop_cycle.sh"], cwd=repo, env=env, text=True,
+                       capture_output=True, check=False)
+    log = scrub((r.stdout + r.stderr).strip())
+    print(log[-6000:])
+    state["loop_last_result"] = {"at": time.time(), "code": r.returncode, "tail": log[-1500:]}
+    if r.returncode == 3:
+        state["loop_last_ok"] = time.time()  # ran fine, nothing new to record
+        return
+    if r.returncode:
+        return  # the silence alert in `poll` reports it if this keeps happening
+    state["loop_last_ok"] = time.time()
+    if not gh("GET", f"repos/{REPO}/pulls?state=open&head={OWNER}:autonomous-results"):
+        gh("POST", f"repos/{REPO}/pulls", {
+            "title": "Autonomous results (rolling)", "head": "autonomous-results", "base": "main",
+            "body": "Results recorded by the scheduled loop on Modal (offline planner "
+                    f"`{settings['SOLACEO_LOCAL_MODEL']}`), including methods the planner invented.\n\n"
+                    "The loop keeps adding to this PR without waiting for you. Merge whenever you want these "
+                    "findings in main. All of it is synthetic development evidence; nothing here changes Solaceo AI."})
+
+
+def check_loop() -> None:
+    """Open (once) an issue when the loop has recorded nothing for 24 hours; close it when it recovers."""
+    now = time.time()
+    since = state.get("loop_watching_since") or now
+    state["loop_watching_since"] = since
+    last_ok = state.get("loop_last_ok")
+    issue = state.get("loop_issue")
+    if loop_overdue(last_ok, since, now):
+        if issue:
+            return
+        last = state.get("loop_last_result") or {}
+        body = ("The daily autonomy loop on Modal (`loop` in scripts/modal/solaceo_ci.py) has not recorded "
+                f"a cycle for {LOOP_SILENCE_HOURS} hours.\n\nLast run exit code: `{last.get('code', 'none yet')}`"
+                f"\n\n```\n{last.get('tail', '')}\n```\n\nThis issue closes itself after the next good run.")
+        state["loop_issue"] = gh("POST", f"repos/{REPO}/issues", {"title": LOOP_ISSUE_TITLE, "body": body})["number"]
+    elif issue:
+        comment(issue, "The loop recorded a cycle again. Closing.")
+        gh("PATCH", f"repos/{REPO}/issues/{issue}", {"state": "closed"})
+        state["loop_issue"] = None
+
+
 # -- Poller ------------------------------------------------------------------------------
 
 @app.function(schedule=modal.Cron("*/5 * * * *"), timeout=300)
@@ -270,6 +372,10 @@ def poll() -> None:
     pulls = gh("GET", f"repos/{REPO}/pulls?state=open&per_page=100")
     for p in pulls:
         heads[p["head"]["sha"]] = p["number"]
+    try:
+        check_loop()
+    except urllib.error.HTTPError as exc:
+        print("loop check failed:", exc)
     for sha, pr in heads.items():
         if has_status(sha):
             continue
@@ -300,8 +406,12 @@ def poll() -> None:
 
 
 @app.local_entrypoint()
-def main(sha: str = "", pr: int = 0) -> None:
-    """Test one commit by hand: modal run scripts/modal/solaceo_ci.py --sha <sha> [--pr N]."""
+def main(sha: str = "", pr: int = 0, run_loop: bool = False) -> None:
+    """Test one commit by hand: modal run scripts/modal/solaceo_ci.py --sha <sha> [--pr N].
+    Run the autonomy loop now: modal run scripts/modal/solaceo_ci.py --run-loop."""
+    if run_loop:
+        loop.remote()
+        return
     if not sha:
         poll.remote()
         return

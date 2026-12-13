@@ -16,6 +16,13 @@ on GitHub Actions. Use the always-on CI below; `scripts/run_on_modal.sh` is only
   - `/modal distill [writer=gemma3:4b] [model=qwen3:8b]`: new training data, then the pathway router retrained on it
   - `/modal run [prompt=p3] python scripts/<script>.py <args>` or `python -m solaceo_autonomous.<module> <args>`
   Claude threads post these comments too (they comment with Aiden's GitHub login).
+- Every day at 03:17 UTC it runs the autonomy loop (`loop`, T4): 3 governed cycles on main with the
+  offline planner, recorded on the rolling `autonomous-results` branch and its PR. It does the same
+  steps as the old `solaceo-continuous` workflow (`scripts/modal/loop_cycle.sh`), with the same
+  settings file, `config/solaceo-loop.env`. To pause it, add `SOLACEO_KILL_SWITCH=on` to that file in a PR.
+  To run it once now: `python3 -m modal run scripts/modal/solaceo_ci.py --run-loop`.
+- If the loop records nothing for 24 hours, the poller opens an issue titled "Autonomy loop: no
+  recorded cycle for 24 hours" with the last run's log. The issue closes itself after the next good run.
 
 One-time setup (about a minute; the only step on the Mac, and it does no heavy work):
 

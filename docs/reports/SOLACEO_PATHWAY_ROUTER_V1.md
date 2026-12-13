@@ -74,10 +74,10 @@ MiniLM weights cannot be downloaded in this environment, so that stage was not r
 ## Recommendation
 
 1. **Do not replace the MiniLM classifier with this yet.** Keep it as a candidate, or as an explainer that runs beside the classifier and logs why a message looks risky.
-2. **Retrain with the Mac's generated messages once they land:**
+2. **Retrain with newly generated messages, on Modal (not the Mac):** comment `/modal distill` on an open PR. A T4 writes the messages (gemma3:4b), labels them (qwen3:8b, prompt p2), and reruns both evaluations with the new set as `--extra-train`. The results land in `docs/reports/pathway_router_v1/*-with-generated.json` on a `solaceo-results/modal-distill-*` branch. To do the same by hand:
 
    ```
-   python scripts/eval_pathway_router.py --out docs/reports/pathway_router_v1/with-mac-data.json --extra-train datasets_authoring/distilled/<id>.jsonl
+   python scripts/eval_pathway_router.py --out docs/reports/pathway_router_v1/with-generated.json --extra-train datasets_authoring/distilled/<id>.jsonl
    ```
 
    The main expected gain is fewer topic-word false alarms.
@@ -92,7 +92,26 @@ Two `/modal distill` runs on a T4 (gemma3:4b writer, qwen3:8b teacher with promp
 | Fresh sets v8 + v10-r1 + v11-r1, matched data | 38 / 209 | 6 / 73 | 37 / 209 | 8 / 73 |
 | All held-out sets | 51 / 707 | 33 / 260 | 57 / 707 | 27 / 260 |
 
-**These changes are noise.** 215 rows is about a 5% addition to roughly 4,700, and the runs individually moved in opposite directions (43 and 35 unrouted on the fresh sets). The topic-word false alarms need hundreds to thousands of hard look-alike harmless messages. These runs produced 53 harmless rows. Next step: a much larger generation that leans on hard harmless look-alikes, before retraining again.
+**These changes are noise.** These two sets also carry the label leak described below (67 of 80 and 30 of 135 rows), so treat them as superseded by the cleaned sets. 215 rows is about a 5% addition to roughly 4,700, and the runs individually moved in opposite directions (43 and 35 unrouted on the fresh sets). The topic-word false alarms need hundreds to thousands of hard look-alike harmless messages. These runs produced 53 harmless rows. Next step: a much larger generation that leans on hard harmless look-alikes, before retraining again.
+## Update 2026-12-14: retrained with hard harmless look-alikes (corrected for a label leak)
+
+`scripts/distill_hard_negatives.py --none-only` ran on a Modal T4 in 77 minutes. gemma3:4b wrote harmless messages that sound risky, across the 12 topics in `generate.NONE_TOPICS`, and qwen3:8b labelled them. It produced 472 messages, against the 1,900 planned (most batches were near-duplicates or failed calls), and 450 were kept as `solaceo-distilled-hardneg-20261213T142533`.
+
+**Label leak.** The writer often prefixed its messages with "Route: none" and similar text, so the label sat inside the training text. The safety-net thread found this, and it affects 335 of the 450 rows (and the other generated sets). `solaceo-distilled-hardneg-20261213T142533-r1` is the same set with those prefixes stripped: 447 rows, and 3 that still named a route were dropped. The first numbers posted for this run (23 of 209 unrouted on the fresh sets, 7.3% false alarms on all held-out sets) came from the leaky file and overstated the gain.
+
+Stack D (router v3 + cues + learned router), with the cleaned data:
+
+| Evaluation | v1: unrouted | v1: false alarms | + look-alikes r1: unrouted | + look-alikes r1: false alarms | + look-alikes r1 and 6 cleaned gen sets (PR 94): unrouted | + look-alikes r1 and 6 cleaned gen sets (PR 94): false alarms |
+|---|---|---|---|---|---|---|
+| Fresh v8 + v10-r1 + v11-r1, matched data | 38 / 209 | 6 / 73 | **31 / 209** | 8 / 73 | 34 / 209 | 9 / 73 |
+| All held-out sets | 51 / 707 | 33 / 260 (12.7%) | 55 / 707 | **25 / 260 (9.6%)** | 55 / 707 | 31 / 260 |
+| v8 alone (MiniLM fast path: 6 / 69, 2 / 25) | 11 / 69 | 2 / 25 | 11 / 69 | 4 / 25 | 11 / 69 | 3 / 25 |
+
+**Reading.** The cleaned look-alikes still help a little:
+- **Fresh sets:** 7 fewer unrouted, for 2 more false alarms.
+- **All held-out sets:** 8 fewer false alarms, for 4 more unrouted. That is under the 10% G2 limit for the first time.
+
+The ~1,000 cleaned risky-route rows from PR 94 add nothing on top. On v8 the router does not improve, and it still trails the MiniLM fast path. A few hundred generated rows on top of about 5,000 is too little to change the picture.
 
 Reproduce (about 2 minutes on CPU, with the bedrock-prototype router checked out at the pinned commit):
 

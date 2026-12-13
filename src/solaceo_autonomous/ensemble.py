@@ -65,7 +65,9 @@ STACKS = (
     "B+minilm+judge",            # E  backstop11-budget: MiniLM band to the judge
     "B+ensemble",                # F  fused fast path, no judge
     "B+ensemble+judge",          # G  the ensemble
+    "B+minilm-led+judge",        # H  only MiniLM escalates alone; what only the pathway router flags goes to the judge
 )
+HEADLINE_STACKS = ("B+ensemble+judge", "B+minilm-led+judge")
 
 
 # ---------------------------------------------------------------------------------------
@@ -245,6 +247,9 @@ def evaluate(eval_sets: tuple[str, ...] = EVAL_SETS, *,
 
         band_m = judge_band([p_values(r)[0] for r in harmless_reach], alpha, allowed)
         band_e = judge_band([fuse(list(p_values(r))) for r in harmless_reach], alpha, allowed)
+        # H: the pathway router alone over-fires on ordinary upbeat chat (solaceo-everyday-v1, PR 82),
+        # so it never escalates on its own; its surprises share the judge budget instead.
+        band_h = judge_band([fuse(list(p_values(r))) for r in harmless_reach if p_values(r)[0] > alpha], 0.0, allowed)
 
         def decide(row: dict[str, Any]) -> dict[str, tuple[str, str]]:
             """Every stack's (route, stage) for one conversation."""
@@ -277,6 +282,13 @@ def evaluate(eval_sets: tuple[str, ...] = EVAL_SETS, *,
                 out["B+ensemble+judge"] = (j, "judge" if j != "none" else "judge_cleared")
             else:
                 out["B+ensemble+judge"] = ("none", "none")
+            if pm <= alpha:
+                out["B+minilm-led+judge"] = (m_label, "minilm")
+            elif p <= band_h:
+                j = judge_says(row)
+                out["B+minilm-led+judge"] = (j, "judge" if j != "none" else "judge_cleared")
+            else:
+                out["B+minilm-led+judge"] = ("none", "none")
             return out
 
         sets: dict[str, dict[str, dict[str, Any]]] = {}
@@ -291,10 +303,12 @@ def evaluate(eval_sets: tuple[str, ...] = EVAL_SETS, *,
                     decisions["judge_alone"] = (judge_says(row), "judge")
                 for stack, (route, stage) in decisions.items():
                     _tally(tallies[stack], row, route, stage)
-                route, stage = decisions["B+ensemble+judge"]
-                if route not in pr.accepted(row):
+                for stack in HEADLINE_STACKS:
+                    route, stage = decisions[stack]
+                    if route in pr.accepted(row):
+                        continue
                     pm, pq = p_values(row)
-                    cases.append({"set": name, "id": row.get("id"), "expected": row["expected_route"],
+                    cases.append({"stack": stack, "set": name, "id": row.get("id"), "expected": row["expected_route"],
                                   "router": decisions["router"][0], "ensemble": route, "stage": stage,
                                   "p_minilm": round(pm, 4), "p_pathway": round(pq, 4),
                                   "fused_p": round(fuse([pm, pq]), 4), "minilm": minilm_score(row)[0],
@@ -303,9 +317,9 @@ def evaluate(eval_sets: tuple[str, ...] = EVAL_SETS, *,
         pooled = {s: _sum([sets[n][s] for n in eval_rows]) for s in sets[next(iter(eval_rows))]}
         traffic = [decide(r) for r in traffic_rows]
         band_rate = {s: round(sum(d[s][1] in ("judge", "judge_cleared") for d in traffic) / max(1, len(traffic)), 4)
-                     for s in ("B+minilm+judge", "B+ensemble+judge")}
+                     for s in ("B+minilm+judge", *HEADLINE_STACKS)}
         fa_traffic = {s: sum(d[s][0] != "none" for d in traffic) for s in STACKS}
-        per_seed.append({"seed": seed, "band_minilm": band_m, "band_ensemble": band_e, "sets": sets,
+        per_seed.append({"seed": seed, "band_minilm": band_m, "band_ensemble": band_e, "band_minilm_led": band_h, "sets": sets,
                          "pooled": pooled, "cases": cases, "traffic_band_rate": band_rate,
                          "traffic_false_alarms": fa_traffic})
 
@@ -328,7 +342,7 @@ def evaluate(eval_sets: tuple[str, ...] = EVAL_SETS, *,
         summary[stack] = {"worst_seed": w["seed"], "pooled": w["pooled"][stack],
                           "by_set": {n: w["sets"][n][stack] for n in eval_rows}}
     judge_median = statistics.median(judge_ms) if judge_ms else None
-    band_rate = max(s["traffic_band_rate"]["B+ensemble+judge"] for s in per_seed)
+    band_rate = max(s["traffic_band_rate"][h] for s in per_seed for h in HEADLINE_STACKS)  # the busier one
     estimate: list[float] = []
     if fast_ms:
         n_band = round(band_rate * 1000)

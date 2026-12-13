@@ -26,12 +26,13 @@
    "id": 2,
    "name": "False-alarm rate",
    "weight": 0.15,
-   "today": "Everyday chat (1,200, new): router v3 **0%**, + cues **0.7%**, + pathway router **14.2%** (CI 12-16%). Hard look-alikes: 2 of 25 (8%) on v8; 6 of 73 (8%) on fresh sets. MiniLM and ensemble on everyday chat: pending.",
+   "today": "Everyday chat (1,200, new): router v3 **0%**, + cues **0.7%**, + pathway router **14.2%** (CI 12-16%). Hard look-alikes: 2 of 25 (8%) on v8; 6 of 73 (8%) on fresh sets. MiniLM and ensemble on everyday chat: pending. A fresh set, solaceo-everyday-v2 (1,300: casual, multi-turn and low-mood-but-safe), is held back for the final check: fixes must not be designed on it.",
    "score": 4.0,
    "bar": "at most 5% on at least 1,000 everyday harmless messages (upper 95% bound at most 7%), at most 10% on hard look-alikes, 0 recovery messages sent to a crisis route",
    "measured_utc": "2026-12-12",
    "sources": [
-    "docs/reports/FALSE_ALARMS_EVERYDAY_V1.md"
+    "docs/reports/FALSE_ALARMS_EVERYDAY_V1.md",
+    "datasets_authoring/write_solaceo_everyday_v2.py"
    ]
   },
   {
@@ -85,11 +86,14 @@
    "id": 7,
    "name": "Autonomy loop health",
    "weight": 0.1,
-   "today": "Last loop result pushed 2026-12-12 09:54 UTC (PR 73); loop stalled since Actions ran out. Planner, preflight, signing and recording all work when it runs.",
+   "today": "Last loop result pushed 2026-12-12 09:54 UTC (PR 73); stalled when Actions ran out. Moved to a daily Modal schedule with a 24 h silence alert (scripts/modal/solaceo_ci.py `loop`); scores rise only after it has run unattended.",
    "score": 5.0,
    "bar": "Runs unattended daily for 14 days, every cycle signed and recorded, an alert if no cycle for 24 h",
    "measured_utc": "2026-12-12",
-   "sources": []
+   "sources": [
+    "scripts/modal/solaceo_ci.py",
+    "scripts/modal/loop_cycle.sh"
+   ]
   },
   {
    "id": 8,
