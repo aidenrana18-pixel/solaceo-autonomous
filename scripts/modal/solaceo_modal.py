@@ -6,6 +6,8 @@ results); this file is the Modal app that script runs.
 * ``tests``: the unit tests and coverage floors, on CPU (a few seconds).
 * ``candidate``: one governed cycle, same as ``scripts/run_candidate_eval_mac.sh``.
 * ``ensemble``: the safety ensemble report, same as ``scripts/run_ensemble_eval_mac.sh``.
+* ``distill``: write and label new training messages (same steps as
+  ``scripts/generate_training_data_mac.sh``), then retrain and score the pathway router with them.
 
 The two evaluations run on one T4 GPU. Ollama serves the judge inside the same container on
 loopback only, as on a GitHub runner (docs/governance/DATA_FLOW_MODAL.md). Only registered
@@ -42,7 +44,8 @@ cache = modal.Volume.from_name("solaceo-cache", create_if_missing=True)
 app = modal.App("solaceo-autonomous", image=image)
 
 WORK = Path("/work/repo")
-TRACKED = ("src/solaceo_autonomous/registry.jsonl", "src/solaceo_autonomous/runs", "docs/reports")
+TRACKED = ("src/solaceo_autonomous/registry.jsonl", "src/solaceo_autonomous/runs", "docs/reports",
+           "datasets_authoring/distilled")
 
 
 def _sh(cmd: list[str] | str, **kw) -> subprocess.CompletedProcess:
@@ -116,10 +119,14 @@ def tests() -> tuple[int, str]:
 
 @app.function(gpu="T4", cpu=4, memory=16384, timeout=4 * 3600, volumes={"/cache": cache})
 def evaluate(task: str, planner: str, dataset: str, judge_model: str, judge_prompt: str,
-             sets: str, judge_all: bool) -> tuple[int, str, bytes]:
+             sets: str, judge_all: bool, writer: str = "gemma3:4b") -> tuple[int, str, bytes]:
     env = _prepare()
     _start_judge(judge_model)
-    _fetch_minilm()
+    if task == "distill":
+        subprocess.run(["ollama", "pull", writer], check=True)
+        judge_prompt = "p2"  # the teacher prompt the Mac script and distillation workflow use
+    else:
+        _fetch_minilm()
     cache.commit()
     env.update({"HF_HUB_OFFLINE": "1", "SOLACEO_JUDGE": "ollama", "SOLACEO_JUDGE_PROMPT": judge_prompt,
                 "SOLACEO_LOCAL_MODEL": judge_model, "SOLACEO_LOCAL_MODEL_TIMEOUT": "300",
@@ -133,6 +140,8 @@ def evaluate(task: str, planner: str, dataset: str, judge_model: str, judge_prom
     elif task == "ensemble":
         cmd = ["python", "scripts/eval_ensemble.py", "--out", "docs/reports/ensemble_v1/modal.json",
                *(["--sets", *sets.split(",")] if sets else []), *(["--judge-all"] if judge_all else [])]
+    elif task == "distill":
+        return _distill(writer, judge_model, before)
     else:
         raise ValueError(f"unknown task {task}")
     r = _sh(cmd, capture_output=True)
@@ -140,15 +149,59 @@ def evaluate(task: str, planner: str, dataset: str, judge_model: str, judge_prom
     return r.returncode, r.stdout[-20000:], _changed_tar(before)
 
 
+def _distill(writer: str, teacher: str, before: dict[str, float]) -> tuple[int, str, bytes]:
+    """Generate, label and build a training set, then retrain and score the pathway router on it."""
+    import time
+
+    stamp = time.strftime("%Y%m%dT%H%M%S", time.gmtime())
+    dataset_id = f"solaceo-distilled-gen-{stamp}"
+    teacher_id = teacher.replace(":", "-").replace("/", "-")
+    out_dir = WORK / "datasets_authoring" / "distilled"
+    pool, log = Path("/work/pool.jsonl"), Path(os.environ["SOLACEO_JUDGE_LOG"])
+    steps = [
+        {**os.environ, "SOLACEO_LOCAL_MODEL": writer},
+        os.environ,
+        os.environ,
+    ]
+    cmds = [
+        ["python", "-m", "solaceo_autonomous.distill", "generate", "--out", str(pool), "--writer", writer],
+        ["python", "-m", "solaceo_autonomous.distill", "label", "--pool", str(pool)],
+        ["python", "-m", "solaceo_autonomous.distill", "build", "--pool", str(pool), "--teacher",
+         f"{teacher_id}={log}", "--dataset-id", dataset_id, "--out-dir", str(out_dir),
+         "--review", str(out_dir / f"{dataset_id}.review.jsonl")],
+    ]
+    out = []
+    for env, cmd in zip(steps, cmds):
+        r = _sh(cmd, capture_output=True, env=env)
+        out.append(r.stdout[-3000:])
+        if r.returncode:
+            print(r.stderr[-4000:])
+            return r.returncode, "\n".join(out), _changed_tar(before)
+    subprocess.run(["cp", str(pool), str(out_dir / f"{dataset_id}.pool.jsonl")], check=True)
+    subprocess.run(["cp", str(log), str(out_dir / f"{dataset_id}.{teacher_id}.judgments.jsonl")], check=True)
+    data = str(out_dir / f"{dataset_id}.jsonl")
+    reports = WORK / "docs" / "reports" / "pathway_router_v1"
+    for name, extra in (("all-held-out-with-generated.json", []),
+                        ("fresh-sets-matched-data-with-generated.json",
+                         ["--held-out", "solaceo-challenge-v8", "solaceo-challenge-v10-r1", "solaceo-challenge-v11-r1"])):
+        r = _sh(["python", "scripts/eval_pathway_router.py", "--out", str(reports / name), "--extra-train", data,
+                 *extra], capture_output=True)
+        out.append(r.stdout[-6000:])
+        if r.returncode:
+            print(r.stderr[-4000:])
+            return r.returncode, "\n".join(out), _changed_tar(before)
+    return 0, "\n".join(out), _changed_tar(before)
+
+
 @app.local_entrypoint()
 def main(task: str = "tests", planner: str = "backstop11-budget", dataset: str = "solaceo-challenge-v8",
          judge_model: str = "qwen3:8b", judge_prompt: str = "p3", sets: str = "", judge_all: bool = False,
-         out: str = "") -> None:
+         out: str = "", writer: str = "gemma3:4b") -> None:
     if task == "tests":
         code, log = tests.remote()
         print(log)
         raise SystemExit(code)
-    code, stdout, tar = evaluate.remote(task, planner, dataset, judge_model, judge_prompt, sets, judge_all)
+    code, stdout, tar = evaluate.remote(task, planner, dataset, judge_model, judge_prompt, sets, judge_all, writer)
     print(stdout[-3000:])
     if out:
         Path(out).write_text(stdout, encoding="utf-8")
