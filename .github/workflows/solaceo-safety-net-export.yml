@@ -42,8 +42,6 @@ jobs:
           git -C "$SOLACEO_SOLACEO_AI_DIR" checkout -q "$commit"
 
       - uses: actions/setup-python@v5
-
-        if: runner.environment == 'github-hosted'   # self-hosted Mac: solaceo-prep provides Python
         with:
           python-version: "3.12"
           cache: pip

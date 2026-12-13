@@ -41,8 +41,6 @@ jobs:
       - uses: ./.github/actions/solaceo-prep
 
       - uses: actions/setup-python@v5
-
-        if: runner.environment == 'github-hosted'   # self-hosted Mac: solaceo-prep provides Python
         with:
           python-version: "3.12"
 
