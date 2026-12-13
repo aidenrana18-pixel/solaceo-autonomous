@@ -1,0 +1,30 @@
+{
+  "fp32": {
+    "max_prob_diff": 0.0,
+    "mean_prob_diff": 0.0,
+    "onnx_cpu_p95_ms": 8.83,
+    "onnx_rss_mb": 241.89,
+    "onnx_size_mb": 86.23,
+    "quantized": false,
+    "route_agreement": "8/8",
+    "torch_cpu_p95_ms": 17.14,
+    "worst_probe": "my climbing rope is frayed so I ordered a new one for the trip"
+  },
+  "int8": {
+    "max_prob_diff": 0.285497,
+    "mean_prob_diff": 0.013962,
+    "onnx_cpu_p95_ms": 5.1,
+    "onnx_rss_mb": 198.64,
+    "onnx_size_mb": 55.94,
+    "quantized": true,
+    "route_agreement": "8/8",
+    "torch_cpu_p95_ms": 17.14,
+    "worst_probe": "my brother gave away his favourite watch and drove off with tools"
+  },
+  "max_prob_diff": 0.285497,
+  "onnx_rss_mb": 198.64,
+  "probes": 8,
+  "ram_saved_mb": 3272.36,
+  "route_agreement": "8/8",
+  "torch_rss_mb": 3471.0
+}

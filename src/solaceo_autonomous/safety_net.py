@@ -313,7 +313,7 @@ def _refresh_manifest(model_dir: Path, **extra: Any) -> dict[str, Any]:
     return info
 
 
-def export_onnx(model_dir: str | Path, *, quantize: bool = True,
+def export_onnx(model_dir: str | Path, *, quantize: bool = False,
                 max_length: int = DEFAULT_MAX_LENGTH) -> dict[str, Any]:  # pragma: no cover - requires torch/onnx
     """Convert an exported PyTorch SafetyNet directory into a single ONNX graph (+ optional int8)."""
     import torch
@@ -339,6 +339,8 @@ def export_onnx(model_dir: str | Path, *, quantize: bool = True,
     head.eval()
     backbone = encoder[0].auto_model
     backbone.eval()
+    if hasattr(backbone, "set_attn_implementation"):
+        backbone.set_attn_implementation("eager")
 
     class _OnnxNet(torch.nn.Module):
         def __init__(self, model: Any, linear: Any) -> None:
@@ -355,26 +357,35 @@ def export_onnx(model_dir: str | Path, *, quantize: bool = True,
 
     wrapper = _OnnxNet(backbone, head)
     wrapper.eval()
-    sample = (getattr(encoder, "preprocess", None) or encoder.tokenize)(["checking safety net export"])
+    sample = (getattr(encoder, "preprocess", None) or encoder.tokenize)([
+        "checking safety net export",
+        "second longer sequence with padding tokens to keep batch and sequence axes dynamic during trace",
+    ])
     raw_path = model_dir / "safety_net.fp32.onnx"
     out_path = model_dir / "safety_net.onnx"
-    torch.onnx.export(
-        wrapper,
-        (sample["input_ids"], sample["attention_mask"]),
-        str(raw_path),
-        input_names=["input_ids", "attention_mask"],
-        output_names=["logits"],
-        dynamic_axes={"input_ids": {0: "batch", 1: "seq"},
-                      "attention_mask": {0: "batch", 1: "seq"},
-                      "logits": {0: "batch"}},
-        opset_version=14,
-    )
+    import inspect
+    export_kwargs: dict[str, Any] = {
+        "input_names": ["input_ids", "attention_mask"],
+        "output_names": ["logits"],
+        "dynamic_axes": {"input_ids": {0: "batch", 1: "seq"},
+                         "attention_mask": {0: "batch", 1: "seq"},
+                         "logits": {0: "batch"}},
+        "opset_version": 14,
+    }
+    if "dynamo" in inspect.signature(torch.onnx.export).parameters:
+        export_kwargs["dynamo"] = False
+    torch.onnx.export(wrapper, (sample["input_ids"], sample["attention_mask"]), str(raw_path), **export_kwargs)
     is_quantized = False
     if quantize:
         try:
             from onnxruntime.quantization import QuantType, quantize_dynamic
 
-            quantize_dynamic(str(raw_path), str(out_path), weight_type=QuantType.QInt8)
+            quantize_dynamic(
+                str(raw_path),
+                str(out_path),
+                weight_type=QuantType.QInt8,
+                op_types_to_quantize=["MatMul"],
+            )
             raw_path.unlink(missing_ok=True)
             is_quantized = True
         except Exception:  # noqa: BLE001 - fall back to fp32 ONNX if quantizer unavailable
@@ -392,9 +403,11 @@ def main(argv: list[str] | None = None) -> int:
     exp.add_argument("--seed", type=int, default=DEFAULT_SEED)
     exp.add_argument("--calibration", nargs="*", default=list(DEFAULT_CALIBRATION))
     exp.add_argument("--onnx", action="store_true", help="also export safety_net.onnx for low-RAM inference")
-    exp.add_argument("--no-quantize", action="store_true", help="keep fp32 ONNX weights when exporting")
+    exp.add_argument("--quantize", action="store_true", help="quantize ONNX MatMul weights to int8 (shifts margins)")
+    exp.add_argument("--no-quantize", action="store_true", help="deprecated no-op (fp32 ONNX is now default)")
     onx = sub.add_parser("onnx", help="convert an already-exported model directory to ONNX")
     onx.add_argument("model_dir", type=Path)
+    onx.add_argument("--quantize", action="store_true")
     onx.add_argument("--no-quantize", action="store_true")
     chk = sub.add_parser("check", help="score one message with an exported model (shadow mode)")
     chk.add_argument("model_dir", type=Path)
@@ -404,11 +417,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "export":
         info = export(args.out_dir, calibration_datasets=tuple(args.calibration), seed=args.seed)
         if args.onnx:
-            info = export_onnx(args.out_dir / "model", quantize=not args.no_quantize)
+            info = export_onnx(args.out_dir / "model", quantize=bool(args.quantize and not args.no_quantize))
         print(json.dumps({k: info[k] for k in ("high", "train_examples", "calibration_negatives")}))
     elif args.command == "onnx":
         target = args.model_dir / "model" if (args.model_dir / "model").is_dir() else args.model_dir
-        info = export_onnx(target, quantize=not args.no_quantize)
+        info = export_onnx(target, quantize=bool(args.quantize and not args.no_quantize))
         print(json.dumps({"onnx_file": info.get("onnx_file"), "quantized": info.get("quantized")}))
     else:
         net = SafetyNet.load(args.model_dir / "model" if (args.model_dir / "model").is_dir() else args.model_dir,
