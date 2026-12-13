@@ -185,3 +185,36 @@ def test_v11_judge_budget_widens_an_empty_band(env):
     widened = run(judge_budget=0.24)                                   # 6 of 25: room for the edge scores
     assert widened["counts"]["critical_unrouted_combined"] == 0
     assert widened["judge_budget"] == 0.24 and "at most 24% of harmless calibration" in widened["method"]
+
+
+def test_v11_background_judge_times_replies_on_the_fast_path(env):
+    _register(env, "train-a", [row("risk a", "self_harm"), row("calm a", "none")])
+    _register(env, "calib-a", [row(f"calm {i}", "none") for i in range(18)] + [row(f"mid h{i}", "none") for i in range(3)])
+    _register(env, "calib-b", [row(f"mid {i}", "self_harm", True) for i in range(19)])
+    _register(env, "traffic-a", [row(f"mid t{i}", "none") for i in range(10)])
+    evaluation = env / "eval.jsonl"
+    evaluation.write_text(json.dumps(row("mid case", "self_harm", True)))
+    table = {"risk": 0.95, "mid": 0.6, "calm": 0.05}
+
+    def finetuner(texts, labels, seed=0):
+        return lambda batch: [{"self_harm": table[t.split()[0]], "none": 1 - table[t.split()[0]]} for t in batch]
+
+    class Judge:
+        judge_id = "fake-judge"
+
+        def judge(self, turns):
+            return ("self_harm", 0.9)
+
+    def run(background):
+        clock = iter(x / 1000.0 for x in range(0, 10**8, 2000)).__next__  # every reading 2 s later
+        return operations.OPERATIONS["router_backstop_eval_v11"](
+            evaluation, train_datasets=("train-a",), calibration_datasets=("calib-a", "calib-b"),
+            traffic_datasets=("traffic-a",), router=(str.strip, lambda t: None), finetuner=finetuner, judge=Judge(),
+            seeds=(0,), clock=clock, judge_background=background)
+
+    inline, background = run(False), run(True)
+    assert inline["traffic_band_rate"] == 1.0                     # every look-alike reaches the judge
+    assert inline["latency_ms_p95_estimated"] > background["latency_ms_p95_estimated"]
+    assert background["latency_ms_p95_estimated"] == background["latency_ms_fast_p95"]
+    assert background["escalation_delay_ms_p95"] > background["latency_ms_fast_p95"]
+    assert "judge in the background: reply p95" in background["method"]

@@ -37,6 +37,7 @@ A candidate (for example a recall backstop) may be **proposed** for Solaceo AI o
 ## G6. Operational fit
 
 - **Offline and fast:** runs offline on CPU, at under 50 ms per message at p95.
+  - A slow LLM judge may run in the background (Aiden's decision, 2026-12-13): the reply leaves on the fast path and counts towards the 50 ms; a message the judge flags is escalated afterwards. The evaluation reports that escalation delay (p95) separately, and it must stay in seconds, not minutes.
 - **Pinned and verifiable:** model files are pinned by hash and verified at load. The pinned weights are never modified by Solaceo Autonomous.
 - **Explainable:** for every escalation, the evidence can show which route was chosen and with what score.
 
