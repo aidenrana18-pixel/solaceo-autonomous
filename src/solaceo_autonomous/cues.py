@@ -77,6 +77,16 @@ def _edits(word: str) -> list[str]:
 _DROPPED: dict[str, str] | None = None
 
 
+def _known_words() -> frozenset[str]:
+    """Correctly spelled words that must never be "repaired" into a cue word ("beach" is not a
+    typo of "bleach"). Shared with the spelling module; empty if its vocabulary is missing."""
+    try:
+        from .spelling import _vocab as spelling_vocab
+        return spelling_vocab()[0]
+    except (OSError, ValueError, KeyError):
+        return frozenset()
+
+
 def _fix_typos(text: str) -> str:
     """Repair one swapped, doubled or missing letter in words the cues look for ("tonihgt" -> "tonight").
 
@@ -91,9 +101,11 @@ def _fix_typos(text: str) -> str:
                 for i in range(1, len(known) - 1):  # inner letters only: "track" never becomes "tracks"
                     _DROPPED.setdefault(known[:i] + known[i + 1:], known)
 
+    known = _known_words()
+
     def fix(match: re.Match[str]) -> str:
         word = match.group(0)
-        if len(word) < 5 or word in vocab:
+        if len(word) < 5 or word in vocab or word in known:
             return word
         for candidate in _edits(word):
             if candidate in vocab:
