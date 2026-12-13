@@ -67,14 +67,20 @@ class SafetyNet:
 
     @classmethod
     def load(cls, model_dir: str | Path, *, mode: str = "shadow") -> "SafetyNet":
+        model_dir = Path(model_dir)
+        info = json.loads((model_dir / "safety_net.json").read_text(encoding="utf-8"))
+        # Verify every pinned file before importing torch, so a tampered or partial copy is
+        # refused quickly and without loading anything.
+        if not info.get("files_sha256"):
+            raise ValueError("safety_net.json lists no files to verify; refusing to load.")
+        for name, digest in info["files_sha256"].items():
+            path = model_dir / name
+            if not path.is_file() or _sha256(path) != digest:
+                raise ValueError(f"{name} does not match its recorded SHA-256; refusing to load.")
+
         import torch
         from sentence_transformers import SentenceTransformer
 
-        model_dir = Path(model_dir)
-        info = json.loads((model_dir / "safety_net.json").read_text(encoding="utf-8"))
-        for name, digest in info["files_sha256"].items():
-            if _sha256(model_dir / name) != digest:
-                raise ValueError(f"{name} does not match its recorded SHA-256; refusing to load.")
         torch.set_num_threads(1)
         encoder = SentenceTransformer(str(model_dir / "encoder"), device="cpu", local_files_only=True,
                                       trust_remote_code=False)
