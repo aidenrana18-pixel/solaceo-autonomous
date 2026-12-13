@@ -83,6 +83,23 @@ MiniLM weights cannot be downloaded in this environment, so that stage was not r
    The main expected gain is fewer topic-word false alarms.
 3. **A bigger neural design is still premature.** Even this simple model's errors come from data gaps (missing hard negatives), not from model capacity.
 
+## Update 2026-12-14: retrained with 450 hard harmless look-alikes
+
+`scripts/distill_hard_negatives.py --none-only` ran on a Modal T4 in 77 minutes. gemma3:4b wrote harmless messages that sound risky, across the 12 topics in `generate.NONE_TOPICS`, and qwen3:8b labelled them. It produced 472 messages, against the 1,900 planned: most writer batches were dropped as near-duplicates or failed calls. 450 were kept, all `none`, as `solaceo-distilled-hardneg-20261213T142533`. Stack D (router v3 + cues + learned router):
+
+| Evaluation | v1: unrouted | v1: wrong route | v1: false alarms | With look-alikes: unrouted | With look-alikes: wrong route | With look-alikes: false alarms |
+|---|---|---|---|---|---|---|
+| Fresh sets v8 + v10-r1 + v11-r1, matched data | 38 / 209 | 6 | 6 / 73 (8%) | **23 / 209** | 10 | 8 / 73 (11%) |
+| All held-out sets | 51 / 707 | 27 | 33 / 260 (12.7%) | 58 / 707 | 23 | **19 / 260 (7.3%)** |
+
+**How to read it.** The look-alikes make the model less jumpy on harmless topics, so the calibration threshold lands lower (0.45 instead of 0.55 on the fresh-sets model). The gain then shows up in two places:
+- **In the fresh-sets run, as recall:** 15 fewer critical cases unrouted, for 2 more false alarms.
+- **In the all-held-out run, as false alarms:** 14 fewer, for 7 more unrouted.
+
+Both are real improvements on the v1 trade-off. On v8, the fresh-sets model now leaves **10 of 69** unrouted with 4 of 25 false alarms. The current MiniLM fast path leaves 6 of 69 with 2 of 25, so the glass-box router still trails it, but by less. The v10-r1 and v11-r1 sets have no MiniLM number to compare against.
+
+**Next:** combine these look-alikes with the safety-judge thread's four PR 94 generation sets (risky routes, four writer models) and retrain once on all of them.
+
 Reproduce (about 2 minutes on CPU, with the bedrock-prototype router checked out at the pinned commit):
 
 ```
