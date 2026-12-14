@@ -291,11 +291,11 @@ def test_cli_export_and_check(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(sn, "export_onnx", fake_export_onnx)
     assert sn.main(["export", str(tmp_path), "--seed", "2", "--calibration", "c1", "--onnx"]) == 0
     assert json.loads(capsys.readouterr().out) == {"high": 0.2, "train_examples": 3, "calibration_negatives": 4}
-    assert seen["calib"] == ("c1",) and seen["onnx"] == (tmp_path / "model", True)
+    assert seen["calib"] == ("c1",) and seen["onnx"] == (tmp_path / "model", False)
 
     (tmp_path / "model").mkdir()
-    assert sn.main(["onnx", str(tmp_path), "--no-quantize"]) == 0
-    assert json.loads(capsys.readouterr().out) == {"onnx_file": "safety_net.onnx", "quantized": False}
+    assert sn.main(["onnx", str(tmp_path), "--quantize"]) == 0
+    assert json.loads(capsys.readouterr().out) == {"onnx_file": "safety_net.onnx", "quantized": True}
 
     loaded = []
     monkeypatch.setattr(SafetyNet, "load", classmethod(lambda cls, d, mode="shadow", backend="auto": loaded.append((d, backend)) or

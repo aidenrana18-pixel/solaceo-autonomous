@@ -60,7 +60,7 @@ image = (
     .apt_install("curl", "ca-certificates", "zstd", "git")
     .run_commands("curl -fsSL https://ollama.com/install.sh | sh")
     .pip_install("pytest>=8", "pytest-cov>=5", "numpy", "jsonschema", "torch", "sentence-transformers>=3.4",
-                 "huggingface_hub")
+                 "huggingface_hub", "onnx", "onnxruntime", "tokenizers")
     .env({"HF_HUB_DISABLE_TELEMETRY": "1", "OLLAMA_MODELS": "/cache/ollama", "OLLAMA_HOST": "127.0.0.1:11434"})
 )
 secret = modal.Secret.from_name("solaceo-github")
