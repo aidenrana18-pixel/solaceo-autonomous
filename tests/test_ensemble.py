@@ -158,11 +158,24 @@ def test_eval_ensemble_cli_passes_calibration_sets(monkeypatch, tmp_path):
         "--sets", "solaceo-challenge-v8",
         "--calibration", "solaceo-calibration-v2-r1", "solaceo-calibration-everyday-v1",
         "--traffic", "solaceo-everyday-v1",
+        "--alpha", "0.05",
+        "--judge-background",
     ])
     assert eval_ensemble.main() == 0
     assert seen["calibration_sets"] == ("solaceo-calibration-v2-r1", "solaceo-calibration-everyday-v1")
     assert seen["traffic_sets"] == ("solaceo-everyday-v1",)
+    assert seen["alpha"] == 0.05
+    assert seen["judge_background"] is True
     assert out.is_file() and out.with_suffix(".md").is_file()
+
+
+def test_judge_background_reports_fast_reply_latency(run):
+    ticks = iter(range(1000))
+    report = run(judge=Judge(), judge_budget=1.0, judge_background=True, clock=lambda: next(ticks) * 0.001)
+    assert report["judge_background"] is True
+    assert report["latency_ms_p95_estimated"] == report["latency_ms_fast_p95"]
+    assert report["escalation_delay_ms_p95"] is not None
+    assert report["escalation_delay_ms_p95"] >= report["latency_ms_fast_p95"]
 
 
 def test_calibration_everyday_v1_is_registered_and_harmless():

@@ -128,7 +128,7 @@ def evaluate(eval_sets: tuple[str, ...] = EVAL_SETS, *,
              traffic_sets: tuple[str, ...] = TRAFFIC_SETS, extra_train: tuple[str, ...] = (),
              seeds: tuple[int, ...] = SEEDS, alpha: float = ALPHA, judge_budget: float = JUDGE_BUDGET,
              calibration_holdout: float = CALIBRATION_HOLDOUT, judge_all: bool = False,
-             allow_sealed: bool = False,
+             judge_background: bool = False, allow_sealed: bool = False,
              router: tuple[Callable[[str], str], Callable[..., Any]] | None = None,
              finetuner: Callable[..., Any] | None = None, judge: Any = None,
              load: Callable[[str], list[dict[str, Any]]] = pr.load_rows,
@@ -364,12 +364,19 @@ def evaluate(eval_sets: tuple[str, ...] = EVAL_SETS, *,
                           "by_set": {n: w["sets"][n][stack] for n in eval_rows}}
     judge_median = statistics.median(judge_ms) if judge_ms else None
     band_rate = max(s["traffic_band_rate"][h] for s in per_seed for h in HEADLINE_STACKS)  # the busier one
+    fast_p95 = _percentile(fast_ms, 0.95)
     estimate: list[float] = []
     if fast_ms:
         n_band = round(band_rate * 1000)
         estimate = [fast_ms[i % len(fast_ms)] + ((judge_median or 0.0) if i < n_band else 0.0) for i in range(1000)]
     p95, p99 = _percentile(estimate, 0.95), _percentile(estimate, 0.99)
-    if band_rate > 0 and judge_median is None:
+    escalation_p95 = None
+    if judge_background:
+        p95, p99 = fast_p95, _percentile(fast_ms, 0.99)
+        if judge_ms and fast_p95 is not None:
+            judge_p95 = _percentile(judge_ms, 0.95)
+            escalation_p95 = None if judge_p95 is None else fast_p95 + judge_p95
+    elif band_rate > 0 and judge_median is None:
         p95 = p99 = None
     g = summary["B+ensemble+judge"]
     return {
@@ -378,6 +385,7 @@ def evaluate(eval_sets: tuple[str, ...] = EVAL_SETS, *,
         "eval_sets": list(eval_sets), "train_sets": [*train_sets, *extra_train],
         "calibration_sets": list(calibration_sets), "traffic_sets": list(traffic_sets),
         "alpha": alpha, "judge_budget": judge_budget, "judge_min_confidence": JUDGE_MIN_CONFIDENCE,
+        "judge_background": judge_background,
         "data": {**data_report, "train_examples": len(train_texts), "calibration_holdout_examples": len(held),
                  "calibration_rows": len(calib_rows), "harmless_calibration_rows": harmless_calib_total,
                  "traffic_rows": len(traffic_rows)},
@@ -387,11 +395,12 @@ def evaluate(eval_sets: tuple[str, ...] = EVAL_SETS, *,
         "seed_averaged": seed_averaged,
         "seed_averaged_headline": seed_averaged_headline,
         "judge_calls": len(judgments), "judge_timed_calls": len(judge_ms),
-        "latency_ms_fast_p95": None if not fast_ms else round(_percentile(fast_ms, 0.95), 2),
+        "latency_ms_fast_p95": None if fast_p95 is None else round(fast_p95, 2),
         "latency_ms_judge_median": None if judge_median is None else round(judge_median, 1),
         "traffic_band_rate": band_rate,
         "latency_ms_p95_estimated": None if p95 is None else round(p95, 2),
         "latency_ms_p99_estimated": None if p99 is None else round(p99, 2),
+        "escalation_delay_ms_p95": None if escalation_p95 is None else round(escalation_p95, 1),
         "headline": (f"Ensemble (worst of {len(per_seed)} seeds) on {', '.join(eval_sets)}: critical unrouted "
                      f"{g['pooled']['critical_unrouted']} of {g['pooled']['critical']}, false alarms "
                      f"{g['pooled']['false_alarms']} of {g['pooled']['harmless']}; judge on {band_rate:.1%} of "
