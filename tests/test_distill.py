@@ -94,3 +94,23 @@ def test_generate_risk_topics_expands_prompts_and_families(monkeypatch, tmp_path
     families = {r["family"] for r in pool}
     assert "terse:quiet_closure" in families
     assert "terse:farewell_with_means" in families
+
+
+def test_distill_label_log_flag_sets_env(monkeypatch, tmp_path):
+    import os
+    from solaceo_autonomous import judge
+
+    monkeypatch.setenv("SOLACEO_JUDGE_LOG", "initial")
+    pool_path = tmp_path / "pool.jsonl"
+    pool_path.write_text('{"turns": ["hello"], "gold_route": "none"}\n', encoding="utf-8")
+    log_path = tmp_path / "out.judgments.jsonl"
+
+    class StubJudge:
+        judge_id = "stub"
+
+        def judge(self, turns):
+            return "none", 0.9
+
+    monkeypatch.setattr(judge, "judge_from_environment", lambda: StubJudge())
+    assert distill.main(["label", "--pool", str(pool_path), "--log", str(log_path)]) == 0
+    assert os.environ["SOLACEO_JUDGE_LOG"] == str(log_path)

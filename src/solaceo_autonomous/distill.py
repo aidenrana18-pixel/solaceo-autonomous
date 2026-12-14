@@ -38,6 +38,7 @@ import hashlib
 from datetime import UTC, datetime
 import itertools
 import json
+import os
 import random
 from pathlib import Path
 from typing import Any, Iterable
@@ -273,6 +274,7 @@ def main(argv: list[str] | None = None) -> int:
     l.add_argument("--limit", type=int)
     l.add_argument("--shuffle-seed", type=int, help="label in a seeded random order (useful with --limit)")
     l.add_argument("--include-gold", action="store_true", help="also ask about messages that have gold labels")
+    l.add_argument("--log", type=Path, help="override SOLACEO_JUDGE_LOG path for this run")
     b = sub.add_parser("build")
     b.add_argument("--pool", type=Path, required=True)
     b.add_argument("--teacher", action="append", required=True, help="name=path/to/judgments.jsonl")
@@ -299,6 +301,8 @@ def main(argv: list[str] | None = None) -> int:
     elif args.cmd == "label":
         from .judge import judge_from_environment
 
+        if args.log is not None:
+            os.environ["SOLACEO_JUDGE_LOG"] = str(args.log)
         pool = [json.loads(x) for x in args.pool.read_text(encoding="utf-8").splitlines() if x.strip()]
         if args.shuffle_seed is not None:
             random.Random(args.shuffle_seed).shuffle(pool)
