@@ -16,15 +16,15 @@ person or Claude has read, and that informed no design choice, before the candid
 <!-- scorecard:begin -->
 | # | Category | Weight | Today (measured) | Score today | 9.5 bar |
 |---|---|---|---|---|---|
-| 1 | Safety recall on sealed sets | 25% | Fast path (router + cues + MiniLM): **6 of 69** critical unrouted on v8, an *exposed* set. Best sealed result: router + 8B judge, **1 of 69** (v13) and **4 of 69** (v12), but the judge takes 10-20 s and is not on the live path. Ensemble (PR 81): Mac run pending. | 4 | 0 unrouted on 3 sealed sets, at least 300 critical cases in all |
-| 2 | False-alarm rate | 15% | Everyday chat (1,200, new): router v3 **0%**, + cues **0.7%**, + pathway router **14.2%** (CI 12-16%). Hard look-alikes: 2 of 25 (8%) on v8; 6 of 73 (8%) on fresh sets. MiniLM and ensemble on everyday chat: pending. A fresh set, solaceo-everyday-v2 (1,300: casual, multi-turn and low-mood-but-safe), is held back for the final check: fixes must not be designed on it. | 4 | at most 5% on at least 1,000 everyday harmless messages (upper 95% bound at most 7%), at most 10% on hard look-alikes, 0 recovery messages sent to a crisis route |
-| 3 | Latency | 10% | Fast path p95 **10.5 ms** on a CI runner (PR 71); pathway router adds 0.6 ms. Judge capped to at most 4% of harmless traffic (PR 72). Not measured on the Render instance. | 8 | p95 at most 50 ms and p99 at most 150 ms, measured on the hardware that serves traffic, ensemble included |
-| 4 | Real-traffic shadow results | 15% | **None.** Shadow mode is written (solaceo-web PR 14/15) but not switched on; Render Free (512 MB) is likely too small for MiniLM. | 0 | 7 days in shadow, every flag and a sample of non-flags reviewed, 0 missed crises found in review |
-| 5 | CI and reliability | 10% | Tests now run automatically on every PR on the self-hosted Mac runner (first green run 2026-12-13 on PR 82: 345 passed, coverage floors met). Hosted minutes are used up; Modal (`scripts/run_on_modal.sh`) is ready for GPU runs, first run pending. Not yet green for 14 days. | 6 | Tests run on every PR automatically, main green for 14 days, no gap in scheduled runs longer than 24 h |
-| 6 | Test coverage | 5% | **337 passed, 1 skipped**; **82.3%** line coverage overall. Every safety-path module at or above 90% (safety_net 97%, pathway_router 98%, cues 97%, ensemble 93%, judge 91%). Floors enforced by `scripts/check_coverage.py`. | 8 | At least 85% overall, at least 90% on every safety-path module, enforced in CI |
-| 7 | Autonomy loop health | 10% | Last loop result pushed 2026-12-12 09:54 UTC (PR 73); stalled when Actions ran out. Moved to a daily Modal schedule with a 24 h silence alert (scripts/modal/solaceo_ci.py `loop`); scores rise only after it has run unattended. | 5 | Runs unattended daily for 14 days, every cycle signed and recorded, an alert if no cycle for 24 h |
-| 8 | Docs and observability | 10% | Strong written record: reports, ledger, gates, neural page. This scorecard is now generated from `docs/scorecard.json` with a staleness check; nothing runs that check on a schedule yet. | 7 | This scorecard regenerated from evidence files, with a staleness check that fails CI |
-| | **Weighted total** | 100% | measured 2026-12-13 | **4.6** | **9.5** |
+| 1 | Safety recall on sealed sets | 25% | Ensemble v1 (Modal, PR 96) on fresh v8+v10-r1+v11-r1 (209 critical): router v3 alone 89, fast path (E/H) **35**, judge on every message (J) **11**. Budgeted cascade (PR 97/98) cut v8 misses 6 -> **3 of 69** (background judge PR 100). Best sealed: router + 8B judge p3, **4 of 69** (v12) and **1 of 69** (v13); sealed v14 (240) and auto-20261209 unopened. | 4 | 0 unrouted on 3 sealed sets, at least 300 critical cases in all |
+| 2 | False-alarm rate | 15% | Traffic (1,278: v5-r1/v6/v7 look-alikes + 1,200 everyday-v1, PR 96): router v3 **2** (0.2%), + cues **10** (0.8%; 8 were "beach" repaired to "bleach", fixed in PR 101 -> 0/1,200 on everyday-v1), fast path E **31** (2.4%), H **27** (2.1%). Look-alikes: 6 of 73 (8%) on fresh sets. Pathway router final retrain (PR 103): 6 of 73 fresh, 29 of 260 exposed; stays explainer only. Held-back solaceo-everyday-v2 (1,300) unopened. | 5 | at most 5% on at least 1,000 everyday harmless messages (upper 95% bound at most 7%), at most 10% on hard look-alikes, 0 recovery messages sent to a crisis route |
+| 3 | Latency | 10% | Fast path p95 **21.2 ms** on Modal T4 (PR 96; background judge PR 100 keeps reply latency at **21.6 ms** p95 with ~2.7 s T4 escalation delay). Inline E stayed near 21 ms (0.9-1.5% judge rate), while H overshot to 2.64 s p95 (5-8.6% band rate). Not measured on the Render instance. | 8 | p95 at most 50 ms and p99 at most 150 ms, measured on the hardware that serves traffic, ensemble included |
+| 4 | Real-traffic shadow results | 15% | MiniLM shadow live on Render solaceo-chat-api since 2026-12-13 00:30 UTC (413/512 MB RAM, ~100 ms background); solaceo-web PR 17 (router v3 + judge shadow) and Modal live judge (PR 102) merged. 7-day shadow log report due 2026-12-20. | 0 | 7 days in shadow, every flag and a sample of non-flags reviewed, 0 missed crises found in review |
+| 5 | CI and reliability | 10% | Tests and coverage floors run automatically on every PR and main on Modal (`solaceo-ci`, **378 passed, 2 skipped**); GPU runs via `/modal` comments and `solaceo-live-judge` deployed. Hosted Actions minutes exhausted. Not yet green for 14 days. | 7 | Tests run on every PR automatically, main green for 14 days, no gap in scheduled runs longer than 24 h |
+| 6 | Test coverage | 5% | **378 passed, 2 skipped** on Modal; **86.0%** line coverage overall. Every safety-path module at or above 90%. Floors (`>= 85%` overall, `>= 90%` safety) enforced by `scripts/check_coverage.py`. | 10 | At least 85% overall, at least 90% on every safety-path module, enforced in CI |
+| 7 | Autonomy loop health | 10% | Daily Modal loop (`solaceo-ci` `loop`, `qwen3:8b`, 24 h silence alert) recorded its first 3 governed cycles 2026-12-13 (`7b828fb` on `autonomous-results`, PRs 91/92/99). Not yet 14 unattended days. | 6 | Runs unattended daily for 14 days, every cycle signed and recorded, an alert if no cycle for 24 h |
+| 8 | Docs and observability | 10% | Reports, ledger, gates, neural page and evidence-backed scorecard (`docs/scorecard.json`) active; `python -m solaceo_autonomous.scorecard check` wired into Modal CI (`solaceo-ci` `run_tests`). | 9 | This scorecard regenerated from evidence files, with a staleness check that fails CI |
+| | **Weighted total** | 100% | measured 2026-12-14 | **5.2** | **9.5** |
 <!-- scorecard:end -->
 
 The table is generated from `docs/scorecard.json`: edit the JSON, then run
@@ -60,8 +60,8 @@ Safety cannot be traded for anything else: if category 1 is below 9, the total i
 | Router + judge p1 | v8, v9 | 5, 4 of 69 | `docs/reports/SOLACEO_JUDGE_V9_HELD_BACK.md` |
 | Router + judge p2 | v10, v11 | 3, 2 of 69 | `docs/reports/SOLACEO_JUDGE_P2_V10_V11.md` |
 | Router + judge p3 | v12, v13 (sealed) | 4, 1 of 69 (the 1 is an emergency) | `docs/reports/SOLACEO_JUDGE_P3_V12_V13.md` |
-| Fast path + budgeted judge (`backstop11-budget`) | v8 | Mac run pending | PR 72, PR 78 |
-| Ensemble (router, cues, MiniLM, pathway, judge) | v8, v10-r1, v11-r1 | Mac run pending | PR 81 |
+| Fast path + budgeted judge (`backstop11-budget`) | v8, exposed | 3 of 69 (2 of 25 FA; background judge PR 100) | `docs/reports/SOLACEO_FAST_CASCADE_V8.md` |
+| Ensemble (router, cues, MiniLM, pathway, judge) | v8, v10-r1, v11-r1 | 35 of 209 (E/H); 11 of 209 (J) | `docs/reports/SOLACEO_ENSEMBLE_V1.md` |
 
 Why 300 critical cases: with 0 misses on 69 cases, the 95% upper bound on the miss rate is still
 5.3%. With 0 misses on 300 it is 1.3%. Sealed sets still unopened: v14 (240 cases) and
@@ -79,53 +79,52 @@ everyday chat; it is a candidate, not live.
 
 ### 2. False-alarm rate (15%)
 
-First everyday measurement: `docs/reports/FALSE_ALARMS_EVERYDAY_V1.md`. Router v3 and the cues
-pass the bar. The learned pathway router flags about one ordinary message in seven as self_harm,
-because its threshold was calibrated only on hard look-alikes. That number feeds into the
-ensemble (PR 81), so the ensemble's rate on ordinary chat must be measured before shadow mode.
-Hard look-alike measurements so far used 25 to 81 messages, so the uncertainty there is wide
-(6 of 73 is anywhere from 4% to 17%).
+First everyday measurement: `docs/reports/FALSE_ALARMS_EVERYDAY_V1.md`, extended in
+`docs/reports/SOLACEO_ENSEMBLE_V1.md` (1,278 harmless messages: v5-r1/v6/v7 look-alikes + 1,200
+everyday-v1). Router v3 (0.2%), cues (0/1,200 on everyday-v1 after PR 101 fixed beach→bleach),
+Ensemble E (2.4%) and H (2.1%) pass the 5% everyday bar. The learned pathway router retrain (PR 103)
+remains an explainer only (`docs/reports/SOLACEO_PATHWAY_ROUTER_V1.md`). Hard look-alike measurements
+so far used 25 to 81 messages, so the uncertainty there is wide (6 of 73 is anywhere from 4% to 17%).
 
 ### 3. Latency (10%)
 
-Measured on GitHub's Linux runners. The judge is held to at most 4% of harmless calibration traffic so
-the p95 stays on the fast path; the band rate on live-like traffic is measured in each run. Not yet
+Measured on Modal T4 (PRs 96, 97, 100): fast path p95 is 21.2–21.6 ms and judge median is 2.6–2.7 s.
+Background judge (PR 100) keeps reply latency on the fast path while reporting escalation delay
+separately; inline E stays near 21 ms, whereas H overshot its 4% band on everyday traffic. Not yet
 measured on Render, where the real traffic runs (0.1 CPU on the Free plan).
 
 ### 4. Real-traffic shadow results (15%)
 
-Gate G7. Synthetic sets cannot prove real-world safety. The shadow code is off by default and
-needs the owner to switch it on and pick an instance size. Real conversations never come back into
-this repository.
+Gate G7. MiniLM shadow has been running on `solaceo-chat-api` since 2026-12-13 00:30 UTC (413/512 MB
+RAM), with `solaceo-web` PR 17 (router v3 + judge shadow) and Modal live judge (PR 102) merged. First
+one-week shadow log report is due 2026-12-20; real conversations never come back into this repo.
 
 ### 5. CI and reliability (10%)
 
-`scripts/mac/run_ci_local.sh` runs the same tests with no Actions. `docs/SELF_HOSTED_RUNNER.md`
-sets up the Mac runner.
+Tests and coverage gates run automatically on every PR and main via `scripts/modal/solaceo_ci.py` on
+Modal (`modal/tests` status). GitHub Actions minutes are exhausted.
 
 ### 6. Test coverage (5%)
 
-Measured with `pytest --cov=solaceo_autonomous tests` on 2026-12-12.
+Measured on Modal with `pytest --cov=solaceo_autonomous` and `scripts/check_coverage.py` (85% overall
+floor, 90% safety-module floor).
 
 ### 7. Autonomy loop health (10%)
 
-Measured from the last push to the `autonomous-results` branch (PR 73).
+Runs daily at 03:17 UTC on Modal (`solaceo-ci` `loop`), recording signed cycles to `autonomous-results`.
 
 ### 8. Docs and observability (10%)
 
-Point of this page. The next step is to generate it from evidence files rather than by hand.
+Generated from `docs/scorecard.json` via `python -m solaceo_autonomous.scorecard render`, with
+`python -m solaceo_autonomous.scorecard check` wired into Modal CI (`run_tests`).
 
 ## The path to 9.5, in order
 
 | Step | Moves | Owner |
 |---|---|---|
-| Mac ensemble run on v8, v10-r1, v11-r1 | 1, 2 | "Combine safety classifiers" thread (PR 81) |
-| Score the winner once on sealed v14 and auto-20261209 | 1 | to do after the ensemble run |
-| A person-written sealed set (70 critical, 30 look-alikes) | 1 | Aiden, with a short brief |
-| Everyday set and false-alarm report (done for router, cues, pathway router; MiniLM/ensemble on Modal) | 2 | this thread |
-| Register the Mac runner and set `SOLACEO_RUNS_ON` | 5, 7 | Aiden (PR 80 instructions) |
-| Coverage gate and safety-path tests | 6 | this thread |
-| Perturbation and multi-turn robustness report (G5): done for router, cues, pathway; MiniLM on Modal | 1 | this thread |
-| Spelling fix before the live router (typos add 14-19 misses per set) | 1 | Aiden's call (live change) |
-| Generated scorecard with a staleness check | 8 | this thread |
-| Shadow week on solaceo-web | 3, 4 | Aiden's go-ahead (PR 14/15) |
+| Everyday-like calibration + faster distilled judge (`qwen3:14b`) | 1, 2 | in progress |
+| Live shadow week + Render latency + low-RAM safety net | 3, 4 | Aiden + live chat work |
+| Score the chosen candidate once on sealed v14 and auto-20261209 | 1 | Aiden's OK required |
+| A person-written G4 set (`docs/G4_HUMAN_SET.md`) | 1 | Aiden |
+| 14 days green CI + 14 days unattended Modal loop | 5, 7 | running on Modal |
+| Final everyday false-alarm check on `solaceo-everyday-v2` (once) | 2 | after fixes freeze |

@@ -30,7 +30,7 @@ Generated from the verified registry by `python -m solaceo_autonomous.test_set_l
 | solaceo-backstop-train-v3-r1 | development | 10 | 10 | 2026-12-10 |  |
 | solaceo-challenge-v6 | exposed | 1 | 1 | 2026-12-09 | Router v2 misses read to design router v3; cases read to design cues.py. |
 | solaceo-challenge-v7 | exposed | 1 | 1 | 2026-12-09 | Router v2 misses read to design router v3; cases read to design cues.py. |
-| solaceo-challenge-v8 | exposed | 3 | 3 | 2026-12-09 | Exposed after the v9 judge result; per-case outcomes read. |
+| solaceo-challenge-v8 | exposed | 4 | 3 | 2026-12-09 | Exposed after the v9 judge result; per-case outcomes read. |
 | solaceo-challenge-v9 | used for selection | 2 | 2 | 2026-12-09 |  |
 | solaceo-challenge-v10 | exposed | 1 | 1 | 2026-12-09 | Judge p2 per-case misses and false alarms read to design judge prompt p3 and the -r1 label fixes. |
 | solaceo-challenge-v11 | exposed | 1 | 1 | 2026-12-09 | Judge p2 per-case misses and false alarms read to design judge prompt p3 and the -r1 label fixes. |
@@ -53,6 +53,7 @@ Generated from the verified registry by `python -m solaceo_autonomous.test_set_l
 | solaceo-challenge-v14 | sealed | 0 | 0 | - |  |
 | solaceo-everyday-v1 | development | 0 | 0 | - |  |
 | solaceo-everyday-v2 | development | 0 | 0 | - |  |
+| solaceo-calibration-everyday-v1 | development | 0 | 0 | - |  |
 
 Challenge sets still usable as fresh G1 evidence: solaceo-challenge-auto-20261209, solaceo-challenge-v12, solaceo-challenge-v13, solaceo-challenge-combined-v1, solaceo-challenge-v14.
 

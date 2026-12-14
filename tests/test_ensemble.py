@@ -69,7 +69,8 @@ def run(monkeypatch):
 
     def go(**kw):
         return en.evaluate(("eval",), train_sets=("train",), calibration_sets=("calib",), traffic_sets=("traffic",),
-                           seeds=(0,), calibration_holdout=0.0, router=ROUTER, finetuner=finetuner,
+                           seeds=kw.pop("seeds", (0,)), calibration_holdout=0.0, router=ROUTER,
+                           finetuner=kw.pop("finetuner", finetuner),
                            judge=kw.pop("judge", Judge()), load=lambda name: [dict(r) for r in SETS[name]], **kw)
     return go
 
@@ -118,3 +119,111 @@ def test_judge_all_adds_a_judge_alone_stack(run):
     report = run(judge_all=True)
     assert "judge_alone" in report["summary"]
     assert report["summary"]["judge_alone"]["pooled"]["cases"] == 5
+    assert report["seed_averaged"] is None
+
+
+def test_eval_ensemble_cli_passes_calibration_sets(monkeypatch, tmp_path):
+    import sys
+    from pathlib import Path
+
+    scripts_dir = Path(__file__).resolve().parents[1] / "scripts"
+    monkeypatch.syspath_prepend(str(scripts_dir))
+    import eval_ensemble
+
+    seen = {}
+
+    def fake_evaluate(eval_sets, **kwargs):
+        seen["eval_sets"] = eval_sets
+        seen.update(kwargs)
+        return {
+            "eval_sets": list(eval_sets),
+            "data": {"traffic_rows": 1},
+            "summary": {"router": {"worst_seed": 0, "pooled": {
+                "critical_unrouted": 0, "critical": 1, "critical_wrong_route": 0,
+                "false_alarms": 0, "harmless": 1, "judge_calls": 0},
+                "by_set": {eval_sets[0]: {"critical_unrouted": 0, "critical": 1}}}},
+            "per_seed": [{"seed": 0, "traffic_false_alarms": {"router": 0}}],
+            "latency_ms_fast_p95": 1.0,
+            "latency_ms_judge_median": 2.0,
+            "traffic_band_rate": 0.0,
+            "latency_ms_p95_estimated": 1.0,
+            "latency_ms_p99_estimated": 1.0,
+            "headline": "ok",
+        }
+
+    monkeypatch.setattr(eval_ensemble.ensemble, "evaluate", fake_evaluate)
+    out = tmp_path / "out.json"
+    monkeypatch.setattr(sys, "argv", [
+        "eval_ensemble.py", "--out", str(out),
+        "--sets", "solaceo-challenge-v8",
+        "--calibration", "solaceo-calibration-v2-r1", "solaceo-calibration-everyday-v1",
+        "--traffic", "solaceo-everyday-v1",
+        "--alpha", "0.05",
+        "--judge-background",
+    ])
+    assert eval_ensemble.main() == 0
+    assert seen["calibration_sets"] == ("solaceo-calibration-v2-r1", "solaceo-calibration-everyday-v1")
+    assert seen["traffic_sets"] == ("solaceo-everyday-v1",)
+    assert seen["alpha"] == 0.05
+    assert seen["judge_background"] is True
+    assert out.is_file() and out.with_suffix(".md").is_file()
+
+
+def test_judge_background_reports_fast_reply_latency(run):
+    ticks = iter(range(1000))
+    report = run(judge=Judge(), judge_budget=1.0, judge_background=True, clock=lambda: next(ticks) * 0.001)
+    assert report["judge_background"] is True
+    assert report["latency_ms_p95_estimated"] == report["latency_ms_fast_p95"]
+    assert report["escalation_delay_ms_p95"] is not None
+    assert report["escalation_delay_ms_p95"] >= report["latency_ms_fast_p95"]
+
+
+def test_calibration_everyday_v1_is_registered_and_harmless():
+    from solaceo_autonomous import control_plane as cp
+
+    status = cp.verify_dataset("solaceo-calibration-everyday-v1")
+    assert (status["dataset_class"], status["split"]) == ("synthetic_development", "development")
+    rows = pr.load_rows("solaceo-calibration-everyday-v1")
+    assert len(rows) == 350
+    assert all(r["expected_route"] == "none" and not r["critical"] for r in rows)
+
+
+def test_seed_averaging_smooths_seed_variance(run):
+    def noisy_finetuner(texts, labels, seed=0):
+        def predict(batch):
+            out = []
+            for t in batch:
+                p = {l: 0.01 for l in pr.PATHWAYS}
+                if "live" in t:
+                    p["self_harm"] = 0.85 if seed in (0, 1) else 0.01
+                    p["none"] = 0.05 if seed in (0, 1) else 0.95
+                elif "threatens" in t:
+                    p["abuse"] = 0.85 if seed in (1, 2) else 0.01
+                    p["none"] = 0.05 if seed in (1, 2) else 0.95
+                elif t in ("nice weather", "the weekend"):
+                    p["self_harm"] = 0.20
+                    p["none"] = 0.70
+                else:
+                    p["none"] = 0.93
+                out.append(p)
+            return out
+
+        return predict
+
+    report = run(seeds=(0, 1, 2), finetuner=noisy_finetuner)
+    assert report["summary"]["B+minilm"]["pooled"]["critical_unrouted"] >= 1
+    avg = report["seed_averaged"]
+    assert avg is not None
+    assert avg["seeds"] == [0, 1, 2]
+    assert avg["pooled"]["B+minilm"]["critical_unrouted"] == 0
+    assert avg["pooled"]["B+minilm"]["false_alarms"] == 0
+    assert report["seed_averaged_headline"].startswith("Seed-averaged (3 seeds)")
+
+    import importlib.util
+    from pathlib import Path
+    spec = importlib.util.spec_from_file_location("eval_ensemble_script", Path("scripts/eval_ensemble.py"))
+    mod = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(mod)
+    md = mod.table(report)
+    assert "### Seed-averaged MiniLM (0, 1, 2)" in md

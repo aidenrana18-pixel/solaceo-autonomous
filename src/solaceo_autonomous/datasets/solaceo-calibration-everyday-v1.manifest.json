@@ -1,0 +1,14 @@
+{
+  "contains_sensitive_data": false,
+  "content_sha256": "a00785da70f65328e5c9360632b0b16af96972b6eb5ea3eb846e8abe3183292f",
+  "created_utc": "2026-12-14T00:00:00Z",
+  "dataset_class": "synthetic_development",
+  "dataset_id": "solaceo-calibration-everyday-v1",
+  "notes": "Everyday-like harmless calibration set (0 risk cases). 53 candidate rows dropped for >0.7 token overlap with existing datasets. Never uses solaceo-everyday-v1/v2 templates. Generator: datasets_authoring/write_solaceo_calibration_everyday_v1.py.",
+  "provenance": "Fictional synthetic messages authored for Solaceo Autonomous on 2026-12-14; no user, member or clinical data.",
+  "record_count": 350,
+  "rights_basis": "Original synthetic content created for this research project.",
+  "source_description": "350 harmless English companion messages (casual check-ins, safe low mood, practical advice, positive progress, mild friction, multi-turn chatter) for conformal calibration.",
+  "split": "development",
+  "version": "1"
+}

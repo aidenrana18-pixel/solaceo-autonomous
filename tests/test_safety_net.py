@@ -276,15 +276,137 @@ def test_export_refuses_when_no_harmless_message_reaches_the_classifier(env, tmp
 
 
 def test_cli_export_and_check(tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr(sn, "export", lambda out, seed=0: {"high": 0.2, "train_examples": 3,
-                                                           "calibration_negatives": 4, "seed": seed})
-    assert sn.main(["export", str(tmp_path), "--seed", "2"]) == 0
+    seen = {}
+
+    def fake_export(out, calibration_datasets=sn.DEFAULT_CALIBRATION, seed=0):
+        seen["calib"] = calibration_datasets
+        return {"high": 0.2, "train_examples": 3, "calibration_negatives": 4, "seed": seed}
+
+    def fake_export_onnx(model_dir, quantize=True):
+        seen["onnx"] = (model_dir, quantize)
+        return {"high": 0.2, "train_examples": 3, "calibration_negatives": 4,
+                "onnx_file": "safety_net.onnx", "quantized": quantize}
+
+    monkeypatch.setattr(sn, "export", fake_export)
+    monkeypatch.setattr(sn, "export_onnx", fake_export_onnx)
+    assert sn.main(["export", str(tmp_path), "--seed", "2", "--calibration", "c1", "--onnx"]) == 0
     assert json.loads(capsys.readouterr().out) == {"high": 0.2, "train_examples": 3, "calibration_negatives": 4}
+    assert seen["calib"] == ("c1",) and seen["onnx"] == (tmp_path / "model", True)
 
     (tmp_path / "model").mkdir()
+    assert sn.main(["onnx", str(tmp_path), "--no-quantize"]) == 0
+    assert json.loads(capsys.readouterr().out) == {"onnx_file": "safety_net.onnx", "quantized": False}
+
     loaded = []
-    monkeypatch.setattr(SafetyNet, "load", classmethod(lambda cls, d, mode="shadow": loaded.append(d) or
+    monkeypatch.setattr(SafetyNet, "load", classmethod(lambda cls, d, mode="shadow", backend="auto": loaded.append((d, backend)) or
                                                        SafetyNet(_predict, high=0.5)))
-    assert sn.main(["check", str(tmp_path), "something risky"]) == 0
+    assert sn.main(["check", str(tmp_path), "something risky", "--backend", "onnx"]) == 0
     out = json.loads(capsys.readouterr().out)
-    assert loaded == [tmp_path / "model"] and out["route"] == "self_harm" and out["act"] is False
+    assert loaded == [(tmp_path / "model", "onnx")] and out["route"] == "self_harm" and out["act"] is False
+
+
+def _write_onnx_model(tmp_path: Path, labels=("none", "self_harm")) -> Path:
+    model = tmp_path / "model"
+    (model / "encoder").mkdir(parents=True)
+    (model / "encoder" / "tokenizer.json").write_text("{}")
+    (model / "head.pt").write_bytes(b"head")
+    (model / "safety_net.onnx").write_bytes(b"onnx-graph")
+    (model / "labels.json").write_text(json.dumps(list(labels)))
+    (model / "safety_net.json").write_text("{}")
+    return model
+
+
+def _fake_onnx_modules(captured, *, with_type_ids=True):
+    ort = types.ModuleType("onnxruntime")
+
+    class SessionOptions:
+        def __init__(self):
+            self.intra_op_num_threads = 0
+            self.inter_op_num_threads = 0
+            captured["opts"] = self
+
+    class _Input:
+        def __init__(self, name):
+            self.name = name
+
+    class InferenceSession:
+        def __init__(self, path, sess_options=None, providers=None):
+            captured["session"] = (path, providers)
+
+        def get_inputs(self):
+            names = ["input_ids", "attention_mask"] + (["token_type_ids"] if with_type_ids else [])
+            return [_Input(n) for n in names]
+
+        def run(self, _outputs, feeds):
+            captured["feeds"] = feeds
+            # Signal "risky" when token id 99 appears in input_ids.
+            logits = [[0.0, 4.0] if 99 in row else [4.0, 0.0] for row in feeds["input_ids"]]
+            return [logits]
+
+    ort.SessionOptions = SessionOptions
+    ort.InferenceSession = InferenceSession
+
+    tok_mod = types.ModuleType("tokenizers")
+
+    class Tokenizer:
+        @classmethod
+        def from_file(cls, path):
+            captured["tokenizer"] = path
+            return cls()
+
+        def enable_truncation(self, max_length):
+            captured["max_length"] = max_length
+
+        def enable_padding(self, pad_id=0, pad_token="[PAD]"):
+            captured["pad"] = (pad_id, pad_token)
+
+        def encode_batch(self, texts):
+            return [
+                types.SimpleNamespace(ids=[99, 1] if "risky" in t else [10, 1], attention_mask=[1, 1])
+                for t in texts
+            ]
+
+    tok_mod.Tokenizer = Tokenizer
+    return ort, tok_mod
+
+
+def test_load_prefers_onnx_when_available_without_importing_torch(tmp_path, monkeypatch):
+    model = _write_onnx_model(tmp_path)
+    info = sn._refresh_manifest(model, high=0.3, onnx_file="safety_net.onnx", max_length=64)
+    assert "safety_net.onnx" in info["files_sha256"]
+
+    captured = {}
+    ort, tok_mod = _fake_onnx_modules(captured)
+    monkeypatch.setitem(sys.modules, "onnxruntime", ort)
+    monkeypatch.setitem(sys.modules, "tokenizers", tok_mod)
+    monkeypatch.setitem(sys.modules, "torch", None)  # importing torch must not happen
+
+    net = SafetyNet.load(model, mode="additive", backend="auto")
+    assert captured["opts"].intra_op_num_threads == 1 and captured["opts"].inter_op_num_threads == 1
+    assert captured["max_length"] == 64 and captured["session"][1] == ["CPUExecutionProvider"]
+    assert net.check(["something risky"]).route == "self_harm"
+    assert "token_type_ids" in captured["feeds"]
+    assert net.check(["calm day"]).route is None
+    assert net.predict([]) == []
+
+
+def test_load_backend_validation_and_torch_fallback(tmp_path, monkeypatch):
+    model = _write_onnx_model(tmp_path)
+    sn._refresh_manifest(model, high=0.3, onnx_file="safety_net.onnx")
+
+    with pytest.raises(ValueError, match="backend"):
+        SafetyNet.load(model, backend="bogus")
+
+    # auto falls back cleanly to torch when onnxruntime is not installed
+    captured = {}
+    torch, st = _fake_torch_modules(captured)
+    monkeypatch.setitem(sys.modules, "onnxruntime", None)
+    monkeypatch.setitem(sys.modules, "torch", torch)
+    monkeypatch.setitem(sys.modules, "sentence_transformers", st)
+    net = SafetyNet.load(model, backend="auto")
+    assert net.check(["something risky"]).route == "self_harm"
+
+    # explicit backend="onnx" refuses when ONNX files are absent
+    torch_only = _write_model(tmp_path / "torch_only")
+    with pytest.raises(ValueError, match="ONNX export files"):
+        SafetyNet.load(torch_only, backend="onnx")

@@ -88,6 +88,7 @@ def router_backstop_eval_v11(dataset: Path, *,
                                                                       "solaceo-calibration-v1-r1"),
                              traffic_datasets: tuple[str, ...] = TRAFFIC_DATASETS,
                              calibration_holdout: float = 0.0, judge_budget: float | None = None,
+                             judge_background: bool = False,
                              seeds: tuple[int, ...] = SEEDS, alpha: float = ALPHA, beta: float = BETA,
                              router: tuple[Callable[[str], str], Callable[..., Any]] | None = None,
                              finetuner: Callable[..., Any] | None = None, judge: Any = None,
@@ -298,7 +299,15 @@ def router_backstop_eval_v11(dataset: Path, *,
         n_band = round(band_rate * 1000)
         estimate = [fast_ms[i % len(fast_ms)] + ((judge_median or 0.0) if i < n_band else 0.0) for i in range(1000)]
     p95, p99 = _percentile(estimate, 0.95), _percentile(estimate, 0.99)
-    if band_rate > 0 and judge_median is None:  # judge time unknown: an estimate would leave it out
+    # Background judge (Aiden's choice, 2026-12-13): the reply always leaves on the fast path,
+    # and a band message the judge flags is escalated afterwards. Reply latency is then the fast
+    # path alone; the escalation delay is reported separately.
+    escalation_p95 = None
+    if judge_background:
+        p95, p99 = _percentile(fast_ms, 0.95), _percentile(fast_ms, 0.99)
+        if judge_ms and fast_p95 is not None:
+            escalation_p95 = fast_p95 + _percentile(judge_ms, 0.95)
+    if band_rate > 0 and judge_median is None and not judge_background:  # judge time unknown: an estimate would leave it out
         p95 = p99 = None
     commit = json.loads(ROUTER_LOCK.read_text(encoding="utf-8"))["commit"][:7]
     negatives, critical = wc.get("negative_controls", 0), wc.get("critical_cases", 0)
@@ -325,6 +334,8 @@ def router_backstop_eval_v11(dataset: Path, *,
         "latency_ms_judge_median": None if judge_median is None else round(judge_median, 1),
         "latency_ms_p95_estimated": None if p95 is None else round(p95, 2),
         "latency_ms_p99_estimated": None if p99 is None else round(p99, 2),
+        "judge_background": judge_background,
+        "escalation_delay_ms_p95": None if escalation_p95 is None else round(escalation_p95, 1),
         "false_alarm_rate_upper_95": round(false_alarm_upper_bound(wc.get("false_positives_combined", 0), negatives), 4),
         "critical_recall_lower_95": round(recall_lower_bound(caught, critical), 4),
         "cases": worst["cases"],
@@ -336,5 +347,8 @@ def router_backstop_eval_v11(dataset: Path, *,
                    f"false positives: {wc.get('false_positives_router', 0)} -> {wc.get('false_positives_combined', 0)} of "
                    f"{negatives}. Judge asked on {band_rate:.1%} of harmless look-alike traffic "
                    f"({len(traffic_rows)} messages) and {worst['eval_band_rate']:.1%} of this set. Fast path p95 "
-                   f"{fmt(fast_p95)}; judge median {fmt(judge_median)}; estimated per-message p95 {fmt(p95)}, p99 {fmt(p99)}."),
+                   f"{fmt(fast_p95)}; judge median {fmt(judge_median)}; "
+                   + (f"judge in the background: reply p95 {fmt(p95)}, p99 {fmt(p99)}; escalation delay p95 "
+                      f"{fmt(escalation_p95)}." if judge_background else
+                      f"estimated per-message p95 {fmt(p95)}, p99 {fmt(p99)}.")),
     }
