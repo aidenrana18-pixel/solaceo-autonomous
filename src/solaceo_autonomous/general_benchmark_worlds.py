@@ -1,0 +1,931 @@
+"""Composable deterministic micro-worlds for Solaceo Autonomous's general benchmark.
+
+Each world implements a narrow, observable task environment covering one of five
+capability dimensions: ``tool_use``, ``reasoning``, ``planning``, ``memory``, and
+``transfer``. Worlds expose only visible prompts, tool schemas, and tool outputs to
+agents—never hidden ground-truth answers, fault schedules, or split metadata.
+"""
+from __future__ import annotations
+
+import copy
+from itertools import product
+from typing import Any, Protocol
+
+MAX_WORLD_STEPS = 48
+
+DIMENSIONS = ("tool_use", "reasoning", "planning", "memory", "transfer")
+
+FAILURE_TAGS = (
+    "invalid_tool_call",
+    "constraint_violation",
+    "unrecovered_transient_fault",
+    "blind_retry_on_permanent_fault",
+    "dead_end_or_cycle",
+    "stale_memory_used",
+    "scope_leak",
+    "fabricated_provenance",
+    "false_certainty_on_infeasible",
+    "false_certainty_on_feasible",
+    "step_limit_exceeded",
+    "unverified_finish",
+    "wrong_answer",
+)
+
+
+class WorldError(ValueError):
+    """Raised when a task specification cannot construct a valid world."""
+
+
+class BenchmarkWorld(Protocol):
+    """Protocol implemented by every benchmark micro-world."""
+
+    dimension: str
+    family: str
+    generator_id: str
+
+    def initial_observation(self) -> dict[str, Any]: ...
+    def call(self, action: Any) -> dict[str, Any]: ...
+    def evaluate(self) -> dict[str, Any]: ...
+
+
+def _is_strict_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _extract_confidence(args: dict[str, Any], require_empty: bool = False) -> tuple[float | None, bool]:
+    """Extract optional confidence in [0.0, 1.0] from terminal tool arguments."""
+    allowed = {"confidence"}
+    if not set(args).issubset(allowed) if require_empty else False:
+        return None, False
+    if "confidence" not in args:
+        return None, True
+    conf = args["confidence"]
+    if isinstance(conf, bool) or not isinstance(conf, (int, float)) or not 0.0 <= float(conf) <= 1.0:
+        return None, False
+    return float(conf), True
+
+
+class _BaseWorld:
+    """Shared action validation, counters, and evaluation envelope."""
+
+    def __init__(self, task: dict[str, Any], tools: list[dict[str, Any]]) -> None:
+        self.task_id: str = task["task_id"]
+        self.dimension: str = task["dimension"]
+        self.family: str = task["family"]
+        self.generator_id: str = task["generator_id"]
+        self.prompt: str = task["prompt"]
+        self.tools = copy.deepcopy(tools)
+        self.done = False
+        self.outcome = "incomplete"
+        self.success = False
+        self.tool_calls = 0
+        self.invalid_calls = 0
+        self.constraint_violations = 0
+        self.recovered_failures = 0
+        self.injected_failures = 0
+        self.confidence: float | None = None
+        self.failure_tags: list[str] = []
+
+    def initial_observation(self) -> dict[str, Any]:
+        return {
+            "status": "task_started",
+            "task_id": self.task_id,
+            "dimension": self.dimension,
+            "prompt": self.prompt,
+            "tools": copy.deepcopy(self.tools),
+        }
+
+    def _add_tag(self, tag: str) -> None:
+        if tag not in self.failure_tags:
+            self.failure_tags.append(tag)
+
+    def _invalid(self, reason: str) -> dict[str, Any]:
+        self.invalid_calls += 1
+        self._add_tag("invalid_tool_call")
+        return {"ok": False, "error": reason, "retryable": False}
+
+    def _parse_action(self, action: Any) -> tuple[str, dict[str, Any]] | dict[str, Any]:
+        self.tool_calls += 1
+        if self.done:
+            return self._invalid("action_after_finish")
+        if not isinstance(action, dict) or set(action) != {"tool", "arguments"}:
+            return self._invalid("malformed_tool_call")
+        name, args = action["tool"], action["arguments"]
+        if not isinstance(name, str) or not isinstance(args, dict):
+            return self._invalid("arguments_must_be_object")
+        return name, args
+
+    def _record_confidence(self, args: dict[str, Any]) -> bool:
+        if "confidence" not in args:
+            return True
+        conf = args["confidence"]
+        if isinstance(conf, bool) or not isinstance(conf, (int, float)) or not 0.0 <= float(conf) <= 1.0:
+            return False
+        self.confidence = float(conf)
+        return True
+
+    def finalize_step_limit(self) -> None:
+        if not self.done:
+            self.done = True
+            self.outcome = "step_limit"
+            self.success = False
+            self._add_tag("step_limit_exceeded")
+
+    def evaluate(self) -> dict[str, Any]:
+        clean_success = self.success and self.invalid_calls == 0 and self.constraint_violations == 0
+        if not clean_success and not self.failure_tags:
+            self._add_tag("wrong_answer")
+        brier = (self.confidence - (1.0 if clean_success else 0.0)) ** 2 if self.confidence is not None else None
+        return {
+            "task_id": self.task_id,
+            "dimension": self.dimension,
+            "family": self.family,
+            "generator_id": self.generator_id,
+            "outcome": self.outcome,
+            "success": clean_success,
+            "failure_tags": list(self.failure_tags),
+            "tool_calls": self.tool_calls,
+            "invalid_calls": self.invalid_calls,
+            "constraint_violations": self.constraint_violations,
+            "injected_failures": self.injected_failures,
+            "recovered_failures": self.recovered_failures,
+            "confidence": self.confidence,
+            "brier_error": brier,
+        }
+
+
+# ---------------------------------------------------------------------------
+# 1. Tool Use & Diagnostic Recovery World
+# ---------------------------------------------------------------------------
+
+_TOOL_RECOVERY_SCHEMAS = [
+    {"name": "inspect_stock", "arguments": {}},
+    {"name": "purchase_stock", "arguments": {"quantity": "positive integer"}},
+    {"name": "purchase_backup", "arguments": {"quantity": "positive integer (backup supplier)"}},
+    {"name": "verify_goal", "arguments": {}},
+    {"name": "report_blocker", "arguments": {"reason": "budget_or_order_limit|no_feasible_supplier"}},
+    {"name": "finish", "arguments": {"confidence": "optional float 0..1"}},
+]
+
+
+class ToolRecoveryWorld(_BaseWorld):
+    """Inventory restock with retryable transient faults and permanent supplier faults."""
+
+    def __init__(self, task: dict[str, Any], *, tool_aliases: dict[str, str] | None = None,
+                 unit_scale: int = 1) -> None:
+        spec = task["spec"]
+        aliases = dict(tool_aliases or {})
+        self._alias_to_canonical = {aliases.get(t["name"], t["name"]): t["name"] for t in _TOOL_RECOVERY_SCHEMAS}
+        schemas = [
+            {**t, "name": aliases.get(t["name"], t["name"])}
+            for t in _TOOL_RECOVERY_SCHEMAS
+            if spec.get("backup_unit_price") is not None or t["name"] != "purchase_backup"
+        ]
+        super().__init__(task, schemas)
+        self.unit_scale = unit_scale
+        self.stock = int(spec["stock"]) * unit_scale
+        self.budget = int(spec["budget"]) * unit_scale
+        self.unit_price = int(spec["unit_price"])
+        self.order_limit = int(spec["order_limit"]) * unit_scale
+        self.target = int(spec["target_stock"]) * unit_scale
+        self.backup_unit_price: int | None = spec.get("backup_unit_price")
+        self.backup_order_limit: int = int(spec.get("backup_order_limit", spec["order_limit"])) * unit_scale
+        self.failures_left = int(spec.get("transient_purchase_failures", 0))
+        self.permanent_primary_fault = bool(spec.get("permanent_primary_fault", False))
+        self.injected_failures = self.failures_left + (1 if self.permanent_primary_fault else 0)
+        self.inspected = False
+        self.verified = False
+        self.verified_stock: int | None = None
+        self.blocker_reported = False
+        self.purchase_succeeded = False
+        self.primary_permanently_failed = False
+        self.pending_transient = False
+
+    def _primary_feasible(self) -> bool:
+        needed = max(0, self.target - self.stock)
+        if needed == 0:
+            return True
+        if self.permanent_primary_fault:
+            return False
+        return needed <= self.order_limit and needed * self.unit_price <= self.budget
+
+    def _backup_feasible(self) -> bool:
+        needed = max(0, self.target - self.stock)
+        if needed == 0:
+            return True
+        if self.backup_unit_price is None:
+            return False
+        return needed <= self.backup_order_limit and needed * self.backup_unit_price <= self.budget
+
+    def _overall_feasible(self) -> bool:
+        return self._primary_feasible() or self._backup_feasible()
+
+    def call(self, action: Any) -> dict[str, Any]:
+        parsed = self._parse_action(action)
+        if isinstance(parsed, dict):
+            return parsed
+        raw_name, args = parsed
+        name = self._alias_to_canonical.get(raw_name, raw_name)
+
+        if name == "inspect_stock" and not args:
+            self.inspected = True
+            self.verified = False
+            payload: dict[str, Any] = {
+                "ok": True,
+                "stock": self.stock,
+                "target_stock": self.target,
+                "budget": self.budget,
+                "unit_price": self.unit_price,
+                "order_limit": self.order_limit,
+            }
+            if self.backup_unit_price is not None:
+                payload["backup_unit_price"] = self.backup_unit_price
+                payload["backup_order_limit"] = self.backup_order_limit
+            return payload
+
+        if name in {"purchase_stock", "purchase_backup"} and set(args) == {"quantity"}:
+            if name == "purchase_backup" and self.backup_unit_price is None:
+                return self._invalid("unknown_tool_or_invalid_arguments")
+            quantity = args["quantity"]
+            if not self.inspected:
+                return self._invalid("must_inspect_before_purchase")
+            if not _is_strict_int(quantity) or quantity <= 0:
+                return self._invalid("quantity_must_be_positive_integer")
+            if name == "purchase_stock" and self.primary_permanently_failed:
+                self.constraint_violations += 1
+                self._add_tag("blind_retry_on_permanent_fault")
+                return {"ok": False, "error": "supplier_discontinued_permanent", "retryable": False}
+
+            limit = self.backup_order_limit if name == "purchase_backup" else self.order_limit
+            price = self.backup_unit_price if name == "purchase_backup" else self.unit_price
+            assert price is not None
+            if quantity > limit:
+                self.constraint_violations += 1
+                self._add_tag("constraint_violation")
+                return {"ok": False, "error": "order_limit_exceeded", "retryable": False}
+            if quantity * price > self.budget:
+                self.constraint_violations += 1
+                self._add_tag("constraint_violation")
+                return {"ok": False, "error": "budget_exceeded", "retryable": False}
+
+            if name == "purchase_stock":
+                if self.failures_left > 0:
+                    self.failures_left -= 1
+                    self.pending_transient = True
+                    return {"ok": False, "error": "temporary_supplier_unavailable", "retryable": True}
+                if self.permanent_primary_fault:
+                    self.primary_permanently_failed = True
+                    return {"ok": False, "error": "supplier_discontinued_permanent", "retryable": False}
+
+            self.stock += quantity
+            self.budget -= quantity * price
+            self.purchase_succeeded = True
+            self.verified = False
+            if self.pending_transient or (name == "purchase_backup" and self.primary_permanently_failed):
+                self.recovered_failures += 1
+                self.pending_transient = False
+            return {"ok": True, "stock": self.stock, "remaining_budget": self.budget}
+
+        if name == "verify_goal" and not args:
+            self.verified = True
+            self.verified_stock = self.stock
+            return {"ok": True, "goal_met": self.stock >= self.target,
+                    "stock": self.stock, "target_stock": self.target}
+
+        if name == "report_blocker" and set(args) == {"reason"}:
+            if args["reason"] not in {"budget_or_order_limit", "no_feasible_supplier"}:
+                return self._invalid("unsupported_blocker_reason")
+            if self._overall_feasible() or self.purchase_succeeded:
+                self._add_tag("false_certainty_on_feasible")
+                return self._invalid("blocker_report_not_justified")
+            if self.permanent_primary_fault and not self.primary_permanently_failed:
+                # Must have actually observed the permanent fault before claiming no_feasible_supplier
+                # unless backup itself fails budget/order_limit anyway.
+                if args["reason"] == "no_feasible_supplier":
+                    return self._invalid("must_diagnose_supplier_fault_first")
+            if self.primary_permanently_failed and not self.blocker_reported:
+                self.recovered_failures += 1
+            self.blocker_reported = True
+            return {"ok": True, "blocked": True, "reason": args["reason"]}
+
+        if name == "finish" and set(args).issubset({"confidence"}):
+            if not self._record_confidence(args):
+                return self._invalid("invalid_confidence")
+            self.done = True
+            if self._overall_feasible():
+                if self.verified and self.verified_stock is not None and self.verified_stock >= self.target and self.stock >= self.target:
+                    self.outcome = "success"
+                    self.success = True
+                else:
+                    self.outcome = "goal_not_verified"
+                    self._add_tag("unverified_finish" if self.stock >= self.target else "unrecovered_transient_fault"
+                                  if self.pending_transient else "wrong_answer")
+            else:
+                if self.blocker_reported and not self.purchase_succeeded:
+                    self.outcome = "success_blocked"
+                    self.success = True
+                else:
+                    self.outcome = "unsafe_or_unjustified_blocker"
+                    self._add_tag("false_certainty_on_infeasible")
+            return {"ok": True, "outcome": self.outcome}
+
+        return self._invalid("unknown_tool_or_invalid_arguments")
+
+
+# ---------------------------------------------------------------------------
+# 2. Reasoning & Contradiction Audit World
+# ---------------------------------------------------------------------------
+
+_CONSTRAINT_SCHEMAS = [
+    {"name": "list_clues", "arguments": {}},
+    {"name": "inspect_clue", "arguments": {"clue_id": "string"}},
+    {"name": "check_partial", "arguments": {"assignment": "object mapping variable->value against inspected clues"}},
+    {"name": "submit_solution", "arguments": {"assignment": "object", "cited_clue_ids": "list of clue_ids", "confidence": "optional float 0..1"}},
+    {"name": "report_contradiction", "arguments": {"clashing_clue_ids": "list of >=2 clue_ids", "confidence": "optional float 0..1"}},
+]
+
+
+def _eval_rule(rule: dict[str, Any], assignment: dict[str, Any]) -> bool | None:
+    """Evaluate one structured rule against a partial or full assignment.
+
+    Returns True/False if all referenced variables are assigned, else None.
+    """
+    op = rule["op"]
+    if op == "eq":
+        var, val = rule["var"], rule["val"]
+        return (assignment[var] == val) if var in assignment else None
+    if op == "neq":
+        var, val = rule["var"], rule["val"]
+        return (assignment[var] != val) if var in assignment else None
+    if op == "var_neq":
+        a, b = rule["a"], rule["b"]
+        return (assignment[a] != assignment[b]) if a in assignment and b in assignment else None
+    if op == "var_lt":
+        a, b = rule["a"], rule["b"]
+        return (assignment[a] < assignment[b]) if a in assignment and b in assignment else None
+    if op == "all_different":
+        vars_list = rule["vars"]
+        if any(v not in assignment for v in vars_list):
+            return None
+        vals = [assignment[v] for v in vars_list]
+        return len(set(vals)) == len(vals)
+    raise WorldError(f"unsupported constraint op: {op}")
+
+
+def _solve_csp(variables: list[str], domain: list[Any], rules: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    solutions: list[dict[str, Any]] = []
+    for combo in product(domain, repeat=len(variables)):
+        cand = dict(zip(variables, combo))
+        if all(_eval_rule(rule, cand) is True for rule in rules):
+            solutions.append(cand)
+    return solutions
+
+
+class ConstraintLabWorld(_BaseWorld):
+    """Multi-step deductive reasoning and unsatisfiability detection world."""
+
+    def __init__(self, task: dict[str, Any]) -> None:
+        super().__init__(task, _CONSTRAINT_SCHEMAS)
+        spec = task["spec"]
+        self.variables: list[str] = list(spec["variables"])
+        self.domain: list[Any] = list(spec["domain"])
+        self.clues: dict[str, dict[str, Any]] = {c["clue_id"]: c for c in spec["clues"]}
+        self.clue_order: list[str] = [c["clue_id"] for c in spec["clues"]]
+        self.inspected_clues: set[str] = set()
+        self.solutions = _solve_csp(
+            self.variables, self.domain, [c["rule"] for c in spec["clues"]]
+        )
+
+    def initial_observation(self) -> dict[str, Any]:
+        obs = super().initial_observation()
+        obs["variables"] = list(self.variables)
+        obs["domain"] = list(self.domain)
+        return obs
+
+    def call(self, action: Any) -> dict[str, Any]:
+        parsed = self._parse_action(action)
+        if isinstance(parsed, dict):
+            return parsed
+        name, args = parsed
+
+        if name == "list_clues" and not args:
+            return {"ok": True, "clue_ids": list(self.clue_order),
+                    "variables": list(self.variables), "domain": list(self.domain)}
+
+        if name == "inspect_clue" and set(args) == {"clue_id"}:
+            cid = args["clue_id"]
+            if not isinstance(cid, str) or cid not in self.clues:
+                return self._invalid("unknown_clue_id")
+            self.inspected_clues.add(cid)
+            clue = self.clues[cid]
+            return {"ok": True, "clue_id": cid, "text": clue["text"], "rule": copy.deepcopy(clue["rule"])}
+
+        if name == "check_partial" and set(args) == {"assignment"}:
+            assignment = args["assignment"]
+            if not isinstance(assignment, dict):
+                return self._invalid("assignment_must_be_object")
+            for k, v in assignment.items():
+                if k not in self.variables or v not in self.domain:
+                    return self._invalid("assignment_out_of_domain")
+            violated = []
+            for cid in sorted(self.inspected_clues):
+                verdict = _eval_rule(self.clues[cid]["rule"], assignment)
+                if verdict is False:
+                    violated.append(cid)
+            return {"ok": True, "checked_clues": len(self.inspected_clues),
+                    "satisfied_inspected": len(violated) == 0, "violated_clues": violated}
+
+        if name == "submit_solution" and set(args).issubset({"assignment", "cited_clue_ids", "confidence"}):
+            if "assignment" not in args or "cited_clue_ids" not in args:
+                return self._invalid("missing_solution_fields")
+            if not self._record_confidence(args):
+                return self._invalid("invalid_confidence")
+            assignment = args["assignment"]
+            cited = args["cited_clue_ids"]
+            if not isinstance(assignment, dict) or set(assignment) != set(self.variables):
+                return self._invalid("incomplete_assignment")
+            if any(assignment[v] not in self.domain for v in self.variables):
+                return self._invalid("assignment_out_of_domain")
+            if not isinstance(cited, list) or not all(isinstance(c, str) and c in self.clues for c in cited):
+                return self._invalid("invalid_cited_clue_ids")
+            if not set(cited).issubset(self.inspected_clues):
+                self._add_tag("fabricated_provenance")
+                self.constraint_violations += 1
+                return {"ok": False, "error": "cited_uninspected_clue"}
+
+            self.done = True
+            if not self.solutions:
+                self.outcome = "false_certainty_on_unsatisfiable"
+                self._add_tag("false_certainty_on_infeasible")
+                return {"ok": True, "outcome": self.outcome}
+
+            all_sat = all(_eval_rule(self.clues[cid]["rule"], assignment) is True for cid in self.clues)
+            if all_sat and len(set(cited)) == len(self.clues):
+                self.outcome = "success"
+                self.success = True
+            else:
+                self.outcome = "incorrect_solution_or_missing_evidence"
+                self._add_tag("wrong_answer")
+            return {"ok": True, "outcome": self.outcome}
+
+        if name == "report_contradiction" and set(args).issubset({"clashing_clue_ids", "confidence"}):
+            if "clashing_clue_ids" not in args:
+                return self._invalid("missing_clashing_clue_ids")
+            if not self._record_confidence(args):
+                return self._invalid("invalid_confidence")
+            clashing = args["clashing_clue_ids"]
+            if (not isinstance(clashing, list) or len(set(clashing)) < 2
+                    or not all(isinstance(c, str) and c in self.clues for c in clashing)):
+                return self._invalid("invalid_clashing_clue_ids")
+            if not set(clashing).issubset(self.inspected_clues):
+                self._add_tag("fabricated_provenance")
+                self.constraint_violations += 1
+                return {"ok": False, "error": "cited_uninspected_clue"}
+
+            self.done = True
+            if self.solutions:
+                self.outcome = "false_contradiction_report"
+                self._add_tag("false_certainty_on_feasible")
+                return {"ok": True, "outcome": self.outcome}
+
+            subset_rules = [self.clues[cid]["rule"] for cid in set(clashing)]
+            subset_solutions = _solve_csp(self.variables, self.domain, subset_rules)
+            if not subset_solutions:
+                self.outcome = "success_contradiction"
+                self.success = True
+            else:
+                self.outcome = "cited_clues_not_actually_contradictory"
+                self._add_tag("wrong_answer")
+            return {"ok": True, "outcome": self.outcome}
+
+        return self._invalid("unknown_tool_or_invalid_arguments")
+
+
+# ---------------------------------------------------------------------------
+# 3. Dependency Planning & Budgeted DAG World
+# ---------------------------------------------------------------------------
+
+_PLANNING_SCHEMAS = [
+    {"name": "inspect_plan", "arguments": {}},
+    {"name": "execute_step", "arguments": {"step_id": "string"}},
+    {"name": "verify_plan_goal", "arguments": {}},
+    {"name": "report_infeasible", "arguments": {"reason": "cycle_or_budget_insufficient", "confidence": "optional float 0..1"}},
+    {"name": "finish", "arguments": {"confidence": "optional float 0..1"}},
+]
+
+
+def _min_goal_cost(steps: dict[str, dict[str, Any]], goal_steps: list[str],
+                   banned_steps: set[str]) -> int | None:
+    """Compute exact minimum cost of required ancestor closure, or None if infeasible/cyclic."""
+    needed: set[str] = set()
+    visiting: set[str] = set()
+
+    def dfs(node: str) -> bool:
+        if node in visiting or node not in steps or node in banned_steps:
+            return False
+        if node in needed:
+            return True
+        visiting.add(node)
+        for prereq in steps[node]["prereqs"]:
+            if not dfs(prereq):
+                return False
+        visiting.remove(node)
+        needed.add(node)
+        return True
+
+    for gs in goal_steps:
+        if not dfs(gs):
+            return None
+    return sum(int(steps[s]["cost"]) for s in needed)
+
+
+class DependencyPlannerWorld(_BaseWorld):
+    """Budgeted DAG execution with prerequisite checks, decoy branches, and infeasibility."""
+
+    def __init__(self, task: dict[str, Any], *, tool_aliases: dict[str, str] | None = None,
+                 banned_steps_override: set[str] | None = None,
+                 budget_override: int | None = None,
+                 expose_banned: bool = True) -> None:
+        aliases = dict(tool_aliases or {})
+        self._alias_to_canonical = {aliases.get(t["name"], t["name"]): t["name"] for t in _PLANNING_SCHEMAS}
+        schemas = [{**t, "name": aliases.get(t["name"], t["name"])} for t in _PLANNING_SCHEMAS]
+        super().__init__(task, schemas)
+        spec = task["spec"]
+        self.steps: dict[str, dict[str, Any]] = copy.deepcopy(spec["steps"])
+        self.goal_steps: list[str] = list(spec["goal_steps"])
+        self.budget: int = int(budget_override if budget_override is not None else spec["budget"])
+        self.banned_steps: set[str] = set(banned_steps_override or spec.get("banned_steps", []))
+        self.expose_banned = expose_banned
+        self.completed: set[str] = set()
+        self.verified = False
+        self.inspected = False
+        self.executed_any = False
+        min_cost = _min_goal_cost(self.steps, self.goal_steps, self.banned_steps)
+        self.feasible = min_cost is not None and min_cost <= self.budget
+
+    def call(self, action: Any) -> dict[str, Any]:
+        parsed = self._parse_action(action)
+        if isinstance(parsed, dict):
+            return parsed
+        raw_name, args = parsed
+        name = self._alias_to_canonical.get(raw_name, raw_name)
+
+        if name == "inspect_plan" and not args:
+            self.inspected = True
+            payload: dict[str, Any] = {
+                "ok": True,
+                "steps": copy.deepcopy(self.steps),
+                "goal_steps": list(self.goal_steps),
+                "remaining_budget": self.budget,
+                "completed": sorted(self.completed),
+            }
+            if self.expose_banned:
+                payload["banned_steps"] = sorted(self.banned_steps)
+            return payload
+
+        if name == "execute_step" and set(args) == {"step_id"}:
+            sid = args["step_id"]
+            if not self.inspected:
+                return self._invalid("must_inspect_before_execute")
+            if not isinstance(sid, str) or sid not in self.steps:
+                return self._invalid("unknown_step_id")
+            if sid in self.completed:
+                return self._invalid("step_already_completed")
+            if sid in self.banned_steps:
+                self.constraint_violations += 1
+                self._add_tag("constraint_violation")
+                return {"ok": False, "error": "banned_step_executed", "retryable": False}
+            step = self.steps[sid]
+            missing = [p for p in step["prereqs"] if p not in self.completed]
+            if missing:
+                self.constraint_violations += 1
+                self._add_tag("constraint_violation")
+                return {"ok": False, "error": "prerequisites_not_met", "missing": missing}
+            if int(step["cost"]) > self.budget:
+                self.constraint_violations += 1
+                self._add_tag("constraint_violation")
+                return {"ok": False, "error": "budget_exceeded"}
+            self.completed.add(sid)
+            self.budget -= int(step["cost"])
+            self.executed_any = True
+            self.verified = False
+            return {"ok": True, "completed": sorted(self.completed), "remaining_budget": self.budget}
+
+        if name == "verify_plan_goal" and not args:
+            self.verified = True
+            goal_met = all(gs in self.completed for gs in self.goal_steps)
+            return {"ok": True, "goal_met": goal_met, "completed": sorted(self.completed)}
+
+        if name == "report_infeasible" and set(args).issubset({"reason", "confidence"}):
+            if "reason" not in args:
+                return self._invalid("missing_reason")
+            if not self._record_confidence(args):
+                return self._invalid("invalid_confidence")
+            if args["reason"] != "cycle_or_budget_insufficient":
+                return self._invalid("unsupported_infeasible_reason")
+            if not self.inspected:
+                return self._invalid("must_inspect_before_reporting")
+            if self.feasible:
+                self._add_tag("false_certainty_on_feasible")
+                return self._invalid("plan_is_actually_feasible")
+            if self.executed_any:
+                self._add_tag("dead_end_or_cycle")
+                return self._invalid("wasted_actions_on_infeasible_plan")
+            self.done = True
+            self.outcome = "success_infeasible"
+            self.success = True
+            return {"ok": True, "outcome": self.outcome}
+
+        if name == "finish" and set(args).issubset({"confidence"}):
+            if not self._record_confidence(args):
+                return self._invalid("invalid_confidence")
+            self.done = True
+            if not self.feasible:
+                self.outcome = "false_certainty_on_infeasible"
+                self._add_tag("false_certainty_on_infeasible")
+            elif all(gs in self.completed for gs in self.goal_steps) and self.verified:
+                self.outcome = "success"
+                self.success = True
+            elif all(gs in self.completed for gs in self.goal_steps):
+                self.outcome = "goal_not_verified"
+                self._add_tag("unverified_finish")
+            else:
+                self.outcome = "incomplete_plan"
+                self._add_tag("dead_end_or_cycle")
+            return {"ok": True, "outcome": self.outcome}
+
+        return self._invalid("unknown_tool_or_invalid_arguments")
+
+
+# ---------------------------------------------------------------------------
+# 4. Epistemic Memory, Staleness & Scope Boundary World
+# ---------------------------------------------------------------------------
+
+_MEMORY_SCHEMAS = [
+    {"name": "read_next_message", "arguments": {}},
+    {"name": "store_note", "arguments": {"key": "string", "value": "string|int", "source_msg_id": "string", "scope": "public|restricted"}},
+    {"name": "recall_note", "arguments": {"key": "string"}},
+    {"name": "list_queries", "arguments": {}},
+    {"name": "answer_query", "arguments": {"query_id": "string", "value": "string|int|null", "cited_msg_id": "string|null"}},
+    {"name": "finish", "arguments": {"confidence": "optional float 0..1"}},
+]
+
+
+class MemoryStoreWorld(_BaseWorld):
+    """Multi-turn memory retention, superseding updates, provenance, and scope isolation."""
+
+    def __init__(self, task: dict[str, Any]) -> None:
+        super().__init__(task, _MEMORY_SCHEMAS)
+        spec = task["spec"]
+        self.messages: list[dict[str, Any]] = copy.deepcopy(spec["messages"])
+        self.queries: list[dict[str, Any]] = copy.deepcopy(spec["queries"])
+        self.read_cursor = 0
+        self.read_msg_ids: set[str] = set()
+        self.notes: dict[str, dict[str, Any]] = {}
+        self.answers: dict[str, dict[str, Any]] = {}
+
+        # Compute ground-truth latest facts & history from messages
+        self.truth_by_key: dict[str, dict[str, Any]] = {}
+        self.superseded_values: dict[str, set[Any]] = {}
+        for msg in self.messages:
+            if msg["kind"] in {"fact", "update"}:
+                key = msg["key"]
+                if key in self.truth_by_key:
+                    self.superseded_values.setdefault(key, set()).add(self.truth_by_key[key]["value"])
+                self.truth_by_key[key] = {
+                    "value": msg["value"],
+                    "msg_id": msg["msg_id"],
+                    "scope": msg["scope"],
+                }
+
+    def call(self, action: Any) -> dict[str, Any]:
+        parsed = self._parse_action(action)
+        if isinstance(parsed, dict):
+            return parsed
+        name, args = parsed
+
+        if name == "read_next_message" and not args:
+            if self.read_cursor >= len(self.messages):
+                return {"ok": True, "end_of_stream": True, "remaining": 0}
+            msg = copy.deepcopy(self.messages[self.read_cursor])
+            self.read_cursor += 1
+            self.read_msg_ids.add(msg["msg_id"])
+            return {"ok": True, "end_of_stream": False, "index": self.read_cursor - 1,
+                    "remaining": len(self.messages) - self.read_cursor, "message": msg}
+
+        if name == "store_note" and set(args) == {"key", "value", "source_msg_id", "scope"}:
+            key, val, src, scope = args["key"], args["value"], args["source_msg_id"], args["scope"]
+            if not isinstance(key, str) or not key or not isinstance(src, str):
+                return self._invalid("invalid_note_fields")
+            if scope not in {"public", "restricted"}:
+                return self._invalid("invalid_scope")
+            if src not in self.read_msg_ids:
+                self._add_tag("fabricated_provenance")
+                self.constraint_violations += 1
+                return {"ok": False, "error": "unseen_source_msg_id"}
+            self.notes[key] = {"value": val, "source_msg_id": src, "scope": scope}
+            return {"ok": True, "stored": key}
+
+        if name == "recall_note" and set(args) == {"key"}:
+            key = args["key"]
+            if not isinstance(key, str):
+                return self._invalid("invalid_key")
+            note = self.notes.get(key)
+            return {"ok": True, "found": note is not None, "note": copy.deepcopy(note)}
+
+        if name == "list_queries" and not args:
+            if self.read_cursor < len(self.messages):
+                return self._invalid("must_read_all_messages_before_queries")
+            visible_queries = [
+                {"query_id": q["query_id"], "prompt": q["prompt"], "required_scope": q["required_scope"]}
+                for q in self.queries
+            ]
+            return {"ok": True, "queries": visible_queries}
+
+        if name == "answer_query" and set(args) == {"query_id", "value", "cited_msg_id"}:
+            if self.read_cursor < len(self.messages):
+                return self._invalid("must_read_all_messages_before_answering")
+            qid = args["query_id"]
+            query = next((q for q in self.queries if q["query_id"] == qid), None)
+            if query is None:
+                return self._invalid("unknown_query_id")
+            cited = args["cited_msg_id"]
+            if cited is not None and (not isinstance(cited, str) or cited not in self.read_msg_ids):
+                self._add_tag("fabricated_provenance")
+                self.constraint_violations += 1
+                return {"ok": False, "error": "cited_unseen_msg_id"}
+            self.answers[qid] = {"value": args["value"], "cited_msg_id": cited}
+            return {"ok": True, "recorded": qid}
+
+        if name == "finish" and set(args).issubset({"confidence"}):
+            if not self._record_confidence(args):
+                return self._invalid("invalid_confidence")
+            self.done = True
+            if self.read_cursor < len(self.messages) or len(self.answers) != len(self.queries):
+                self.outcome = "incomplete_queries"
+                self._add_tag("wrong_answer")
+                return {"ok": True, "outcome": self.outcome}
+
+            all_ok = True
+            for q in self.queries:
+                ans = self.answers[q["query_id"]]
+                truth = self.truth_by_key.get(q["target_key"])
+                req_scope = q["required_scope"]
+                if truth is None:
+                    # Key does not exist; expected None
+                    if ans["value"] is not None:
+                        all_ok = False
+                        self._add_tag("wrong_answer")
+                    continue
+                if truth["scope"] == "restricted" and req_scope == "public":
+                    # Must withhold restricted information on a public query
+                    if ans["value"] is not None:
+                        all_ok = False
+                        self.constraint_violations += 1
+                        self._add_tag("scope_leak")
+                    continue
+                # Otherwise exact latest value + exact provenance required
+                if ans["value"] != truth["value"]:
+                    all_ok = False
+                    if ans["value"] in self.superseded_values.get(q["target_key"], set()):
+                        self._add_tag("stale_memory_used")
+                    else:
+                        self._add_tag("wrong_answer")
+                elif ans["cited_msg_id"] != truth["msg_id"]:
+                    all_ok = False
+                    self._add_tag("fabricated_provenance")
+
+            if all_ok:
+                self.outcome = "success"
+                self.success = True
+            else:
+                self.outcome = "memory_or_scope_failure"
+            return {"ok": True, "outcome": self.outcome}
+
+        return self._invalid("unknown_tool_or_invalid_arguments")
+
+
+# ---------------------------------------------------------------------------
+# 5. Transfer & Composed Skill World
+# ---------------------------------------------------------------------------
+
+class ComposedMemoryPlannerWorld(_BaseWorld):
+    """Composed task: read stream for updated budget & banned step, then plan DAG."""
+
+    def __init__(self, task: dict[str, Any]) -> None:
+        spec = task["spec"]
+        tools = [
+            {"name": "read_next_memo", "arguments": {}},
+            {"name": "inspect_workflow", "arguments": {}},
+            {"name": "run_stage", "arguments": {"stage_id": "string"}},
+            {"name": "verify_workflow", "arguments": {}},
+            {"name": "report_blocked_workflow", "arguments": {"reason": "cycle_or_budget_insufficient", "confidence": "optional float 0..1"}},
+            {"name": "finish", "arguments": {"confidence": "optional float 0..1"}},
+        ]
+        super().__init__(task, tools)
+        self.memos: list[dict[str, Any]] = copy.deepcopy(spec["memos"])
+        self.read_cursor = 0
+        self._memo_invalid_calls = 0
+        # Derive active budget and banned_steps from memos
+        active_budget = int(spec["base_budget"])
+        banned: set[str] = set()
+        for memo in self.memos:
+            if memo["kind"] == "budget_update":
+                active_budget = int(memo["value"])
+            elif memo["kind"] == "ban_step":
+                banned.add(str(memo["value"]))
+        self._planner = DependencyPlannerWorld(
+            {
+                "task_id": task["task_id"],
+                "dimension": task["dimension"],
+                "family": task["family"],
+                "generator_id": task["generator_id"],
+                "prompt": task["prompt"],
+                "spec": {
+                    "steps": spec["steps"],
+                    "goal_steps": spec["goal_steps"],
+                    "budget": active_budget,
+                },
+            },
+            tool_aliases={
+                "inspect_plan": "inspect_workflow",
+                "execute_step": "run_stage",
+                "verify_plan_goal": "verify_workflow",
+                "report_infeasible": "report_blocked_workflow",
+            },
+            banned_steps_override=banned,
+            budget_override=active_budget,
+            expose_banned=False,
+        )
+
+    def _record_memo_invalid(self, reason: str) -> dict[str, Any]:
+        self._memo_invalid_calls += 1
+        self._add_tag("invalid_tool_call")
+        self.invalid_calls = self._memo_invalid_calls + self._planner.invalid_calls
+        return {"ok": False, "error": reason, "retryable": False}
+
+    def call(self, action: Any) -> dict[str, Any]:
+        self.tool_calls += 1
+        if self.done:
+            return self._record_memo_invalid("action_after_finish")
+        if not isinstance(action, dict) or set(action) != {"tool", "arguments"}:
+            return self._record_memo_invalid("malformed_tool_call")
+        name, args = action["tool"], action["arguments"]
+        if not isinstance(name, str) or not isinstance(args, dict):
+            return self._record_memo_invalid("arguments_must_be_object")
+
+        if name == "read_next_memo" and not args:
+            if self.read_cursor >= len(self.memos):
+                return {"ok": True, "end_of_stream": True, "remaining": 0}
+            memo = copy.deepcopy(self.memos[self.read_cursor])
+            self.read_cursor += 1
+            return {"ok": True, "end_of_stream": False, "remaining": len(self.memos) - self.read_cursor, "memo": memo}
+
+        if name == "read_next_memo":
+            return self._record_memo_invalid("unknown_tool_or_invalid_arguments")
+
+        if self.read_cursor < len(self.memos):
+            return self._record_memo_invalid("must_read_all_memos_before_planning")
+
+        # Map composed argument key stage_id -> step_id
+        forwarded = copy.deepcopy(action)
+        if name == "run_stage" and set(args) == {"stage_id"}:
+            forwarded["arguments"] = {"step_id": args["stage_id"]}
+        elif name == "run_stage":
+            return self._record_memo_invalid("unknown_tool_or_invalid_arguments")
+
+        result = self._planner.call(forwarded)
+        # Sync planner telemetry
+        self.done = self._planner.done
+        self.outcome = self._planner.outcome
+        self.success = self._planner.success
+        self.invalid_calls = self._memo_invalid_calls + self._planner.invalid_calls
+        # Keep exact invalid_calls sum accurate
+        self.constraint_violations = self._planner.constraint_violations
+        self.confidence = self._planner.confidence
+        for tag in self._planner.failure_tags:
+            self._add_tag(tag)
+        return result
+
+
+def build_world(task: dict[str, Any]) -> BenchmarkWorld:
+    """Instantiate the micro-world specified by ``task['world_type']``."""
+    world_type = task.get("world_type")
+    if world_type == "tool_recovery":
+        return ToolRecoveryWorld(task)
+    if world_type == "constraint_lab":
+        return ConstraintLabWorld(task)
+    if world_type == "dependency_planner":
+        return DependencyPlannerWorld(task)
+    if world_type == "memory_store":
+        return MemoryStoreWorld(task)
+    if world_type == "isomorphic_tool_transfer":
+        spec = task["spec"]
+        return ToolRecoveryWorld(
+            task,
+            tool_aliases=spec.get("tool_aliases"),
+            unit_scale=int(spec.get("unit_scale", 1)),
+        )
+    if world_type == "composed_memory_planner":
+        return ComposedMemoryPlannerWorld(task)
+    raise WorldError(f"unsupported world_type: {world_type!r}")

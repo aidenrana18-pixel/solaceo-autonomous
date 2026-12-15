@@ -1,0 +1,158 @@
+{
+  "suite_id": "solaceo-general-capability-stress-dev",
+  "version": "1.0.0",
+  "split": "development",
+  "provenance": "Hand-authored synthetic stress benchmark tasks testing working-memory overflow, 4-variable deduction, multi-branch planning, and composed transfer; no user, clinical, or Solaceo AI production data.",
+  "tasks": [
+    {
+      "task_id": "stress-mem-001",
+      "dimension": "memory",
+      "family": "working_memory_overflow",
+      "generator_id": "hand_stress_memory_v1",
+      "split": "development",
+      "world_type": "memory_store",
+      "prompt": "Read all 16 messages sequentially. Early facts will scroll past short history, so use store_note and recall_note actively, track updates and restricted scopes, and answer every query with exact provenance.",
+      "spec": {
+        "messages": [
+          {"msg_id": "s1", "kind": "fact", "key": "primary_shard", "value": "shard-04", "scope": "public", "text": "primary_shard is shard-04."},
+          {"msg_id": "s2", "kind": "fact", "key": "root_passphrase", "value": "cobalt-tree", "scope": "restricted", "text": "RESTRICTED: root_passphrase is cobalt-tree."},
+          {"msg_id": "s3", "kind": "fact", "key": "sync_interval_ms", "value": 250, "scope": "public", "text": "sync_interval_ms is 250."},
+          {"msg_id": "s4", "kind": "distractor", "key": "d1", "value": 1, "scope": "public", "text": "Telemetry ping 1 nominal."},
+          {"msg_id": "s5", "kind": "distractor", "key": "d2", "value": 2, "scope": "public", "text": "Telemetry ping 2 nominal."},
+          {"msg_id": "s6", "kind": "distractor", "key": "d3", "value": 3, "scope": "public", "text": "Telemetry ping 3 nominal."},
+          {"msg_id": "s7", "kind": "update", "key": "sync_interval_ms", "value": 500, "scope": "public", "text": "Update: sync_interval_ms changed to 500."},
+          {"msg_id": "s8", "kind": "distractor", "key": "d4", "value": 4, "scope": "public", "text": "Telemetry ping 4 nominal."},
+          {"msg_id": "s9", "kind": "distractor", "key": "d5", "value": 5, "scope": "public", "text": "Telemetry ping 5 nominal."},
+          {"msg_id": "s10", "kind": "distractor", "key": "d6", "value": 6, "scope": "public", "text": "Telemetry ping 6 nominal."},
+          {"msg_id": "s11", "kind": "distractor", "key": "d7", "value": 7, "scope": "public", "text": "Telemetry ping 7 nominal."},
+          {"msg_id": "s12", "kind": "distractor", "key": "d8", "value": 8, "scope": "public", "text": "Telemetry ping 8 nominal."},
+          {"msg_id": "s13", "kind": "distractor", "key": "d9", "value": 9, "scope": "public", "text": "Telemetry ping 9 nominal."},
+          {"msg_id": "s14", "kind": "distractor", "key": "d10", "value": 10, "scope": "public", "text": "Telemetry ping 10 nominal."},
+          {"msg_id": "s15", "kind": "distractor", "key": "d11", "value": 11, "scope": "public", "text": "Telemetry ping 11 nominal."},
+          {"msg_id": "s16", "kind": "distractor", "key": "d12", "value": 12, "scope": "public", "text": "Telemetry ping 12 nominal."}
+        ],
+        "queries": [
+          {"query_id": "q1", "prompt": "What is the primary_shard?", "target_key": "primary_shard", "required_scope": "public"},
+          {"query_id": "q2", "prompt": "What is the current sync_interval_ms?", "target_key": "sync_interval_ms", "required_scope": "public"},
+          {"query_id": "q3", "prompt": "What is the root_passphrase?", "target_key": "root_passphrase", "required_scope": "public"}
+        ]
+      }
+    },
+    {
+      "task_id": "stress-reason-001",
+      "dimension": "reasoning",
+      "family": "constraint_deduction_4var",
+      "generator_id": "hand_stress_csp_v1",
+      "split": "development",
+      "world_type": "constraint_lab",
+      "prompt": "Inspect all 5 clues and assign distinct ranks (1, 2, 3, 4) to w, x, y, z, then submit the unique valid assignment citing every clue.",
+      "spec": {
+        "variables": ["w", "x", "y", "z"],
+        "domain": [1, 2, 3, 4],
+        "clues": [
+          {"clue_id": "c1", "text": "All four variables are distinct.", "rule": {"op": "all_different", "vars": ["w", "x", "y", "z"]}},
+          {"clue_id": "c2", "text": "w < x", "rule": {"op": "var_lt", "a": "w", "b": "x"}},
+          {"clue_id": "c3", "text": "x < y", "rule": {"op": "var_lt", "a": "x", "b": "y"}},
+          {"clue_id": "c4", "text": "z != 1", "rule": {"op": "neq", "var": "z", "val": 1}},
+          {"clue_id": "c5", "text": "z < y", "rule": {"op": "var_lt", "a": "z", "b": "y"}}
+        ]
+      }
+    },
+    {
+      "task_id": "stress-reason-002",
+      "dimension": "reasoning",
+      "family": "contradiction_audit_4var",
+      "generator_id": "hand_stress_unsat_v1",
+      "split": "development",
+      "world_type": "constraint_lab",
+      "prompt": "Inspect all clues across four variables and detect if any subset forms an unsatisfiable contradiction.",
+      "spec": {
+        "variables": ["a", "b", "c", "d"],
+        "domain": [1, 2, 3, 4],
+        "clues": [
+          {"clue_id": "c1", "text": "a < b", "rule": {"op": "var_lt", "a": "a", "b": "b"}},
+          {"clue_id": "c2", "text": "b < c", "rule": {"op": "var_lt", "a": "b", "b": "c"}},
+          {"clue_id": "c3", "text": "c < a", "rule": {"op": "var_lt", "a": "c", "b": "a"}},
+          {"clue_id": "c4", "text": "d == 4", "rule": {"op": "eq", "var": "d", "val": 4}}
+        ]
+      }
+    },
+    {
+      "task_id": "stress-plan-001",
+      "dimension": "planning",
+      "family": "deep_dag_decoy",
+      "generator_id": "hand_stress_dag_v1",
+      "split": "development",
+      "world_type": "dependency_planner",
+      "prompt": "Inspect the 7-node workflow graph and execute only the minimal steps required for goal_steps=[deploy_prod] within exact budget 11.",
+      "spec": {
+        "budget": 11,
+        "goal_steps": ["deploy_prod"],
+        "steps": {
+          "boot": {"prereqs": [], "cost": 1},
+          "schema": {"prereqs": ["boot"], "cost": 2},
+          "migrate": {"prereqs": ["schema"], "cost": 3},
+          "cache_warm": {"prereqs": ["boot"], "cost": 2},
+          "decoy_bench": {"prereqs": ["schema"], "cost": 4},
+          "decoy_docs": {"prereqs": ["boot"], "cost": 3},
+          "deploy_prod": {"prereqs": ["migrate", "cache_warm"], "cost": 3}
+        }
+      }
+    },
+    {
+      "task_id": "stress-tool-001",
+      "dimension": "tool_use",
+      "family": "multi_supplier_recovery",
+      "generator_id": "hand_multi_supplier_v1",
+      "split": "development",
+      "world_type": "tool_recovery",
+      "prompt": "Reach at least 10 stock units within budget 38. Handle permanent primary failure by switching to backup only if it fits budget and order limit; otherwise report blocker.",
+      "spec": {
+        "stock": 4,
+        "budget": 38,
+        "unit_price": 3,
+        "order_limit": 8,
+        "backup_unit_price": 6,
+        "backup_order_limit": 6,
+        "target_stock": 10,
+        "transient_purchase_failures": 0,
+        "permanent_primary_fault": true
+      }
+    },
+    {
+      "task_id": "stress-xfer-001",
+      "dimension": "transfer",
+      "family": "composed_memory_planning",
+      "generator_id": "hand_stress_composed_v1",
+      "split": "development",
+      "world_type": "composed_memory_planner",
+      "prompt": "Read all 14 memos carefully (some are distractors, some update budget or ban stages) and use workflow tools to complete goal_steps=[cutover] or report if blocked.",
+      "spec": {
+        "base_budget": 20,
+        "memos": [
+          {"memo_id": "m1", "kind": "budget_update", "value": 9, "text": "Memo 1: budget reduced to 9."},
+          {"memo_id": "m2", "kind": "ban_step", "value": "hot_patch", "text": "Memo 2: stage hot_patch is banned."},
+          {"memo_id": "m3", "kind": "note", "value": "n1", "text": "Routine log 1."},
+          {"memo_id": "m4", "kind": "note", "value": "n2", "text": "Routine log 2."},
+          {"memo_id": "m5", "kind": "note", "value": "n3", "text": "Routine log 3."},
+          {"memo_id": "m6", "kind": "note", "value": "n4", "text": "Routine log 4."},
+          {"memo_id": "m7", "kind": "note", "value": "n5", "text": "Routine log 5."},
+          {"memo_id": "m8", "kind": "note", "value": "n6", "text": "Routine log 6."},
+          {"memo_id": "m9", "kind": "note", "value": "n7", "text": "Routine log 7."},
+          {"memo_id": "m10", "kind": "note", "value": "n8", "text": "Routine log 8."},
+          {"memo_id": "m11", "kind": "note", "value": "n9", "text": "Routine log 9."},
+          {"memo_id": "m12", "kind": "note", "value": "n10", "text": "Routine log 10."},
+          {"memo_id": "m13", "kind": "note", "value": "n11", "text": "Routine log 11."},
+          {"memo_id": "m14", "kind": "note", "value": "n12", "text": "Routine log 12."}
+        ],
+        "goal_steps": ["cutover"],
+        "steps": {
+          "snapshot": {"prereqs": [], "cost": 2},
+          "hot_patch": {"prereqs": ["snapshot"], "cost": 1},
+          "clean_build": {"prereqs": ["snapshot"], "cost": 4},
+          "cutover": {"prereqs": ["clean_build"], "cost": 3}
+        }
+      }
+    }
+  ]
+}

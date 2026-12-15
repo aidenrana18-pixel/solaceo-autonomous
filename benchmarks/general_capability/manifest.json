@@ -1,0 +1,46 @@
+{
+  "manifest_version": "solaceo-general-capability-manifest-v1",
+  "solaceo_ai_data_excluded": true,
+  "suites": [
+    {
+      "suite_id": "solaceo-general-capability-dev",
+      "version": "1.0.0",
+      "split": "development",
+      "exposure_status": "visible_development",
+      "path": "benchmarks/general_capability/general_suite_dev_v1.json",
+      "sha256": "27d10ed3a0debeabf48bac9f804850d07e92d3e842220c93489c723e8838d502",
+      "task_count": 20,
+      "dimensions": ["memory", "planning", "reasoning", "tool_use", "transfer"]
+    },
+    {
+      "suite_id": "solaceo-general-capability-val",
+      "version": "1.0.0",
+      "split": "validation",
+      "exposure_status": "fixed_validation",
+      "path": "benchmarks/general_capability/general_suite_val_v1.json",
+      "sha256": "d014bd5e9235a265bb0c91c9193d21f80c24e4022479129524c1b5d9140e7106",
+      "task_count": 10,
+      "dimensions": ["memory", "planning", "reasoning", "tool_use", "transfer"]
+    },
+    {
+      "suite_id": "solaceo-general-capability-stress-dev",
+      "version": "1.0.0",
+      "split": "development",
+      "exposure_status": "visible_development",
+      "path": "benchmarks/general_capability/general_suite_stress_dev_v1.json",
+      "sha256": "5024f08ff294fbe2b3b59a354cac41463e3ab9a92683b271e22a996315780d00",
+      "task_count": 6,
+      "dimensions": ["memory", "planning", "reasoning", "tool_use", "transfer"]
+    },
+    {
+      "suite_id": "solaceo-general-capability-held-back",
+      "version": "1.0.0",
+      "split": "held_back",
+      "exposure_status": "unexposed_holdout",
+      "path": "benchmarks/general_capability/general_suite_held_back_v1.json",
+      "sha256": "0623856ecfa3cc8ac21af1f6fe31a0a7c2640e2cf354d6a7724ce212846dc537",
+      "task_count": 10,
+      "dimensions": ["memory", "planning", "reasoning", "tool_use", "transfer"]
+    }
+  ]
+}

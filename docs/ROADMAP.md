@@ -1,9 +1,196 @@
-# Roadmap
+# Solaceo Autonomous roadmap
 
-1. ~~**Make it run.**~~ Done 2026-12-08: in GitHub, 84 core + 29 research tests passing.
-2. ~~**Config, not hard-coded paths.**~~ Done: `settings.py`. One settings file for kernel, exchange, evaluator and model paths; remove `/Users/...` paths from `sandbox/` and `read_only_research_feed.py`.
-3. ~~**First full loop on a trivial operation.**~~ Done: three live baseline cycles recorded. Observe, propose, preflight, run a harmless fixed operation, evaluate, sign, record. Prove the loop end to end before any training.
-4. **LLM planner.** Built (`cycle.ModelPlanner` with the Gemini adapter); first live run needs a Gemini key on the machine running it. Offline planner added: `--planner local` (Ollama, no API key) and `solaceo_autonomous.continuous` for back-to-back cycles; see `LOCAL_PLANNER.md`. Next: grow the operation ladder (TF-IDF, embeddings, small adapters) one approved operation at a time.
-5. **Verify isolation** from the worker account (network, filesystem, Keychain, Docker socket). Unblocks real experiments.
-6. **Point it at Solaceo AI.** Define the first Solaceo AI evaluation suite as the target metric, then let the planner propose improvements against it.
-7. **Feature track.** Let the planner draft feature specs and PRs for human review.
+Solaceo Autonomous is the general intelligence research program. Solaceo AI is a
+separate mental-health companion and a possible downstream beneficiary. The program
+will earn claims about capability through reproducible measurements; a broad mission
+does not mean the current system is already generally intelligent or conscious.
+
+## Target capability
+
+Build an agent that can take unfamiliar but well-specified goals, learn enough about a
+new domain, reason and plan over multiple steps, use tools reliably, remember relevant
+experience, recover from errors, and improve its own methods based on independently
+checked outcomes. It should know what it has and has not verified, and stop or ask for
+help when its evidence or authority is insufficient.
+
+This is an engineering and research target, not a claim that software has subjective
+experience. We will measure observable abilities and limits.
+
+## Current position
+
+- The repository has an evidence registry, constrained experiment planner, policy
+  checks, and an executive coordinator.
+- A bounded source-code candidate, isolated Modal validation, and exact-package owner
+  approval path are implemented.
+- The first self-repair candidate (`improvement-20261215T175040Z-9a204ff57192`) passed
+  isolated Modal validation and was applied with owner approval.
+- A multi-dimension synthetic general-capability benchmark (`general_benchmark.py`) now
+  covers `tool_use`, `reasoning`, `planning`, `memory`, and `transfer` across 20 dev tasks,
+  6 stress-dev tasks, 10 validation tasks, and 10 held-back tasks (`--evaluator-mode`), with
+  Wilson/cluster CIs, failure taxonomy, and paired McNemar comparisons (`OptimalPolicyBaseline`,
+  `SingleStepAblationAgent`, `SeededRandomAgent`, and `ClaudeBenchmarkAgent` on `claude-haiku-5-5`:
+  20/20 dev, 6/6 stress-dev, 10/10 held-back).
+- A durable checkpointed task state machine (`durable_runtime.py`) and provenance-linked
+  grounded memory (`grounded_memory.py`) are implemented, wired into `agent_brain.py`, and
+  unit-tested.
+- Next horizon: harder open-ended multi-domain benchmarks (Milestone 5/8) and specialist
+  agent orchestration (Milestone 6) built on top of the durable runtime. Existing Solaceo AI
+  safety evaluations remain a separate downstream track.
+- The local Ollama service was stopped at Aiden's request. No inference provider is
+  currently available unless Claude credentials are configured or Ollama is started
+  again.
+
+The coordinator's current next action remains to prove the bounded self-repair loop. The
+benchmark work has begun with a visible, model-free infrastructure baseline. Next we need
+to broaden the task families and evaluator separation, then run a real agent against the
+suite once an approved model provider is available. This ordering proves the existing
+change machinery and prevents a small scripted baseline from being mistaken for GAI.
+
+## Build sequence
+
+### 1. Prove the existing improvement loop
+
+**Build:** run one small, low-risk candidate change through source selection, proposal,
+isolated validation, evidence capture, package creation, package verification, and the
+owner's exact-digest apply step. Preserve failed proposals and validation traces as
+development evidence.
+
+**Pass when:** the run is reproducible from a recorded base commit; the candidate worker
+cannot access the host, secrets, network, policy, or approval controls; all fixed checks
+are attributable to the exact patch; the package validates; and the apply command rejects
+any changed patch or stale base. A failed attempt must stop safely and remain diagnosable.
+
+**Why first:** the self-repair flow is a foundational capability, but has not yet been
+demonstrated end to end. Adding more agent roles before proving it would multiply failure
+modes.
+
+### 2. Build the capability measurement system
+
+**Build:** define a versioned task schema and an independent evaluator for a balanced
+suite covering:
+
+- reasoning across multiple steps and constraints;
+- planning, replanning, and completion of long-horizon tasks;
+- tool selection, correct argument construction, and result checking;
+- memory: retaining useful facts, retrieving them later, and respecting scope;
+- learning and transfer to held-back task families;
+- recovery from tool failures, incomplete information, and contradictory evidence;
+- self-knowledge: calibrated estimates of what it can do and when it should stop.
+
+Start with synthetic or public tasks whose permissions allow reuse. Keep task generation,
+candidate training/development, and held-back evaluation separated. Report exact task
+versions, baselines, sample counts, confidence intervals, failure categories, cost, latency,
+and contamination risk. Score task outcomes with deterministic checks where possible;
+use blinded human review for qualities that do not have reliable automatic measures.
+
+**Pass when:** a fresh checkout can reproduce the baseline report; the evaluator is
+independent from the candidate; held-back tasks are not exposed to candidate prompts or
+memory; and every score is traceable to task IDs and evaluator version. A single aggregate
+score cannot hide a severe weakness in one capability.
+
+### 3. Establish the reliable agent runtime
+
+**Build:** make tasks explicit, durable state machines: goal, assumptions, plan, current
+step, tool request, observed result, evidence, stop conditions, and next action. Add
+checkpoint/resume, timeouts, bounded retries, cancellation, resource budgets, and clear
+status reporting. Keep model providers swappable; the model proposes decisions while
+typed tools enforce what can actually happen.
+
+**Pass when:** interrupted work resumes without duplicating side effects; retries do not
+repeat non-idempotent actions; failures have a useful trace; and every action remains
+within the predeclared scope and budget.
+
+### 4. Add grounded memory and a trustworthy self-model
+
+**Build:** extend the existing structural inventory into source-linked memories for
+verified facts, task episodes, skills, failures, open questions, and decisions. Store
+provenance, time, confidence, scope, and expiry. Retrieve only relevant entries and show
+the supporting source. Detect stale or conflicting entries instead of silently merging
+them. Keep raw private conversations and mental-health data out of this research memory.
+
+**Pass when:** memory tests measure correct retrieval, useful retention, stale-fact
+rejection, contradiction handling, privacy boundaries, and resistance to instruction
+poisoning. The agent must distinguish remembered evidence from an inference or guess.
+
+### 5. Improve reasoning and planning in measured vertical slices
+
+**Build:** use benchmark failures to select one narrow capability gap at a time. Improve
+the plan representation, decomposition, verification, search, or tool-use policy; compare
+against a fixed baseline and ablations. Add skills only when they improve performance on
+held-back tasks and do not cause regressions elsewhere. Keep model weights, prompts, tools,
+and memory changes separately versioned so we can tell what caused a change.
+
+**Pass when:** improvements replicate on fresh seeds or task variants, transfer beyond
+the authored examples, and meet per-capability floors without unacceptable regressions.
+Promising development results are hypotheses until independent evaluation confirms them.
+
+### 6. Introduce specialist agents under one coordinator
+
+**Build:** only after the single-agent runtime and evaluator are reliable, introduce
+bounded roles such as researcher, planner, implementer, and critic. Give each role a
+typed input/output contract and least-privilege tools. The central brain owns task state,
+budgets, evidence reconciliation, and stop decisions. Specialists submit claims with
+citations; they do not vote facts into existence. Start with sequential delegation to fit
+the local machine and avoid uncontrolled parallel model use.
+
+**Pass when:** the multi-agent version beats a same-budget single-agent baseline on
+held-back tasks, handles conflicting specialist reports, stays within cost/time limits,
+and can be disabled without losing task recoverability. Agent count alone is not progress.
+
+### 7. Make self-improvement evidence-led and reversible
+
+**Build:** allow the system to notice its own capability gaps, propose experiments,
+modify candidate code or skills in an isolated workspace, run checks, compare against
+baselines, and prepare a complete change package. The package contains the exact diff,
+evidence, evaluation results, risks, and rollback instructions. Keep the approval
+mechanism and evaluator outside candidate control. Aiden's one approval applies only to
+the exact package reviewed.
+
+**Pass when:** proposed improvements are attributable, reproducible, reversible, and
+measured independently; rejected and failed work informs later experiments without
+weakening evaluation; and the agent cannot modify or bypass its apply boundary.
+
+### 8. Test generality and transfer
+
+**Build:** evaluate the same core agent on held-back tasks from multiple unrelated domains
+and tool environments, including unfamiliar combinations of known skills. Add controlled
+distribution shifts and adversarial but in-scope failures. Evaluate continual adaptation
+without allowing it to read the final test set.
+
+**Pass when:** performance is broad rather than concentrated in one benchmark family,
+transfers to new task compositions, recovers from unexpected but bounded errors, and
+reports uncertainty honestly. Publish the capability profile and failure cases, not just
+the best score.
+
+## Operating rules
+
+- Research can run autonomously inside a declared candidate workspace and resource
+  budget. The agent may inspect, experiment, fail, retry within limits, and prepare a
+  proposal without asking for approval at each step.
+- Applying a concrete code or model change still requires Aiden to approve its exact
+  review package. Approval is not standing permission for future changes.
+- The candidate cannot rewrite the independent evaluator, policy, approval mechanism,
+  or its own access boundary.
+- Keep Solaceo AI's mental-health data and live conversations out of Autonomous training
+  and evaluation. Any transfer into Solaceo AI goes through its separate clinical,
+  privacy, safety, and release gates.
+- Describe consciousness as an open philosophical and scientific question. Build and
+  measure memory, self-monitoring, planning, and agency as observable functions; do not
+  present those functions as proof of subjective experience.
+
+## First work package
+
+1. Restore exactly one approved model provider; do not restart Ollama unless Aiden asks.
+2. Run the smallest safe end-to-end self-repair candidate in the isolated Modal worker.
+3. Diagnose and preserve any failure, then correct the workflow and repeat within the
+   same bounded goal.
+4. Review the resulting exact-digest package and its validation evidence.
+5. After that foundation is proven, build the independent benchmark schema and baseline
+   tasks for reasoning, planning, memory, tool use, and recovery.
+
+## Downstream application: Solaceo AI
+
+Solaceo AI's safety-routing and companion-quality work is a named downstream track, not
+the definition of the Autonomous program. Any transfer into that product must pass the
+separate gates in `docs/governance/PROMOTION_GATES.md`. Synthetic research success alone
+does not establish mental-health readiness.

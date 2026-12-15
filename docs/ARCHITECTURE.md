@@ -1,24 +1,60 @@
 # Architecture
 
-## Purpose
-Make Solaceo AI better over time by: (1) building verified knowledge about what works, (2) proposing and testing improvements to models, prompts, safety rules and features, (3) drafting new versions for human approval.
+## Program purpose
 
-## Components
+Develop Solaceo Autonomous toward general artificial intelligence: systems that can
+understand their own state, reason across tasks, plan, learn from evidence, use tools,
+evaluate themselves, and improve their own capabilities. The repository currently
+contains an early, governed research loop; it is not itself a general intelligence.
 
-**Knowledge base.** Append-only registry of experiments, datasets and signed findings (`control_plane.py`, `research_history.py`, `read_only_research_feed.py`) plus human-readable `docs/LEARNINGS.md`. The planner reads only verified entries.
+Solaceo AI is a separate mental-health companion. Some Autonomous capabilities may
+eventually transfer to that product, under its own safety and release requirements.
+Current safety-routing, reply-quality, and companion research are downstream application
+tracks and do not define Autonomous's overall mission.
 
-**Planner.** An LLM behind `planner_provider.py` turns a goal plus the knowledge base into one structured proposal (hypothesis, dataset ids, metrics, stop conditions). `research_planner.py` and `proposal_preflight.py` reject anything malformed or unmeasurable. Proposals are never executed directly.
+## Current research architecture
 
-**Governor.** `policy.json` (human-owned, immutable to the agent) and `control_plane.py` decide whether a proposal maps to an approved operation, allowed data and limits.
+**Knowledge base.** Append-only registry of experiments, datasets, and signed findings
+(`control_plane.py`, `research_history.py`, `read_only_research_feed.py`) plus
+human-readable `docs/LEARNINGS.md`. The planner reads only verified entries.
 
-**Sandbox.** `sandbox/` runs one fixed, approved operation per cycle in an isolated container under a watchdog. Candidates see inputs, never labels or the host.
+**Self-model.** `self_model.py` inventories the current source and documentation
+structure, policy state, verified runs, and measured application-track gaps. It records
+that the bounded code-writing/self-repair path is implemented but not yet demonstrated,
+and that broad general capability evaluation and subjective consciousness are not
+implemented or evidenced.
 
-**Evaluator.** A separate identity scores outputs (`independent_evaluator_contract.py`, `fixed_prediction_scorer.py`), applies regression floors and attribution (`research_loop.py`), and signs the result.
+**Central brain.** `agent_brain.py` reads that self-model, prioritizes an outstanding
+owner review over new work, and chooses one program-level action. It currently routes
+work to the bounded self-repair workflow. Plan mode is read-only; execute mode performs
+one candidate cycle and stops before package application.
 
-**Human gate.** Results land as `experiment_result`, `rejected` or `independently_verified`. Only a person promotes a change into Solaceo AI.
+**Planner.** `planner_provider.py` turns a goal, compact self-model, and verified
+research evidence into one structured experiment proposal. The model output is validated
+data, never executable code.
 
-## Improvement targets (in order of risk)
-1. Evaluation suites and benchmarks for Solaceo AI (lowest risk; improves measurement).
-2. Prompt and retrieval changes, scored offline.
-3. Small model adapters (e.g. LoRA) on synthetic data.
-4. Feature proposals: drafted specs and code as pull requests for human review, never merged by the agent.
+**Governor and executor.** `policy.json`, `control_plane.py`, and `operations.py` limit
+the current loop to implemented operations, registered synthetic development data, and
+configured resource limits. The existing sandbox's candidate execution path is disabled
+pending independent isolation verification.
+
+**Evaluation and record.** Separate evaluation contracts and the hash-chained registry
+record results. These systems measure the current bounded experiments; they do not yet
+measure general intelligence.
+
+**Candidate approval.** The target architecture lets the agent edit and test a disposable
+candidate workspace. `self_repair_agent.py` selects allowlisted source files, requests a
+bounded patch from the configured model, and sends a filtered source snapshot plus patch
+to a restricted Modal worker. The worker checks patch application, compilation, and the
+test suite, excluding three tests that read held-back case content, with outbound
+networking blocked. Fresh/sealed data, run artifacts, reports, and data-authoring files
+are omitted from the candidate snapshot. A passing result becomes an immutable
+package with evidence, check results, risks, and rollback plan. The owner approves that
+exact package before it is applied; this path has not yet completed its first live run.
+
+## Current downstream application track
+
+The current model experiments focus largely on Solaceo AI safety routing and companion
+quality. If a candidate is intended for Solaceo AI, transfer goes through the separate
+gates in `docs/governance/PROMOTION_GATES.md`. Synthetic results alone do not establish
+mental-health readiness.

@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Solaceo Autonomous Improvement Package",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "package_id",
+    "created_utc",
+    "status",
+    "base_commit",
+    "source_snapshot_sha256",
+    "patch_sha256",
+    "package_sha256",
+    "patch",
+    "changed_paths",
+    "base_file_hashes",
+    "summary",
+    "rationale",
+    "evidence",
+    "risks",
+    "validation",
+    "rollback"
+  ],
+  "properties": {
+    "schema_version": {"const": "solaceo-improvement-package-v1"},
+    "package_id": {"type": "string", "pattern": "^improvement-[0-9]{8}T[0-9]{6}Z-[a-f0-9]{12}$"},
+    "created_utc": {"type": "string", "format": "date-time"},
+    "status": {"const": "awaiting_owner_approval"},
+    "base_commit": {"type": "string", "pattern": "^[0-9a-f]{40,64}$"},
+    "source_snapshot_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "candidate_archive_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "patch_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "package_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "patch": {"type": "string", "minLength": 1, "maxLength": 4000000},
+    "changed_paths": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 200,
+      "uniqueItems": true,
+      "items": {"type": "string", "minLength": 1, "maxLength": 512}
+    },
+    "base_file_hashes": {"type": "object"},
+    "summary": {"type": "string", "minLength": 12, "maxLength": 2000},
+    "rationale": {"type": "string", "minLength": 12, "maxLength": 8000},
+    "evidence": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {"type": "string", "minLength": 1, "maxLength": 1000}
+    },
+    "risks": {"type": "array", "minItems": 1, "maxItems": 100,
+               "items": {"type": "string", "minLength": 1, "maxLength": 2000}},
+    "validation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "checks"],
+      "properties": {
+        "status": {"enum": ["passed", "failed", "not_run"]},
+        "runner": {"type": "string", "maxLength": 200},
+        "run_id": {"type": "string", "maxLength": 128},
+        "report_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "archive_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "base_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "checks": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "status", "details"],
+            "properties": {
+              "name": {"type": "string", "minLength": 1, "maxLength": 200},
+              "status": {"enum": ["passed", "failed", "not_run"]},
+              "details": {"type": "string", "maxLength": 2000}
+            }
+          }
+        }
+      }
+    },
+    "rollback": {"type": "string", "minLength": 12, "maxLength": 2000}
+  }
+}

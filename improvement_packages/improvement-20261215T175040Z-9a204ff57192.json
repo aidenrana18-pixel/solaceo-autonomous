@@ -1,0 +1,60 @@
+{
+  "base_commit": "d7d5280729fff9c698d76ac162e8a42db68c32ce",
+  "base_file_hashes": {
+    "src/solaceo_autonomous/capability_benchmark.py": "6e02ca2638f090c39765ba4c691efbbe301db47e763d5f43a087cb3772f966ba"
+  },
+  "candidate_archive_sha256": "8ba37cb9a36cffd5abfcf09bb841e9ddc956b0d23fa4b8a9d769c004ce82639d",
+  "changed_paths": [
+    "src/solaceo_autonomous/capability_benchmark.py"
+  ],
+  "created_utc": "2026-12-15T17:50:40.185739Z",
+  "evidence": [
+    "Coding model provider: anthropic-claude:claude-haiku-5-5",
+    "Self-model SHA-256: 691f1c56e648990297df40b9b6f756de07ba5732075113876e4e86e413b0f47c",
+    "Scorecard SHA-256: 5087b7ed312f684c897d7a53f97cb32087b03305cb8fb357524b46d5133b5426",
+    "Modal source archive SHA-256: 8ba37cb9a36cffd5abfcf09bb841e9ddc956b0d23fa4b8a9d769c004ce82639d"
+  ],
+  "package_id": "improvement-20261215T175040Z-9a204ff57192",
+  "package_sha256": "b6608b9328fb4f8bcc739d97e199364fb8aa03456d43250beef1c17b462869c6",
+  "patch": "diff --git a/src/solaceo_autonomous/capability_benchmark.py b/src/solaceo_autonomous/capability_benchmark.py\n--- a/src/solaceo_autonomous/capability_benchmark.py\n+++ b/src/solaceo_autonomous/capability_benchmark.py\n@@ -270,5 +270,8 @@\n             family: {\"sample_size\": len(rows),\n                      \"successes\": sum(bool(row[\"success\"]) for row in rows),\n-                     \"success_rate\": sum(bool(row[\"success\"]) for row in rows) / len(rows)}\n+                     \"success_rate\": sum(bool(row[\"success\"]) for row in rows) / len(rows),\n+                     \"mean_tool_calls\": sum(row[\"tool_calls\"] for row in rows) / len(rows),\n+                     \"transient_failures_injected\": sum(row[\"injected_failures\"] for row in rows),\n+                     \"transient_failures_recovered\": sum(row[\"recovered_failures\"] for row in rows)}\n             for family, rows in sorted(by_family.items())\n         },\n",
+  "patch_sha256": "ee438d6ba677da419d647e93de5d3f35ea4d14775f02cb8b7e835456099e14e8",
+  "rationale": "The report already groups episodes by family; the new fields reuse existing per-episode counters (tool_calls, injected_failures, recovered_failures) and only add aggregation, so the goal is met without touching scoring, the evaluator, or policy code.\n\nFile selection: capability_benchmark.py contains build_report, run_task, and FixedBaselineAgent, which is where per-task-family tool-call and transient-failure recovery counts would be aggregated into the report. docs/GENERAL_CAPABILITY_BENCHMARK.md defines the metrics and reporting protocol that the new counts must follow. tests/test_schema_validation.py is the closest existing test file for checking report structure, so scoring can be confirmed unchanged. No policy, governance, sandbox, or approval code is selected.",
+  "risks": [
+    "Hunk line numbers are estimated rather than verified against the file, so git apply may need offset matching or regeneration. Report JSON schema consumers that expect the old by_family keys may see extra keys. The evaluator_sha256 in reports will change. No tests were added or run, and the docs file was not updated to describe the new fields."
+  ],
+  "rollback": "Revert the single hunk in capability_benchmark.py (restore the success_rate line without a trailing comma and delete the three added lines), or git revert the commit that applies this patch. No data, policy, or approval state is changed.",
+  "schema_version": "solaceo-improvement-package-v1",
+  "source_snapshot_sha256": "397714974bdec9ac9ae60040c8808d3ae439888e99d73fb5b04998b9567a24c1",
+  "status": "awaiting_owner_approval",
+  "summary": "Adds per-task-family mean tool-call count and injected/recovered transient-failure counts to the by_family section of the general-capability report. Success scoring is unchanged.",
+  "validation": {
+    "archive_sha256": "8ba37cb9a36cffd5abfcf09bb841e9ddc956b0d23fa4b8a9d769c004ce82639d",
+    "base_sha256": "397714974bdec9ac9ae60040c8808d3ae439888e99d73fb5b04998b9567a24c1",
+    "checks": [
+      {
+        "details": "returncode=0; timed_out=False",
+        "name": "git_apply_check",
+        "status": "passed"
+      },
+      {
+        "details": "returncode=0; timed_out=False",
+        "name": "git_apply",
+        "status": "passed"
+      },
+      {
+        "details": "returncode=0; timed_out=False",
+        "name": "compileall",
+        "status": "passed"
+      },
+      {
+        "details": "........................................................................ [ 18%]\n........................................................................ [ 36%]\n........................................................................ [ 55%]\n........................................................................ [ 73%]\n...........................s............................................ [ 92%]\n..............................                                           [100%]\n389 passed, 3 skipped, 6 deselected in 17.71s",
+        "name": "pytest",
+        "status": "passed"
+      }
+    ],
+    "report_sha256": "36c926eec3a6f964f933263b6ef51df8079497b0bb1acf9cf8968d3974bf3bb1",
+    "run_id": "ee438d6ba677da419d647e93de5d3f35",
+    "runner": "Modal restricted function, outbound network blocked",
+    "status": "passed"
+  }
+}

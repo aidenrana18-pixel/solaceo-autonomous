@@ -143,8 +143,11 @@ def draft_ideas(model: JsonModel, completed_runs: list[dict[str, Any]], policy: 
     datasets = _dataset_catalogue()
     board = leaderboard(completed_runs)
     prompt = (
-        "You are the research-ideas assistant for Solaceo Autonomous, which improves Solaceo AI, a "
-        "wellbeing chat assistant, using synthetic data only. Propose up to " + str(count) + " ideas a "
+        "You are the research-ideas assistant for Solaceo Autonomous, a general intelligence "
+        "research program. Solaceo AI is a separate mental-health companion and one possible "
+        "downstream application, not the Autonomous program's overall goal. This idea generator "
+        "currently has only the narrow operations and synthetic datasets listed below, so keep "
+        "each idea inside that actual capability. Propose up to " + str(count) + " ideas a "
         "human could approve and then implement. Kinds: new_method (a new classifier or technique), "
         "combination (combine two or more approved operations that did well, e.g. an ensemble or "
         "a fallback chain), new_dataset (a new synthetic dataset that would test something no current "

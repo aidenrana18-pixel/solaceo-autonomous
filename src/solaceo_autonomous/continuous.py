@@ -151,12 +151,13 @@ def _planner_factory(args: argparse.Namespace, parser: argparse.ArgumentParser) 
                                        label_field=args.label_field, text_field=args.text_field,
                                        holdout_datasets=holdouts, max_recipes=args.max_recipes,
                                        no_risk_label=args.no_risk_label, unsure_label=args.unsure_label)
-    if args.planner in ("local", "gemini"):
-        if not args.goal:
+    if args.planner in ("application-auto", "local", "gemini"):
+        if not args.goal and args.planner != "application-auto":
             parser.error(f"--goal is required with --planner {args.planner}")
-        provider = (OllamaProposalProvider.from_project_config() if args.planner == "local"
+        provider = (OllamaProposalProvider.from_project_config() if args.planner in ("local", "application-auto")
                     else GeminiProposalProvider.from_project_config())
-        return lambda: cycle.ModelPlanner(provider, args.goal, cycle._load_policy(), args.label_field,
+        goal = "application-auto" if args.planner == "application-auto" else args.goal
+        return lambda: cycle.ModelPlanner(provider, goal, cycle._load_policy(), args.label_field,
                                           dataset_id=args.dataset)
     if not args.dataset:
         parser.error("--dataset is required with --planner ladder")
@@ -165,8 +166,10 @@ def _planner_factory(args: argparse.Namespace, parser: argparse.ArgumentParser) 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run governed Solaceo Autonomous cycles continuously")
-    parser.add_argument("--planner", choices=["local", "invent", "gemini", "ladder"], default="local",
-                        help="local = Ollama on this machine (default, no API key, no cost); "
+    parser.add_argument("--planner", choices=["application-auto", "local", "invent", "gemini", "ladder"],
+                        default="local",
+                        help="local = Ollama with a supplied goal (no API key, no cost); "
+                             "application-auto = choose from Solaceo AI downstream scorecard, then use Ollama; "
                              "invent = local, then the model invents new recipes for composed_method_v1")
     parser.add_argument("--goal", help="Research goal for the model planner")
     parser.add_argument("--dataset", help="Registered dataset ID: required for ladder, optional focus for model planners")

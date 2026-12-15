@@ -10,3 +10,5 @@ site/neural/status.json
 .coverage
 .coverage.json
 coverage.json
+runtime_state/
+.solaceo-approvals/

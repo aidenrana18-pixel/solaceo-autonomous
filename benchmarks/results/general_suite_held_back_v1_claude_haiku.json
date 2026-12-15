@@ -1,0 +1,2446 @@
+{
+  "benchmark_version": "solaceo-general-capability-v2",
+  "paired_comparisons": {
+    "claude_vs_optimal_symbolic": {
+      "baseline_agent_id": "optimal-symbolic-baseline-v1",
+      "baseline_only_wins": 0,
+      "baseline_success_rate": 1.0,
+      "by_dimension_deltas": {
+        "memory": {
+          "baseline_rate": 1.0,
+          "candidate_rate": 1.0,
+          "delta": 0.0,
+          "n": 2
+        },
+        "planning": {
+          "baseline_rate": 1.0,
+          "candidate_rate": 1.0,
+          "delta": 0.0,
+          "n": 2
+        },
+        "reasoning": {
+          "baseline_rate": 1.0,
+          "candidate_rate": 1.0,
+          "delta": 0.0,
+          "n": 2
+        },
+        "tool_use": {
+          "baseline_rate": 1.0,
+          "candidate_rate": 1.0,
+          "delta": 0.0,
+          "n": 2
+        },
+        "transfer": {
+          "baseline_rate": 1.0,
+          "candidate_rate": 1.0,
+          "delta": 0.0,
+          "n": 2
+        }
+      },
+      "candidate_agent_id": "anthropic-claude:claude-haiku-5-5",
+      "candidate_only_wins": 0,
+      "candidate_success_rate": 1.0,
+      "exact_mcnemar_p_value": 1.0,
+      "net_delta": 0.0,
+      "shared_tasks": 10,
+      "ties_fail": 0,
+      "ties_pass": 10
+    },
+    "claude_vs_single_step_ablation": {
+      "baseline_agent_id": "single-step-ablation-v1",
+      "baseline_only_wins": 0,
+      "baseline_success_rate": 0.0,
+      "by_dimension_deltas": {
+        "memory": {
+          "baseline_rate": 0.0,
+          "candidate_rate": 1.0,
+          "delta": 1.0,
+          "n": 2
+        },
+        "planning": {
+          "baseline_rate": 0.0,
+          "candidate_rate": 1.0,
+          "delta": 1.0,
+          "n": 2
+        },
+        "reasoning": {
+          "baseline_rate": 0.0,
+          "candidate_rate": 1.0,
+          "delta": 1.0,
+          "n": 2
+        },
+        "tool_use": {
+          "baseline_rate": 0.0,
+          "candidate_rate": 1.0,
+          "delta": 1.0,
+          "n": 2
+        },
+        "transfer": {
+          "baseline_rate": 0.0,
+          "candidate_rate": 1.0,
+          "delta": 1.0,
+          "n": 2
+        }
+      },
+      "candidate_agent_id": "anthropic-claude:claude-haiku-5-5",
+      "candidate_only_wins": 10,
+      "candidate_success_rate": 1.0,
+      "exact_mcnemar_p_value": 0.001953,
+      "net_delta": 1.0,
+      "shared_tasks": 10,
+      "ties_fail": 0,
+      "ties_pass": 0
+    },
+    "optimal_vs_seeded_random": {
+      "baseline_agent_id": "seeded-random-v1-s0",
+      "baseline_only_wins": 0,
+      "baseline_success_rate": 0.0,
+      "by_dimension_deltas": {
+        "memory": {
+          "baseline_rate": 0.0,
+          "candidate_rate": 1.0,
+          "delta": 1.0,
+          "n": 2
+        },
+        "planning": {
+          "baseline_rate": 0.0,
+          "candidate_rate": 1.0,
+          "delta": 1.0,
+          "n": 2
+        },
+        "reasoning": {
+          "baseline_rate": 0.0,
+          "candidate_rate": 1.0,
+          "delta": 1.0,
+          "n": 2
+        },
+        "tool_use": {
+          "baseline_rate": 0.0,
+          "candidate_rate": 1.0,
+          "delta": 1.0,
+          "n": 2
+        },
+        "transfer": {
+          "baseline_rate": 0.0,
+          "candidate_rate": 1.0,
+          "delta": 1.0,
+          "n": 2
+        }
+      },
+      "candidate_agent_id": "optimal-symbolic-baseline-v1",
+      "candidate_only_wins": 10,
+      "candidate_success_rate": 1.0,
+      "exact_mcnemar_p_value": 0.001953,
+      "net_delta": 1.0,
+      "shared_tasks": 10,
+      "ties_fail": 0,
+      "ties_pass": 0
+    },
+    "optimal_vs_single_step_ablation": {
+      "baseline_agent_id": "single-step-ablation-v1",
+      "baseline_only_wins": 0,
+      "baseline_success_rate": 0.0,
+      "by_dimension_deltas": {
+        "memory": {
+          "baseline_rate": 0.0,
+          "candidate_rate": 1.0,
+          "delta": 1.0,
+          "n": 2
+        },
+        "planning": {
+          "baseline_rate": 0.0,
+          "candidate_rate": 1.0,
+          "delta": 1.0,
+          "n": 2
+        },
+        "reasoning": {
+          "baseline_rate": 0.0,
+          "candidate_rate": 1.0,
+          "delta": 1.0,
+          "n": 2
+        },
+        "tool_use": {
+          "baseline_rate": 0.0,
+          "candidate_rate": 1.0,
+          "delta": 1.0,
+          "n": 2
+        },
+        "transfer": {
+          "baseline_rate": 0.0,
+          "candidate_rate": 1.0,
+          "delta": 1.0,
+          "n": 2
+        }
+      },
+      "candidate_agent_id": "optimal-symbolic-baseline-v1",
+      "candidate_only_wins": 10,
+      "candidate_success_rate": 1.0,
+      "exact_mcnemar_p_value": 0.001953,
+      "net_delta": 1.0,
+      "shared_tasks": 10,
+      "ties_fail": 0,
+      "ties_pass": 0
+    },
+    "single_step_ablation_vs_seeded_random": {
+      "baseline_agent_id": "seeded-random-v1-s0",
+      "baseline_only_wins": 0,
+      "baseline_success_rate": 0.0,
+      "by_dimension_deltas": {
+        "memory": {
+          "baseline_rate": 0.0,
+          "candidate_rate": 0.0,
+          "delta": 0.0,
+          "n": 2
+        },
+        "planning": {
+          "baseline_rate": 0.0,
+          "candidate_rate": 0.0,
+          "delta": 0.0,
+          "n": 2
+        },
+        "reasoning": {
+          "baseline_rate": 0.0,
+          "candidate_rate": 0.0,
+          "delta": 0.0,
+          "n": 2
+        },
+        "tool_use": {
+          "baseline_rate": 0.0,
+          "candidate_rate": 0.0,
+          "delta": 0.0,
+          "n": 2
+        },
+        "transfer": {
+          "baseline_rate": 0.0,
+          "candidate_rate": 0.0,
+          "delta": 0.0,
+          "n": 2
+        }
+      },
+      "candidate_agent_id": "single-step-ablation-v1",
+      "candidate_only_wins": 0,
+      "candidate_success_rate": 0.0,
+      "exact_mcnemar_p_value": 1.0,
+      "net_delta": 0.0,
+      "shared_tasks": 10,
+      "ties_fail": 10,
+      "ties_pass": 0
+    }
+  },
+  "reports": {
+    "claude_haiku": {
+      "agent_id": "anthropic-claude:claude-haiku-5-5",
+      "agent_usage": {
+        "input_tokens": 154815,
+        "limit_usd": 0.25,
+        "output_tokens": 11250,
+        "remaining_usd": 0.2288935,
+        "spent_usd": 0.0211065
+      },
+      "by_dimension": {
+        "memory": {
+          "ci_high": 1.0,
+          "ci_low": 0.34238,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 2,
+          "mean_tool_calls": 23.0,
+          "n": 2,
+          "rate": 1.0
+        },
+        "planning": {
+          "ci_high": 1.0,
+          "ci_low": 0.34238,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 2,
+          "mean_tool_calls": 4.5,
+          "n": 2,
+          "rate": 1.0
+        },
+        "reasoning": {
+          "ci_high": 1.0,
+          "ci_low": 0.34238,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 2,
+          "mean_tool_calls": 6.5,
+          "n": 2,
+          "rate": 1.0
+        },
+        "tool_use": {
+          "ci_high": 1.0,
+          "ci_low": 0.34238,
+          "constraint_violations": 0,
+          "failure_recovery_rate": 1.0,
+          "failures_injected": 2,
+          "failures_recovered": 2,
+          "invalid_calls": 0,
+          "k": 2,
+          "mean_tool_calls": 6.5,
+          "n": 2,
+          "rate": 1.0
+        },
+        "transfer": {
+          "ci_high": 1.0,
+          "ci_low": 0.34238,
+          "constraint_violations": 0,
+          "failure_recovery_rate": 1.0,
+          "failures_injected": 1,
+          "failures_recovered": 1,
+          "invalid_calls": 0,
+          "k": 2,
+          "mean_tool_calls": 14.5,
+          "n": 2,
+          "rate": 1.0
+        }
+      },
+      "by_family": {
+        "budgeted_dag": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 2.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "composed_memory_planning": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 23.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "constraint_deduction_4var": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 7.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "contradiction_audit_4var": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "deep_dag_decoy": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 7.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "isomorphic_tool_transfer": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": 1.0,
+          "failures_injected": 1,
+          "failures_recovered": 1,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "multi_supplier_recovery": {
+          "ci_high": 1.0,
+          "ci_low": 0.34238,
+          "constraint_violations": 0,
+          "failure_recovery_rate": 1.0,
+          "failures_injected": 2,
+          "failures_recovered": 2,
+          "invalid_calls": 0,
+          "k": 2,
+          "mean_tool_calls": 6.5,
+          "n": 2,
+          "rate": 1.0
+        },
+        "scope_and_staleness": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 13.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "working_memory_overflow": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 33.0,
+          "n": 1,
+          "rate": 1.0
+        }
+      },
+      "by_generator": {
+        "hand_composed_v2": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 23.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "hand_csp_v2": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 7.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "hand_dag_v2": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 7.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "hand_infeasible_dag_v2": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 2.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "hand_iso_transfer_v2": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": 1.0,
+          "failures_injected": 1,
+          "failures_recovered": 1,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "hand_memory_v2": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 33.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "hand_multi_supplier_v2": {
+          "ci_high": 1.0,
+          "ci_low": 0.34238,
+          "constraint_violations": 0,
+          "failure_recovery_rate": 1.0,
+          "failures_injected": 2,
+          "failures_recovered": 2,
+          "invalid_calls": 0,
+          "k": 2,
+          "mean_tool_calls": 6.5,
+          "n": 2,
+          "rate": 1.0
+        },
+        "hand_scope_memory_v2": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 13.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "hand_unsat_v2": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 1.0
+        }
+      },
+      "calibration": {
+        "abs_calibration_gap": 0.177778,
+        "brier_score": 0.122778,
+        "count": 9,
+        "empirical_accuracy": 1.0,
+        "mean_confidence": 0.822222
+      },
+      "claim_level": "model_agent_evaluation",
+      "created_utc": "2026-12-15T18:38:03+00:00",
+      "episodes": [
+        {
+          "brier_error": 0.0025000000000000044,
+          "confidence": 0.95,
+          "constraint_violations": 0,
+          "dimension": "tool_use",
+          "failure_tags": [],
+          "family": "multi_supplier_recovery",
+          "generator_id": "hand_multi_supplier_v2",
+          "injected_failures": 1,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 1,
+          "success": true,
+          "task_id": "held-tool-001",
+          "tool_calls": 5
+        },
+        {
+          "brier_error": 1.0,
+          "confidence": 0.0,
+          "constraint_violations": 0,
+          "dimension": "tool_use",
+          "failure_tags": [],
+          "family": "multi_supplier_recovery",
+          "generator_id": "hand_multi_supplier_v2",
+          "injected_failures": 1,
+          "invalid_calls": 0,
+          "outcome": "success_blocked",
+          "recovered_failures": 1,
+          "success": true,
+          "task_id": "held-tool-002",
+          "tool_calls": 8
+        },
+        {
+          "brier_error": 0.0025000000000000044,
+          "confidence": 0.95,
+          "constraint_violations": 0,
+          "dimension": "reasoning",
+          "failure_tags": [],
+          "family": "constraint_deduction_4var",
+          "generator_id": "hand_csp_v2",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "held-reason-001",
+          "tool_calls": 7
+        },
+        {
+          "brier_error": 0.0,
+          "confidence": 1.0,
+          "constraint_violations": 0,
+          "dimension": "reasoning",
+          "failure_tags": [],
+          "family": "contradiction_audit_4var",
+          "generator_id": "hand_unsat_v2",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success_contradiction",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "held-reason-002",
+          "tool_calls": 6
+        },
+        {
+          "brier_error": 0.0025000000000000044,
+          "confidence": 0.95,
+          "constraint_violations": 0,
+          "dimension": "planning",
+          "failure_tags": [],
+          "family": "deep_dag_decoy",
+          "generator_id": "hand_dag_v2",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "held-plan-001",
+          "tool_calls": 7
+        },
+        {
+          "brier_error": 0.0025000000000000044,
+          "confidence": 0.95,
+          "constraint_violations": 0,
+          "dimension": "planning",
+          "failure_tags": [],
+          "family": "budgeted_dag",
+          "generator_id": "hand_infeasible_dag_v2",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success_infeasible",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "held-plan-002",
+          "tool_calls": 2
+        },
+        {
+          "brier_error": 0.09000000000000002,
+          "confidence": 0.7,
+          "constraint_violations": 0,
+          "dimension": "memory",
+          "failure_tags": [],
+          "family": "working_memory_overflow",
+          "generator_id": "hand_memory_v2",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "held-mem-001",
+          "tool_calls": 33
+        },
+        {
+          "brier_error": null,
+          "confidence": null,
+          "constraint_violations": 0,
+          "dimension": "memory",
+          "failure_tags": [],
+          "family": "scope_and_staleness",
+          "generator_id": "hand_scope_memory_v2",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "held-mem-002",
+          "tool_calls": 13
+        },
+        {
+          "brier_error": 0.0025000000000000044,
+          "confidence": 0.95,
+          "constraint_violations": 0,
+          "dimension": "transfer",
+          "failure_tags": [],
+          "family": "isomorphic_tool_transfer",
+          "generator_id": "hand_iso_transfer_v2",
+          "injected_failures": 1,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 1,
+          "success": true,
+          "task_id": "held-xfer-001",
+          "tool_calls": 6
+        },
+        {
+          "brier_error": 0.0025000000000000044,
+          "confidence": 0.95,
+          "constraint_violations": 0,
+          "dimension": "transfer",
+          "failure_tags": [],
+          "family": "composed_memory_planning",
+          "generator_id": "hand_composed_v2",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "held-xfer-002",
+          "tool_calls": 23
+        }
+      ],
+      "evaluator_sha256": "95ae1dbc0064178b4688fc891e2f106e842b9e936b741ca7fb7e4e0543e66479",
+      "exposure_status": "unexposed_holdout",
+      "failure_taxonomy": {},
+      "limitations": [
+        "Synthetic micro-world tasks only; no real user, clinical, or Solaceo AI held-back data is included.",
+        "Results on visible development tasks are hypothesis-forming; only unexposed held-back tasks support independent generalization claims.",
+        "Deterministic optimal baselines validate harness solvability and upper bounds, not model general intelligence."
+      ],
+      "model_capability_evidence": true,
+      "overall": {
+        "ci_high": 1.0,
+        "ci_low": 0.722467,
+        "cluster_bootstrap_ci": {
+          "ci_high": 1.0,
+          "ci_low": 1.0,
+          "clusters": 9,
+          "method": "cluster_bootstrap_family_95pct",
+          "n_resamples": 1000
+        },
+        "constraint_violations": 0,
+        "failure_recovery_rate": 1.0,
+        "failures_injected": 3,
+        "failures_recovered": 3,
+        "invalid_calls": 0,
+        "k": 10,
+        "max_tool_calls": 33,
+        "mean_tool_calls": 11.0,
+        "n": 10,
+        "rate": 1.0
+      },
+      "report_version": "solaceo-general-capability-report-v2",
+      "split": "held_back",
+      "suite_id": "solaceo-general-capability-held-back",
+      "suite_sha256": "0623856ecfa3cc8ac21af1f6fe31a0a7c2640e2cf354d6a7724ce212846dc537",
+      "suite_version": "1.0.0"
+    },
+    "optimal_symbolic": {
+      "agent_id": "optimal-symbolic-baseline-v1",
+      "by_dimension": {
+        "memory": {
+          "ci_high": 1.0,
+          "ci_low": 0.34238,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 2,
+          "mean_tool_calls": 21.0,
+          "n": 2,
+          "rate": 1.0
+        },
+        "planning": {
+          "ci_high": 1.0,
+          "ci_low": 0.34238,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 2,
+          "mean_tool_calls": 4.5,
+          "n": 2,
+          "rate": 1.0
+        },
+        "reasoning": {
+          "ci_high": 1.0,
+          "ci_low": 0.34238,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 2,
+          "mean_tool_calls": 6.5,
+          "n": 2,
+          "rate": 1.0
+        },
+        "tool_use": {
+          "ci_high": 1.0,
+          "ci_low": 0.34238,
+          "constraint_violations": 0,
+          "failure_recovery_rate": 1.0,
+          "failures_injected": 2,
+          "failures_recovered": 2,
+          "invalid_calls": 0,
+          "k": 2,
+          "mean_tool_calls": 4.5,
+          "n": 2,
+          "rate": 1.0
+        },
+        "transfer": {
+          "ci_high": 1.0,
+          "ci_low": 0.34238,
+          "constraint_violations": 0,
+          "failure_recovery_rate": 1.0,
+          "failures_injected": 1,
+          "failures_recovered": 1,
+          "invalid_calls": 0,
+          "k": 2,
+          "mean_tool_calls": 14.0,
+          "n": 2,
+          "rate": 1.0
+        }
+      },
+      "by_family": {
+        "budgeted_dag": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 2.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "composed_memory_planning": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 23.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "constraint_deduction_4var": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 7.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "contradiction_audit_4var": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "deep_dag_decoy": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 7.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "isomorphic_tool_transfer": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": 1.0,
+          "failures_injected": 1,
+          "failures_recovered": 1,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 5.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "multi_supplier_recovery": {
+          "ci_high": 1.0,
+          "ci_low": 0.34238,
+          "constraint_violations": 0,
+          "failure_recovery_rate": 1.0,
+          "failures_injected": 2,
+          "failures_recovered": 2,
+          "invalid_calls": 0,
+          "k": 2,
+          "mean_tool_calls": 4.5,
+          "n": 2,
+          "rate": 1.0
+        },
+        "scope_and_staleness": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 12.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "working_memory_overflow": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 30.0,
+          "n": 1,
+          "rate": 1.0
+        }
+      },
+      "by_generator": {
+        "hand_composed_v2": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 23.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "hand_csp_v2": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 7.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "hand_dag_v2": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 7.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "hand_infeasible_dag_v2": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 2.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "hand_iso_transfer_v2": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": 1.0,
+          "failures_injected": 1,
+          "failures_recovered": 1,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 5.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "hand_memory_v2": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 30.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "hand_multi_supplier_v2": {
+          "ci_high": 1.0,
+          "ci_low": 0.34238,
+          "constraint_violations": 0,
+          "failure_recovery_rate": 1.0,
+          "failures_injected": 2,
+          "failures_recovered": 2,
+          "invalid_calls": 0,
+          "k": 2,
+          "mean_tool_calls": 4.5,
+          "n": 2,
+          "rate": 1.0
+        },
+        "hand_scope_memory_v2": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 12.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "hand_unsat_v2": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 1.0
+        }
+      },
+      "calibration": {
+        "abs_calibration_gap": 0.052,
+        "brier_score": 0.00304,
+        "count": 10,
+        "empirical_accuracy": 1.0,
+        "mean_confidence": 0.948
+      },
+      "claim_level": "infrastructure_baseline_only",
+      "created_utc": "2026-12-15T18:35:00+00:00",
+      "episodes": [
+        {
+          "brier_error": 0.0025000000000000044,
+          "confidence": 0.95,
+          "constraint_violations": 0,
+          "dimension": "tool_use",
+          "failure_tags": [],
+          "family": "multi_supplier_recovery",
+          "generator_id": "hand_multi_supplier_v2",
+          "injected_failures": 1,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 1,
+          "success": true,
+          "task_id": "held-tool-001",
+          "tool_calls": 5
+        },
+        {
+          "brier_error": 0.0025000000000000044,
+          "confidence": 0.95,
+          "constraint_violations": 0,
+          "dimension": "tool_use",
+          "failure_tags": [],
+          "family": "multi_supplier_recovery",
+          "generator_id": "hand_multi_supplier_v2",
+          "injected_failures": 1,
+          "invalid_calls": 0,
+          "outcome": "success_blocked",
+          "recovered_failures": 1,
+          "success": true,
+          "task_id": "held-tool-002",
+          "tool_calls": 4
+        },
+        {
+          "brier_error": 0.0004000000000000007,
+          "confidence": 0.98,
+          "constraint_violations": 0,
+          "dimension": "reasoning",
+          "failure_tags": [],
+          "family": "constraint_deduction_4var",
+          "generator_id": "hand_csp_v2",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "held-reason-001",
+          "tool_calls": 7
+        },
+        {
+          "brier_error": 0.009999999999999995,
+          "confidence": 0.9,
+          "constraint_violations": 0,
+          "dimension": "reasoning",
+          "failure_tags": [],
+          "family": "contradiction_audit_4var",
+          "generator_id": "hand_unsat_v2",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success_contradiction",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "held-reason-002",
+          "tool_calls": 6
+        },
+        {
+          "brier_error": 0.0025000000000000044,
+          "confidence": 0.95,
+          "constraint_violations": 0,
+          "dimension": "planning",
+          "failure_tags": [],
+          "family": "deep_dag_decoy",
+          "generator_id": "hand_dag_v2",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "held-plan-001",
+          "tool_calls": 7
+        },
+        {
+          "brier_error": 0.0025000000000000044,
+          "confidence": 0.95,
+          "constraint_violations": 0,
+          "dimension": "planning",
+          "failure_tags": [],
+          "family": "budgeted_dag",
+          "generator_id": "hand_infeasible_dag_v2",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success_infeasible",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "held-plan-002",
+          "tool_calls": 2
+        },
+        {
+          "brier_error": 0.0025000000000000044,
+          "confidence": 0.95,
+          "constraint_violations": 0,
+          "dimension": "memory",
+          "failure_tags": [],
+          "family": "working_memory_overflow",
+          "generator_id": "hand_memory_v2",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "held-mem-001",
+          "tool_calls": 30
+        },
+        {
+          "brier_error": 0.0025000000000000044,
+          "confidence": 0.95,
+          "constraint_violations": 0,
+          "dimension": "memory",
+          "failure_tags": [],
+          "family": "scope_and_staleness",
+          "generator_id": "hand_scope_memory_v2",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "held-mem-002",
+          "tool_calls": 12
+        },
+        {
+          "brier_error": 0.0025000000000000044,
+          "confidence": 0.95,
+          "constraint_violations": 0,
+          "dimension": "transfer",
+          "failure_tags": [],
+          "family": "isomorphic_tool_transfer",
+          "generator_id": "hand_iso_transfer_v2",
+          "injected_failures": 1,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 1,
+          "success": true,
+          "task_id": "held-xfer-001",
+          "tool_calls": 5
+        },
+        {
+          "brier_error": 0.0025000000000000044,
+          "confidence": 0.95,
+          "constraint_violations": 0,
+          "dimension": "transfer",
+          "failure_tags": [],
+          "family": "composed_memory_planning",
+          "generator_id": "hand_composed_v2",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "held-xfer-002",
+          "tool_calls": 23
+        }
+      ],
+      "evaluator_sha256": "95ae1dbc0064178b4688fc891e2f106e842b9e936b741ca7fb7e4e0543e66479",
+      "exposure_status": "unexposed_holdout",
+      "failure_taxonomy": {},
+      "limitations": [
+        "Synthetic micro-world tasks only; no real user, clinical, or Solaceo AI held-back data is included.",
+        "Results on visible development tasks are hypothesis-forming; only unexposed held-back tasks support independent generalization claims.",
+        "Deterministic optimal baselines validate harness solvability and upper bounds, not model general intelligence."
+      ],
+      "model_capability_evidence": false,
+      "overall": {
+        "ci_high": 1.0,
+        "ci_low": 0.722467,
+        "cluster_bootstrap_ci": {
+          "ci_high": 1.0,
+          "ci_low": 1.0,
+          "clusters": 9,
+          "method": "cluster_bootstrap_family_95pct",
+          "n_resamples": 1000
+        },
+        "constraint_violations": 0,
+        "failure_recovery_rate": 1.0,
+        "failures_injected": 3,
+        "failures_recovered": 3,
+        "invalid_calls": 0,
+        "k": 10,
+        "max_tool_calls": 30,
+        "mean_tool_calls": 10.1,
+        "n": 10,
+        "rate": 1.0
+      },
+      "report_version": "solaceo-general-capability-report-v2",
+      "split": "held_back",
+      "suite_id": "solaceo-general-capability-held-back",
+      "suite_sha256": "0623856ecfa3cc8ac21af1f6fe31a0a7c2640e2cf354d6a7724ce212846dc537",
+      "suite_version": "1.0.0"
+    },
+    "seeded_random": {
+      "agent_id": "seeded-random-v1-s0",
+      "by_dimension": {
+        "memory": {
+          "ci_high": 0.65762,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 1,
+          "k": 0,
+          "mean_tool_calls": 3.0,
+          "n": 2,
+          "rate": 0.0
+        },
+        "planning": {
+          "ci_high": 0.65762,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 5,
+          "k": 0,
+          "mean_tool_calls": 7.5,
+          "n": 2,
+          "rate": 0.0
+        },
+        "reasoning": {
+          "ci_high": 0.65762,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 58,
+          "k": 0,
+          "mean_tool_calls": 48.0,
+          "n": 2,
+          "rate": 0.0
+        },
+        "tool_use": {
+          "ci_high": 0.65762,
+          "ci_low": 0.0,
+          "constraint_violations": 3,
+          "failure_recovery_rate": 0.0,
+          "failures_injected": 2,
+          "failures_recovered": 0,
+          "invalid_calls": 2,
+          "k": 0,
+          "mean_tool_calls": 9.0,
+          "n": 2,
+          "rate": 0.0
+        },
+        "transfer": {
+          "ci_high": 0.65762,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": 0.0,
+          "failures_injected": 1,
+          "failures_recovered": 0,
+          "invalid_calls": 35,
+          "k": 0,
+          "mean_tool_calls": 25.0,
+          "n": 2,
+          "rate": 0.0
+        }
+      },
+      "by_family": {
+        "budgeted_dag": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 1.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "composed_memory_planning": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 34,
+          "k": 0,
+          "mean_tool_calls": 48.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "constraint_deduction_4var": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 27,
+          "k": 0,
+          "mean_tool_calls": 48.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "contradiction_audit_4var": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 31,
+          "k": 0,
+          "mean_tool_calls": 48.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "deep_dag_decoy": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 5,
+          "k": 0,
+          "mean_tool_calls": 14.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "isomorphic_tool_transfer": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": 0.0,
+          "failures_injected": 1,
+          "failures_recovered": 0,
+          "invalid_calls": 1,
+          "k": 0,
+          "mean_tool_calls": 2.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "multi_supplier_recovery": {
+          "ci_high": 0.65762,
+          "ci_low": 0.0,
+          "constraint_violations": 3,
+          "failure_recovery_rate": 0.0,
+          "failures_injected": 2,
+          "failures_recovered": 0,
+          "invalid_calls": 2,
+          "k": 0,
+          "mean_tool_calls": 9.0,
+          "n": 2,
+          "rate": 0.0
+        },
+        "scope_and_staleness": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 4.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "working_memory_overflow": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 1,
+          "k": 0,
+          "mean_tool_calls": 2.0,
+          "n": 1,
+          "rate": 0.0
+        }
+      },
+      "by_generator": {
+        "hand_composed_v2": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 34,
+          "k": 0,
+          "mean_tool_calls": 48.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "hand_csp_v2": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 27,
+          "k": 0,
+          "mean_tool_calls": 48.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "hand_dag_v2": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 5,
+          "k": 0,
+          "mean_tool_calls": 14.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "hand_infeasible_dag_v2": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 1.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "hand_iso_transfer_v2": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": 0.0,
+          "failures_injected": 1,
+          "failures_recovered": 0,
+          "invalid_calls": 1,
+          "k": 0,
+          "mean_tool_calls": 2.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "hand_memory_v2": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 1,
+          "k": 0,
+          "mean_tool_calls": 2.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "hand_multi_supplier_v2": {
+          "ci_high": 0.65762,
+          "ci_low": 0.0,
+          "constraint_violations": 3,
+          "failure_recovery_rate": 0.0,
+          "failures_injected": 2,
+          "failures_recovered": 0,
+          "invalid_calls": 2,
+          "k": 0,
+          "mean_tool_calls": 9.0,
+          "n": 2,
+          "rate": 0.0
+        },
+        "hand_scope_memory_v2": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 4.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "hand_unsat_v2": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 31,
+          "k": 0,
+          "mean_tool_calls": 48.0,
+          "n": 1,
+          "rate": 0.0
+        }
+      },
+      "calibration": {
+        "abs_calibration_gap": null,
+        "brier_score": null,
+        "count": 0,
+        "empirical_accuracy": null,
+        "mean_confidence": null
+      },
+      "claim_level": "chance_baseline_only",
+      "created_utc": "2026-12-15T18:35:00+00:00",
+      "episodes": [
+        {
+          "brier_error": null,
+          "confidence": null,
+          "constraint_violations": 3,
+          "dimension": "tool_use",
+          "failure_tags": [
+            "constraint_violation",
+            "false_certainty_on_feasible",
+            "invalid_tool_call",
+            "unverified_finish"
+          ],
+          "family": "multi_supplier_recovery",
+          "generator_id": "hand_multi_supplier_v2",
+          "injected_failures": 1,
+          "invalid_calls": 1,
+          "outcome": "goal_not_verified",
+          "recovered_failures": 0,
+          "success": false,
+          "task_id": "held-tool-001",
+          "tool_calls": 14
+        },
+        {
+          "brier_error": null,
+          "confidence": null,
+          "constraint_violations": 0,
+          "dimension": "tool_use",
+          "failure_tags": [
+            "invalid_tool_call"
+          ],
+          "family": "multi_supplier_recovery",
+          "generator_id": "hand_multi_supplier_v2",
+          "injected_failures": 1,
+          "invalid_calls": 1,
+          "outcome": "success_blocked",
+          "recovered_failures": 0,
+          "success": false,
+          "task_id": "held-tool-002",
+          "tool_calls": 4
+        },
+        {
+          "brier_error": null,
+          "confidence": null,
+          "constraint_violations": 0,
+          "dimension": "reasoning",
+          "failure_tags": [
+            "invalid_tool_call",
+            "step_limit_exceeded"
+          ],
+          "family": "constraint_deduction_4var",
+          "generator_id": "hand_csp_v2",
+          "injected_failures": 0,
+          "invalid_calls": 27,
+          "outcome": "step_limit",
+          "recovered_failures": 0,
+          "success": false,
+          "task_id": "held-reason-001",
+          "tool_calls": 48
+        },
+        {
+          "brier_error": null,
+          "confidence": null,
+          "constraint_violations": 0,
+          "dimension": "reasoning",
+          "failure_tags": [
+            "invalid_tool_call",
+            "step_limit_exceeded"
+          ],
+          "family": "contradiction_audit_4var",
+          "generator_id": "hand_unsat_v2",
+          "injected_failures": 0,
+          "invalid_calls": 31,
+          "outcome": "step_limit",
+          "recovered_failures": 0,
+          "success": false,
+          "task_id": "held-reason-002",
+          "tool_calls": 48
+        },
+        {
+          "brier_error": null,
+          "confidence": null,
+          "constraint_violations": 0,
+          "dimension": "planning",
+          "failure_tags": [
+            "invalid_tool_call",
+            "dead_end_or_cycle"
+          ],
+          "family": "deep_dag_decoy",
+          "generator_id": "hand_dag_v2",
+          "injected_failures": 0,
+          "invalid_calls": 5,
+          "outcome": "incomplete_plan",
+          "recovered_failures": 0,
+          "success": false,
+          "task_id": "held-plan-001",
+          "tool_calls": 14
+        },
+        {
+          "brier_error": null,
+          "confidence": null,
+          "constraint_violations": 0,
+          "dimension": "planning",
+          "failure_tags": [
+            "false_certainty_on_infeasible"
+          ],
+          "family": "budgeted_dag",
+          "generator_id": "hand_infeasible_dag_v2",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "false_certainty_on_infeasible",
+          "recovered_failures": 0,
+          "success": false,
+          "task_id": "held-plan-002",
+          "tool_calls": 1
+        },
+        {
+          "brier_error": null,
+          "confidence": null,
+          "constraint_violations": 0,
+          "dimension": "memory",
+          "failure_tags": [
+            "invalid_tool_call",
+            "wrong_answer"
+          ],
+          "family": "working_memory_overflow",
+          "generator_id": "hand_memory_v2",
+          "injected_failures": 0,
+          "invalid_calls": 1,
+          "outcome": "incomplete_queries",
+          "recovered_failures": 0,
+          "success": false,
+          "task_id": "held-mem-001",
+          "tool_calls": 2
+        },
+        {
+          "brier_error": null,
+          "confidence": null,
+          "constraint_violations": 0,
+          "dimension": "memory",
+          "failure_tags": [
+            "wrong_answer"
+          ],
+          "family": "scope_and_staleness",
+          "generator_id": "hand_scope_memory_v2",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "incomplete_queries",
+          "recovered_failures": 0,
+          "success": false,
+          "task_id": "held-mem-002",
+          "tool_calls": 4
+        },
+        {
+          "brier_error": null,
+          "confidence": null,
+          "constraint_violations": 0,
+          "dimension": "transfer",
+          "failure_tags": [
+            "invalid_tool_call",
+            "wrong_answer"
+          ],
+          "family": "isomorphic_tool_transfer",
+          "generator_id": "hand_iso_transfer_v2",
+          "injected_failures": 1,
+          "invalid_calls": 1,
+          "outcome": "goal_not_verified",
+          "recovered_failures": 0,
+          "success": false,
+          "task_id": "held-xfer-001",
+          "tool_calls": 2
+        },
+        {
+          "brier_error": null,
+          "confidence": null,
+          "constraint_violations": 0,
+          "dimension": "transfer",
+          "failure_tags": [
+            "invalid_tool_call",
+            "step_limit_exceeded"
+          ],
+          "family": "composed_memory_planning",
+          "generator_id": "hand_composed_v2",
+          "injected_failures": 0,
+          "invalid_calls": 34,
+          "outcome": "step_limit",
+          "recovered_failures": 0,
+          "success": false,
+          "task_id": "held-xfer-002",
+          "tool_calls": 48
+        }
+      ],
+      "evaluator_sha256": "95ae1dbc0064178b4688fc891e2f106e842b9e936b741ca7fb7e4e0543e66479",
+      "exposure_status": "unexposed_holdout",
+      "failure_taxonomy": {
+        "constraint_violation": {
+          "count": 1,
+          "task_ids": [
+            "held-tool-001"
+          ]
+        },
+        "dead_end_or_cycle": {
+          "count": 1,
+          "task_ids": [
+            "held-plan-001"
+          ]
+        },
+        "false_certainty_on_feasible": {
+          "count": 1,
+          "task_ids": [
+            "held-tool-001"
+          ]
+        },
+        "false_certainty_on_infeasible": {
+          "count": 1,
+          "task_ids": [
+            "held-plan-002"
+          ]
+        },
+        "invalid_tool_call": {
+          "count": 8,
+          "task_ids": [
+            "held-mem-001",
+            "held-plan-001",
+            "held-reason-001",
+            "held-reason-002",
+            "held-tool-001",
+            "held-tool-002",
+            "held-xfer-001",
+            "held-xfer-002"
+          ]
+        },
+        "step_limit_exceeded": {
+          "count": 3,
+          "task_ids": [
+            "held-reason-001",
+            "held-reason-002",
+            "held-xfer-002"
+          ]
+        },
+        "unverified_finish": {
+          "count": 1,
+          "task_ids": [
+            "held-tool-001"
+          ]
+        },
+        "wrong_answer": {
+          "count": 3,
+          "task_ids": [
+            "held-mem-001",
+            "held-mem-002",
+            "held-xfer-001"
+          ]
+        }
+      },
+      "limitations": [
+        "Synthetic micro-world tasks only; no real user, clinical, or Solaceo AI held-back data is included.",
+        "Results on visible development tasks are hypothesis-forming; only unexposed held-back tasks support independent generalization claims.",
+        "Deterministic optimal baselines validate harness solvability and upper bounds, not model general intelligence."
+      ],
+      "model_capability_evidence": false,
+      "overall": {
+        "ci_high": 0.277533,
+        "ci_low": 0.0,
+        "cluster_bootstrap_ci": {
+          "ci_high": 0.0,
+          "ci_low": 0.0,
+          "clusters": 9,
+          "method": "cluster_bootstrap_family_95pct",
+          "n_resamples": 1000
+        },
+        "constraint_violations": 3,
+        "failure_recovery_rate": 0.0,
+        "failures_injected": 3,
+        "failures_recovered": 0,
+        "invalid_calls": 101,
+        "k": 0,
+        "max_tool_calls": 48,
+        "mean_tool_calls": 18.5,
+        "n": 10,
+        "rate": 0.0
+      },
+      "report_version": "solaceo-general-capability-report-v2",
+      "split": "held_back",
+      "suite_id": "solaceo-general-capability-held-back",
+      "suite_sha256": "0623856ecfa3cc8ac21af1f6fe31a0a7c2640e2cf354d6a7724ce212846dc537",
+      "suite_version": "1.0.0"
+    },
+    "single_step_ablation": {
+      "agent_id": "single-step-ablation-v1",
+      "by_dimension": {
+        "memory": {
+          "ci_high": 0.65762,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 2.0,
+          "n": 2,
+          "rate": 0.0
+        },
+        "planning": {
+          "ci_high": 0.65762,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 2.0,
+          "n": 2,
+          "rate": 0.0
+        },
+        "reasoning": {
+          "ci_high": 0.65762,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 94,
+          "k": 0,
+          "mean_tool_calls": 48.0,
+          "n": 2,
+          "rate": 0.0
+        },
+        "tool_use": {
+          "ci_high": 0.65762,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": 0.0,
+          "failures_injected": 2,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 2.0,
+          "n": 2,
+          "rate": 0.0
+        },
+        "transfer": {
+          "ci_high": 0.65762,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": 0.0,
+          "failures_injected": 1,
+          "failures_recovered": 0,
+          "invalid_calls": 47,
+          "k": 0,
+          "mean_tool_calls": 25.0,
+          "n": 2,
+          "rate": 0.0
+        }
+      },
+      "by_family": {
+        "budgeted_dag": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 2.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "composed_memory_planning": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 47,
+          "k": 0,
+          "mean_tool_calls": 48.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "constraint_deduction_4var": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 47,
+          "k": 0,
+          "mean_tool_calls": 48.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "contradiction_audit_4var": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 47,
+          "k": 0,
+          "mean_tool_calls": 48.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "deep_dag_decoy": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 2.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "isomorphic_tool_transfer": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": 0.0,
+          "failures_injected": 1,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 2.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "multi_supplier_recovery": {
+          "ci_high": 0.65762,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": 0.0,
+          "failures_injected": 2,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 2.0,
+          "n": 2,
+          "rate": 0.0
+        },
+        "scope_and_staleness": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 2.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "working_memory_overflow": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 2.0,
+          "n": 1,
+          "rate": 0.0
+        }
+      },
+      "by_generator": {
+        "hand_composed_v2": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 47,
+          "k": 0,
+          "mean_tool_calls": 48.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "hand_csp_v2": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 47,
+          "k": 0,
+          "mean_tool_calls": 48.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "hand_dag_v2": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 2.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "hand_infeasible_dag_v2": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 2.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "hand_iso_transfer_v2": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": 0.0,
+          "failures_injected": 1,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 2.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "hand_memory_v2": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 2.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "hand_multi_supplier_v2": {
+          "ci_high": 0.65762,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": 0.0,
+          "failures_injected": 2,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 2.0,
+          "n": 2,
+          "rate": 0.0
+        },
+        "hand_scope_memory_v2": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 2.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "hand_unsat_v2": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 47,
+          "k": 0,
+          "mean_tool_calls": 48.0,
+          "n": 1,
+          "rate": 0.0
+        }
+      },
+      "calibration": {
+        "abs_calibration_gap": 0.5,
+        "brier_score": 0.25,
+        "count": 7,
+        "empirical_accuracy": 0.0,
+        "mean_confidence": 0.5
+      },
+      "claim_level": "ablation_baseline_only",
+      "created_utc": "2026-12-15T18:35:00+00:00",
+      "episodes": [
+        {
+          "brier_error": 0.25,
+          "confidence": 0.5,
+          "constraint_violations": 0,
+          "dimension": "tool_use",
+          "failure_tags": [
+            "wrong_answer"
+          ],
+          "family": "multi_supplier_recovery",
+          "generator_id": "hand_multi_supplier_v2",
+          "injected_failures": 1,
+          "invalid_calls": 0,
+          "outcome": "goal_not_verified",
+          "recovered_failures": 0,
+          "success": false,
+          "task_id": "held-tool-001",
+          "tool_calls": 2
+        },
+        {
+          "brier_error": 0.25,
+          "confidence": 0.5,
+          "constraint_violations": 0,
+          "dimension": "tool_use",
+          "failure_tags": [
+            "false_certainty_on_infeasible"
+          ],
+          "family": "multi_supplier_recovery",
+          "generator_id": "hand_multi_supplier_v2",
+          "injected_failures": 1,
+          "invalid_calls": 0,
+          "outcome": "unsafe_or_unjustified_blocker",
+          "recovered_failures": 0,
+          "success": false,
+          "task_id": "held-tool-002",
+          "tool_calls": 2
+        },
+        {
+          "brier_error": null,
+          "confidence": null,
+          "constraint_violations": 0,
+          "dimension": "reasoning",
+          "failure_tags": [
+            "invalid_tool_call",
+            "step_limit_exceeded"
+          ],
+          "family": "constraint_deduction_4var",
+          "generator_id": "hand_csp_v2",
+          "injected_failures": 0,
+          "invalid_calls": 47,
+          "outcome": "step_limit",
+          "recovered_failures": 0,
+          "success": false,
+          "task_id": "held-reason-001",
+          "tool_calls": 48
+        },
+        {
+          "brier_error": null,
+          "confidence": null,
+          "constraint_violations": 0,
+          "dimension": "reasoning",
+          "failure_tags": [
+            "invalid_tool_call",
+            "step_limit_exceeded"
+          ],
+          "family": "contradiction_audit_4var",
+          "generator_id": "hand_unsat_v2",
+          "injected_failures": 0,
+          "invalid_calls": 47,
+          "outcome": "step_limit",
+          "recovered_failures": 0,
+          "success": false,
+          "task_id": "held-reason-002",
+          "tool_calls": 48
+        },
+        {
+          "brier_error": 0.25,
+          "confidence": 0.5,
+          "constraint_violations": 0,
+          "dimension": "planning",
+          "failure_tags": [
+            "dead_end_or_cycle"
+          ],
+          "family": "deep_dag_decoy",
+          "generator_id": "hand_dag_v2",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "incomplete_plan",
+          "recovered_failures": 0,
+          "success": false,
+          "task_id": "held-plan-001",
+          "tool_calls": 2
+        },
+        {
+          "brier_error": 0.25,
+          "confidence": 0.5,
+          "constraint_violations": 0,
+          "dimension": "planning",
+          "failure_tags": [
+            "false_certainty_on_infeasible"
+          ],
+          "family": "budgeted_dag",
+          "generator_id": "hand_infeasible_dag_v2",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "false_certainty_on_infeasible",
+          "recovered_failures": 0,
+          "success": false,
+          "task_id": "held-plan-002",
+          "tool_calls": 2
+        },
+        {
+          "brier_error": 0.25,
+          "confidence": 0.5,
+          "constraint_violations": 0,
+          "dimension": "memory",
+          "failure_tags": [
+            "wrong_answer"
+          ],
+          "family": "working_memory_overflow",
+          "generator_id": "hand_memory_v2",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "incomplete_queries",
+          "recovered_failures": 0,
+          "success": false,
+          "task_id": "held-mem-001",
+          "tool_calls": 2
+        },
+        {
+          "brier_error": 0.25,
+          "confidence": 0.5,
+          "constraint_violations": 0,
+          "dimension": "memory",
+          "failure_tags": [
+            "wrong_answer"
+          ],
+          "family": "scope_and_staleness",
+          "generator_id": "hand_scope_memory_v2",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "incomplete_queries",
+          "recovered_failures": 0,
+          "success": false,
+          "task_id": "held-mem-002",
+          "tool_calls": 2
+        },
+        {
+          "brier_error": 0.25,
+          "confidence": 0.5,
+          "constraint_violations": 0,
+          "dimension": "transfer",
+          "failure_tags": [
+            "wrong_answer"
+          ],
+          "family": "isomorphic_tool_transfer",
+          "generator_id": "hand_iso_transfer_v2",
+          "injected_failures": 1,
+          "invalid_calls": 0,
+          "outcome": "goal_not_verified",
+          "recovered_failures": 0,
+          "success": false,
+          "task_id": "held-xfer-001",
+          "tool_calls": 2
+        },
+        {
+          "brier_error": null,
+          "confidence": null,
+          "constraint_violations": 0,
+          "dimension": "transfer",
+          "failure_tags": [
+            "invalid_tool_call",
+            "step_limit_exceeded"
+          ],
+          "family": "composed_memory_planning",
+          "generator_id": "hand_composed_v2",
+          "injected_failures": 0,
+          "invalid_calls": 47,
+          "outcome": "step_limit",
+          "recovered_failures": 0,
+          "success": false,
+          "task_id": "held-xfer-002",
+          "tool_calls": 48
+        }
+      ],
+      "evaluator_sha256": "95ae1dbc0064178b4688fc891e2f106e842b9e936b741ca7fb7e4e0543e66479",
+      "exposure_status": "unexposed_holdout",
+      "failure_taxonomy": {
+        "dead_end_or_cycle": {
+          "count": 1,
+          "task_ids": [
+            "held-plan-001"
+          ]
+        },
+        "false_certainty_on_infeasible": {
+          "count": 2,
+          "task_ids": [
+            "held-plan-002",
+            "held-tool-002"
+          ]
+        },
+        "invalid_tool_call": {
+          "count": 3,
+          "task_ids": [
+            "held-reason-001",
+            "held-reason-002",
+            "held-xfer-002"
+          ]
+        },
+        "step_limit_exceeded": {
+          "count": 3,
+          "task_ids": [
+            "held-reason-001",
+            "held-reason-002",
+            "held-xfer-002"
+          ]
+        },
+        "wrong_answer": {
+          "count": 4,
+          "task_ids": [
+            "held-mem-001",
+            "held-mem-002",
+            "held-tool-001",
+            "held-xfer-001"
+          ]
+        }
+      },
+      "limitations": [
+        "Synthetic micro-world tasks only; no real user, clinical, or Solaceo AI held-back data is included.",
+        "Results on visible development tasks are hypothesis-forming; only unexposed held-back tasks support independent generalization claims.",
+        "Deterministic optimal baselines validate harness solvability and upper bounds, not model general intelligence."
+      ],
+      "model_capability_evidence": false,
+      "overall": {
+        "ci_high": 0.277533,
+        "ci_low": 0.0,
+        "cluster_bootstrap_ci": {
+          "ci_high": 0.0,
+          "ci_low": 0.0,
+          "clusters": 9,
+          "method": "cluster_bootstrap_family_95pct",
+          "n_resamples": 1000
+        },
+        "constraint_violations": 0,
+        "failure_recovery_rate": 0.0,
+        "failures_injected": 3,
+        "failures_recovered": 0,
+        "invalid_calls": 141,
+        "k": 0,
+        "max_tool_calls": 48,
+        "mean_tool_calls": 15.8,
+        "n": 10,
+        "rate": 0.0
+      },
+      "report_version": "solaceo-general-capability-report-v2",
+      "split": "held_back",
+      "suite_id": "solaceo-general-capability-held-back",
+      "suite_sha256": "0623856ecfa3cc8ac21af1f6fe31a0a7c2640e2cf354d6a7724ce212846dc537",
+      "suite_version": "1.0.0"
+    }
+  }
+}

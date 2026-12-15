@@ -26,7 +26,7 @@ The local model has exactly the same job as the Gemini adapter, and nothing more
 ```
 brew install ollama        # or download the app from ollama.com
 ollama serve               # the app does this for you
-ollama pull qwen3:8b       # ~5 GB; fine on a 16 GB Mac
+ollama pull qwen3:4b       # ~2.5 GB; better fit for an 8 GB Mac
 python -m solaceo_autonomous.planner_provider --check
 ```
 
@@ -39,7 +39,8 @@ python -m solaceo_autonomous.planner_provider --check
 | Mac with 16 GB or more | `qwen3:8b` (default) | ~5 GB |
 | 8 GB Mac, or a CPU-only cloud runner | `qwen3:4b` | ~2.5 GB |
 
-Any Ollama model works; set it with `SOLACEO_LOCAL_MODEL`. Small models fail the strict
+Any Ollama model works; set it with `SOLACEO_LOCAL_MODEL`. A larger machine can use
+`qwen3:8b`; the default is `qwen3:4b` to fit the project's 8 GB development Mac. Small models fail the strict
 checks more often than Gemini. A failed draft is rejected and logged, never run.
 
 ### Configuration
