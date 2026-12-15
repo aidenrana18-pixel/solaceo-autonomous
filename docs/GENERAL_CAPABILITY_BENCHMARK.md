@@ -184,13 +184,20 @@ Recorded results on visible development suites (`general_suite_dev_v1.json` 20 t
 - `SeededRandomAgent(seed=0)`: 1/20 on dev (`exact_mcnemar_p_value = 4e-6`).
 - `ClaudeBenchmarkAgent` (`claude-haiku-5-5`): 20/20 on dev (\$0.017036, mean 6.0 tool calls),
   6/6 on stress-dev (\$0.018272, mean 14.83 tool calls vs 12.17 optimal, reaching the
-  40-step boundary on the 16-message `stress-mem-001` working-memory overflow task), and
-  10/10 on the unexposed `held_back` suite via `--evaluator-mode` (\$0.021107, mean 11.0
-  tool calls, 3/3 fault recoveries, `exact_mcnemar_p_value = 0.001953` vs stateless ablation).
+  40-step boundary on the 16-message `stress-mem-001` working-memory overflow task),
+  10/10 on `held_back` via `--evaluator-mode` (\$0.021107, mean 11.0 tool calls, 3/3 fault
+  recoveries, `exact_mcnemar_p_value = 0.001953` vs stateless ablation), 8/8 on
+  `frontier-dev` (ambiguity/abstention + AST-sandboxed multi-file debugging + 24-message
+  memory + 5-var CSP), and 4/4 on `frontier-held-back`.
+- Paired `--run-memory-ablation` (`MemoryPlanClaudeAgent` with `grounded_memory` vs raw
+  `ClaudeBenchmarkAgent`) matched 100% pass rates while reducing tool calls, tokens, cost,
+  and Brier error on both `frontier-dev` (10.5->9.5 mean calls, \$0.0165->\$0.0133, Brier
+  0.0159->0.0134) and `frontier-held-back` (12.25->11.25 mean calls, \$0.0097->\$0.0074,
+  Brier 0.0519->0.0163).
 
-**Remaining benchmark limits:** Although the held-back suite is isolated under `--evaluator-mode`,
-these tasks are still finite deterministic synthetic micro-worlds rather than open-ended real-world
-tool environments.
+**Remaining benchmark limits:** Although the held-back suites are isolated under
+`--evaluator-mode`, tasks remain finite deterministic synthetic worlds rather than
+unbounded open-world repositories or multi-hour external tool environments.
 
 ## Promotion and downstream use
 

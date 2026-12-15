@@ -1,0 +1,243 @@
+"""Bounded sequential specialist coordinator for Solaceo Autonomous (Milestone 6).
+
+Implements typed Researcher, Planner, Implementer, and Critic contracts under
+one central durable runtime and evidence reconciler. Specialists submit cited
+claims only—they never vote facts into existence, and conflicting reports
+trigger explicit escalation rather than silent averaging.
+"""
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Callable
+
+from . import durable_runtime, grounded_memory
+from .general_benchmark_agents import ClaudeBenchmarkAgent
+from .planner_provider import ClaudeCodingProvider
+
+SPECIALIST_ROLES = ("researcher", "planner", "implementer", "critic")
+
+
+class SpecialistError(ValueError):
+    """Raised when a specialist report violates typed contract or citation rules."""
+
+
+@dataclass(frozen=True)
+class SpecialistReport:
+    """Typed output produced by one bounded specialist role."""
+
+    role: str
+    summary: str
+    claims: list[dict[str, Any]]
+    proposed_action: dict[str, Any] | None
+    blockers: list[str]
+    confidence: float
+
+
+def validate_specialist_report(
+    report: SpecialistReport,
+    *,
+    allowed_citations: set[str],
+) -> dict[str, Any]:
+    """Enforce cited-evidence contract: ungrounded claims are rejected, never voted in."""
+    if report.role not in SPECIALIST_ROLES:
+        raise SpecialistError(f"Unknown specialist role: {report.role!r}")
+    if isinstance(report.confidence, bool) or not 0.0 <= float(report.confidence) <= 1.0:
+        raise SpecialistError("Specialist confidence must be in [0.0, 1.0].")
+
+    verified_claims: list[dict[str, Any]] = []
+    ungrounded: list[dict[str, Any]] = []
+    for claim in report.claims:
+        if not isinstance(claim, dict):
+            raise SpecialistError("Each specialist claim must be a dict.")
+        topic = str(claim.get("topic_key", "")).strip()
+        text = str(claim.get("claim", "")).strip()
+        citation = str(claim.get("citation", "")).strip()
+        if not topic or not text:
+            raise SpecialistError("Specialist claim requires non-empty topic_key and claim.")
+        if not citation or (allowed_citations and citation not in allowed_citations):
+            ungrounded.append({"topic_key": topic, "claim": text, "citation": citation})
+            continue
+        verified_claims.append({"topic_key": topic, "claim": text, "citation": citation})
+
+    return {
+        "role": report.role,
+        "summary": report.summary,
+        "verified_claims": verified_claims,
+        "ungrounded_claims": ungrounded,
+        "proposed_action": report.proposed_action,
+        "blockers": list(report.blockers),
+        "confidence": float(report.confidence),
+    }
+
+
+def reconcile_reports(
+    reports: list[dict[str, Any]],
+    *,
+    memory_path: Path | None = None,
+) -> dict[str, Any]:
+    """Reconcile sequential specialist reports and detect conflicts without voting."""
+    by_topic: dict[str, list[dict[str, Any]]] = {}
+    all_blockers: list[str] = []
+    ungrounded_count = 0
+
+    for rep in reports:
+        ungrounded_count += len(rep.get("ungrounded_claims", []))
+        all_blockers.extend(rep.get("blockers", []))
+        for item in rep.get("verified_claims", []):
+            by_topic.setdefault(item["topic_key"], []).append({
+                "role": rep["role"],
+                "claim": item["claim"],
+                "citation": item["citation"],
+                "confidence": rep["confidence"],
+            })
+
+    conflicts: list[dict[str, Any]] = []
+    agreed: dict[str, dict[str, Any]] = {}
+    for topic, entries in sorted(by_topic.items()):
+        distinct_claims = {e["claim"] for e in entries}
+        if len(distinct_claims) > 1:
+            conflicts.append({"topic_key": topic, "claims": entries})
+        else:
+            agreed[topic] = entries[0]
+
+    if memory_path is not None:
+        for topic, entries in by_topic.items():
+            for entry in entries:
+                try:
+                    grounded_memory.record_memory(
+                        kind="fact",
+                        topic_key=topic,
+                        claim=entry["claim"],
+                        provenance=entry["citation"],
+                        confidence=entry["confidence"],
+                        scope="research_public",
+                        memory_path=memory_path,
+                    )
+                except grounded_memory.GroundedMemoryError:
+                    pass
+
+    critic_blockers = [
+        b for rep in reports if rep.get("role") == "critic" for b in rep.get("blockers", [])
+    ]
+    status = "conflict_escalated" if (conflicts or critic_blockers) else "reconciled"
+    return {
+        "status": status,
+        "agreed_claims": agreed,
+        "conflicts": conflicts,
+        "critic_blockers": critic_blockers,
+        "all_blockers": all_blockers,
+        "ungrounded_rejected": ungrounded_count,
+    }
+
+
+def run_sequential_specialists(
+    task_id: str,
+    goal: str,
+    handlers: dict[str, Callable[[dict[str, Any]], SpecialistReport]],
+    *,
+    allowed_citations: set[str],
+    state_dir: Path = durable_runtime.DEFAULT_STATE_DIR,
+    memory_path: Path | None = None,
+    max_cost_usd: float = 1.0,
+    enabled: bool = True,
+) -> dict[str, Any]:
+    """Run sequential specialist roles under durable_runtime; disableable fallback."""
+    if not enabled:
+        return {"status": "specialists_disabled", "task_id": task_id, "reports": []}
+
+    ordered_roles = [r for r in SPECIALIST_ROLES if r in handlers]
+    if not ordered_roles:
+        raise SpecialistError("At least one specialist role handler is required.")
+
+    durable_runtime.create_task(
+        task_id,
+        goal,
+        ordered_roles,
+        assumptions=["sequential_least_privilege_specialists"],
+        max_steps=len(ordered_roles) * 2,
+        max_cost_usd=max_cost_usd,
+        state_dir=state_dir,
+    )
+
+    def make_step(role: str) -> durable_runtime.DurableStep:
+        def _run(ctx: dict[str, Any]) -> dict[str, Any]:
+            rep = handlers[role](ctx)
+            return validate_specialist_report(rep, allowed_citations=allowed_citations)
+
+        return durable_runtime.DurableStep(
+            name=role,
+            handler=_run,
+            idempotency_key=f"{task_id}-{role}",
+            idempotent=False,
+            max_retries=0,
+        )
+
+    final_state = durable_runtime.run_durable_plan(
+        task_id,
+        [make_step(role) for role in ordered_roles],
+        state_dir=state_dir,
+    )
+    if final_state["status"] != "completed":
+        return {
+            "status": "specialist_run_failed",
+            "task_id": task_id,
+            "error": final_state.get("last_error"),
+            "reports": [],
+        }
+
+    reports = [final_state["context"][role] for role in ordered_roles]
+    reconciliation = reconcile_reports(reports, memory_path=memory_path)
+    return {
+        "status": reconciliation["status"],
+        "task_id": task_id,
+        "reports": reports,
+        "reconciliation": reconciliation,
+    }
+
+
+class SpecialistBenchmarkAgent(ClaudeBenchmarkAgent):
+    """Two-stage Researcher/Planner + Critic verification wrapper over Claude Haiku 5.5."""
+
+    def __init__(self, *, max_budget_usd: float = 0.50) -> None:
+        super().__init__(max_budget_usd=max_budget_usd)
+        self.agent_id = f"{self.agent_id}+specialist-critic"
+
+    def act(self, observation: dict[str, Any], history: list[dict[str, Any]]) -> dict[str, Any]:
+        tools = observation.get("tools", [])
+        tool_names = [t["name"] for t in tools]
+        # On terminal / critical commitment steps, run a single-turn Critic check inside the same budget.
+        is_critical_step = len(history) >= 2 and any(
+            k in tool_names for k in ("submit_fix", "submit_decision", "abstain_and_clarify", "submit_solution", "finish")
+        )
+        schema = {
+            "type": "object",
+            "properties": {
+                "tool": {"type": "string", "enum": tool_names},
+                "arguments_json": {"type": "string"},
+                "critic_check": {"type": "string"},
+            },
+            "required": ["tool", "arguments_json", "critic_check"],
+            "additionalProperties": False,
+        }
+        role_note = (
+            "Act sequentially as Researcher -> Planner -> Critic: verify every citation/test constraint "
+            "in `critic_check` before choosing a terminal action."
+            if is_critical_step
+            else "Act as Researcher -> Planner: inspect before acting and track dependencies."
+        )
+        prompt = (
+            f"{role_note} Return JSON with `tool`, `arguments_json`, and a brief `critic_check`.\n"
+            f"OBSERVATION={json.dumps(observation, ensure_ascii=False)}\n"
+            f"RECENT_HISTORY={json.dumps(history[-10:], ensure_ascii=False)}"
+        )
+        raw = self._provider.complete_json_text(prompt, schema, max_tokens=1200)
+        try:
+            parsed = json.loads(raw)
+            args = json.loads(parsed["arguments_json"])
+        except (ValueError, KeyError, TypeError):
+            return {"tool": tool_names[0], "arguments": {"_malformed": True}}
+        if not isinstance(args, dict):
+            args = {}
+        return {"tool": parsed["tool"], "arguments": args}

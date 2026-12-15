@@ -87,6 +87,64 @@ def pending_approval_details() -> list[dict[str, Any]]:
     return items
 
 
+def _goal_from_benchmark_evidence(results_dir: Path = REPO_ROOT / "benchmarks" / "results") -> tuple[str, str]:
+    """Select a targeted goal from development-only benchmark reports (never held_back)."""
+    top_failure: tuple[int, str, str] | None = None
+    worst_cal: tuple[float, str] | None = None
+    highest_calls: tuple[float, str] | None = None
+
+    if results_dir.is_dir() and not results_dir.is_symlink():
+        for path in sorted(results_dir.glob("*.json")):
+            if path.is_symlink() or not path.is_file() or "held_back" in path.name:
+                continue
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, UnicodeError, json.JSONDecodeError):
+                continue
+            reports = data.get("reports") if isinstance(data.get("reports"), dict) else {}
+            for key, rep in reports.items():
+                if not isinstance(rep, dict) or rep.get("split") != "development":
+                    continue
+                if rep.get("claim_level") != "model_agent_evaluation":
+                    continue
+                suite_id = str(rep.get("suite_id", key))
+                taxonomy = rep.get("failure_taxonomy") if isinstance(rep.get("failure_taxonomy"), dict) else {}
+                for tag, info in taxonomy.items():
+                    cnt = int(info.get("count", 0)) if isinstance(info, dict) else 0
+                    if cnt > 0 and (top_failure is None or cnt > top_failure[0]):
+                        top_failure = (cnt, str(tag), suite_id)
+                cal = rep.get("calibration") if isinstance(rep.get("calibration"), dict) else {}
+                gap = cal.get("abs_calibration_gap")
+                if isinstance(gap, (int, float)) and (worst_cal is None or float(gap) > worst_cal[0]):
+                    worst_cal = (float(gap), suite_id)
+                mean_calls = rep.get("overall", {}).get("mean_tool_calls")
+                if isinstance(mean_calls, (int, float)) and (highest_calls is None or float(mean_calls) > highest_calls[0]):
+                    highest_calls = (float(mean_calls), suite_id)
+
+    if top_failure is not None:
+        cnt, tag, suite_id = top_failure
+        return (
+            f"Reduce {tag} failures ({cnt} observed) in development suite {suite_id} while preserving task success and held-back isolation.",
+            f"Selected from development failure_taxonomy in {suite_id} (top failure tag: {tag}, count={cnt}).",
+        )
+    if worst_cal is not None and worst_cal[0] > 0.05:
+        gap, suite_id = worst_cal
+        return (
+            f"Improve confidence calibration (current abs_calibration_gap={gap:.4f} on {suite_id}) and step efficiency in the agent benchmark adapters without touching held-back data.",
+            f"Selected from development calibration telemetry on {suite_id} (abs_calibration_gap={gap:.4f}).",
+        )
+    if highest_calls is not None and highest_calls[0] > 10.0:
+        calls, suite_id = highest_calls
+        return (
+            f"Reduce mean tool calls on long-horizon development tasks (currently {calls:.2f} on {suite_id}) via grounded memory retrieval without regressing accuracy.",
+            f"Selected from development efficiency telemetry on {suite_id} (mean_tool_calls={calls:.2f}).",
+        )
+    return (
+        "Improve agent efficiency, confidence calibration, and memory-backed planning across general benchmark development suites without touching held-back data.",
+        "First self-repair package is verified and general benchmark suites exist; targeting efficiency and calibration improvements.",
+    )
+
+
 def build_decision(*, goal: str | None = None) -> dict[str, Any]:
     """Choose one program-level action from current evidence, without side effects."""
     model = build_self_model()
@@ -114,15 +172,14 @@ def build_decision(*, goal: str | None = None) -> dict[str, Any]:
             "goal": None, "packages": [],
         }
 
+    selection_reason = (
+        "The self-model has no integrity-checked successful self-repair package yet; the brain is prioritizing a first isolated candidate run."
+    )
     if isinstance(goal, str):
         selected_goal = goal.strip()
+        selection_reason = "Using explicitly supplied program-level goal."
     elif components.get("first_end_to_end_run_verified"):
-        selected_goal = (
-            "Expand the visible synthetic tool-recovery pilot into a reproducible, "
-            "independently scored general-capability benchmark for reasoning, planning, "
-            "memory, transfer, and tool use; report baselines, uncertainty, failure cases, "
-            "and limits without using held-back Solaceo AI data."
-        )
+        selected_goal, selection_reason = _goal_from_benchmark_evidence()
     else:
         selected_goal = model["program_level_priority"]["goal"]
     if not 12 <= len(selected_goal) <= 1000:
@@ -135,9 +192,7 @@ def build_decision(*, goal: str | None = None) -> dict[str, Any]:
         "brain_version": "executive-coordinator-v1",
         "status": "ready_to_work",
         "action": "prepare_and_validate_candidate",
-        "reason": ("The self-model has no integrity-checked successful self-repair package yet; the brain is prioritizing a first isolated candidate run."
-                   if not components.get("first_end_to_end_run_verified")
-                   else "The first self-repair package has passed validation; the next gap is a broad, independent general-capability benchmark beyond the visible tool-recovery pilot."),
+        "reason": selection_reason,
         "goal": selected_goal,
         "packages": [],
         "model_backend": model_backend,

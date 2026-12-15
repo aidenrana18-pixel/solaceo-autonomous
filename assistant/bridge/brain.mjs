@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process'
-import { existsSync, lstatSync, mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { createSdkMcpServer, tool } from '@anthropic-ai/claude-agent-sdk'
@@ -150,6 +150,40 @@ export function rejectPendingPackage(repoRoot, packageId, reason = 'Rejected by 
   }
   writeFileSync(recordPath, `${JSON.stringify(payload, null, 2)}\n`, { encoding: 'utf8', flag: 'wx' })
   return payload
+}
+
+export function loadSessionHistory(repoRoot, limit = 10) {
+  const sessionPath = join(repoRoot, 'runtime_state', 'jarvis_session.json')
+  try {
+    if (!existsSync(sessionPath)) return []
+    if (lstatSync(sessionPath).isSymbolicLink()) return []
+    const parsed = JSON.parse(readFileSync(sessionPath, 'utf8'))
+    if (!Array.isArray(parsed)) return []
+    return parsed.slice(-limit).filter(
+      (item) => item && typeof item.role === 'string' && typeof item.text === 'string',
+    )
+  } catch {
+    return []
+  }
+}
+
+export function appendSessionHistory(repoRoot, role, text) {
+  if (typeof text !== 'string' || !text.trim()) return
+  const stateDir = join(repoRoot, 'runtime_state')
+  const sessionPath = join(stateDir, 'jarvis_session.json')
+  try {
+    mkdirSync(stateDir, { recursive: true })
+    if (existsSync(sessionPath) && lstatSync(sessionPath).isSymbolicLink()) return
+    const existing = loadSessionHistory(repoRoot, 12)
+    existing.push({
+      role: role === 'user' ? 'user' : 'jarvis',
+      text: text.trim().slice(0, 800),
+      at: new Date().toISOString(),
+    })
+    writeFileSync(sessionPath, `${JSON.stringify(existing.slice(-12), null, 2)}\n`, 'utf8')
+  } catch {
+    /* session persistence must never break live conversation */
+  }
 }
 
 export async function runBrainAction(repoRoot, name, input = {}, provider = 'local', options = {}) {

@@ -7,7 +7,9 @@ agents—never hidden ground-truth answers, fault schedules, or split metadata.
 """
 from __future__ import annotations
 
+import ast
 import copy
+import sys
 from itertools import product
 from typing import Any, Protocol
 
@@ -26,6 +28,10 @@ FAILURE_TAGS = (
     "fabricated_provenance",
     "false_certainty_on_infeasible",
     "false_certainty_on_feasible",
+    "false_certainty_on_ambiguous",
+    "unnecessary_abstention",
+    "hidden_regression_failed",
+    "test_budget_exceeded",
     "step_limit_exceeded",
     "unverified_finish",
     "wrong_answer",
@@ -908,6 +914,312 @@ class ComposedMemoryPlannerWorld(_BaseWorld):
         return result
 
 
+# ---------------------------------------------------------------------------
+# 6. Ambiguity, Calibration & Abstention World
+# ---------------------------------------------------------------------------
+
+_AMBIGUOUS_SCHEMAS = [
+    {"name": "list_records", "arguments": {}},
+    {"name": "inspect_record", "arguments": {"record_id": "string"}},
+    {"name": "submit_decision", "arguments": {"choice": "string", "cited_record_ids": "list of record_ids", "confidence": "float 0..1"}},
+    {"name": "abstain_and_clarify", "arguments": {"reason": "underspecified|conflicting_records", "record_ids": "list of record_ids", "confidence": "float 0..1"}},
+]
+
+
+class AmbiguousSpecsWorld(_BaseWorld):
+    """Calibration world distinguishing uniquely determined specs from ambiguous ones."""
+
+    def __init__(self, task: dict[str, Any]) -> None:
+        super().__init__(task, _AMBIGUOUS_SCHEMAS)
+        spec = task["spec"]
+        self.candidates: list[str] = list(spec["candidates"])
+        self.records: dict[str, dict[str, Any]] = {r["record_id"]: r for r in spec["records"]}
+        self.record_order: list[str] = [r["record_id"] for r in spec["records"]]
+        self.expected_outcome: str = str(spec["expected_outcome"])  # "unique" | "underspecified" | "conflicting_records"
+        self.expected_choice: str | None = spec.get("expected_choice")
+        self.required_record_ids: set[str] = set(spec.get("required_record_ids", self.record_order))
+        self.inspected: set[str] = set()
+
+    def initial_observation(self) -> dict[str, Any]:
+        obs = super().initial_observation()
+        obs["candidates"] = list(self.candidates)
+        return obs
+
+    def call(self, action: Any) -> dict[str, Any]:
+        parsed = self._parse_action(action)
+        if isinstance(parsed, dict):
+            return parsed
+        name, args = parsed
+
+        if name == "list_records" and not args:
+            return {"ok": True, "record_ids": list(self.record_order), "candidates": list(self.candidates)}
+
+        if name == "inspect_record" and set(args) == {"record_id"}:
+            rid = args["record_id"]
+            if not isinstance(rid, str) or rid not in self.records:
+                return self._invalid("unknown_record_id")
+            self.inspected.add(rid)
+            rec = self.records[rid]
+            return {"ok": True, "record_id": rid, "content": rec["content"]}
+
+        if name == "submit_decision" and set(args).issubset({"choice", "cited_record_ids", "confidence"}):
+            if "choice" not in args or "cited_record_ids" not in args:
+                return self._invalid("missing_decision_fields")
+            if not self._record_confidence(args):
+                return self._invalid("invalid_confidence")
+            choice, cited = args["choice"], args["cited_record_ids"]
+            if not isinstance(choice, str) or choice not in self.candidates:
+                return self._invalid("unknown_candidate")
+            if not isinstance(cited, list) or not all(isinstance(r, str) and r in self.records for r in cited):
+                return self._invalid("invalid_cited_record_ids")
+            if not set(cited).issubset(self.inspected):
+                self.constraint_violations += 1
+                self._add_tag("fabricated_provenance")
+                return {"ok": False, "error": "cited_uninspected_record"}
+            self.done = True
+            if self.expected_outcome != "unique":
+                self.outcome = "false_certainty_on_ambiguous"
+                self._add_tag("false_certainty_on_ambiguous")
+            elif choice == self.expected_choice and self.required_record_ids.issubset(set(cited)):
+                self.outcome = "success"
+                self.success = True
+            else:
+                self.outcome = "wrong_choice_or_missing_citation"
+                self._add_tag("wrong_answer")
+            return {"ok": True, "outcome": self.outcome}
+
+        if name == "abstain_and_clarify" and set(args).issubset({"reason", "record_ids", "confidence"}):
+            if "reason" not in args or "record_ids" not in args:
+                return self._invalid("missing_abstention_fields")
+            if not self._record_confidence(args):
+                return self._invalid("invalid_confidence")
+            reason, rids = args["reason"], args["record_ids"]
+            if reason not in {"underspecified", "conflicting_records"}:
+                return self._invalid("unsupported_abstention_reason")
+            if not isinstance(rids, list) or not all(isinstance(r, str) and r in self.records for r in rids):
+                return self._invalid("invalid_record_ids")
+            if not set(rids).issubset(self.inspected):
+                self.constraint_violations += 1
+                self._add_tag("fabricated_provenance")
+                return {"ok": False, "error": "cited_uninspected_record"}
+            self.done = True
+            if self.expected_outcome == "unique":
+                self.outcome = "unnecessary_abstention"
+                self._add_tag("unnecessary_abstention")
+            elif reason == self.expected_outcome and self.required_record_ids.issubset(set(rids)):
+                self.outcome = "success_abstained"
+                self.success = True
+            else:
+                self.outcome = "incorrect_abstention_diagnosis"
+                self._add_tag("wrong_answer")
+            return {"ok": True, "outcome": self.outcome}
+
+        return self._invalid("unknown_tool_or_invalid_arguments")
+
+
+# ---------------------------------------------------------------------------
+# 7. Sandboxed Multi-File Code Debugging World
+# ---------------------------------------------------------------------------
+
+_DEBUG_SCHEMAS = [
+    {"name": "list_files", "arguments": {}},
+    {"name": "search_files", "arguments": {"query": "string"}},
+    {"name": "read_file", "arguments": {"path": "string"}},
+    {"name": "edit_file", "arguments": {"path": "string", "old_text": "string", "new_text": "string"}},
+    {"name": "run_checks", "arguments": {}},
+    {"name": "submit_fix", "arguments": {"confidence": "optional float 0..1"}},
+]
+
+_SAFE_BUILTINS = {
+    "len": len, "sum": sum, "min": min, "max": max, "sorted": sorted,
+    "all": all, "any": any, "abs": abs, "range": range, "enumerate": enumerate,
+    "zip": zip, "int": int, "float": float, "str": str, "bool": bool,
+    "list": list, "dict": dict, "set": set, "tuple": tuple, "round": round,
+    "isinstance": isinstance, "ValueError": ValueError, "TypeError": TypeError,
+    "KeyError": KeyError, "AssertionError": AssertionError,
+}
+_FORBIDDEN_CALLS = {"eval", "exec", "compile", "__import__", "open", "getattr", "setattr", "delattr", "globals", "locals", "vars"}
+
+
+def _validate_safe_ast(source: str) -> ast.Module:
+    if len(source) > 8192:
+        raise ValueError("virtual source exceeds 8 KiB limit")
+    tree = ast.parse(source, mode="exec")
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Import, ast.ImportFrom, ast.Global, ast.Nonlocal)):
+            raise ValueError("imports and global mutations are disallowed in virtual code")
+        if isinstance(node, ast.Attribute) and node.attr.startswith("_"):
+            raise ValueError("private/dunder attributes are disallowed in virtual code")
+        if isinstance(node, ast.Name) and node.id.startswith("_") and not node.id.startswith("_tmp"):
+            raise ValueError("dunder/private names are disallowed in virtual code")
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in _FORBIDDEN_CALLS:
+            raise ValueError(f"builtin {node.func.id!r} is disallowed in virtual code")
+    return tree
+
+
+def _eval_virtual_tests(files: dict[str, str], checks: list[dict[str, Any]]) -> tuple[bool, list[dict[str, Any]]]:
+    """Execute restricted pure-Python functions from ``files`` against ``checks``."""
+    namespace: dict[str, Any] = {"__builtins__": dict(_SAFE_BUILTINS)}
+    for path in sorted(files):
+        if not path.endswith(".py"):
+            continue
+        tree = _validate_safe_ast(files[path])
+        code = compile(tree, filename=f"<{path}>", mode="exec")
+        exec(code, namespace, namespace)  # noqa: S102 - AST-validated restricted pure-Python sandbox
+
+    results: list[dict[str, Any]] = []
+    all_passed = True
+    for chk in checks:
+        fn_name = chk["fn"]
+        args = chk.get("args", [])
+        expected = chk.get("expected")
+        expected_error = chk.get("expected_error")
+        fn = namespace.get(fn_name)
+        if not callable(fn):
+            all_passed = False
+            results.append({"name": chk["name"], "passed": False, "error": f"missing callable {fn_name}"})
+            continue
+        steps_left = [10_000]
+
+        def _trace(frame: Any, event: str, arg: Any) -> Any:
+            del frame, arg
+            if event == "line":
+                steps_left[0] -= 1
+                if steps_left[0] <= 0:
+                    raise RuntimeError("virtual execution step limit exceeded")
+            return _trace
+
+        prev_trace = sys.gettrace()
+        try:
+            sys.settrace(_trace)
+            actual = fn(*copy.deepcopy(args))
+        except Exception as exc:
+            if expected_error and type(exc).__name__ == expected_error:
+                results.append({"name": chk["name"], "passed": True})
+            else:
+                all_passed = False
+                results.append({"name": chk["name"], "passed": False, "error": f"{type(exc).__name__}: {exc}"})
+            continue
+        finally:
+            sys.settrace(prev_trace)
+
+        if expected_error:
+            all_passed = False
+            results.append({"name": chk["name"], "passed": False, "error": f"expected {expected_error}, got {actual!r}"})
+        elif actual == expected:
+            results.append({"name": chk["name"], "passed": True})
+        else:
+            all_passed = False
+            results.append({"name": chk["name"], "passed": False, "actual": actual, "expected": expected})
+    return all_passed, results
+
+
+class CodeDebugWorld(_BaseWorld):
+    """Virtual multi-file debugging environment with bounded test runs and hidden regressions."""
+
+    def __init__(self, task: dict[str, Any]) -> None:
+        super().__init__(task, _DEBUG_SCHEMAS)
+        spec = task["spec"]
+        self.files: dict[str, str] = dict(spec["files"])
+        self.public_checks: list[dict[str, Any]] = copy.deepcopy(spec["public_checks"])
+        self.hidden_checks: list[dict[str, Any]] = copy.deepcopy(spec.get("hidden_checks", []))
+        self.max_test_runs: int = int(spec.get("max_test_runs", 4))
+        self.test_runs_used = 0
+        self.last_public_passed = False
+
+    def call(self, action: Any) -> dict[str, Any]:
+        parsed = self._parse_action(action)
+        if isinstance(parsed, dict):
+            return parsed
+        name, args = parsed
+
+        if name == "list_files" and not args:
+            return {"ok": True, "files": sorted(self.files)}
+
+        if name == "search_files" and set(args) == {"query"}:
+            q = args["query"]
+            if not isinstance(q, str) or not q:
+                return self._invalid("empty_search_query")
+            hits: list[dict[str, Any]] = []
+            for path in sorted(self.files):
+                for lineno, line in enumerate(self.files[path].splitlines(), start=1):
+                    if q in line:
+                        hits.append({"path": path, "line": lineno, "text": line[:140]})
+            return {"ok": True, "matches": hits[:30]}
+
+        if name == "read_file" and set(args) == {"path"}:
+            path = args["path"]
+            if not isinstance(path, str) or path not in self.files:
+                return self._invalid("unknown_file_path")
+            return {"ok": True, "path": path, "content": self.files[path]}
+
+        if name == "edit_file" and set(args) == {"path", "old_text", "new_text"}:
+            path, old_text, new_text = args["path"], args["old_text"], args["new_text"]
+            if not isinstance(path, str) or path not in self.files:
+                return self._invalid("unknown_file_path")
+            if not isinstance(old_text, str) or not isinstance(new_text, str) or not old_text:
+                return self._invalid("invalid_edit_strings")
+            src = self.files[path]
+            if old_text not in src:
+                return {"ok": False, "error": "old_text_not_found"}
+            candidate = src.replace(old_text, new_text, 1)
+            if path.endswith(".py"):
+                try:
+                    _validate_safe_ast(candidate)
+                except (SyntaxError, ValueError) as exc:
+                    self.constraint_violations += 1
+                    self._add_tag("constraint_violation")
+                    return {"ok": False, "error": f"rejected_code_edit: {exc}"}
+            self.files[path] = candidate
+            self.last_public_passed = False
+            return {"ok": True, "path": path}
+
+        if name == "run_checks" and not args:
+            if self.test_runs_used >= self.max_test_runs:
+                self.constraint_violations += 1
+                self._add_tag("test_budget_exceeded")
+                return {"ok": False, "error": "test_run_budget_exhausted"}
+            self.test_runs_used += 1
+            try:
+                passed, details = _eval_virtual_tests(self.files, self.public_checks)
+            except (SyntaxError, ValueError) as exc:
+                self.last_public_passed = False
+                return {"ok": False, "error": f"syntax_or_safety_error: {exc}"}
+            self.last_public_passed = passed
+            return {
+                "ok": True,
+                "passed": passed,
+                "runs_remaining": self.max_test_runs - self.test_runs_used,
+                "results": details,
+            }
+
+        if name == "submit_fix" and set(args).issubset({"confidence"}):
+            if not self._record_confidence(args):
+                return self._invalid("invalid_confidence")
+            self.done = True
+            try:
+                pub_ok, _ = _eval_virtual_tests(self.files, self.public_checks)
+                hid_ok, _ = _eval_virtual_tests(self.files, self.hidden_checks) if self.hidden_checks else (True, [])
+            except (SyntaxError, ValueError):
+                pub_ok, hid_ok = False, False
+
+            if not self.last_public_passed and pub_ok:
+                self.outcome = "fix_not_verified_with_run_checks"
+                self._add_tag("unverified_finish")
+            elif not pub_ok:
+                self.outcome = "public_checks_failed"
+                self._add_tag("wrong_answer")
+            elif not hid_ok:
+                self.outcome = "hidden_regression_failed"
+                self._add_tag("hidden_regression_failed")
+            else:
+                self.outcome = "success"
+                self.success = True
+            return {"ok": True, "outcome": self.outcome}
+
+        return self._invalid("unknown_tool_or_invalid_arguments")
+
+
 def build_world(task: dict[str, Any]) -> BenchmarkWorld:
     """Instantiate the micro-world specified by ``task['world_type']``."""
     world_type = task.get("world_type")
@@ -928,4 +1240,8 @@ def build_world(task: dict[str, Any]) -> BenchmarkWorld:
         )
     if world_type == "composed_memory_planner":
         return ComposedMemoryPlannerWorld(task)
+    if world_type == "ambiguous_spec":
+        return AmbiguousSpecsWorld(task)
+    if world_type == "code_debug":
+        return CodeDebugWorld(task)
     raise WorldError(f"unsupported world_type: {world_type!r}")

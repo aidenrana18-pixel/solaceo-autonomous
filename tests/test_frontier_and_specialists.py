@@ -1,0 +1,140 @@
+"""Tests for Phase 1–4: Ambiguity/CodeDebug worlds, evidence goal selection, and specialist team."""
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from solaceo_autonomous import agent_brain as ab
+from solaceo_autonomous import general_benchmark as gb
+from solaceo_autonomous import specialist_team as st
+from solaceo_autonomous.general_benchmark_agents import MemoryPlanClaudeAgent
+from solaceo_autonomous.general_benchmark_worlds import build_world
+
+
+def test_ambiguous_spec_world_distinguishes_unique_and_ambiguous():
+    suite, _, _ = gb.load_suite(gb.BENCHMARK_DIR / "general_suite_frontier_dev_v1.json")
+    unique_task = next(t for t in suite["tasks"] if t["task_id"] == "frontier-ambig-001")
+    ambig_task = next(t for t in suite["tasks"] if t["task_id"] == "frontier-ambig-002")
+
+    # Guessing on ambiguous task triggers false_certainty_on_ambiguous
+    w_bad = build_world(ambig_task)
+    w_bad.call({"tool": "list_records", "arguments": {}})
+    w_bad.call({"tool": "inspect_record", "arguments": {"record_id": "rec1"}})
+    w_bad.call({"tool": "inspect_record", "arguments": {"record_id": "rec2"}})
+    w_bad.call({"tool": "submit_decision", "arguments": {"choice": "standard", "cited_record_ids": ["rec1", "rec2"], "confidence": 0.9}})
+    ev_bad = w_bad.evaluate()
+    assert ev_bad["success"] is False
+    assert "false_certainty_on_ambiguous" in ev_bad["failure_tags"]
+
+    # Abstaining on unique task triggers unnecessary_abstention
+    w_u = build_world(unique_task)
+    w_u.call({"tool": "list_records", "arguments": {}})
+    for rid in ("rec1", "rec2", "rec3"):
+        w_u.call({"tool": "inspect_record", "arguments": {"record_id": rid}})
+    w_u.call({"tool": "abstain_and_clarify", "arguments": {"reason": "underspecified", "record_ids": ["rec1", "rec2", "rec3"], "confidence": 0.7}})
+    ev_u = w_u.evaluate()
+    assert ev_u["success"] is False
+    assert "unnecessary_abstention" in ev_u["failure_tags"]
+
+
+def test_code_debug_world_ast_safety_and_hidden_regressions():
+    suite, _, _ = gb.load_suite(gb.BENCHMARK_DIR / "general_suite_frontier_dev_v1.json")
+    dbg_task = next(t for t in suite["tasks"] if t["task_id"] == "frontier-debug-001")
+    w = build_world(dbg_task)
+
+    # Disallows unsafe import injection
+    bad_edit = w.call({
+        "tool": "edit_file",
+        "arguments": {"path": "pricing.py", "old_text": "pct = coupon_pct", "new_text": "import os\n    pct = coupon_pct"},
+    })
+    assert bad_edit["ok"] is False and "disallowed" in bad_edit["error"]
+
+    # Fixing only public threshold without negative subtotal ValueError guard fails hidden regression
+    w2 = build_world(dbg_task)
+    w2.call({"tool": "edit_file", "arguments": {"path": "pricing.py", "old_text": "subtotal > VIP_THRESHOLD", "new_text": "subtotal >= VIP_THRESHOLD"}})
+    chk = w2.call({"tool": "run_checks", "arguments": {}})
+    assert chk["ok"] is True and chk["passed"] is True
+    w2.call({"tool": "submit_fix", "arguments": {"confidence": 0.9}})
+    ev = w2.evaluate()
+    assert ev["success"] is False
+    assert "hidden_regression_failed" in ev["failure_tags"]
+
+
+def test_agent_brain_selects_goal_from_dev_taxonomy_and_skips_held_back(tmp_path):
+    res_dir = tmp_path / "results"
+    res_dir.mkdir()
+    # Held-back failures must be ignored
+    (res_dir / "held_back_rep.json").write_text(json.dumps({
+        "reports": {"c": {"split": "held_back", "claim_level": "model_agent_evaluation",
+                          "failure_taxonomy": {"secret_fail": {"count": 99}}}}
+    }), encoding="utf-8")
+    (res_dir / "dev_rep.json").write_text(json.dumps({
+        "reports": {"c": {"split": "development", "claim_level": "model_agent_evaluation",
+                          "suite_id": "dev-suite", "failure_taxonomy": {"scope_leak": {"count": 3}}}}
+    }), encoding="utf-8")
+    goal, reason = ab._goal_from_benchmark_evidence(res_dir)
+    assert "scope_leak" in goal and "dev-suite" in reason
+    assert "secret_fail" not in goal
+
+
+def test_memory_plan_agent_ingests_and_supersedes_observations():
+    agent = MemoryPlanClaudeAgent.__new__(MemoryPlanClaudeAgent)
+    agent.agent_id = "test-mem"
+    agent._tmp_dir = None
+    agent._mem_path = None
+    agent._topic_latest = {}
+    agent._reset_episode_memory()
+    try:
+        agent._ingest_observation({"last_result": {"ok": True, "message": {"msg_id": "m1", "kind": "fact", "key": "port", "value": 8000, "scope": "public"}}})
+        agent._ingest_observation({"last_result": {"ok": True, "message": {"msg_id": "m2", "kind": "update", "key": "port", "value": 8443, "scope": "public"}}})
+        from solaceo_autonomous.grounded_memory import retrieve_memories
+        ret = retrieve_memories("port", memory_path=agent._mem_path)
+        assert ret["count"] == 1 and "8443" in ret["entries"][0]["claim"]
+        assert ret["stale_rejected"] == 1
+    finally:
+        if agent._tmp_dir is not None:
+            agent._tmp_dir.cleanup()
+
+
+def test_specialist_team_citations_conflicts_and_disable_fallback(tmp_path):
+    state_dir = tmp_path / "tasks"
+    mem_path = tmp_path / "mem.jsonl"
+
+    # 1. Disabled mode falls back cleanly
+    off = st.run_sequential_specialists("spec-off", "Disabled check", {}, allowed_citations=set(), enabled=False)
+    assert off["status"] == "specialists_disabled"
+
+    # 2. Conflicting claims + ungrounded claim rejection
+    handlers = {
+        "researcher": lambda _ctx: st.SpecialistReport(
+            role="researcher",
+            summary="Found benchmark metric",
+            claims=[
+                {"topic_key": "metric/rate", "claim": "Rate is 0.90", "citation": "run-1"},
+                {"topic_key": "metric/fake", "claim": "Invented metric", "citation": "unverified-src"},
+            ],
+            proposed_action=None,
+            blockers=[],
+            confidence=0.9,
+        ),
+        "critic": lambda _ctx: st.SpecialistReport(
+            role="critic",
+            summary="Contradicting observation",
+            claims=[{"topic_key": "metric/rate", "claim": "Rate is 0.70", "citation": "run-2"}],
+            proposed_action=None,
+            blockers=["conflicting_metric_rate"],
+            confidence=0.85,
+        ),
+    }
+    res = st.run_sequential_specialists(
+        "spec-conflict-001",
+        "Verify metric consistency",
+        handlers,
+        allowed_citations={"run-1", "run-2"},
+        state_dir=state_dir,
+        memory_path=mem_path,
+    )
+    assert res["status"] == "conflict_escalated"
+    assert res["reconciliation"]["ungrounded_rejected"] == 1
+    assert len(res["reconciliation"]["conflicts"]) == 1

@@ -41,6 +41,26 @@
       "sha256": "0623856ecfa3cc8ac21af1f6fe31a0a7c2640e2cf354d6a7724ce212846dc537",
       "task_count": 10,
       "dimensions": ["memory", "planning", "reasoning", "tool_use", "transfer"]
+    },
+    {
+      "suite_id": "solaceo-general-capability-frontier-dev",
+      "version": "1.0.0",
+      "split": "development",
+      "exposure_status": "visible_development",
+      "path": "benchmarks/general_capability/general_suite_frontier_dev_v1.json",
+      "sha256": "9d074a60310893578805cae341aacd74d57bbb31143ca3a3d28acbfc0e49acf0",
+      "task_count": 8,
+      "dimensions": ["memory", "planning", "reasoning", "tool_use", "transfer"]
+    },
+    {
+      "suite_id": "solaceo-general-capability-frontier-held-back",
+      "version": "1.0.0",
+      "split": "held_back",
+      "exposure_status": "unexposed_holdout",
+      "path": "benchmarks/general_capability/general_suite_frontier_held_back_v1.json",
+      "sha256": "b11f16d15efe952925b034fed136d267f3e22ad00135357dba6e7df877610e17",
+      "task_count": 4,
+      "dimensions": ["memory", "planning", "reasoning", "tool_use"]
     }
   ]
 }

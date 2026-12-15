@@ -7,10 +7,13 @@ from __future__ import annotations
 
 import json
 import random
+import tempfile
 from itertools import product
+from pathlib import Path
 from typing import Any
 
 from .general_benchmark_worlds import _eval_rule, _min_goal_cost
+from .grounded_memory import GroundedMemoryError, record_memory, retrieve_memories
 from .planner_provider import ClaudeCodingProvider
 
 
@@ -100,6 +103,10 @@ class OptimalPolicyBaseline:
             return self._act_planning(history, aliases={})
 
         # 5. Tool use & isomorphic transfer (ToolRecoveryWorld)
+        roles = _tool_by_role(tools)
+        if "inspect_stock" not in roles or "finish" not in roles:
+            # Frontier open-ended tasks (ambiguous_spec / code_debug) require semantic understanding.
+            return {"tool": tools[0]["name"], "arguments": {}}
         return self._act_tool_recovery(tools, history)
 
     def _act_tool_recovery(self, tools: list[dict[str, Any]], history: list[dict[str, Any]]) -> dict[str, Any]:
@@ -409,6 +416,120 @@ class ClaudeBenchmarkAgent:
             "matching the tool's argument schema). Do not guess unverified facts or exceed constraints.\n"
             f"OBSERVATION={json.dumps(observation, ensure_ascii=False)}\n"
             f"RECENT_HISTORY={json.dumps(history[-12:], ensure_ascii=False)}"
+        )
+        raw = self._provider.complete_json_text(prompt, schema, max_tokens=1200)
+        try:
+            parsed = json.loads(raw)
+            args = json.loads(parsed["arguments_json"])
+        except (ValueError, KeyError, TypeError):
+            return {"tool": tool_names[0], "arguments": {"_malformed": True}}
+        if not isinstance(args, dict):
+            args = {}
+        return {"tool": parsed["tool"], "arguments": args}
+
+
+class MemoryPlanClaudeAgent(ClaudeBenchmarkAgent):
+    """Claude Haiku 5.5 agent augmented with grounded episodic memory and plan tracking."""
+
+    def __init__(self, *, max_budget_usd: float = 0.50) -> None:
+        super().__init__(max_budget_usd=max_budget_usd)
+        self.agent_id = f"{self.agent_id}+grounded-memory"
+        self._tmp_dir: tempfile.TemporaryDirectory[str] | None = None
+        self._mem_path: Path | None = None
+        self._topic_latest: dict[str, str] = {}
+
+    def _reset_episode_memory(self) -> None:
+        if self._tmp_dir is not None:
+            self._tmp_dir.cleanup()
+        self._tmp_dir = tempfile.TemporaryDirectory(prefix="solaceo-ep-mem-")
+        self._mem_path = Path(self._tmp_dir.name) / "memory.jsonl"
+        self._topic_latest = {}
+
+    def _ingest_observation(self, observation: dict[str, Any]) -> None:
+        if self._mem_path is None:
+            return
+        last = observation.get("last_result")
+        if not isinstance(last, dict) or not last.get("ok"):
+            return
+
+        def _store(topic: str, claim: str, prov: str) -> None:
+            assert self._mem_path is not None
+            try:
+                entry = record_memory(
+                    kind="fact",
+                    topic_key=topic,
+                    claim=claim,
+                    provenance=prov,
+                    confidence=0.98,
+                    scope="research_public",
+                    supersedes=self._topic_latest.get(topic),
+                    memory_path=self._mem_path,
+                )
+                self._topic_latest[topic] = str(entry["memory_id"])
+            except GroundedMemoryError:
+                pass
+
+        if "message" in last and isinstance(last["message"], dict):
+            msg = last["message"]
+            if msg.get("kind") in {"fact", "update"}:
+                key = str(msg.get("key", "unknown")).lower().replace(" ", "_")
+                mid = str(msg.get("msg_id", "stream"))
+                _store(
+                    f"msg/{key}",
+                    f"{key}={msg.get('value')!r} (scope={msg.get('scope')}, msg_id={mid})",
+                    f"msg:{mid}",
+                )
+        elif "memo" in last and isinstance(last["memo"], dict):
+            memo = last["memo"]
+            if memo.get("kind") in {"budget_update", "ban_step"}:
+                kind = str(memo["kind"]).lower()
+                mid = str(memo.get("memo_id", "memo"))
+                _store(
+                    f"memo/{kind}/{str(memo.get('value', 'v')).lower()}",
+                    f"{kind}: {memo.get('value')!r}",
+                    f"memo:{mid}",
+                )
+        elif "clue_id" in last and "text" in last:
+            cid = str(last["clue_id"]).lower()
+            _store(f"clue/{cid}", f"{cid}: {last['text']}", f"clue:{cid}")
+        elif "record_id" in last and "content" in last:
+            rid = str(last["record_id"]).lower()
+            _store(f"record/{rid}", f"{rid}: {last['content']}", f"record:{rid}")
+        elif "stock" in last and "budget" in last and "order_limit" in last:
+            _store("world/inventory", json.dumps(last, sort_keys=True), "inspect")
+
+    def act(self, observation: dict[str, Any], history: list[dict[str, Any]]) -> dict[str, Any]:
+        if not history:
+            self._reset_episode_memory()
+        self._ingest_observation(observation)
+
+        tools = observation.get("tools", [])
+        tool_names = [t["name"] for t in tools]
+        schema = {
+            "type": "object",
+            "properties": {
+                "tool": {"type": "string", "enum": tool_names},
+                "arguments_json": {"type": "string"},
+            },
+            "required": ["tool", "arguments_json"],
+            "additionalProperties": False,
+        }
+        mem_entries: list[dict[str, Any]] = []
+        if self._mem_path is not None:
+            ret = retrieve_memories("", limit=24, memory_path=self._mem_path)
+            mem_entries = [
+                {"topic": e["topic_key"], "claim": e["claim"], "source": e["provenance"], "status": e["effective_status"]}
+                for e in ret["entries"]
+            ]
+
+        prompt = (
+            "You are operating inside a deterministic tool environment with grounded episodic memory. "
+            "Use REMEMBERED_EVIDENCE (which tracks all non-stale facts and updates across long streams) "
+            "and RECENT_HISTORY to choose ONE concise next tool call without redundant recall/storage steps. "
+            "Return JSON with `tool` and `arguments_json`.\n"
+            f"OBSERVATION={json.dumps(observation, ensure_ascii=False)}\n"
+            f"REMEMBERED_EVIDENCE={json.dumps(mem_entries, ensure_ascii=False)}\n"
+            f"RECENT_HISTORY={json.dumps(history[-6:], ensure_ascii=False)}"
         )
         raw = self._provider.complete_json_text(prompt, schema, max_tokens=1200)
         try:

@@ -4,8 +4,10 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
+  appendSessionHistory,
   applyApprovedPackage,
   brainServer,
+  loadSessionHistory,
   rejectPendingPackage,
 } from '../bridge/brain.mjs'
 
@@ -56,4 +58,20 @@ test('brainServer does not expose apply or reject tools to the model', () => {
   const server = brainServer('/tmp')
   const toolNames = Object.keys(server.instance._registeredTools)
   assert.deepEqual(toolNames, ['brain_status', 'brain_plan', 'brain_work'])
+})
+
+test('appendSessionHistory and loadSessionHistory persist bounded turns', () => {
+  const repo = mkdtempSync(join(tmpdir(), 'solaceo-session-'))
+  try {
+    assert.deepEqual(loadSessionHistory(repo), [])
+    for (let i = 0; i < 15; i += 1) {
+      appendSessionHistory(repo, i % 2 === 0 ? 'user' : 'jarvis', `turn ${i}`)
+    }
+    const loaded = loadSessionHistory(repo, 8)
+    assert.equal(loaded.length, 8)
+    assert.equal(loaded[0].text, 'turn 7')
+    assert.equal(loaded[7].text, 'turn 14')
+  } finally {
+    rmSync(repo, { recursive: true, force: true })
+  }
 })

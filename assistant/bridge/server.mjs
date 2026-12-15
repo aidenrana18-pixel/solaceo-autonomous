@@ -12,9 +12,11 @@ import { WebSocketServer } from 'ws'
 import { query } from '@anthropic-ai/claude-agent-sdk'
 import { spawnSync } from 'node:child_process'
 import {
+  appendSessionHistory,
   applyApprovedPackage,
   brainServer,
   listPendingApprovals,
+  loadSessionHistory,
   rejectPendingPackage,
 } from './brain.mjs'
 import { attachLocalChat } from './local.mjs'
@@ -1358,7 +1360,14 @@ wss.on('connection', (socket) => {
       // tuned for a coding agent — verbose, file-oriented, and a large chunk
       // of input tokens on every turn. Replacing it makes the persona stick,
       // keeps answers short enough to speak, and cuts cost per turn.
-      systemPrompt: SYSTEM_PROMPT,
+      systemPrompt: `${SYSTEM_PROMPT}${
+        (() => {
+          const prior = loadSessionHistory(REPO_ROOT, 8)
+          return prior.length
+            ? `\nRECENT_BRIDGE_SESSION=${JSON.stringify(prior)}`
+            : ''
+        })()
+      }`,
       // Run from JARVIS's own workspace rather than the home directory. MCP
       // discovery does not depend on it — settingSources is empty and the
       // servers are passed in explicitly above — and file tools resolve
@@ -1512,6 +1521,7 @@ wss.on('connection', (socket) => {
             // nothing to say — the HUD stops spinning and JARVIS stands there
             // silent. Say what happened instead.
             if (msg.subtype === 'success') {
+              appendSessionHistory(REPO_ROOT, 'jarvis', msg.result ?? '')
               sendTurn({
                 type: 'done',
                 text: msg.result ?? '',
@@ -1596,6 +1606,7 @@ wss.on('connection', (socket) => {
        */
       const text = msg.text
       const id = typeof msg.id === 'string' ? msg.id : null
+      appendSessionHistory(REPO_ROOT, 'user', text)
       void settling.then(() => {
         answering = id
         if (deliver) {

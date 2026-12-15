@@ -21,6 +21,7 @@ from typing import Any
 
 from .general_benchmark_agents import (
     ClaudeBenchmarkAgent,
+    MemoryPlanClaudeAgent,
     OptimalPolicyBaseline,
     SeededRandomAgent,
     SingleStepAblationAgent,
@@ -301,6 +302,8 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--validate-only", action="store_true", help="Validate registered suites and manifest hashes")
     mode.add_argument("--run-baselines", action="store_true", help="Run paired deterministic baselines")
     mode.add_argument("--run-claude", action="store_true", help="Run bounded Claude Haiku 5.5 against baselines")
+    mode.add_argument("--run-memory-ablation", action="store_true",
+                      help="Compare grounded-memory Claude Haiku against raw Claude Haiku")
     parser.add_argument("--allow-validation", action="store_true", help="Permit evaluating validation split")
     parser.add_argument("--evaluator-mode", action="store_true", help="Independent evaluator mode for held-back split")
     parser.add_argument("--max-budget-usd", type=float, default=0.25, help="Budget cap for --run-claude")
@@ -316,6 +319,28 @@ def main(argv: list[str] | None = None) -> int:
                 allow_validation=args.allow_validation,
                 evaluator_mode=args.evaluator_mode,
             )
+        elif args.run_memory_ablation:
+            raw_claude = evaluate_agent(
+                args.suite,
+                ClaudeBenchmarkAgent(max_budget_usd=args.max_budget_usd),
+                claim_level="model_agent_evaluation",
+                allow_validation=args.allow_validation,
+                evaluator_mode=args.evaluator_mode,
+            )
+            mem_claude = evaluate_agent(
+                args.suite,
+                MemoryPlanClaudeAgent(max_budget_usd=args.max_budget_usd),
+                claim_level="model_agent_evaluation",
+                allow_validation=args.allow_validation,
+                evaluator_mode=args.evaluator_mode,
+            )
+            output = {
+                "benchmark_version": "solaceo-general-capability-v2",
+                "reports": {"raw_claude_haiku": raw_claude, "memory_claude_haiku": mem_claude},
+                "paired_comparisons": {
+                    "memory_vs_raw_claude": paired_comparison(mem_claude, raw_claude),
+                },
+            }
         else:
             baselines = run_baselines_and_compare(
                 args.suite,

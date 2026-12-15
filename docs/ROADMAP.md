@@ -25,17 +25,20 @@ experience. We will measure observable abilities and limits.
 - The first self-repair candidate (`improvement-20261215T175040Z-9a204ff57192`) passed
   isolated Modal validation and was applied with owner approval.
 - A multi-dimension synthetic general-capability benchmark (`general_benchmark.py`) now
-  covers `tool_use`, `reasoning`, `planning`, `memory`, and `transfer` across 20 dev tasks,
-  6 stress-dev tasks, 10 validation tasks, and 10 held-back tasks (`--evaluator-mode`), with
-  Wilson/cluster CIs, failure taxonomy, and paired McNemar comparisons (`OptimalPolicyBaseline`,
-  `SingleStepAblationAgent`, `SeededRandomAgent`, and `ClaudeBenchmarkAgent` on `claude-haiku-5-5`:
-  20/20 dev, 6/6 stress-dev, 10/10 held-back).
-- A durable checkpointed task state machine (`durable_runtime.py`) and provenance-linked
-  grounded memory (`grounded_memory.py`) are implemented, wired into `agent_brain.py`, and
-  unit-tested.
-- Next horizon: harder open-ended multi-domain benchmarks (Milestone 5/8) and specialist
-  agent orchestration (Milestone 6) built on top of the durable runtime. Existing Solaceo AI
-  safety evaluations remain a separate downstream track.
+  covers `tool_use`, `reasoning`, `planning`, `memory`, `transfer`, `ambiguous_spec`
+  (calibration/abstention), and `code_debug` (AST-sandboxed multi-file debugging with
+  hidden regressions) across 6 manifest-verified suites (`dev`, `val`, `stress-dev`,
+  `held_back`, `frontier-dev`, `frontier-held-back`).
+- A durable checkpointed task state machine (`durable_runtime.py`), provenance-linked
+  grounded memory (`grounded_memory.py`), failure-driven goal selection (`agent_brain.py`),
+  JARVIS session persistence + click-to-approve (`assistant/`), and a bounded sequential
+  specialist coordinator (`specialist_team.py`) are implemented and unit-tested.
+- Paired ablations show `MemoryPlanClaudeAgent` reduces mean tool calls, API cost (-19.7%
+  dev / -24.5% held-back), and Brier calibration error on frontier suites while preserving
+  100% accuracy.
+- Next horizon: unbounded open-world repository/tool environments (Milestone 8) and
+  comparing `SpecialistBenchmarkAgent` against same-budget single-agent baselines on
+  harder non-saturated tasks. Existing Solaceo AI safety evaluations remain separate.
 - The local Ollama service was stopped at Aiden's request. No inference provider is
   currently available unless Claude credentials are configured or Ollama is started
   again.
