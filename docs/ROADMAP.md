@@ -194,6 +194,8 @@ the best score.
 ## Downstream application: Solaceo AI
 
 Solaceo AI's safety-routing and companion-quality work is a named downstream track, not
-the definition of the Autonomous program. Any transfer into that product must pass the
-separate gates in `docs/governance/PROMOTION_GATES.md`. Synthetic research success alone
-does not establish mental-health readiness.
+the definition of the Autonomous program. Synthetic downstream scorecard summaries can be
+synced into `grounded_memory.py` (`scope="research_internal"`) and supplied to
+`cycle.ModelPlanner` under `"application-auto"` without touching sealed test sets. Any
+transfer into that product must pass the separate gates in `docs/governance/PROMOTION_GATES.md`.
+Synthetic research success alone does not establish mental-health readiness.

@@ -111,6 +111,15 @@ export async function listPendingApprovals(repoRoot) {
   return invoke(repoRoot, ['-c', code])
 }
 
+export async function getBrainTelemetry(repoRoot) {
+  const code = [
+    'import json',
+    'from solaceo_autonomous.agent_brain import brain_telemetry',
+    'print(json.dumps(brain_telemetry(), ensure_ascii=False))',
+  ].join('; ')
+  return invoke(repoRoot, ['-c', code])
+}
+
 export async function applyApprovedPackage(repoRoot, packageId, approveSha256) {
   if (typeof packageId !== 'string' || !PACKAGE_ID_RE.test(packageId)) {
     throw new Error('Invalid improvement package ID.')

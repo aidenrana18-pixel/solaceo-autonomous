@@ -19,7 +19,7 @@ from typing import Any
 from . import durable_runtime, grounded_memory, improvement_package
 from .planner_provider import ClaudeCodingProvider, OllamaProposalProvider, _setting
 from .self_model import REPO_ROOT, build_self_model
-from .self_repair_agent import SelfRepairError, prepare_validated
+from .self_repair_agent import SelfRepairError, prepare_validated, prepare_validated_durable
 
 APPROVAL_DIR = REPO_ROOT / improvement_package.APPROVAL_DIR_NAME
 PACKAGE_DIR = REPO_ROOT / "improvement_packages"
@@ -85,6 +85,40 @@ def pending_approval_details() -> list[dict[str, Any]]:
                 })
         items.append(detail)
     return items
+
+
+def brain_telemetry() -> dict[str, Any]:
+    """Return read-only pending approvals, durable tasks, and grounded memory telemetry."""
+    mem = grounded_memory.retrieve_memories(
+        "",
+        allowed_scopes={"research_public", "research_internal"},
+        limit=12,
+    )
+    skills = grounded_memory.retrieve_skills("", limit=8)
+    tasks = durable_runtime.list_tasks()[:10]
+    return {
+        "approvals": pending_approval_details(),
+        "tasks": tasks,
+        "memory": {
+            "count": mem["count"],
+            "stale_rejected": mem["stale_rejected"],
+            "has_conflicts": mem["has_conflicts"],
+            "conflicts": mem["conflicts"],
+            "skills_count": skills["count"],
+            "recent": [
+                {
+                    "memory_id": e["memory_id"],
+                    "kind": e["kind"],
+                    "topic_key": e["topic_key"],
+                    "claim": e["claim"][:200],
+                    "provenance": e["provenance"],
+                    "scope": e["scope"],
+                    "status": e["effective_status"],
+                }
+                for e in mem["entries"][:8]
+            ],
+        },
+    }
 
 
 def _goal_from_benchmark_evidence(results_dir: Path = REPO_ROOT / "benchmarks" / "results") -> tuple[str, str]:
@@ -216,29 +250,7 @@ def execute_one_cycle(decision: dict[str, Any], *, provider_choice: str = "auto"
             if health.get("model_available") is not True:
                 return {**decision, "status": "blocked_model_unavailable",
                         "reason": "The configured loopback Ollama model is not available."}
-        durable_runtime.create_task(
-            task_id,
-            decision["goal"],
-            ["prepare_and_validate"],
-            assumptions=[f"provider={getattr(provider, 'provider_id', provider_choice)}"],
-            max_steps=4,
-            max_cost_usd=5.0,
-        )
-        final_state = durable_runtime.run_durable_plan(
-            task_id,
-            [
-                durable_runtime.DurableStep(
-                    name="prepare_and_validate",
-                    handler=lambda _ctx: prepare_validated(decision["goal"], provider=provider),
-                    idempotency_key=f"{task_id}-prepare",
-                    idempotent=False,
-                    max_retries=0,
-                )
-            ],
-        )
-        if final_state["status"] != "completed":
-            raise ValueError(final_state.get("last_error") or "Durable task did not complete.")
-        outcome = final_state["context"]["prepare_and_validate"]
+        outcome = prepare_validated_durable(decision["goal"], task_id=task_id, provider=provider)
         grounded_memory.record_memory(
             kind="episode" if outcome.get("status") == "awaiting_owner_approval" else "failure",
             topic_key=f"brain-cycle/{stamp.lower()}",

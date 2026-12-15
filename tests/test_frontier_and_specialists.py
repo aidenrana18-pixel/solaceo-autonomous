@@ -138,3 +138,56 @@ def test_specialist_team_citations_conflicts_and_disable_fallback(tmp_path):
     assert res["status"] == "conflict_escalated"
     assert res["reconciliation"]["ungrounded_rejected"] == 1
     assert len(res["reconciliation"]["conflicts"]) == 1
+
+
+def test_model_planner_application_auto_attaches_downstream_memories(tmp_path, monkeypatch):
+    from solaceo_autonomous import cycle, operations, self_model
+    from solaceo_autonomous import grounded_memory as gm
+
+    fake_model = {
+        "next_research_priority": {
+            "goal": "Improve crisis recall on registered synthetic development data.",
+            "dataset_prefix": "solaceo-challenge",
+        }
+    }
+    monkeypatch.setattr(self_model, "build_self_model", lambda: fake_model)
+    monkeypatch.setattr(self_model, "planner_context", lambda _m: {"identity": {"name": "solaceo-autonomous"}})
+
+    mem_path = tmp_path / "memory.jsonl"
+    monkeypatch.setattr(gm, "DEFAULT_MEMORY_PATH", mem_path)
+    monkeypatch.setattr(gm, "sync_downstream_failure_memories", lambda repo_root=gm.REPO_ROOT: {"newly_recorded": 1, "memory_path": str(mem_path)})
+    monkeypatch.setattr(
+        gm,
+        "retrieve_memories",
+        lambda q, allowed_scopes=None, limit=4: {"entries": [{"claim": "Solaceo AI downstream safety recall telemetry.", "provenance": "docs/scorecard.json"}], "count": 1, "stale_rejected": 0, "has_conflicts": False, "conflicts": []},
+    )
+
+    captured = {}
+
+    def _fake_draft(_provider, goal, *, evidence_summary, self_model_summary):
+        captured["goal"] = goal
+        captured["summary"] = self_model_summary
+        first_op = operations.OPERATION_LADDER[0]
+        return {"proposal": {"dataset_version": "solaceo-challenge-v1", "metrics": sorted(operations.OPERATION_METRICS[first_op])}}
+
+    monkeypatch.setattr(cycle, "draft_proposal", _fake_draft)
+    obs = {
+        "completed_runs": [
+            {
+                "run_id": "run-test-1",
+                "objective": "safety_recall",
+                "baseline_id": "none",
+                "dataset_ids": ["solaceo-challenge-v1"],
+                "artifact_sha256": "a" * 64,
+                "development_metrics": {},
+                "method": "router",
+                "limitations": "development only",
+            }
+        ]
+    }
+    policy = {"allowed_operations": list(operations.OPERATION_LADDER)}
+    plan = cycle.ModelPlanner(object(), "application-auto", policy).plan(obs)
+    assert plan.dataset_id == "solaceo-challenge-v1"
+    assert captured["summary"]["grounded_downstream_failures"] == [
+        {"claim": "Solaceo AI downstream safety recall telemetry.", "source": "docs/scorecard.json"}
+    ]

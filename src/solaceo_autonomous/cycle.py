@@ -261,8 +261,23 @@ class ModelPlanner:
         if not focus:
             raise CycleBlocked("No verified evidence yet; run a baseline cycle first.")
         evidence = {key: focus[-1][key] for key in EVIDENCE_FIELDS}
+        compact_model = planner_context(self_model)
+        if self.goal.strip().lower() == "application-auto":
+            from . import grounded_memory
+
+            grounded_memory.sync_downstream_failure_memories()
+            mem = grounded_memory.retrieve_memories(
+                "downstream", allowed_scopes={"research_internal"}, limit=4
+            )
+            if mem["entries"]:
+                compact_model = {
+                    **compact_model,
+                    "grounded_downstream_failures": [
+                        {"claim": e["claim"], "source": e["provenance"]} for e in mem["entries"]
+                    ],
+                }
         proposal = draft_proposal(self.provider, goal, evidence_summary=evidence,
-                                  self_model_summary=planner_context(self_model))["proposal"]
+                                  self_model_summary=compact_model)["proposal"]
         dataset_id = proposal["dataset_version"].split("@", 1)[0]
         already_run = {
             model_id

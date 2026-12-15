@@ -19,9 +19,11 @@ import stat
 import subprocess
 import tempfile
 import zipfile
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from . import durable_runtime
 from .planner_provider import ClaudeCodingProvider, OllamaProposalProvider, _setting
 from .research_planner import PlannerError
 from .self_model import build_self_model, planner_context
@@ -597,6 +599,152 @@ def prepare_validated(goal: str | None = None, *, provider: Any | None = None,
             "message": "The candidate failed validation; no apply-approval package was created.",
             **({"claude_api_usage": provider.budget_report()}
                if hasattr(provider, "budget_report") else {})}
+
+
+def prepare_validated_durable(
+    goal: str | None = None,
+    *,
+    task_id: str | None = None,
+    provider: Any | None = None,
+    root: Path = REPO_ROOT,
+    state_dir: Path = durable_runtime.DEFAULT_STATE_DIR,
+    max_attempts: int = 2,
+) -> dict[str, Any]:
+    """Run ``prepare_validated`` as a checkpointed, resumable durable step plan."""
+    if not 1 <= max_attempts <= 2:
+        raise SelfRepairError("Self-repair retries must be between one and two.")
+    model = build_self_model()
+    target = goal or model["program_level_priority"]["goal"]
+    provider = provider or configured_provider()
+    catalog = candidate_catalog(root)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    tid = task_id or f"repair-{stamp}"
+
+    try:
+        durable_runtime.load_task(tid, state_dir=state_dir)
+    except durable_runtime.DurableRuntimeError:
+        durable_runtime.create_task(
+            tid,
+            target,
+            ["select_files", "draft_and_validate_1", "finalize_or_retry"],
+            assumptions=[f"provider={getattr(provider, 'provider_id', 'unknown')}"],
+            max_steps=8,
+            max_cost_usd=5.0,
+            state_dir=state_dir,
+        )
+
+    def _step_select(_ctx: dict[str, Any]) -> dict[str, Any]:
+        files, rationale = select_files(provider, target, model, catalog)
+        return {"files": files, "rationale": rationale}
+
+    def _step_attempt_1(ctx: dict[str, Any]) -> dict[str, Any]:
+        sel = ctx["select_files"]
+        snapshot, archive_sha = build_source_archive(root)
+        patch = draft_patch(provider, target, model, sel["files"], sel["rationale"], root)
+        validation = validate_on_modal(snapshot, patch["patch"], root=root)
+        if validation.get("archive_sha256") != archive_sha:
+            raise SelfRepairError("Modal validation result is not bound to the submitted source archive.")
+        if validation.get("patch_sha256") != patch["patch_sha256"]:
+            raise SelfRepairError("Modal validation result is not bound to the exact candidate patch.")
+        norm = _validation_record(validation)
+        return {
+            "archive_sha": archive_sha,
+            "patch": patch,
+            "validation": validation,
+            "normalized": norm,
+        }
+
+    def _step_finalize(ctx: dict[str, Any]) -> dict[str, Any]:
+        sel = ctx["select_files"]
+        first = ctx["draft_and_validate_1"]
+        attempts = [{
+            "attempt": 1,
+            "patch_sha256": first["patch"]["patch_sha256"],
+            "validation_status": first["normalized"]["status"],
+            "report_sha256": first["normalized"]["report_sha256"],
+        }]
+        last_patch = first["patch"]
+        last_validation = first["validation"]
+        normalized = first["normalized"]
+        archive_sha = first["archive_sha"]
+
+        if normalized["status"] != "passed" and max_attempts == 2:
+            snapshot, archive_sha = build_source_archive(root)
+            feedback = (
+                "Your prior patch failed the fixed, network-blocked validation. Keep the same selected files, "
+                "address these results, and return one corrected unified diff. Failure report: "
+                + json.dumps(last_validation, ensure_ascii=False)[:6000]
+            )
+            last_patch = draft_patch(provider, target, model, sel["files"], sel["rationale"], root, feedback=feedback)
+            last_validation = validate_on_modal(snapshot, last_patch["patch"], root=root)
+            if last_validation.get("archive_sha256") != archive_sha:
+                raise SelfRepairError("Modal validation result is not bound to the submitted source archive.")
+            if last_validation.get("patch_sha256") != last_patch["patch_sha256"]:
+                raise SelfRepairError("Modal validation result is not bound to the exact candidate patch.")
+            normalized = _validation_record(last_validation)
+            attempts.append({
+                "attempt": 2,
+                "patch_sha256": last_patch["patch_sha256"],
+                "validation_status": normalized["status"],
+                "report_sha256": normalized["report_sha256"],
+            })
+
+        if normalized["status"] == "passed":
+            from . import improvement_package
+
+            created = improvement_package.create_package(
+                root,
+                last_patch["patch"],
+                {
+                    "summary": last_patch["summary"],
+                    "rationale": (last_patch["rationale"] + "\n\nFile selection: " + sel["rationale"])[:8000],
+                    "evidence": [
+                        f"Coding model provider: {getattr(provider, 'provider_id', 'unknown')}",
+                        f"Self-model SHA-256: {hashlib.sha256(json.dumps(model, sort_keys=True, separators=(',', ':')).encode()).hexdigest()}",
+                        f"Scorecard SHA-256: {model['evidence']['scorecard_sha256']}",
+                        f"Modal source archive SHA-256: {archive_sha}",
+                        *(f"Prior failed attempt SHA-256: {row['patch_sha256']}" for row in attempts[:-1]),
+                    ],
+                    "risks": [last_patch["risks"]],
+                    "rollback": last_patch["rollback"],
+                },
+                normalized,
+            )
+            return {
+                "status": "awaiting_owner_approval",
+                "durable_task_id": tid,
+                "package": created,
+                "model_provider": getattr(provider, "provider_id", "unknown"),
+                "summary": last_patch["summary"],
+                "rationale": last_patch["rationale"],
+                "risks": last_patch["risks"],
+                "attempts": attempts,
+                "approval_required_to_apply": True,
+                **({"claude_api_usage": provider.budget_report()} if hasattr(provider, "budget_report") else {}),
+            }
+
+        return {
+            "status": "candidate_rejected",
+            "durable_task_id": tid,
+            "goal": target,
+            "selected_paths": sel["files"],
+            "patch_sha256": last_patch["patch_sha256"],
+            "validation": normalized,
+            "attempts": attempts,
+            "approval_required_to_apply": False,
+            "message": "The candidate failed validation; no apply-approval package was created.",
+            **({"claude_api_usage": provider.budget_report()} if hasattr(provider, "budget_report") else {}),
+        }
+
+    steps = [
+        durable_runtime.DurableStep("select_files", _step_select, idempotency_key=f"{tid}-select", idempotent=False, max_retries=0),
+        durable_runtime.DurableStep("draft_and_validate_1", _step_attempt_1, idempotency_key=f"{tid}-draft1", idempotent=False, max_retries=0),
+        durable_runtime.DurableStep("finalize_or_retry", _step_finalize, idempotency_key=f"{tid}-final", idempotent=False, max_retries=0),
+    ]
+    final_state = durable_runtime.run_durable_plan(tid, steps, state_dir=state_dir)
+    if final_state["status"] != "completed":
+        raise SelfRepairError(final_state.get("last_error") or "Durable self-repair cycle failed.")
+    return final_state["context"]["finalize_or_retry"]
 
 
 def main(argv: list[str] | None = None) -> int:

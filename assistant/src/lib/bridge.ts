@@ -1,5 +1,5 @@
 import type { AskHandlers } from './anthropic'
-import type { ApprovalPackage, Blade, Panel } from '../store'
+import type { ApprovalPackage, Blade, BrainTelemetry, Panel } from '../store'
 import { BRIDGE_HTTP_URL, BRIDGE_WS_URL } from '../config'
 
 /**
@@ -37,6 +37,7 @@ type Frame = {
   when?: string
   servers?: Array<string | { name?: string }>
   packages?: ApprovalPackage[]
+  telemetry?: BrainTelemetry
 }
 
 /** Every question gets an id so its answer can be told from anyone else's. */
@@ -105,6 +106,23 @@ export function watchUi(fn: (op: string, args: any) => void) {
 let onApprovals: ((packages: ApprovalPackage[]) => void) | null = null
 export function watchApprovals(fn: (packages: ApprovalPackage[]) => void) {
   onApprovals = fn
+}
+
+let onTelemetry: ((telemetry: BrainTelemetry) => void) | null = null
+export function watchTelemetry(fn: (telemetry: BrainTelemetry) => void) {
+  onTelemetry = fn
+}
+
+export async function fetchTelemetry(): Promise<BrainTelemetry | null> {
+  const res = await fetch(`${BRIDGE_HTTP_URL}/brain/telemetry`)
+  if (!res.ok) return null
+  const data = (await res.json()) as { telemetry?: BrainTelemetry }
+  if (data.telemetry) {
+    onTelemetry?.(data.telemetry)
+    if (Array.isArray(data.telemetry.approvals)) onApprovals?.(data.telemetry.approvals)
+    return data.telemetry
+  }
+  return null
 }
 
 export async function fetchApprovals(): Promise<ApprovalPackage[]> {
@@ -264,6 +282,8 @@ function dispatch(ws: WebSocket) {
       onUi?.(msg.op, (msg.args ?? {}) as Record<string, unknown>)
     } else if (msg.type === 'approvals' && Array.isArray(msg.packages)) {
       onApprovals?.(msg.packages)
+    } else if (msg.type === 'telemetry' && msg.telemetry) {
+      onTelemetry?.(msg.telemetry)
     }
   })
 }

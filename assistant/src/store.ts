@@ -69,6 +69,34 @@ export type ApprovalPackage = {
   validation_checks?: Array<{ name?: string; status?: string }>
 }
 
+export type BrainTelemetry = {
+  approvals: ApprovalPackage[]
+  tasks: Array<{
+    task_id: string
+    goal?: string
+    status?: string
+    cursor?: number
+    plan_length?: number
+    updated_utc?: string
+  }>
+  memory: {
+    count: number
+    stale_rejected: number
+    has_conflicts: boolean
+    conflicts: Array<{ topic_key: string; claim: string }>
+    skills_count: number
+    recent: Array<{
+      memory_id: string
+      kind: string
+      topic_key: string
+      claim: string
+      provenance: string
+      scope: string
+      status: string
+    }>
+  }
+}
+
 export type Turn = {
   id: string
   role: 'user' | 'jarvis'
@@ -252,6 +280,7 @@ type State = {
   /** Pending owner-approval packages pushed by the bridge. */
   approvals: ApprovalPackage[]
   approvalNotice: string | null
+  telemetry: BrainTelemetry | null
   /** Blades currently open, newest last — which is also front-most. */
   blades: Blade[]
   /** The blade the user has pulled forward, or null for "the newest one". */
@@ -269,6 +298,7 @@ type State = {
   clearPanels: () => void
   setApprovals: (packages: ApprovalPackage[]) => void
   setApprovalNotice: (msg: string | null) => void
+  setTelemetry: (telemetry: BrainTelemetry | null) => void
   pushBlade: (b: Blade) => void
   closeBlade: (id: string) => void
   clearBlades: () => void
@@ -306,6 +336,7 @@ export const useStore = create<State>((set) => ({
   panels: [],
   approvals: [],
   approvalNotice: null,
+  telemetry: null,
   blades: [],
   focusedBlade: null,
   expandedBlade: null,
@@ -337,6 +368,7 @@ export const useStore = create<State>((set) => ({
     set((s) => ({ panels: s.panels.filter((p) => p.hold === 'sticky') })),
   setApprovals: (approvals) => set({ approvals }),
   setApprovalNotice: (approvalNotice) => set({ approvalNotice }),
+  setTelemetry: (telemetry) => set({ telemetry }),
 
   /**
    * Six is the ceiling, and it is about the stack reading as a stack: past

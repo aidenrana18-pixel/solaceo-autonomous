@@ -304,6 +304,8 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--run-claude", action="store_true", help="Run bounded Claude Haiku 5.5 against baselines")
     mode.add_argument("--run-memory-ablation", action="store_true",
                       help="Compare grounded-memory Claude Haiku against raw Claude Haiku")
+    mode.add_argument("--run-specialist-ablation", action="store_true",
+                      help="Compare sequential SpecialistBenchmarkAgent against MemoryPlanClaudeAgent and raw Claude Haiku")
     parser.add_argument("--allow-validation", action="store_true", help="Permit evaluating validation split")
     parser.add_argument("--evaluator-mode", action="store_true", help="Independent evaluator mode for held-back split")
     parser.add_argument("--max-budget-usd", type=float, default=0.25, help="Budget cap for --run-claude")
@@ -341,6 +343,43 @@ def main(argv: list[str] | None = None) -> int:
                     "memory_vs_raw_claude": paired_comparison(mem_claude, raw_claude),
                 },
             }
+        elif args.run_specialist_ablation:
+            from .specialist_team import SpecialistBenchmarkAgent
+
+            raw_claude = evaluate_agent(
+                args.suite,
+                ClaudeBenchmarkAgent(max_budget_usd=args.max_budget_usd),
+                claim_level="model_agent_evaluation",
+                allow_validation=args.allow_validation,
+                evaluator_mode=args.evaluator_mode,
+            )
+            mem_claude = evaluate_agent(
+                args.suite,
+                MemoryPlanClaudeAgent(max_budget_usd=args.max_budget_usd),
+                claim_level="model_agent_evaluation",
+                allow_validation=args.allow_validation,
+                evaluator_mode=args.evaluator_mode,
+            )
+            spec_claude = evaluate_agent(
+                args.suite,
+                SpecialistBenchmarkAgent(max_budget_usd=args.max_budget_usd),
+                claim_level="model_agent_evaluation",
+                allow_validation=args.allow_validation,
+                evaluator_mode=args.evaluator_mode,
+            )
+            output = {
+                "benchmark_version": "solaceo-general-capability-v2",
+                "reports": {
+                    "raw_claude_haiku": raw_claude,
+                    "memory_claude_haiku": mem_claude,
+                    "specialist_claude_haiku": spec_claude,
+                },
+                "paired_comparisons": {
+                    "memory_vs_raw_claude": paired_comparison(mem_claude, raw_claude),
+                    "specialist_vs_raw_claude": paired_comparison(spec_claude, raw_claude),
+                    "specialist_vs_memory_claude": paired_comparison(spec_claude, mem_claude),
+                },
+            }
         else:
             baselines = run_baselines_and_compare(
                 args.suite,
@@ -376,6 +415,43 @@ def main(argv: list[str] | None = None) -> int:
             fd = os.open(args.out, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
             with os.fdopen(fd, "w", encoding="utf-8") as stream:
                 stream.write(rendered)
+        elif args.run_specialist_ablation:
+            from .specialist_team import SpecialistBenchmarkAgent
+
+            raw_claude = evaluate_agent(
+                args.suite,
+                ClaudeBenchmarkAgent(max_budget_usd=args.max_budget_usd),
+                claim_level="model_agent_evaluation",
+                allow_validation=args.allow_validation,
+                evaluator_mode=args.evaluator_mode,
+            )
+            mem_claude = evaluate_agent(
+                args.suite,
+                MemoryPlanClaudeAgent(max_budget_usd=args.max_budget_usd),
+                claim_level="model_agent_evaluation",
+                allow_validation=args.allow_validation,
+                evaluator_mode=args.evaluator_mode,
+            )
+            spec_claude = evaluate_agent(
+                args.suite,
+                SpecialistBenchmarkAgent(max_budget_usd=args.max_budget_usd),
+                claim_level="model_agent_evaluation",
+                allow_validation=args.allow_validation,
+                evaluator_mode=args.evaluator_mode,
+            )
+            output = {
+                "benchmark_version": "solaceo-general-capability-v2",
+                "reports": {
+                    "raw_claude_haiku": raw_claude,
+                    "memory_claude_haiku": mem_claude,
+                    "specialist_claude_haiku": spec_claude,
+                },
+                "paired_comparisons": {
+                    "memory_vs_raw_claude": paired_comparison(mem_claude, raw_claude),
+                    "specialist_vs_raw_claude": paired_comparison(spec_claude, raw_claude),
+                    "specialist_vs_memory_claude": paired_comparison(spec_claude, mem_claude),
+                },
+            }
         else:
             print(rendered, end="")
         return 0

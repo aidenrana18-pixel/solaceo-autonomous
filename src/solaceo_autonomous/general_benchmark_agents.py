@@ -13,8 +13,15 @@ from pathlib import Path
 from typing import Any
 
 from .general_benchmark_worlds import _eval_rule, _min_goal_cost
-from .grounded_memory import GroundedMemoryError, record_memory, retrieve_memories
+from .grounded_memory import (
+    DEFAULT_MEMORY_PATH,
+    GroundedMemoryError,
+    record_memory,
+    retrieve_memories,
+    retrieve_skills,
+)
 from .planner_provider import ClaudeCodingProvider
+from .research_planner import PlannerError
 
 
 def _tool_by_role(tools: list[dict[str, Any]]) -> dict[str, str]:
@@ -417,11 +424,13 @@ class ClaudeBenchmarkAgent:
             f"OBSERVATION={json.dumps(observation, ensure_ascii=False)}\n"
             f"RECENT_HISTORY={json.dumps(history[-12:], ensure_ascii=False)}"
         )
-        raw = self._provider.complete_json_text(prompt, schema, max_tokens=1200)
         try:
+            raw = self._provider.complete_json_text(prompt, schema, max_tokens=2400)
             parsed = json.loads(raw)
             args = json.loads(parsed["arguments_json"])
-        except (ValueError, KeyError, TypeError):
+        except (PlannerError, ValueError, KeyError, TypeError) as exc:
+            if "run limit" in str(exc) or "budget" in str(exc).lower():
+                raise
             return {"tool": tool_names[0], "arguments": {"_malformed": True}}
         if not isinstance(args, dict):
             args = {}
@@ -522,20 +531,33 @@ class MemoryPlanClaudeAgent(ClaudeBenchmarkAgent):
                 for e in ret["entries"]
             ]
 
+        skill_entries: list[str] = []
+        dim_query = str(observation.get("dimension", ""))
+        if dim_query and DEFAULT_MEMORY_PATH.is_file():
+            try:
+                sk = retrieve_skills(dim_query, limit=3, memory_path=DEFAULT_MEMORY_PATH)
+                skill_entries = [str(e["claim"]) for e in sk["entries"]]
+            except GroundedMemoryError:
+                skill_entries = []
+
         prompt = (
             "You are operating inside a deterministic tool environment with grounded episodic memory. "
-            "Use REMEMBERED_EVIDENCE (which tracks all non-stale facts and updates across long streams) "
-            "and RECENT_HISTORY to choose ONE concise next tool call without redundant recall/storage steps. "
+            "Use REMEMBERED_EVIDENCE (all non-stale facts/updates) and LEARNED_SKILLS to choose ONE "
+            "concise next tool call without redundant recall/storage steps. When emitting `confidence` "
+            "(0..1), calibrate honestly: 0.96-0.99 when every spec/check passed cleanly; 0.65-0.85 if uncertain. "
             "Return JSON with `tool` and `arguments_json`.\n"
             f"OBSERVATION={json.dumps(observation, ensure_ascii=False)}\n"
+            f"LEARNED_SKILLS={json.dumps(skill_entries, ensure_ascii=False)}\n"
             f"REMEMBERED_EVIDENCE={json.dumps(mem_entries, ensure_ascii=False)}\n"
             f"RECENT_HISTORY={json.dumps(history[-6:], ensure_ascii=False)}"
         )
-        raw = self._provider.complete_json_text(prompt, schema, max_tokens=1200)
         try:
+            raw = self._provider.complete_json_text(prompt, schema, max_tokens=2400)
             parsed = json.loads(raw)
             args = json.loads(parsed["arguments_json"])
-        except (ValueError, KeyError, TypeError):
+        except (PlannerError, ValueError, KeyError, TypeError) as exc:
+            if "run limit" in str(exc) or "budget" in str(exc).lower():
+                raise
             return {"tool": tool_names[0], "arguments": {"_malformed": True}}
         if not isinstance(args, dict):
             args = {}

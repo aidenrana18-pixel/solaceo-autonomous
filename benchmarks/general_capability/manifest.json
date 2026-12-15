@@ -61,6 +61,26 @@
       "sha256": "b11f16d15efe952925b034fed136d267f3e22ad00135357dba6e7df877610e17",
       "task_count": 4,
       "dimensions": ["memory", "planning", "reasoning", "tool_use"]
+    },
+    {
+      "suite_id": "solaceo-general-capability-hard-dev",
+      "version": "1.0.0",
+      "split": "development",
+      "exposure_status": "visible_development",
+      "path": "benchmarks/general_capability/general_suite_hard_dev_v1.json",
+      "sha256": "37af2ebe0056e7abbbdfd3c05e4d11830200b338ce2af16ba9a1f1412086fa5b",
+      "task_count": 6,
+      "dimensions": ["planning", "reasoning", "tool_use", "transfer"]
+    },
+    {
+      "suite_id": "solaceo-general-capability-hard-held-back",
+      "version": "1.0.0",
+      "split": "held_back",
+      "exposure_status": "unexposed_holdout",
+      "path": "benchmarks/general_capability/general_suite_hard_held_back_v1.json",
+      "sha256": "1c207c7e1aefce9046fd782b80598531a429a33db3c8eda2c4e693e18c42921e",
+      "task_count": 4,
+      "dimensions": ["planning", "reasoning", "tool_use", "transfer"]
     }
   ]
 }

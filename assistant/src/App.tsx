@@ -25,7 +25,9 @@ import {
   watchCapture,
   watchUi,
   watchApprovals,
+  watchTelemetry,
   fetchApprovals,
+  fetchTelemetry,
   watchConnection,
   connectedLabels,
   usingBridge,
@@ -467,7 +469,11 @@ export default function App() {
     watchApprovals((packages) => {
       store.getState().setApprovals(packages)
     })
+    watchTelemetry((telemetry) => {
+      store.getState().setTelemetry(telemetry)
+    })
     void fetchApprovals().catch(() => {})
+    void fetchTelemetry().catch(() => {})
     // In bridge mode the conversation lives in the agent session, which is tied
     // to the socket — so a drop silently wipes his memory while the transcript
     // on screen still shows it. Better to say so than to let him quietly forget.

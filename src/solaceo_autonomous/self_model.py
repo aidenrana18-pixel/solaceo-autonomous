@@ -249,7 +249,7 @@ def build_self_model(scorecard_path: Path = SCORECARD_PATH, *, today: date | Non
             {"capability": "Learning from recorded experiments", "status": "partial",
              "evidence": "Verified development summaries feed later bounded research proposals."},
             {"capability": "General reasoning across domains", "status": "partial",
-             "evidence": "A 7-world synthetic benchmark (tool_use, reasoning, planning, memory, transfer, ambiguous_spec/abstention, and AST-sandboxed code_debug) across dev, val, stress-dev, frontier-dev, and two held_back suites shows 20/20 dev, 6/6 stress-dev, 10/10 held-back, 8/8 frontier-dev, and 4/4 frontier-held-back on claude-haiku-5-5; grounded-memory augmentation reduced frontier-held-back mean tool calls (12.25->11.25), cost (-24.5%), and Brier error (0.0519->0.0163)."},
+             "evidence": "A 7-world synthetic benchmark across 8 suites (dev 20/20, val, stress-dev 6/6, held-back 10/10, frontier-dev 8/8, frontier-held-back 4/4, hard-dev 5/6, hard-held-back 3/4 on claude-haiku-5-5) shows grounded-memory reduced frontier-held-back cost (-24.5%) and specialist-critic achieved the lowest mean tool calls (7.83 dev / 7.25 held-back) and Brier error (0.0691 dev / 0.0965 held-back) on non-saturated hard suites, with code_debug multi-fault recovery remaining open."},
             {"capability": "Autonomous source-code repair",
              "status": "implemented and validated" if validated_candidate_packages else "implemented, not yet demonstrated",
              "evidence": (f"{len(validated_candidate_packages)} hash-recorded candidate package(s) contain passed isolated validation checks."

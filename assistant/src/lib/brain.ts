@@ -1,6 +1,6 @@
 import * as bridge from './bridge'
 import type { AskHandlers, Msg } from './anthropic'
-import type { ApprovalPackage, Blade, Panel } from '../store'
+import type { ApprovalPackage, Blade, BrainTelemetry, Panel } from '../store'
 
 export type { AskHandlers, Msg }
 export type { ConnectionState } from './bridge'
@@ -38,6 +38,14 @@ export function watchUi(fn: (op: string, args: any) => void): void {
 
 export function watchApprovals(fn: (packages: ApprovalPackage[]) => void): void {
   bridge.watchApprovals(fn)
+}
+
+export function watchTelemetry(fn: (telemetry: BrainTelemetry) => void): void {
+  bridge.watchTelemetry(fn)
+}
+
+export function fetchTelemetry(): Promise<BrainTelemetry | null> {
+  return bridge.fetchTelemetry()
 }
 
 export function fetchApprovals(): Promise<ApprovalPackage[]> {

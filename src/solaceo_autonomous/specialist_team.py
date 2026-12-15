@@ -15,6 +15,7 @@ from typing import Any, Callable
 from . import durable_runtime, grounded_memory
 from .general_benchmark_agents import ClaudeBenchmarkAgent
 from .planner_provider import ClaudeCodingProvider
+from .research_planner import PlannerError
 
 SPECIALIST_ROLES = ("researcher", "planner", "implementer", "critic")
 
@@ -232,11 +233,13 @@ class SpecialistBenchmarkAgent(ClaudeBenchmarkAgent):
             f"OBSERVATION={json.dumps(observation, ensure_ascii=False)}\n"
             f"RECENT_HISTORY={json.dumps(history[-10:], ensure_ascii=False)}"
         )
-        raw = self._provider.complete_json_text(prompt, schema, max_tokens=1200)
         try:
+            raw = self._provider.complete_json_text(prompt, schema, max_tokens=2400)
             parsed = json.loads(raw)
             args = json.loads(parsed["arguments_json"])
-        except (ValueError, KeyError, TypeError):
+        except (PlannerError, ValueError, KeyError, TypeError) as exc:
+            if "run limit" in str(exc) or "budget" in str(exc).lower():
+                raise
             return {"tool": tool_names[0], "arguments": {"_malformed": True}}
         if not isinstance(args, dict):
             args = {}

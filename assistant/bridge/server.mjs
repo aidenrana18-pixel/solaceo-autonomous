@@ -15,6 +15,7 @@ import {
   appendSessionHistory,
   applyApprovedPackage,
   brainServer,
+  getBrainTelemetry,
   listPendingApprovals,
   loadSessionHistory,
   rejectPendingPackage,
@@ -707,6 +708,17 @@ const handleRequest = async (req, res) => {
     }
   }
 
+  if (req.method === 'GET' && req.url === '/brain/telemetry') {
+    try {
+      const telemetry = await getBrainTelemetry(REPO_ROOT)
+      res.writeHead(200, { ...cors, 'content-type': 'application/json' })
+      return res.end(JSON.stringify({ telemetry }))
+    } catch (err) {
+      res.writeHead(500, { ...cors, 'content-type': 'application/json' })
+      return res.end(JSON.stringify({ error: String(err?.message ?? err) }))
+    }
+  }
+
   if (req.method === 'POST' && (req.url === '/brain/approve' || req.url === '/brain/reject')) {
     if (!originAllowed(origin)) {
       res.writeHead(403, { ...cors, 'content-type': 'application/json' })
@@ -1122,10 +1134,15 @@ const RESULT_FAILURES = {
 
 async function broadcastApprovals() {
   try {
-    const packages = await listPendingApprovals(REPO_ROOT)
-    const frame = JSON.stringify({ type: 'approvals', packages })
+    const telemetry = await getBrainTelemetry(REPO_ROOT)
+    const packages = telemetry.approvals ?? []
+    const approvalFrame = JSON.stringify({ type: 'approvals', packages })
+    const telemetryFrame = JSON.stringify({ type: 'telemetry', telemetry })
     for (const client of wss.clients) {
-      if (client.readyState === client.OPEN) client.send(frame)
+      if (client.readyState === client.OPEN) {
+        client.send(approvalFrame)
+        client.send(telemetryFrame)
+      }
     }
     return packages
   } catch (err) {
@@ -1145,10 +1162,11 @@ wss.on('connection', (socket) => {
       ? ['local_model', 'solaceo_brain']
       : ['claude_api', 'solaceo_brain', 'jarvis', 'jarvis_ui'],
   }))
-  void listPendingApprovals(REPO_ROOT)
-    .then((packages) => {
+  void getBrainTelemetry(REPO_ROOT)
+    .then((telemetry) => {
       if (socket.readyState === socket.OPEN) {
-        socket.send(JSON.stringify({ type: 'approvals', packages }))
+        socket.send(JSON.stringify({ type: 'approvals', packages: telemetry.approvals ?? [] }))
+        socket.send(JSON.stringify({ type: 'telemetry', telemetry }))
       }
     })
     .catch(() => {})

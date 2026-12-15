@@ -322,3 +322,97 @@ def sync_repository_memory(
         "active_entries": sum(1 for e in entries if e.get("status") == "active"),
         "conflicted_entries": sum(1 for e in entries if e.get("status") == "conflicted"),
     }
+
+
+def synthesize_skill(
+    *,
+    skill_name: str,
+    checklist: str,
+    provenance: str,
+    confidence: float = 0.92,
+    scope: str = "research_public",
+    memory_path: Path = DEFAULT_MEMORY_PATH,
+) -> dict[str, Any]:
+    """Promote a verified workflow checklist into a provenance-linked skill entry."""
+    clean_name = re.sub(r"[^a-z0-9._-]+", "-", skill_name.strip().lower()).strip("-")
+    if not clean_name:
+        raise GroundedMemoryError("skill_name must contain alphanumeric characters.")
+    topic = f"skill/{clean_name}"
+    existing = [
+        e for e in _load_entries(memory_path)
+        if e.get("topic_key") == topic and e.get("status") in {"active", "conflicted"}
+    ]
+    claim = f"Skill {clean_name}: {checklist.strip()}"
+    if existing and existing[-1].get("claim") == claim:
+        return existing[-1]
+    return record_memory(
+        kind="skill",
+        topic_key=topic,
+        claim=claim,
+        provenance=provenance,
+        confidence=confidence,
+        scope=scope,
+        supersedes=existing[-1]["memory_id"] if existing else None,
+        memory_path=memory_path,
+    )
+
+
+def retrieve_skills(
+    query: str,
+    *,
+    limit: int = 5,
+    memory_path: Path = DEFAULT_MEMORY_PATH,
+) -> dict[str, Any]:
+    """Retrieve active synthesized skills matching ``query``."""
+    return retrieve_memories(
+        query,
+        allowed_scopes={"research_public", "research_internal"},
+        kinds={"skill"},
+        limit=limit,
+        memory_path=memory_path,
+    )
+
+
+def sync_downstream_failure_memories(
+    *,
+    repo_root: Path = REPO_ROOT,
+    memory_path: Path = DEFAULT_MEMORY_PATH,
+) -> dict[str, Any]:
+    """Ingest synthetic-development downstream scorecard summaries (no sealed data)."""
+    recorded = 0
+    scorecard_path = repo_root / "docs" / "scorecard.json"
+    if scorecard_path.is_file() and not scorecard_path.is_symlink():
+        try:
+            card = json.loads(scorecard_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            card = {}
+        for cat in card.get("categories", []) if isinstance(card, dict) else []:
+            if not isinstance(cat, dict) or cat.get("id") is None:
+                continue
+            cid = str(cat["id"]).lower().replace("_", "-")
+            name = str(cat.get("name", f"category-{cid}"))
+            score = float(cat.get("score") or 0.0)
+            summary = str(cat.get("today", "")).replace("`", "")[:180]
+            topic = f"downstream/scorecard-{cid}"
+            claim = f"Solaceo AI downstream '{name}' ({score}/10): {summary}"
+            existing = [
+                e for e in _load_entries(memory_path)
+                if e.get("topic_key") == topic and e.get("status") in {"active", "conflicted"}
+            ]
+            if existing and existing[-1].get("claim") == claim:
+                continue
+            try:
+                record_memory(
+                    kind="failure" if score < 7.0 else "fact",
+                    topic_key=topic,
+                    claim=claim,
+                    provenance="docs/scorecard.json",
+                    confidence=0.95,
+                    scope="research_internal",
+                    supersedes=existing[-1]["memory_id"] if existing else None,
+                    memory_path=memory_path,
+                )
+                recorded += 1
+            except GroundedMemoryError:
+                continue
+    return {"newly_recorded": recorded, "memory_path": str(memory_path)}

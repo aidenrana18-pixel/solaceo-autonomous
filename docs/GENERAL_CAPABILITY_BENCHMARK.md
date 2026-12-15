@@ -199,6 +199,16 @@ Recorded results on visible development suites (`general_suite_dev_v1.json` 20 t
 `--evaluator-mode`, tasks remain finite deterministic synthetic worlds rather than
 unbounded open-world repositories or multi-hour external tool environments.
 
+### Hard Non-Saturated Suites & Specialist Ablation (`claude-haiku-5-5`, paired equal budget)
+
+To avoid ceiling saturation, two harder suites register multi-fault AST debugging, 5-record ambiguity/contradiction audits, double-fault tool recovery, and 5-variable planning cycles:
+- `general_suite_hard_dev_v1.json` (`solaceo-general-capability-hard-dev`, 6 development tasks, 4 clusters)
+- `general_suite_hard_held_back_v1.json` (`solaceo-general-capability-hard-held-back`, 4 unexposed held-back tasks, evaluated under `--evaluator-mode`)
+
+Using `--run-specialist-ablation` across `ClaudeBenchmarkAgent`, `MemoryPlanClaudeAgent` (with synthesized skills), and `SpecialistBenchmarkAgent`:
+- **`hard-dev` (n=6):** All three agents scored **5/6 (0.833333)**, all failing `hard-debug-001` (`constraint_violation`, `failures_recovered=1/2`). `raw_claude_haiku`: 1 invalid call, `8.0` mean calls (`12` max), Brier `0.069167`, `abs_calibration_gap=0.033333`. `memory_claude_haiku`: `0` invalid calls, `8.5` mean calls (`15` max), Brier `0.09545`, `abs_calibration_gap=0.035`. `specialist_claude_haiku`: `0` invalid calls, lowest **`7.8333`** mean calls (`11` max), lowest Brier **`0.06905`**, and lowest `abs_calibration_gap` **`0.031667`**.
+- **`hard-held-back` (n=4, `--evaluator-mode`):** All three agents scored **3/4 (0.75)**, all failing `hheld-debug-001` (`constraint_violation`, `failures_recovered=1/2`). `raw_claude_haiku`: `7.5` mean calls, Brier `0.10125`, `abs_calibration_gap=0.075`. `memory_claude_haiku`: `7.75` mean calls, Brier `0.128575`, `abs_calibration_gap=0.1225`. `specialist_claude_haiku`: lowest **`7.25`** mean calls, lowest Brier **`0.096475`**, `abs_calibration_gap=0.0925`.
+
 ## Promotion and downstream use
 
 Benchmark results can inform research priorities and candidate improvement packages.

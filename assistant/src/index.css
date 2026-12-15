@@ -2124,3 +2124,22 @@ kbd {
   cursor: pointer;
   padding: 0 4px;
 }
+.telemetry-bar {
+  display: flex;
+  justify-content: flex-end;
+}
+.telemetry-card {
+  font-size: 11px;
+}
+.telemetry-section {
+  margin-top: 6px;
+}
+.telemetry-row {
+  margin-top: 3px;
+  opacity: 0.86;
+  word-break: break-word;
+}
+.telemetry-empty {
+  opacity: 0.55;
+  margin-top: 2px;
+}

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore, type ApprovalPackage } from '../store'
-import { approvePackage, rejectPackage } from '../lib/brain'
+import { approvePackage, fetchTelemetry, rejectPackage } from '../lib/brain'
 
 function ApprovalItem({ pkg }: { pkg: ApprovalPackage }) {
   const [showDiff, setShowDiff] = useState(false)
@@ -128,14 +128,65 @@ function ApprovalItem({ pkg }: { pkg: ApprovalPackage }) {
 }
 
 export function ApprovalCard() {
+  const [showTelemetry, setShowTelemetry] = useState(false)
   const approvals = useStore((s) => s.approvals)
   const notice = useStore((s) => s.approvalNotice)
+  const telemetry = useStore((s) => s.telemetry)
   const setNotice = useStore((s) => s.setApprovalNotice)
-
-  if (approvals.length === 0 && !notice) return null
 
   return (
     <div className="approval-dock">
+      <div className="telemetry-bar">
+        <button
+          type="button"
+          className="approval-toggle"
+          onClick={() => {
+            if (!showTelemetry) void fetchTelemetry().catch(() => {})
+            setShowTelemetry((v) => !v)
+          }}
+        >
+          {showTelemetry
+            ? 'HIDE MEMORY & TASKS'
+            : `MEMORY (${telemetry?.memory.count ?? 0}) · TASKS (${telemetry?.tasks.length ?? 0})`}
+        </button>
+      </div>
+      {showTelemetry && telemetry && (
+        <section className="approval-card telemetry-card" aria-label="Brain memory and tasks">
+          <div className="approval-head">
+            <span className="approval-kicker">DURABLE TASKS & GROUNDED MEMORY</span>
+            <span className="approval-val">SKILLS: {telemetry.memory.skills_count}</span>
+          </div>
+          {telemetry.memory.has_conflicts && (
+            <div className="approval-warn">
+              Memory conflicts detected: {telemetry.memory.conflicts.length}
+            </div>
+          )}
+          <div className="telemetry-section">
+            <div className="approval-label">RECENT TASKS</div>
+            {telemetry.tasks.length === 0 ? (
+              <div className="telemetry-empty">No persisted tasks yet.</div>
+            ) : (
+              telemetry.tasks.slice(0, 4).map((t) => (
+                <div key={t.task_id} className="telemetry-row">
+                  <code>{t.task_id}</code> · {t.status} ({t.cursor ?? 0}/{t.plan_length ?? 0})
+                </div>
+              ))
+            )}
+          </div>
+          <div className="telemetry-section">
+            <div className="approval-label">GROUNDED MEMORY</div>
+            {telemetry.memory.recent.length === 0 ? (
+              <div className="telemetry-empty">No grounded entries yet.</div>
+            ) : (
+              telemetry.memory.recent.slice(0, 4).map((m) => (
+                <div key={m.memory_id} className="telemetry-row">
+                  <strong>[{m.kind}]</strong> {m.claim}
+                </div>
+              ))
+            )}
+          </div>
+        </section>
+      )}
       <AnimatePresence>
         {notice && (
           <motion.div
