@@ -540,13 +540,21 @@ class MemoryPlanClaudeAgent(ClaudeBenchmarkAgent):
             except GroundedMemoryError:
                 skill_entries = []
 
+        prior_rejections = sum(
+            1
+            for h in history
+            if isinstance(h.get("result"), dict) and (h["result"].get("ok") is False or h["result"].get("passed") is False)
+        )
         prompt = (
             "You are operating inside a deterministic tool environment with grounded episodic memory. "
             "Use REMEMBERED_EVIDENCE (all non-stale facts/updates) and LEARNED_SKILLS to choose ONE "
-            "concise next tool call without redundant recall/storage steps. When emitting `confidence` "
-            "(0..1), calibrate honestly: 0.96-0.99 when every spec/check passed cleanly; 0.65-0.85 if uncertain. "
+            "concise next tool call without redundant recall/storage steps. "
+            "If `.py` files share a virtual namespace, NEVER add `import`/`from ... import` or private `_names`. "
+            "When emitting `confidence` (0..1), calibrate strictly on verified pass evidence: "
+            "0.96-0.99 when all specs/checks passed cleanly; 0.45-0.75 if any failure, warning, or ambiguity occurred. "
             "Return JSON with `tool` and `arguments_json`.\n"
             f"OBSERVATION={json.dumps(observation, ensure_ascii=False)}\n"
+            f"EPISODE_WARNINGS={prior_rejections}\n"
             f"LEARNED_SKILLS={json.dumps(skill_entries, ensure_ascii=False)}\n"
             f"REMEMBERED_EVIDENCE={json.dumps(mem_entries, ensure_ascii=False)}\n"
             f"RECENT_HISTORY={json.dumps(history[-6:], ensure_ascii=False)}"

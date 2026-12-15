@@ -15,10 +15,12 @@ import {
   appendSessionHistory,
   applyApprovedPackage,
   brainServer,
+  cancelBrainTask,
   getBrainTelemetry,
   listPendingApprovals,
   loadSessionHistory,
   rejectPendingPackage,
+  syncBrainMemory,
 } from './brain.mjs'
 import { attachLocalChat } from './local.mjs'
 import { displayServer } from './panels.mjs'
@@ -719,7 +721,7 @@ const handleRequest = async (req, res) => {
     }
   }
 
-  if (req.method === 'POST' && (req.url === '/brain/approve' || req.url === '/brain/reject')) {
+  if (req.method === 'POST' && (req.url === '/brain/approve' || req.url === '/brain/reject' || req.url === '/brain/tasks/cancel')) {
     if (!originAllowed(origin)) {
       res.writeHead(403, { ...cors, 'content-type': 'application/json' })
       return res.end(JSON.stringify({ error: 'approval action requires a trusted JARVIS browser origin' }))
@@ -746,8 +748,12 @@ const handleRequest = async (req, res) => {
       let result
       if (req.url === '/brain/approve') {
         result = await applyApprovedPackage(REPO_ROOT, body?.package_id, body?.approve_sha256)
-      } else {
+        await syncBrainMemory(REPO_ROOT).catch(() => {})
+      } else if (req.url === '/brain/reject') {
         result = rejectPendingPackage(REPO_ROOT, body?.package_id, body?.reason)
+        await syncBrainMemory(REPO_ROOT).catch(() => {})
+      } else {
+        result = await cancelBrainTask(REPO_ROOT, body?.task_id)
       }
       const packages = await broadcastApprovals()
       res.writeHead(200, { ...cors, 'content-type': 'application/json' })

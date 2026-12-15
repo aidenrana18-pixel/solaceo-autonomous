@@ -10,6 +10,7 @@ Applying that exact package is a separate owner action.
 from __future__ import annotations
 
 import argparse
+import ast
 import hashlib
 import io
 import json
@@ -33,6 +34,8 @@ MAX_SELECTED_FILES = 5
 MAX_CATALOG_FILES = 100
 MAX_CONTEXT_BYTES = 38 * 1024
 MAX_FILE_BYTES = 32 * 1024
+MAX_OVERSIZED_SOURCE_BYTES = 512 * 1024
+MAX_SLICE_BYTES = 12 * 1024
 MAX_PATCH_BYTES = 24 * 1024
 MAX_PATCH_FILES = 5
 MAX_ARCHIVE_BYTES = 64 * 1024 * 1024
@@ -181,9 +184,9 @@ def select_files(provider: Any, goal: str, model: dict[str, Any],
             or not isinstance(rationale, str) or not 12 <= len(rationale.strip()) <= 1000):
         raise SelfRepairError("File-selection proposal failed local validation.")
 
-    # Selection is semantic, but the provider context is byte-bounded. Greedily
-    # keep the model's highest-ranked files that fit so a valid selection does not
-    # fail later merely because five individually valid files exceed the total cap.
+    # Selection is semantic, but the provider context is byte-bounded. Files larger
+    # than MAX_FILE_BYTES (up to MAX_OVERSIZED_SOURCE_BYTES) are kept using a reserved
+    # slice budget instead of being silently omitted.
     selected: list[str] = []
     selected_bytes = 0
     omitted: list[str] = []
@@ -192,11 +195,19 @@ def select_files(provider: Any, goal: str, model: dict[str, Any],
         if path.is_symlink() or not path.is_file():
             raise SelfRepairError(f"Selected source file is unavailable or outside the candidate allow-list: {rel}")
         size = path.stat().st_size
-        if size > MAX_FILE_BYTES or selected_bytes + size > MAX_CONTEXT_BYTES:
+        if size > MAX_OVERSIZED_SOURCE_BYTES:
             omitted.append(rel)
             continue
+        estimated = size if size <= MAX_FILE_BYTES else MAX_SLICE_BYTES
+        remaining = MAX_CONTEXT_BYTES - selected_bytes
+        if estimated > remaining:
+            if remaining >= 2048:
+                estimated = min(remaining, MAX_SLICE_BYTES)
+            else:
+                omitted.append(rel)
+                continue
         selected.append(rel)
-        selected_bytes += size
+        selected_bytes += estimated
     if not selected:
         raise SelfRepairError("No selected source file fits the bounded model context.")
     if omitted:
@@ -207,24 +218,122 @@ def select_files(provider: Any, goal: str, model: dict[str, Any],
     return selected, rationale
 
 
-def source_context(root: Path, paths: list[str]) -> str:
+def _extract_relevant_slices(rel: str, content: str, goal: str, max_bytes: int) -> str:
+    """Return exact line-numbered slices of an oversized text/Python file relevant to ``goal``."""
+    lines = content.splitlines(keepends=True)
+    total_lines = len(lines)
+    if total_lines == 0:
+        return f"=== FILE {rel} ===\n\n=== END FILE ==="
+
+    terms = {word for word in re.split(r"[^a-z0-9_]+", goal.casefold()) if len(word) >= 3}
+    ranges: list[tuple[int, int, int]] = [(1, min(total_lines, 45), 10_000)]
+
+    parsed_blocks: list[tuple[int, int, str]] = []
+    if rel.endswith(".py"):
+        try:
+            tree = ast.parse(content)
+            for node in tree.body:
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                    end = getattr(node, "end_lineno", node.lineno)
+                    parsed_blocks.append((node.lineno, min(total_lines, end), node.name.casefold()))
+                    if isinstance(node, ast.ClassDef):
+                        for sub in node.body:
+                            if isinstance(sub, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                                sub_end = getattr(sub, "end_lineno", sub.lineno)
+                                parsed_blocks.append((sub.lineno, min(total_lines, sub_end), f"{node.name}.{sub.name}".casefold()))
+        except SyntaxError:
+            parsed_blocks = []
+
+    if not parsed_blocks:
+        step = 60
+        for start in range(1, total_lines + 1, step):
+            parsed_blocks.append((start, min(total_lines, start + step - 1), ""))
+
+    scored: list[tuple[int, int, int]] = []
+    for start, end, sym in parsed_blocks:
+        snippet = "".join(lines[start - 1:end]).casefold()
+        hits = sum(2 if term in sym else 1 for term in terms if term in snippet or term in sym)
+        span = end - start + 1
+        if span > 110:
+            # Center around the highest-density keyword line inside large classes/blocks.
+            best_line = start
+            best_score = -1
+            for ln in range(start, end + 1):
+                line_low = lines[ln - 1].casefold()
+                ls = sum(1 for term in terms if term in line_low)
+                if ls > best_score:
+                    best_score = ls
+                    best_line = ln
+            win_start = max(start, best_line - 35)
+            win_end = min(end, win_start + 109)
+            ranges.append((win_start, win_end, hits * 10 - (win_end - win_start) // 20))
+        else:
+            ranges.append((start, end, hits * 10 - span // 20))
+
+    # Pick highest-scoring ranges within max_bytes, then merge overlapping spans in line order.
+    header = f"=== FILE {rel} (sliced; total_lines={total_lines}; use exact line numbers below for @@ hunks) ===\n"
+    footer = "\n=== END FILE ==="
+    budget = max_bytes - len(header.encode("utf-8")) - len(footer.encode("utf-8"))
+    chosen: list[tuple[int, int]] = []
+    used = 0
+    seen_spans: set[tuple[int, int]] = set()
+    for start, end, _score in sorted(ranges, key=lambda r: (-r[2], r[0])):
+        if (start, end) in seen_spans:
+            continue
+        seen_spans.add((start, end))
+        chunk_bytes = len("".join(lines[start - 1:end]).encode("utf-8")) + 32
+        if used + chunk_bytes <= budget or not chosen:
+            chosen.append((start, end))
+            used += chunk_bytes
+
+    merged: list[tuple[int, int]] = []
+    for start, end in sorted(chosen):
+        if merged and start <= merged[-1][1] + 2:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+        else:
+            merged.append((start, end))
+
+    chunks: list[str] = []
+    for start, end in merged:
+        body = "".join(lines[start - 1:end]).rstrip("\n")
+        chunks.append(f"--- LINES {start}-{end} ---\n{body}")
+    rendered = header + "\n".join(chunks) + footer
+    while len(rendered.encode("utf-8")) > max_bytes and len(chunks) > 1:
+        chunks.pop()
+        rendered = header + "\n".join(chunks) + footer
+    if len(rendered.encode("utf-8")) > max_bytes:
+        rendered = rendered.encode("utf-8")[:max_bytes].decode("utf-8", errors="ignore")
+    return rendered
+
+
+def source_context(root: Path, paths: list[str], *, goal: str = "") -> str:
     parts: list[str] = []
     total = 0
-    for rel in paths:
+    for idx, rel in enumerate(paths):
         path = root / rel
         if not _allowed(rel) or path.is_symlink() or not path.is_file():
             raise SelfRepairError(f"Selected source file is unavailable or outside the candidate allow-list: {rel}")
         data = path.read_bytes()
-        if len(data) > MAX_FILE_BYTES:
-            raise SelfRepairError(f"Selected file exceeds {MAX_FILE_BYTES} bytes: {rel}")
+        if len(data) > MAX_OVERSIZED_SOURCE_BYTES:
+            raise SelfRepairError(f"Selected file exceeds {MAX_OVERSIZED_SOURCE_BYTES} bytes: {rel}")
         try:
             content = data.decode("utf-8")
         except UnicodeDecodeError:
             raise SelfRepairError(f"Selected file is not UTF-8 text: {rel}") from None
-        total += len(data)
-        if total > MAX_CONTEXT_BYTES:
+        remaining_files = len(paths) - idx - 1
+        reserve = min(remaining_files * 2048, MAX_CONTEXT_BYTES // 2)
+        available = MAX_CONTEXT_BYTES - total - reserve
+        if len(data) <= MAX_FILE_BYTES and len(data) <= available:
+            block = f"=== FILE {rel} ===\n{content}\n=== END FILE ==="
+        else:
+            slice_budget = min(MAX_SLICE_BYTES, MAX_CONTEXT_BYTES - total)
+            if slice_budget < 1024:
+                raise SelfRepairError("Selected source context exceeds the bounded prompt size.")
+            block = _extract_relevant_slices(rel, content, goal, slice_budget)
+        total += len(block.encode("utf-8"))
+        if total > MAX_CONTEXT_BYTES + 512:
             raise SelfRepairError("Selected source context exceeds the bounded prompt size.")
-        parts.append(f"=== FILE {rel} ===\n{content}\n=== END FILE ===")
+        parts.append(block)
     return "\n\n".join(parts)
 
 
@@ -270,7 +379,7 @@ def validate_patch(value: dict[str, Any], selected: list[str]) -> dict[str, Any]
 def draft_patch(provider: Any, goal: str, model: dict[str, Any],
                 files: list[str], selection_rationale: str, root: Path = REPO_ROOT,
                 feedback: str = "") -> dict[str, Any]:
-    context = source_context(root, files)
+    context = source_context(root, files, goal=goal)
     schema = {"type": "object", "properties": {
         "patch": {"type": "string", "minLength": 20, "maxLength": MAX_PATCH_BYTES},
         "summary": {"type": "string", "minLength": 12, "maxLength": 500},

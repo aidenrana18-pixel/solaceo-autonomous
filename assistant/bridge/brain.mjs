@@ -16,6 +16,7 @@ import { z } from 'zod'
 const activeWork = new Set()
 const PACKAGE_ID_RE = /^improvement-[A-Za-z0-9_-]{6,80}$/
 const SHA256_RE = /^[0-9a-f]{64}$/
+const TASK_ID_RE = /^[a-zA-Z0-9._-]{3,64}$/
 
 function resolvePython(repoRoot) {
   if (process.env.SOLACEO_PYTHON) return process.env.SOLACEO_PYTHON
@@ -118,6 +119,27 @@ export async function getBrainTelemetry(repoRoot) {
     'print(json.dumps(brain_telemetry(), ensure_ascii=False))',
   ].join('; ')
   return invoke(repoRoot, ['-c', code])
+}
+
+export async function syncBrainMemory(repoRoot) {
+  const code = [
+    'import json',
+    'from solaceo_autonomous.grounded_memory import sync_repository_memory',
+    'print(json.dumps(sync_repository_memory(), ensure_ascii=False))',
+  ].join('; ')
+  return invoke(repoRoot, ['-c', code])
+}
+
+export async function cancelBrainTask(repoRoot, taskId) {
+  if (typeof taskId !== 'string' || !TASK_ID_RE.test(taskId)) {
+    throw new Error('Invalid durable task ID.')
+  }
+  const code = [
+    'import json, sys',
+    'from solaceo_autonomous.agent_brain import cancel_brain_task',
+    'print(json.dumps(cancel_brain_task(sys.argv[1]), ensure_ascii=False))',
+  ].join('; ')
+  return invoke(repoRoot, ['-c', code, taskId])
 }
 
 export async function applyApprovedPackage(repoRoot, packageId, approveSha256) {
@@ -261,12 +283,18 @@ export function brainServer(repoRoot, provider = 'local', onApprovalsChanged = n
           return { isError: true, content: [{ type: 'text', text: 'This JARVIS query has already used its one bounded brain-work run.' }] }
         }
         brainWorkUsed = true
+        const pollTimer = onApprovalsChanged
+          ? setInterval(() => { void onApprovalsChanged() }, 2500)
+          : null
         try {
-          const result = await runBrainAction(repoRoot, 'brain_work', { goal }, provider)
           void onApprovalsChanged?.()
+          const result = await runBrainAction(repoRoot, 'brain_work', { goal }, provider)
           return { content: [{ type: 'text', text: JSON.stringify(result) }] }
         } catch (error) {
           return { isError: true, content: [{ type: 'text', text: error.message }] }
+        } finally {
+          if (pollTimer) clearInterval(pollTimer)
+          void onApprovalsChanged?.()
         }
       }),
     ],

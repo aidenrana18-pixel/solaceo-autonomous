@@ -16,6 +16,7 @@ import json
 import os
 import re
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -200,9 +201,11 @@ def evaluate_agent(
         evaluator_mode=evaluator_mode,
         manifest_path=manifest_path,
     )
+    t0 = time.monotonic()
     episodes = [run_episode(task, agent) for task in suite["tasks"]]
+    duration_seconds = round(time.monotonic() - t0, 3)
     usage = agent.budget_report() if hasattr(agent, "budget_report") else None
-    return build_general_report(
+    report = build_general_report(
         suite=suite,
         suite_bytes=raw,
         episodes=episodes,
@@ -213,6 +216,8 @@ def evaluate_agent(
         redact_episode_details=evaluator_mode,
         agent_usage=usage,
     )
+    report["duration_seconds"] = duration_seconds
+    return report
 
 
 def run_baselines_and_compare(
@@ -415,43 +420,6 @@ def main(argv: list[str] | None = None) -> int:
             fd = os.open(args.out, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
             with os.fdopen(fd, "w", encoding="utf-8") as stream:
                 stream.write(rendered)
-        elif args.run_specialist_ablation:
-            from .specialist_team import SpecialistBenchmarkAgent
-
-            raw_claude = evaluate_agent(
-                args.suite,
-                ClaudeBenchmarkAgent(max_budget_usd=args.max_budget_usd),
-                claim_level="model_agent_evaluation",
-                allow_validation=args.allow_validation,
-                evaluator_mode=args.evaluator_mode,
-            )
-            mem_claude = evaluate_agent(
-                args.suite,
-                MemoryPlanClaudeAgent(max_budget_usd=args.max_budget_usd),
-                claim_level="model_agent_evaluation",
-                allow_validation=args.allow_validation,
-                evaluator_mode=args.evaluator_mode,
-            )
-            spec_claude = evaluate_agent(
-                args.suite,
-                SpecialistBenchmarkAgent(max_budget_usd=args.max_budget_usd),
-                claim_level="model_agent_evaluation",
-                allow_validation=args.allow_validation,
-                evaluator_mode=args.evaluator_mode,
-            )
-            output = {
-                "benchmark_version": "solaceo-general-capability-v2",
-                "reports": {
-                    "raw_claude_haiku": raw_claude,
-                    "memory_claude_haiku": mem_claude,
-                    "specialist_claude_haiku": spec_claude,
-                },
-                "paired_comparisons": {
-                    "memory_vs_raw_claude": paired_comparison(mem_claude, raw_claude),
-                    "specialist_vs_raw_claude": paired_comparison(spec_claude, raw_claude),
-                    "specialist_vs_memory_claude": paired_comparison(spec_claude, mem_claude),
-                },
-            }
         else:
             print(rendered, end="")
         return 0

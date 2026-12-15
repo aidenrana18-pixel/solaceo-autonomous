@@ -222,12 +222,31 @@ class SpecialistBenchmarkAgent(ClaudeBenchmarkAgent):
             "required": ["tool", "arguments_json", "critic_check"],
             "additionalProperties": False,
         }
+        is_code_debug = "run_checks" in tool_names or "submit_fix" in tool_names
+        prior_rejections = sum(
+            1
+            for h in history
+            if isinstance(h.get("result"), dict) and (h["result"].get("ok") is False or h["result"].get("passed") is False)
+        )
         role_note = (
             "Act sequentially as Researcher -> Planner -> Critic: verify every citation/test constraint "
-            "in `critic_check` before choosing a terminal action."
+            "and edge case in `critic_check` before choosing a terminal action."
             if is_critical_step
             else "Act as Researcher -> Planner: inspect before acting and track dependencies."
         )
+        if is_code_debug:
+            role_note += (
+                " CODE_DEBUG DISCIPLINE: (1) Read EVERY file/spec completely before editing. "
+                "(2) All `.py` files share ONE virtual namespace: NEVER add `import`/`from ... import` "
+                "or private/dunder `_names` (violating AST rules immediately triggers a fatal constraint_violation). "
+                "(3) Conserve `run_checks` budget: verify ALL edge cases (validation, bounds, clamping, types, unsorted/empty) "
+                "before running checks, ensure `run_checks` passes AFTER your final edit, and do NOT call `submit_fix` until verified."
+            )
+        if prior_rejections > 0:
+            role_note += (
+                f" CALIBRATION: {prior_rejections} prior failed/rejected step(s) occurred; "
+                "lower `confidence` into 0.45-0.75 if any constraint or test ambiguity remains."
+            )
         prompt = (
             f"{role_note} Return JSON with `tool`, `arguments_json`, and a brief `critic_check`.\n"
             f"OBSERVATION={json.dumps(observation, ensure_ascii=False)}\n"

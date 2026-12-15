@@ -378,7 +378,7 @@ def sync_downstream_failure_memories(
     repo_root: Path = REPO_ROOT,
     memory_path: Path = DEFAULT_MEMORY_PATH,
 ) -> dict[str, Any]:
-    """Ingest synthetic-development downstream scorecard summaries (no sealed data)."""
+    """Ingest synthetic-development downstream scorecard & run summaries (no sealed data)."""
     recorded = 0
     scorecard_path = repo_root / "docs" / "scorecard.json"
     if scorecard_path.is_file() and not scorecard_path.is_symlink():
@@ -415,4 +415,113 @@ def sync_downstream_failure_memories(
                 recorded += 1
             except GroundedMemoryError:
                 continue
+
+    runs_dir = repo_root / "src" / "solaceo_autonomous" / "runs"
+    if runs_dir.is_dir():
+        try:
+            from . import research_history
+
+            runs = research_history.verified_completed_runs()
+        except Exception:
+            runs = []
+        best_by_ds: dict[str, tuple[float, str]] = {}
+        for run in runs:
+            metrics_map = run.get("development_metrics") or {}
+            accs = [
+                float(m["accuracy"])
+                for m in metrics_map.values()
+                if isinstance(m, dict) and isinstance(m.get("accuracy"), (int, float))
+            ]
+            if not accs:
+                continue
+            top_acc = max(accs)
+            for ds in run.get("dataset_ids", []):
+                prev = best_by_ds.get(ds)
+                if prev is not None and top_acc < prev[0] - 0.02:
+                    slug = re.sub(r"[^a-z0-9._-]+", "-", str(ds).lower()).strip("-")
+                    topic = f"downstream/regression-{slug}"
+                    claim = (
+                        f"Development accuracy regressed on {ds}: latest={top_acc:.4f} vs best={prev[0]:.4f} "
+                        f"(run={run.get('run_id')})."
+                    )
+                    existing = [
+                        e for e in _load_entries(memory_path)
+                        if e.get("topic_key") == topic and e.get("status") in {"active", "conflicted"}
+                    ]
+                    if existing and existing[-1].get("claim") == claim:
+                        continue
+                    try:
+                        record_memory(
+                            kind="failure",
+                            topic_key=topic,
+                            claim=claim,
+                            provenance=f"research_history:{run.get('run_id')}",
+                            confidence=0.95,
+                            scope="research_internal",
+                            supersedes=existing[-1]["memory_id"] if existing else None,
+                            memory_path=memory_path,
+                        )
+                        recorded += 1
+                    except GroundedMemoryError:
+                        continue
+                if prev is None or top_acc > prev[0]:
+                    best_by_ds[ds] = (top_acc, str(run.get("run_id", "")))
     return {"newly_recorded": recorded, "memory_path": str(memory_path)}
+
+
+def distill_and_prune_skills(
+    dev_report: dict[str, Any],
+    *,
+    baseline_report: dict[str, Any] | None = None,
+    memory_path: Path = DEFAULT_MEMORY_PATH,
+) -> dict[str, Any]:
+    """Distill dev-only failure patterns into skills and supersede regression-inducing skills."""
+    if dev_report.get("split") == "held_back":
+        raise GroundedMemoryError("Cannot distill or prune skills from held_back splits.")
+
+    distilled: list[str] = []
+    pruned: list[str] = []
+    suite_id = str(dev_report.get("suite_id", "dev-suite"))
+    taxonomy = dev_report.get("failure_taxonomy") if isinstance(dev_report.get("failure_taxonomy"), dict) else {}
+
+    if "constraint_violation" in taxonomy:
+        entry = synthesize_skill(
+            skill_name="tool_use-ast-debugging",
+            checklist=(
+                "Read all files/specs before editing; never add `import` or private `_names` across shared "
+                "virtual `.py` namespaces; check bounds/exceptions carefully; verify with `run_checks` after final edit."
+            ),
+            provenance=f"distill:{suite_id}#constraint_violation",
+            confidence=0.95,
+            scope="research_public",
+            memory_path=memory_path,
+        )
+        distilled.append(entry["topic_key"])
+
+    if baseline_report is not None and baseline_report.get("split") != "held_back":
+        base_rate = float(baseline_report.get("overall", {}).get("rate", 0.0))
+        cand_rate = float(dev_report.get("overall", {}).get("rate", 0.0))
+        base_brier = float(baseline_report.get("calibration", {}).get("brier_score", 0.0))
+        cand_brier = float(dev_report.get("calibration", {}).get("brier_score", 0.0))
+        base_calls = float(baseline_report.get("overall", {}).get("mean_tool_calls", 0.0))
+        cand_calls = float(dev_report.get("overall", {}).get("mean_tool_calls", 0.0))
+        if cand_rate <= base_rate and cand_brier > base_brier + 0.01 and cand_calls > base_calls:
+            entries = _load_entries(memory_path)
+            by_dim = dev_report.get("by_dimension") if isinstance(dev_report.get("by_dimension"), dict) else {}
+            changed = False
+            for entry in entries:
+                if entry.get("kind") != "skill" or entry.get("status") != "active":
+                    continue
+                topic = str(entry.get("topic_key", ""))
+                # Prune skills for dimensions that stayed under 1.0 when overall calibration regressed.
+                weak_dims = [dim for dim, stats in by_dim.items() if isinstance(stats, dict) and float(stats.get("rate", 1.0)) < 1.0]
+                if not weak_dims or any(topic.startswith(f"skill/{dim}") for dim in weak_dims):
+                    continue
+                entry["status"] = "superseded"
+                entry["superseded_by"] = f"pruned:{suite_id}"
+                pruned.append(topic)
+                changed = True
+            if changed:
+                _write_entries(memory_path, entries)
+
+    return {"distilled": distilled, "pruned": pruned, "memory_path": str(memory_path)}

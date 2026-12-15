@@ -274,3 +274,68 @@ def test_prepare_validated_durable_resumes_without_repeating_completed_steps(tmp
     telemetry = ab.brain_telemetry()
     assert set(telemetry) == {"approvals", "tasks", "memory"}
     assert len(telemetry["tasks"]) == 1
+
+
+def test_self_repair_slices_oversized_source_files(tmp_path):
+    from solaceo_autonomous import self_repair_agent as sra
+
+    mod_rel = "src/solaceo_autonomous/big_mod.py"
+    mod_path = tmp_path / mod_rel
+    mod_path.parent.mkdir(parents=True)
+    # Build >36 KiB file with a target function matching the goal near the middle
+    filler = "\n".join(f"def helper_{i}(x):\n    return x + {i}\n" for i in range(950))
+    target_fn = (
+        "\ndef validate_billing_discount(items, discount_pct):\n"
+        "    if discount_pct < 0 or discount_pct > 100:\n"
+        "        raise ValueError('bad discount')\n"
+        "    return len(items)\n"
+    )
+    mod_path.write_text("# Header\nCONST = 1\n" + filler + target_fn + filler[:2000], encoding="utf-8")
+    assert mod_path.stat().st_size > sra.MAX_FILE_BYTES
+
+    ctx = sra.source_context(tmp_path, [mod_rel], goal="Fix validate_billing_discount ValueError check")
+    assert "(sliced; total_lines=" in ctx
+    assert "def validate_billing_discount" in ctx
+    assert len(ctx.encode("utf-8")) <= sra.MAX_SLICE_BYTES
+
+
+def test_distill_and_prune_skills_blocks_holdout_and_prunes_regression(tmp_path):
+    mem_path = tmp_path / "memory.jsonl"
+    gm.synthesize_skill(
+        skill_name="memory-verbose-notes",
+        checklist="Always record verbose notes on every trivial step.",
+        provenance="seed",
+        memory_path=mem_path,
+    )
+    with pytest.raises(gm.GroundedMemoryError):
+        gm.distill_and_prune_skills({"split": "held_back", "failure_taxonomy": {}}, memory_path=mem_path)
+
+    base = {
+        "split": "development",
+        "suite_id": "hard-dev",
+        "overall": {"rate": 0.8333, "mean_tool_calls": 8.0},
+        "calibration": {"brier_score": 0.069},
+    }
+    dev = {
+        "split": "development",
+        "suite_id": "hard-dev",
+        "overall": {"rate": 0.8333, "mean_tool_calls": 8.5},
+        "calibration": {"brier_score": 0.095},
+        "by_dimension": {"tool_use": {"rate": 0.0}, "memory": {"rate": 1.0}},
+        "failure_taxonomy": {"constraint_violation": {"count": 1}},
+    }
+    res = gm.distill_and_prune_skills(dev, baseline_report=base, memory_path=mem_path)
+    assert "skill/tool_use-ast-debugging" in res["distilled"]
+    assert "skill/memory-verbose-notes" in res["pruned"]
+    assert gm.retrieve_skills("verbose notes", memory_path=mem_path)["count"] == 0
+
+
+def test_cancel_brain_task_sets_cooperative_cancel_flag(tmp_path, monkeypatch):
+    from solaceo_autonomous import agent_brain as ab
+
+    state_dir = tmp_path / "tasks"
+    dr.create_task("brain-cancel-1", "Cancel test task", ["step1"], state_dir=state_dir)
+    orig_cancel = dr.request_cancel
+    monkeypatch.setattr(dr, "request_cancel", lambda tid: orig_cancel(tid, state_dir=state_dir))
+    res = ab.cancel_brain_task("brain-cancel-1")
+    assert res["cancel_requested"] is True

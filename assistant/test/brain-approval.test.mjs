@@ -7,6 +7,7 @@ import {
   appendSessionHistory,
   applyApprovedPackage,
   brainServer,
+  cancelBrainTask,
   loadSessionHistory,
   rejectPendingPackage,
 } from '../bridge/brain.mjs'
@@ -21,6 +22,10 @@ test('brain approval bridge rejects malformed package IDs and digests', async ()
     await assert.rejects(
       () => applyApprovedPackage(repo, 'improvement-20261216T000000Z-abc123', 'not-a-sha'),
       /Invalid patch SHA-256/,
+    )
+    await assert.rejects(
+      () => cancelBrainTask(repo, '../evil'),
+      /Invalid durable task ID/,
     )
     assert.throws(
       () => rejectPendingPackage(repo, '../evil'),

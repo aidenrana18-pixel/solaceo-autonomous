@@ -60,6 +60,10 @@ export function rejectPackage(packageId: string, reason?: string) {
   return bridge.rejectPackage(packageId, reason)
 }
 
+export function cancelTask(taskId: string) {
+  return bridge.cancelTask(taskId)
+}
+
 export function watchCapture(
   fn: (req: bridge.CaptureRequest) => Promise<bridge.CaptureResult>,
 ): void {

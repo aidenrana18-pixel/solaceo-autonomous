@@ -175,6 +175,18 @@ export async function rejectPackage(
   return packages
 }
 
+export async function cancelTask(taskId: string): Promise<void> {
+  const res = await fetch(`${BRIDGE_HTTP_URL}/brain/tasks/cancel`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ task_id: taskId }),
+  })
+  const data = (await res.json()) as { ok?: boolean; error?: string }
+  if (!res.ok || !data.ok) {
+    throw new Error(data.error || `Task cancel failed (${res.status}).`)
+  }
+}
+
 /**
  * Connection state, for the UI.
  *

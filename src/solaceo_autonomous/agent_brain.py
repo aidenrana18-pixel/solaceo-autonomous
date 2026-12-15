@@ -87,6 +87,11 @@ def pending_approval_details() -> list[dict[str, Any]]:
     return items
 
 
+def cancel_brain_task(task_id: str) -> dict[str, Any]:
+    """Request cooperative cancellation of a durable brain task by ID."""
+    return durable_runtime.request_cancel(task_id)
+
+
 def brain_telemetry() -> dict[str, Any]:
     """Return read-only pending approvals, durable tasks, and grounded memory telemetry."""
     mem = grounded_memory.retrieve_memories(

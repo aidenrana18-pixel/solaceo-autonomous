@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore, type ApprovalPackage } from '../store'
-import { approvePackage, fetchTelemetry, rejectPackage } from '../lib/brain'
+import { approvePackage, cancelTask, fetchTelemetry, rejectPackage } from '../lib/brain'
 
 function ApprovalItem({ pkg }: { pkg: ApprovalPackage }) {
   const [showDiff, setShowDiff] = useState(false)
@@ -168,7 +168,18 @@ export function ApprovalCard() {
             ) : (
               telemetry.tasks.slice(0, 4).map((t) => (
                 <div key={t.task_id} className="telemetry-row">
-                  <code>{t.task_id}</code> · {t.status} ({t.cursor ?? 0}/{t.plan_length ?? 0})
+                  <span>
+                    <code>{t.task_id}</code> · {t.status} ({t.cursor ?? 0}/{t.plan_length ?? 0})
+                  </span>
+                  {(t.status === 'running' || t.status === 'pending') && (
+                    <button
+                      type="button"
+                      className="telemetry-cancel"
+                      onClick={() => void cancelTask(t.task_id).catch(() => {})}
+                    >
+                      CANCEL
+                    </button>
+                  )}
                 </div>
               ))
             )}
