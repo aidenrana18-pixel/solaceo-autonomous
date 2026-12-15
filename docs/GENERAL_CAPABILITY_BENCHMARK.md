@@ -199,6 +199,8 @@ Recorded results on visible development suites (`general_suite_dev_v1.json` 20 t
 `--evaluator-mode`, tasks remain finite deterministic synthetic worlds rather than
 unbounded open-world repositories or multi-hour external tool environments.
 
+Open item: the hard-dev `hard-debug-001` and held-back `hheld-debug-001` tasks both fail with `constraint_violation` (`failures_recovered=1/2`) for all three agents; the fix belongs in the ConstraintLab/multi-fault debugging logic in `general_benchmark_worlds.py` and the agents in `general_benchmark_agents.py`, which are outside this change, so no improvement is claimed here.
+
 ### Hard Non-Saturated Suites & Specialist Ablation (`claude-haiku-5-5`, paired equal budget)
 
 To avoid ceiling saturation, two harder suites register multi-fault AST debugging, 5-record ambiguity/contradiction audits, double-fault tool recovery, and 5-variable planning cycles:

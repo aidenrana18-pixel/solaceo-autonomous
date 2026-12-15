@@ -1,0 +1,60 @@
+{
+  "base_commit": "d38e973228a2528e695e87ee5eb03a88fd5b4bbe",
+  "base_file_hashes": {
+    "docs/GENERAL_CAPABILITY_BENCHMARK.md": "9ace9b9627dabc697fac060e3fa685e6b0607809d2d596f48b4ef26a97e67114"
+  },
+  "candidate_archive_sha256": "60a78095783f2a450389cc930c2b9005c29da958061e49d000af6ba34ededc46",
+  "changed_paths": [
+    "docs/GENERAL_CAPABILITY_BENCHMARK.md"
+  ],
+  "created_utc": "2026-12-15T19:13:29.857852Z",
+  "evidence": [
+    "Coding model provider: anthropic-claude:claude-haiku-5-5",
+    "Self-model SHA-256: 94da63bc34a738e69d1715ec610e130cc7dd3181b695e6aaeeb23dff79ac6121",
+    "Scorecard SHA-256: 5087b7ed312f684c897d7a53f97cb32087b03305cb8fb357524b46d5133b5426",
+    "Modal source archive SHA-256: 60a78095783f2a450389cc930c2b9005c29da958061e49d000af6ba34ededc46"
+  ],
+  "package_id": "improvement-20261215T191329Z-02732e4f1da2",
+  "package_sha256": "e2e61314279cd4be534fbcc7bf9efcbaa1f67861f8994da7894d0c24bdbe8c1a",
+  "patch": "diff --git a/docs/GENERAL_CAPABILITY_BENCHMARK.md b/docs/GENERAL_CAPABILITY_BENCHMARK.md\n--- a/docs/GENERAL_CAPABILITY_BENCHMARK.md\n+++ b/docs/GENERAL_CAPABILITY_BENCHMARK.md\n@@ -118,4 +118,6 @@\n `--evaluator-mode`, tasks remain finite deterministic synthetic worlds rather than\n unbounded open-world repositories or multi-hour external tool environments.\n+\n+Open item: the hard-dev `hard-debug-001` and held-back `hheld-debug-001` tasks both fail with `constraint_violation` (`failures_recovered=1/2`) for all three agents; the fix belongs in the ConstraintLab/multi-fault debugging logic in `general_benchmark_worlds.py` and the agents in `general_benchmark_agents.py`, which are outside this change, so no improvement is claimed here.\n \n ### Hard Non-Saturated Suites & Specialist Ablation (`claude-haiku-5-5`, paired equal budget)\n",
+  "patch_sha256": "6a0f27ebf80a3dec2a7d8155dd5697156af163beffc8a72b4969af7ef58f10bc",
+  "rationale": "The observed constraint_violation failures originate in ConstraintLabWorld and the agent implementations, which were not included in SOURCE_CONTEXT, so a code fix cannot be safely drafted from the supplied context. Recording the open item in the protocol doc is the smallest honest change that preserves task success and held-back isolation, and it does not touch evaluator, policy, or approval code.\n\nFile selection: The goal concerns constraint_violation failures in the hard-dev general capability suite. ConstraintLabWorld and its CSP solver live in general_benchmark_worlds.py, the suite runner and held-back separation logic live in general_benchmark.py, and the agents that produce the violating solutions live in general_benchmark_agents.py. The benchmark protocol document defines the dev/held-back separation that must be preserved, and the existing general benchmark tests guard task success and isolation. Policy, governance, sandbox, and approval code were intentionally excluded. Omitted files that exceed the fixed context budget: src/solaceo_autonomous/general_benchmark_worlds.py, src/solaceo_autonomous/general_benchmark_agents.py, tests/test_general_benchmark.py",
+  "risks": [
+    "The hunk line numbers are estimated and may need offset adjustment when applied with git apply. The change adds no capability improvement. Its text could go stale once the failure is fixed. Nothing was executed or tested."
+  ],
+  "rollback": "Revert the single hunk in docs/GENERAL_CAPABILITY_BENCHMARK.md, for example with git apply -R on this patch or by deleting the added blank line and the Open item paragraph. No code, data, or manifest changes are involved.",
+  "schema_version": "solaceo-improvement-package-v1",
+  "source_snapshot_sha256": "4201ac064407d806205abdd97dbbdca9f6a0c12b270a35543633c6ca83fc0f11",
+  "status": "awaiting_owner_approval",
+  "summary": "Documentation-only change that records the open constraint_violation failure on hard-dev task hard-debug-001 and its held-back counterpart, and points to the files where a real fix would belong. No code behavior changes.",
+  "validation": {
+    "archive_sha256": "60a78095783f2a450389cc930c2b9005c29da958061e49d000af6ba34ededc46",
+    "base_sha256": "4201ac064407d806205abdd97dbbdca9f6a0c12b270a35543633c6ca83fc0f11",
+    "checks": [
+      {
+        "details": "returncode=0; timed_out=False",
+        "name": "git_apply_check",
+        "status": "passed"
+      },
+      {
+        "details": "returncode=0; timed_out=False",
+        "name": "git_apply",
+        "status": "passed"
+      },
+      {
+        "details": "returncode=0; timed_out=False",
+        "name": "compileall",
+        "status": "passed"
+      },
+      {
+        "details": "........................................................................ [ 17%]\n........................................................................ [ 35%]\n........................................................................ [ 52%]\n........................................................................ [ 70%]\n.............................................s.......................... [ 88%]\n................................................                         [100%]\n407 passed, 3 skipped, 6 deselected in 15.60s",
+        "name": "pytest",
+        "status": "passed"
+      }
+    ],
+    "report_sha256": "e7c2876e528f18f9af4fe63e415d6f1014f9aa57d58e4af6ccde02f163ba7291",
+    "run_id": "6a0f27ebf80a3dec2a7d8155dd569715",
+    "runner": "Modal restricted function, outbound network blocked",
+    "status": "passed"
+  }
+}
