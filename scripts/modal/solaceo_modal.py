@@ -36,7 +36,7 @@ image = (
     .apt_install("curl", "ca-certificates", "zstd", "git")
     .run_commands("curl -fsSL https://ollama.com/install.sh | sh")
     .pip_install("pytest>=8", "pytest-cov>=5", "numpy", "jsonschema", "torch", "sentence-transformers>=3.4",
-                 "huggingface_hub")
+                 "huggingface_hub", "onnx", "onnxruntime", "tokenizers")
     .env({"HF_HUB_DISABLE_TELEMETRY": "1", "OLLAMA_MODELS": "/cache/ollama", "OLLAMA_HOST": "127.0.0.1:11434"})
     .add_local_dir(REPO, "/src-repo", ignore=IGNORE)
     .add_local_dir(ROUTER, "/router", ignore=IGNORE)
@@ -117,6 +117,18 @@ def tests() -> tuple[int, str]:
             "&& python scripts/check_coverage.py /work/coverage.json "
             "&& python -m solaceo_autonomous.scorecard check", capture_output=True)
     return r.returncode, (r.stdout + r.stderr)[-6000:]
+
+
+@app.function(cpu=4, memory=4096, timeout=1800, volumes={"/cache": cache})
+def onnx_parity() -> tuple[int, str, bytes]:
+    env = _prepare()
+    os.environ.update(env)
+    _fetch_minilm()
+    cache.commit()
+    before = _snapshot()
+    r = _sh(["python", "scripts/verify_onnx_parity.py", "--out", "docs/reports/safety_net/onnx-parity.json"],
+            capture_output=True)
+    return r.returncode, (r.stdout + r.stderr)[-12000:], _changed_tar(before)
 
 
 @app.function(gpu="T4", cpu=4, memory=16384, timeout=4 * 3600, volumes={"/cache": cache}, max_containers=2)
@@ -202,6 +214,13 @@ def main(task: str = "tests", planner: str = "backstop11-budget", dataset: str =
     if task == "tests":
         code, log = tests.remote()
         print(log)
+        raise SystemExit(code)
+    if task == "onnx_parity":
+        code, log, tar = onnx_parity.remote()
+        print(log)
+        with tarfile.open(fileobj=io.BytesIO(tar), mode="r:gz") as t:
+            t.extractall(REPO, filter="data")
+            print("wrote into the repo:", *t.getnames(), sep="\n  ")
         raise SystemExit(code)
     code, stdout, tar = evaluate.remote(task, planner, dataset, judge_model, judge_prompt, sets, judge_all, writer)
     print(stdout[-3000:])
