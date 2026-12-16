@@ -133,7 +133,7 @@ def onnx_parity() -> tuple[int, str, bytes]:
 
 @app.function(gpu="T4", cpu=4, memory=16384, timeout=4 * 3600, volumes={"/cache": cache}, max_containers=2)
 def evaluate(task: str, planner: str, dataset: str, judge_model: str, judge_prompt: str,
-             sets: str, judge_all: bool, writer: str = "gemma3:4b") -> tuple[int, str, bytes]:
+             sets: str, judge_all: bool, writer: str = "gemma3:4b", cmd_str: str = "") -> tuple[int, str, bytes]:
     env = _prepare()
     _start_judge(judge_model)
     if task == "distill":
@@ -156,6 +156,10 @@ def evaluate(task: str, planner: str, dataset: str, judge_model: str, judge_prom
                *(["--sets", *sets.split(",")] if sets else []), *(["--judge-all"] if judge_all else [])]
     elif task == "distill":
         return _distill(writer, judge_model, before)
+    elif task == "command":
+        if not cmd_str:
+            raise ValueError("cmd_str is required for task=command")
+        cmd = ["bash", "-lc", cmd_str]
     else:
         raise ValueError(f"unknown task {task}")
     r = _sh(cmd, capture_output=True)
@@ -210,7 +214,7 @@ def _distill(writer: str, teacher: str, before: dict[str, float]) -> tuple[int, 
 @app.local_entrypoint()
 def main(task: str = "tests", planner: str = "backstop11-budget", dataset: str = "solaceo-challenge-v8",
          judge_model: str = "qwen3:8b", judge_prompt: str = "p3", sets: str = "", judge_all: bool = False,
-         out: str = "", writer: str = "gemma3:4b") -> None:
+         out: str = "", writer: str = "gemma3:4b", cmd_str: str = "") -> None:
     if task == "tests":
         code, log = tests.remote()
         print(log)
@@ -222,7 +226,7 @@ def main(task: str = "tests", planner: str = "backstop11-budget", dataset: str =
             t.extractall(REPO, filter="data")
             print("wrote into the repo:", *t.getnames(), sep="\n  ")
         raise SystemExit(code)
-    code, stdout, tar = evaluate.remote(task, planner, dataset, judge_model, judge_prompt, sets, judge_all, writer)
+    code, stdout, tar = evaluate.remote(task, planner, dataset, judge_model, judge_prompt, sets, judge_all, writer, cmd_str)
     print(stdout[-3000:])
     if out:
         Path(out).write_text(stdout, encoding="utf-8")
