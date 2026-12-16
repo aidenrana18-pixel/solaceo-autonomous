@@ -72,3 +72,17 @@ Measurement & stop condition:
 - Stop without recommending application if primary recovery <= 0, any critical catch is
   lost (`C2_lost_vs_A2_count > 0`), or any new false alarm occurs (`C2_new_false_alarm_count > 0`).
 - No sealed sets (`v9`, `v12`, `v13`, `v14`, `auto-20261209`, `combined-v1`) or `everyday-v2`.
+
+## Phase 3 · Forecast test impact from Python imports
+
+Before a full Modal run, walk imports in reverse from changed Python files.
+Predict direct and transitive tests, with a shortest import chain for each.
+Compare with pytest coverage contexts for the same module during test setup,
+call and teardown. Count misses separately from extra predictions. Collection
+imports, type-only imports, dynamic loading and shared fixtures can disagree
+with the graph. Never use this estimate to skip tests.
+
+Predeclare the new model and the existing claim and reasoning modules as probes.
+Compare direct imports against the transitive model. Keep the observed cases
+as development evidence. Stop on incomplete coverage and report unknowns.
+Do not pay for model forecasts until the deterministic baseline is recorded.

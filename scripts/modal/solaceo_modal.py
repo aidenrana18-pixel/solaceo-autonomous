@@ -235,12 +235,46 @@ def _distill(writer: str, teacher: str, before: dict[str, float]) -> tuple[int, 
     return 0, "\n".join(out), _changed_tar(before)
 
 
+@app.function(cpu=2, memory=4096, timeout=1800)
+def impact(paths: list[str]) -> tuple[int, str, str]:
+    """Observe a full test run without changing the normal tests task or gates."""
+    _prepare()
+    plan = Path("/work/forecast.json")
+    cli = ["python", "-m", "solaceo_autonomous.repo_impact"]
+    before = _sh(cli + ["--", *paths], capture_output=True)
+    if before.returncode:
+        return before.returncode, before.stderr[-2000:], ""
+    plan.write_text(before.stdout)
+    logs = []
+    for command in (
+        ["python", "-m", "pytest", "-q", "--cov=solaceo_autonomous", "--cov-context=test",
+         "--cov-report=json:/work/coverage.json"],
+        ["python", "scripts/check_coverage.py", "/work/coverage.json"],
+        ["python", "-m", "solaceo_autonomous.scorecard", "check"],
+    ):
+        result = _sh(command, capture_output=True)
+        logs.append((result.stdout + result.stderr)[-4000:])
+        if result.returncode:
+            return result.returncode, "\n".join(logs), ""
+    after = _sh(cli + ["--compare", str(plan), "--", *paths], capture_output=True)
+    return after.returncode, "\n".join(logs) + after.stderr[-1000:], after.stdout
+
+
 @app.local_entrypoint()
-def main(task: str = "tests", planner: str = "backstop11-budget", dataset: str = "solaceo-challenge-v8",
+def main(task: str = "tests", impact_paths: str = "", planner: str = "backstop11-budget", dataset: str = "solaceo-challenge-v8",
          judge_model: str = "qwen3:8b", judge_prompt: str = "p3", sets: str = "", judge_all: bool = False,
          out: str = "", writer: str = "gemma3:4b", cmd_str: str = "", per_strategy: int = 4, rounds: int = 1,
          analysis_path: str = "docs/reports/failure_analysis/leap-v2-multitask-worst-trajectory.json",
          draft_out: str = "datasets_authoring/red_team/leap-v2-targeted-drafts.jsonl") -> None:
+    if task == "impact":
+        if not out or Path(out).exists() or not impact_paths.strip():
+            raise ValueError("Provide comma-separated --impact-paths and a new --out file")
+        code, log, report = impact.remote([p.strip() for p in impact_paths.split(",")])
+        print(log)
+        if code == 0:
+            with Path(out).open("x") as stream:
+                stream.write(report)
+        raise SystemExit(code)
     if task == "tests":
         code, log = tests.remote()
         print(log)
