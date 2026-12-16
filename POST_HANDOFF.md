@@ -492,3 +492,18 @@ passed 1,085 tests with two skips, 87.8% coverage and all safety modules at
 least 90%. Next measure reuse on unfamiliar tasks and test revocation against
 the same held-aside evaluation. Preserve Phase 3 prediction collection over
 future changes and keep Phases 5–10 in order.
+
+## Phase 4 · Paired transfer
+
+The generator and trial were committed at d18f1f8 before drawing seed
+13864804424890713545. A fresh synthetic sample contained 8 prerequisite-budget
+tasks and 8 minimum-cost coverage tasks. The same Haiku model answered in both
+arms, in randomized order, with or without a relevant note from a scratch skill
+store. The two notes were authored for this experiment. No live skill was added.
+The inputs were generated in this project, so independent replication is open.
+
+[Network-blocked Modal grading](https://modal.com/apps/abhirana2402/main/ap-YOryEpRHTdlXGqvsoBjpb6)
+found 15 ties won by both arms and one control-only win. Control 16/16,
+retrieval 15/16, exact McNemar p=1.0. Model spend was USD 0.0151386.
+The control ceiling blocked detection of gains on these tasks. Proceed with
+a harder Phase 5 experiment comparing shorter and more explicit instructions.
