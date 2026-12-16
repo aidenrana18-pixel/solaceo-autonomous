@@ -528,8 +528,8 @@ def draft_patch(provider: Any, goal: str, model: dict[str, Any],
         "candidate. Format `patch` as a valid `git diff` with `diff --git a/<path> b/<path>`, "
         "`--- a/<path>`, `+++ b/<path>`, and `@@ -start,count +start,count @@` hunks using exact "
         "context lines and exact line numbers from SOURCE_CONTEXT (count from each `--- LINES start-end ---` header), ending with a newline. "
-        "Keep the change minimal, include tests in selected test files when useful, keep summary/rationale/risks/rollback "
-        "concise, and be honest about risks and how to roll it back. Do not claim tests were run.\n"
+        "Keep the change minimal (only changed hunks, never rewrite unchanged code), include concise unit tests in selected test files when useful, keep summary/rationale/risks/rollback "
+        "to 1-2 concise sentences each, and be honest about risks and how to roll it back. Do not claim tests were run.\n"
         "GOAL=" + json.dumps(goal) + "\nSELF_MODEL=" + json.dumps(planner_context(model), ensure_ascii=False)
         + "\nSELECTED_FILES=" + json.dumps(files) + "\nFILE_SELECTION_RATIONALE="
         + json.dumps(selection_rationale) + "\nSOURCE_CONTEXT=\n" + context
@@ -538,8 +538,20 @@ def draft_patch(provider: Any, goal: str, model: dict[str, Any],
         prompt += "\nPRIOR_VALIDATION_FEEDBACK=" + json.dumps(feedback[:6000], ensure_ascii=False)
     from . import improvement_package
 
+    err: str | None = None
     for attempt in range(2):
-        validated = validate_patch(_json(provider, prompt, schema, max_tokens=8000), files)
+        budget_tokens = 12000 if attempt == 0 else 16000
+        try:
+            raw_proposal = _json(provider, prompt, schema, max_tokens=budget_tokens)
+        except PlannerError as exc:
+            if attempt == 0 and "output limit" in str(exc).casefold():
+                prompt += "\nLOCAL_PREFLIGHT_ERROR=" + json.dumps(
+                    "Your prior JSON response hit the output token limit. Emit a much shorter diff and 1-sentence fields.",
+                    ensure_ascii=False,
+                )
+                continue
+            raise
+        validated = validate_patch(raw_proposal, files)
         # Header and policy validation always applies, even when a caller
         # explicitly disables the optional local Git and AST dry run.
         try:
