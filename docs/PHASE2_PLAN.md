@@ -28,12 +28,22 @@ and temporal, symbolic maths.
 - `tests/test_reasoning_verifiers.py`: 21 tests (ran in a container, 0.07 s). The full
   Modal suite has not been re-run, and must be before any merge.
 
+## Claim schema and hook (added 16 Dec)
+
+- `claim_schema.py`: `solaceo-reasoning-claim-v1`, four modes (entailment, contradiction,
+  elimination, posterior), strict keys, and `verify_claim`, which never raises. Bad input
+  gives `unverifiable`.
+- `agent_brain.verify_claim`: off unless `SOLACEO_VERIFY_CLAIMS` is on/1/true. When off it
+  returns `None`, so "not checked" cannot look like "passed". No cycle calls it yet.
+- Tests: `tests/test_claim_schema.py`. Run in a container only. **A Modal run of the full
+  suite is still needed before any merge.**
+
 ## Next steps, in order
 
-1. Define the claim schema a model emits for each mode (JSON, versioned) and a translator
-   from model output to formulas. This is the hard part; the verifiers are the easy part.
-2. Wire a `verify_claim(mode, payload)` entry point into `agent_brain` as an optional
-   check, off by default, with the verdict recorded in the run log.
+1. Done: claim schema. Still open: a prompt and translator that get a model to emit valid
+   claims. This is the hard part.
+2. Done: off-by-default hook. Still open: call it from a cycle and record the verdict in
+   the run log.
 3. Measure honestly: the same base model with and without verification on a task set
    that Aiden or an external source wrote. Self-authored tasks would repeat the problem
    seen in the current benchmarks. Candidates: BIG-Bench Hard logic and Bayes items,
