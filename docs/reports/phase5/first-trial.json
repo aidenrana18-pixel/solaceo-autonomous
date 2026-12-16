@@ -1,0 +1,80 @@
+{
+  "comparisons": {
+    "concise_vs_control": {
+      "control_correct": 2,
+      "decision": "inconclusive",
+      "exact_mcnemar_p": 1.0,
+      "families": {
+        "prerequisite-budget": {
+          "both": 1,
+          "incomplete": 4,
+          "retrieval_only": 1
+        },
+        "service-window": {
+          "both": 1,
+          "incomplete": 5
+        }
+      },
+      "model": "claude-haiku-5-5",
+      "retrieval_correct": 3,
+      "spend_usd": 0.0378608,
+      "tasks": 12,
+      "totals": {
+        "both": 2,
+        "incomplete": 9,
+        "retrieval_only": 1
+      }
+    },
+    "procedure_vs_concise": {
+      "control_correct": 3,
+      "decision": "inconclusive",
+      "exact_mcnemar_p": 1.0,
+      "families": {
+        "prerequisite-budget": {
+          "both": 1,
+          "control_only": 1,
+          "incomplete": 3,
+          "neither": 1
+        },
+        "service-window": {
+          "both": 1,
+          "incomplete": 5
+        }
+      },
+      "model": "claude-haiku-5-5",
+      "retrieval_correct": 2,
+      "spend_usd": 0.0378608,
+      "tasks": 12,
+      "totals": {
+        "both": 2,
+        "control_only": 1,
+        "incomplete": 8,
+        "neither": 1
+      }
+    },
+    "procedure_vs_control": {
+      "control_correct": 2,
+      "decision": "inconclusive",
+      "exact_mcnemar_p": 1.0,
+      "families": {
+        "prerequisite-budget": {
+          "both": 1,
+          "incomplete": 5
+        },
+        "service-window": {
+          "both": 1,
+          "incomplete": 5
+        }
+      },
+      "model": "claude-haiku-5-5",
+      "retrieval_correct": 2,
+      "spend_usd": 0.0378608,
+      "tasks": 12,
+      "totals": {
+        "both": 2,
+        "incomplete": 10
+      }
+    }
+  },
+  "model_spend_usd": 0.0378608
+}

@@ -86,7 +86,7 @@ def prompt(task):
     return f"{goal}\nReturn only the selected IDs.\n{json.dumps(data)}"
 
 
-def collect(tasks, key, *, skill_arms=None):
+def collect(tasks, key, *, skill_arms=None, max_tokens=2200, worker_budget=Decimal(".025")):
     if skill_arms is None:
         skill_arms = {"retrieval": SKILLS}
     with TemporaryDirectory(prefix="skill-transfer-") as directory:
@@ -105,7 +105,7 @@ def collect(tasks, key, *, skill_arms=None):
     groups = [tasks[i::4] for i in range(4)]
 
     def worker(group):
-        provider = ClaudeCodingProvider(key, CHEAPEST_CLAUDE_MODEL, run_budget_usd=Decimal(".025"))
+        provider = ClaudeCodingProvider(key, CHEAPEST_CLAUDE_MODEL, run_budget_usd=worker_budget)
         results = []
         for task in group:
             pair = {}
@@ -114,9 +114,16 @@ def collect(tasks, key, *, skill_arms=None):
                 if arm in claims:
                     question += "\nRelevant stored skill: " + claims[arm][task["family"]]
                 try:
-                    pair[arm] = json.loads(provider.complete_json_text(question, SCHEMA, max_tokens=2200))
+                    pair[arm] = json.loads(provider.complete_json_text(question, SCHEMA, max_tokens=max_tokens))
                 except (OSError, ValueError, RuntimeError) as exc:
-                    pair[arm] = {"error": type(exc).__name__}
+                    message = str(exc)
+                    reason = (
+                        "output_limit" if "output limit" in message else
+                        "budget_limit" if "budget" in message.lower() else
+                        "rate_limit" if "HTTP 429" in message else
+                        "request_error" if "request failed" in message else type(exc).__name__
+                    )
+                    pair[arm] = {"error": reason}
             results.append({"id": task["id"], "answers": pair})
         return results, provider.budget_report()
 

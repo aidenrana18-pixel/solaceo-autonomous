@@ -128,3 +128,12 @@ helps, it supports a useful reminder. If only the procedure helps, evaluate
 the additional steps and check whether extra inference effort explains the
 result. If neither helps, test using the procedure with an executable tool.
 Stop this trial after 36 calls and report incomplete cases, gains and losses.
+
+### Phase 5 rerun after incomplete responses
+
+The 13-choice run had 23 provider failures in 36 calls. Its log retained
+only the exception class, so the cause is unknown. Replicate all three
+arms on a fresh seed with 11 choices and four tasks per family. Raise
+the response budget to 4,600 tokens and record safe error categories.
+Allow USD 0.16 total across four workers. Treat any incomplete comparison
+as inconclusive and publish both attempts.
