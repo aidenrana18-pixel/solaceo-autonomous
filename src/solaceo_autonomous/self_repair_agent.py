@@ -383,9 +383,33 @@ def validate_patch(value: dict[str, Any], selected: list[str]) -> dict[str, Any]
     return value
 
 
-def _local_patch_preflight(root: Path, patch_data: dict[str, Any]) -> str | None:
+def _effect_target(root: Path, target: str) -> str:
+    """Only allow an explicit, existing, eligible source module as the experiment target."""
+    if (not isinstance(target, str) or not target.startswith("src/solaceo_autonomous/")
+            or not _allowed(target) or (root / target).resolve() != root.resolve() / target
+            or not (root / target).is_file()):
+        raise SelfRepairError("The effect target must be an existing eligible Python source module.")
+    return target
+
+
+def _code_fingerprint(source: str) -> str:
+    """Ignore formatting, comments and docstrings. A difference still needs measurement."""
+    tree = ast.parse(source)
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+            if ast.get_docstring(node, clean=False) is not None:
+                node.body = node.body[1:]
+    return ast.dump(tree, include_attributes=False)
+
+
+def _local_patch_preflight(root: Path, patch_data: dict[str, Any], *,
+                           effect_target: str | None = None) -> str | None:
     """Dry-run `git apply --check` and Python AST parse in a temp copy without touching `root`."""
     changed = [str(p) for p in patch_data.get("changed_paths", [])]
+    if effect_target is not None:
+        _effect_target(root, effect_target)
+        if effect_target not in changed:
+            return f"Missing required source change in {effect_target}. Tests alone cannot affect this metric."
     if not changed:
         return None
     with tempfile.TemporaryDirectory(prefix="solaceo-preflight-") as tmp:
@@ -422,7 +446,12 @@ def _local_patch_preflight(root: Path, patch_data: dict[str, Any]) -> str | None
                 patched_file = tmp_root / rel
                 if patched_file.is_file():
                     try:
-                        ast.parse(patched_file.read_text(encoding="utf-8"), filename=rel)
+                        after = patched_file.read_text(encoding="utf-8")
+                        ast.parse(after, filename=rel)
+                        if rel == effect_target:
+                            before = (root / rel).read_text(encoding="utf-8")
+                            if _code_fingerprint(before) == _code_fingerprint(after):
+                                return f"No executable syntax changed in {rel}. Change the implementation."
                     except SyntaxError as exc:
                         return f"SyntaxError in {rel} line {exc.lineno}: {exc.msg}"
     return None
@@ -430,7 +459,11 @@ def _local_patch_preflight(root: Path, patch_data: dict[str, Any]) -> str | None
 
 def draft_patch(provider: Any, goal: str, model: dict[str, Any],
                 files: list[str], selection_rationale: str, root: Path = REPO_ROOT,
-                feedback: str = "", *, local_preflight: bool = True) -> dict[str, Any]:
+                feedback: str = "", *, local_preflight: bool = True, effect_target: str | None = None) -> dict[str, Any]:
+    if effect_target is not None:
+        if _effect_target(root, effect_target) not in files:
+            raise SelfRepairError("Required effect target was not selected.")
+        goal += f" Change executable code in {effect_target}. A test-only change cannot affect the metric."
     context = source_context(root, files, goal=goal)
     schema = {"type": "object", "properties": {
         "patch": {"type": "string", "minLength": 20, "maxLength": MAX_PATCH_BYTES},
@@ -471,7 +504,10 @@ def draft_patch(provider: Any, goal: str, model: dict[str, Any],
             raise SelfRepairError("Patch headers disagree with the selected candidate paths.")
         if any(len(validated[key]) < 12 for key in ("summary", "rationale", "rollback")):
             raise SelfRepairError("Patch summary, rationale and rollback each require at least 12 characters.")
-        err = _local_patch_preflight(root, validated) if local_preflight else None
+        if effect_target is not None:
+            err = _local_patch_preflight(root, validated, effect_target=effect_target)
+        else:
+            err = _local_patch_preflight(root, validated) if local_preflight else None
         if not err:
             return validated
         if attempt == 0:
@@ -723,15 +759,20 @@ def _validation_record(report: dict[str, Any]) -> dict[str, Any]:
 
 
 def prepare_validated(goal: str | None = None, *, provider: Any | None = None,
-                      root: Path = REPO_ROOT, max_attempts: int = 2) -> dict[str, Any]:
+                      root: Path = REPO_ROOT, max_attempts: int = 2, effect_target: str | None = None) -> dict[str, Any]:
     """Draft, validate remotely, repair once from failures, and stage a review package."""
     if not 1 <= max_attempts <= 2:
         raise SelfRepairError("Self-repair retries must be between one and two.")
+    if effect_target is not None:
+        _effect_target(root, effect_target)
     model = build_self_model()
     target = goal or model["program_level_priority"]["goal"]
     provider = provider or configured_provider()
     catalog = candidate_catalog(root)
     files, selection_rationale = select_files(provider, target, model, catalog)
+    if effect_target is not None and effect_target not in files:
+        files = [effect_target, *files[:MAX_SELECTED_FILES - 1]]
+        selection_rationale += f" Operator required {effect_target}."
     snapshot, archive_sha = build_source_archive(root)
     attempts: list[dict[str, Any]] = []
     feedback = ""
@@ -739,7 +780,8 @@ def prepare_validated(goal: str | None = None, *, provider: Any | None = None,
     last_validation: dict[str, Any] | None = None
     for attempt_number in range(1, max_attempts + 1):
         last_patch = draft_patch(provider, target, model, files, selection_rationale, root,
-                                 feedback=feedback)
+                                 feedback=feedback,
+                                 **({"effect_target": effect_target} if effect_target is not None else {}))
         last_validation = validate_on_modal(snapshot, last_patch["patch"], root=root)
         if last_validation.get("archive_sha256") != archive_sha:
             raise SelfRepairError("Modal validation result is not bound to the submitted source archive.")
@@ -991,14 +1033,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--provider", choices=["auto", "claude", "local"], default="auto",
                         help="Use configured Claude API, loopback Ollama, or auto-select with Claude preferred")
     parser.add_argument("--out", type=Path, help="Optional new JSON result file; must not already exist")
+    parser.add_argument("--effect-target", help="Require an executable syntax change to this source path before Modal")
     parser.add_argument("--draft-only", action="store_true", help="Draft a patch without running candidate validation")
     args = parser.parse_args(argv)
+    if args.draft_only and args.effect_target is not None:
+        parser.error("--effect-target requires validation mode.")
     if args.out and (args.out.exists() or args.out.is_symlink()):
         parser.error("--out must be a new path; refusing to overwrite.")
     try:
         provider = configured_provider(args.provider)
         proposal = (prepare(args.goal, provider=provider) if args.draft_only
-                    else prepare_validated(args.goal, provider=provider))
+                    else prepare_validated(args.goal, provider=provider, effect_target=args.effect_target))
     except (OSError, PlannerError, SelfRepairError, ValueError) as exc:
         parser.error(str(exc))
     if args.out:

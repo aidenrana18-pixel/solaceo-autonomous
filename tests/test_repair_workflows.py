@@ -400,3 +400,66 @@ def test_durable_receipt_distinguishes_shared_provider_spend_from_cycle_cost(tmp
     assert result["claude_api_usage"]["spent_usd"] == pytest.approx(0.13)
     checkpoint = repair.durable_runtime.load_task("brain-shared-budget", state_dir=tmp_path / "tasks")
     assert checkpoint["context"]["finalize_or_retry"]["cycle_spent_usd"] == 0.02
+
+
+@pytest.mark.parametrize("replacement,accepted", [
+    ("value=1  # docs", False),
+    ('"""new description"""\nvalue = 1', False),
+    ("value = 2", True),
+])
+def test_effect_preflight_requires_changed_code(tmp_path, replacement, accepted):
+    import difflib
+
+    target = "src/solaceo_autonomous/sample.py"
+    path = tmp_path / target
+    path.parent.mkdir(parents=True)
+    path.write_text("value = 1\n")
+    diff = "".join(difflib.unified_diff(
+        path.read_text().splitlines(True), (replacement + "\n").splitlines(True),
+        fromfile="a/" + target, tofile="b/" + target,
+    ))
+    patch = {"changed_paths": [target], "patch": diff}
+    error = repair._local_patch_preflight(tmp_path, patch, effect_target=target)
+    assert (error is None) is accepted
+    assert path.read_text() == "value = 1\n"
+
+
+@pytest.mark.parametrize("target", [
+    "tests/test_example.py", "src/solaceo_autonomous/agent_brain.py",
+    "src/solaceo_autonomous/../escape.py", "src/solaceo_autonomous/missing.py",
+])
+def test_bad_target_blocked_before_any_provider_call(tmp_path, target, monkeypatch):
+    monkeypatch.setattr(repair, "build_self_model", lambda: pytest.fail("started research"))
+    with pytest.raises(repair.SelfRepairError, match="effect target"):
+        repair.prepare_validated(root=tmp_path, effect_target=target)
+
+
+def test_test_only_candidate_stops_before_modal(tmp_path, monkeypatch):
+    target = "src/solaceo_autonomous/sample.py"
+    source = tmp_path / target
+    source.parent.mkdir(parents=True)
+    source.write_text("value = 1\n")
+    test = "tests/test_example.py"
+    (tmp_path / "tests").mkdir()
+    (tmp_path / test).write_text("assert True\n")
+    patch = (f"diff --git a/{test} b/{test}\n--- a/{test}\n+++ b/{test}\n"
+             "@@ -1 +1 @@\n-assert True\n+assert 1\n")
+    monkeypatch.setattr(repair, "build_self_model", lambda: {})
+    monkeypatch.setattr(repair, "candidate_catalog", lambda root: {})
+    monkeypatch.setattr(repair, "select_files", lambda *a: ([test], "Fixture selection."))
+    monkeypatch.setattr(repair, "planner_context", lambda model: {})
+    monkeypatch.setattr(repair, "build_source_archive", lambda root: (b"", "hash"))
+    monkeypatch.setattr(repair, "validate_on_modal", lambda *a, **kw: pytest.fail("sent to Modal"))
+    prompts = []
+
+    def propose(provider, prompt, schema, **kwargs):
+        prompts.append(prompt)
+        return dict(patch=patch, summary="Change one test.", rationale="Exercise fixture.",
+                    rollback="Restore the fixture.", risks="No metric improvement.")
+
+    monkeypatch.setattr(repair, "_json", propose)
+    with pytest.raises(repair.SelfRepairError, match="Missing required source"):
+        repair.prepare_validated("Improve the fixture", provider=_FakeProvider(),
+                                 root=tmp_path, effect_target=target)
+    assert len(prompts) == 2
+    assert "Missing required source" in prompts[-1]
