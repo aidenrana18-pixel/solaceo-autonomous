@@ -175,3 +175,15 @@ the manifest and grades the same task IDs for both systems. Confirm partial
 studies expose their missing dimensions and cannot yield a complete score.
 Keep public studies and locally authored development evidence documented
 without using them as a substitute for the independent scorecard.
+
+## Phase 10 · Independent ProofWriter comparison
+
+Use Allen Institute for AI's released ProofWriter V2020.12.3 OWA depth-5
+test split. Select six questions per label, with distinct source theories
+and depth at least three for True or False. Freeze the task IDs, text and
+gold labels before inference. Compare direct Haiku with the same model
+formalizing facts and rules for a deterministic forward-chaining solver.
+Both see only the original theory and question. Use one request per arm,
+the same output allowance, and randomized order. Count failed answers and
+report them separately. Grade externally on Modal. This measures reasoning
+on a public test split only. Model pretraining exposure is unknown.
