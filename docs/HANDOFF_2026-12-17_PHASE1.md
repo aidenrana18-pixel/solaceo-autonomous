@@ -80,7 +80,7 @@ No candidate from these runs has been scored on the held-out spelling evaluation
 been applied. Scoring needs the `spelling_evaluation.py` scorer, which is on the Mac branch and
 not yet on `origin/main`.
 
-## 5. State of `origin/main` when this was written
+## 5. State of `origin/main` when this was written (17 Dec, 04:08 Sydney)
 
 - `main` is at `f2b232b` (PR #116, safety-net documentation). It contains PR #118 (reconcile of
   local main) and PR #119 (the Codex handoff and `AGENTS.md`).
@@ -89,14 +89,21 @@ not yet on `origin/main`.
 - The Phase 1 commits are not on `origin`. They exist only on the Mac, as far as this thread
   knows.
 
-## 6. What is waiting on Aiden
+## 6. Branch status and what is waiting on Aiden
 
-1. Decide whether `phase1/autonomous-self-repair` should be pushed, and where. Nothing has been
-   pushed from the Mac by this thread.
-2. Decide whether this addendum should be merged. It is a documentation-only PR.
-3. Before any self-repair candidate is applied: Aiden approves the exact SHA-256 of the package.
-   Nothing has been approved.
-4. Before any merge of Phase 1 code: re-run the Modal suite on the final head (section 3).
+- **Pushed:** `phase1/autonomous-self-repair` is on origin at `c4237c1`, based on `main` at
+  `f2b232b`. Aiden confirmed the Mac's local branch is at the same commit. The four commits on it
+  are `68b9c49` (preserve blank lines in chunks, 60-line anchors), `202f0be` (tolerate collapsed
+  blank lines), `450d9f6` (structured edits compiled with difflib) and `c4237c1` (realignment test
+  with miscounted hunk counts). The earlier commits `072fb34` and `4aa3e6c` are not on origin under
+  those names; their content is not verified here.
+- **Untracked on the Mac:** `improvement_packages/improvement-20261216T165736Z-a2a88377f1d8.json`.
+  It is not in git, has not been applied, and has not been approved. Aiden has not yet said what it is.
+- **Waiting on Aiden:**
+  1. Say whether the untracked improvement package should be kept, reviewed or removed.
+  2. Decide whether this addendum should be merged. It is documentation only.
+  3. Before any self-repair candidate is applied: approve the exact SHA-256 of that package.
+  4. Before any merge of Phase 1 code: re-run the Modal suite on `c4237c1` (section 3).
 
 ## 7. Standing rules (unchanged, from `AGENTS.md` section 6.4)
 
