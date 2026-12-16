@@ -148,5 +148,6 @@ def summarise(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
             "accepted": len(accepted),
             "accepted_and_correct": sum(r["final"]["correct"] for r in accepted),
             "unverified": n - len(accepted),
+            "errors": sum(bool(r.get("error")) for r in group),
         }
     return out

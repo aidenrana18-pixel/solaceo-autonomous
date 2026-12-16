@@ -78,7 +78,7 @@ def test_summarise_counts_accepted_accuracy():
             {"task": "web_of_lies", "direct": False, "first": unv, "final": unv}]
     s = bbh.summarise(rows)["by_task"]["web_of_lies"]
     assert s == {"n": 3, "direct_correct": 1, "claim_first_correct": 1, "claim_final_correct": 1,
-                 "accepted": 2, "accepted_and_correct": 1, "unverified": 1}
+                 "accepted": 2, "accepted_and_correct": 1, "unverified": 1, "errors": 0}
 
 
 # ---- optional check on the real files: oracle formalisers must reproduce BBH's labels.
@@ -176,3 +176,31 @@ def test_trial_runner_with_fake_models(tmp_path):
     assert s["claim_first_correct"] == 1 and s["claim_final_correct"] == 2
     assert s["accepted"] == 2 and s["accepted_and_correct"] == 2
     assert sorted(r["attempts"] for r in report["rows"]) == [1, 2]
+
+
+def test_trial_survives_call_errors_and_stops_after_a_streak(tmp_path):
+    import runpy
+    script = Path(__file__).resolve().parents[1] / "scripts/bbh_trial.py"
+    ns = runpy.run_path(str(script), run_name="not_main")
+    write(tmp_path, "boolean_expressions", [{"input": f"True and True is{' ' * i}", "target": "True"} for i in range(8)])
+    items = bbh.load_items(tmp_path, "boolean_expressions")
+
+    def boom(prompt):
+        raise RuntimeError("output limit")
+
+    report = ns["run_trial"](lambda p: "x", boom, items)
+    assert report["stopped_early"] is True and len(report["rows"]) == ns["MAX_CONSECUTIVE_ERRORS"]
+    s = report["summary"]["by_task"]["boolean_expressions"]
+    assert s["errors"] == 5 and s["direct_correct"] == 0 and "RuntimeError" in report["rows"][0]["error"]
+
+    calls = iter(range(100))
+
+    def flaky(prompt):
+        if next(calls) == 0:
+            raise RuntimeError("blip")
+        return json.dumps({"answer": "True"})
+
+    ok = {"No": 0}
+    good = json.dumps({"claim_json": json.dumps(claim(["true"], "true", "entails"))})
+    report = ns["run_trial"](lambda p: good, flaky, items[:3])
+    assert report["stopped_early"] is False and report["summary"]["by_task"]["boolean_expressions"]["errors"] == 1

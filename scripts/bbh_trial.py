@@ -23,17 +23,35 @@ from solaceo_autonomous import bbh_adapter, claim_prompt  # noqa: E402
 DIRECT_SCHEMA = {"type": "object", "properties": {"answer": {"type": "string"}}, "required": ["answer"]}
 
 
+MAX_CONSECUTIVE_ERRORS = 5
+_BLANK = {"verified": False, "correct": False}
+
+
 def run_trial(call_claim, call_direct, items, retries: int = 1) -> dict:
-    """call_claim(prompt) and call_direct(prompt) return raw model JSON text."""
-    rows = []
+    """call_claim(prompt) and call_direct(prompt) return raw model JSON text.
+
+    A failed call is recorded on that item (counted wrong, not hidden) and the run goes
+    on; five failures in a row stop it, so a systematic fault cannot burn the budget.
+    """
+    rows, streak = [], 0
     for item in items:
-        direct = bbh_adapter.score_direct(item, call_direct(bbh_adapter.direct_prompt(item)))
-        result = claim_prompt.solve(call_claim, bbh_adapter.problem_text(item), None, retries=retries)
-        first = bbh_adapter.score_claim(item, result["attempts"][0]["claim"])
-        final = bbh_adapter.score_claim(item, result["final"]["claim"])
-        rows.append({"task": item.task, "index": item.index, "direct": direct, "first": first,
-                     "final": final, "attempts": len(result["attempts"])})
-    return {"summary": bbh_adapter.summarise(rows), "rows": rows}
+        row = {"task": item.task, "index": item.index, "direct": False, "first": _BLANK,
+               "final": _BLANK, "attempts": 0, "error": None}
+        try:
+            row["direct"] = bbh_adapter.score_direct(item, call_direct(bbh_adapter.direct_prompt(item)))
+            result = claim_prompt.solve(call_claim, bbh_adapter.problem_text(item), None, retries=retries)
+            row["first"] = bbh_adapter.score_claim(item, result["attempts"][0]["claim"])
+            row["final"] = bbh_adapter.score_claim(item, result["final"]["claim"])
+            row["attempts"] = len(result["attempts"])
+            streak = 0
+        except Exception as error:  # noqa: BLE001 - recorded per item, never fatal
+            row["error"] = f"{type(error).__name__}: {str(error)[:120]}"
+            streak += 1
+        rows.append(row)
+        if streak >= MAX_CONSECUTIVE_ERRORS:
+            break
+    return {"summary": bbh_adapter.summarise(rows), "rows": rows,
+            "stopped_early": len(rows) < len(items)}
 
 
 def main() -> int:
@@ -50,13 +68,14 @@ def main() -> int:
                                     run_budget_usd=Decimal(args.budget))
     items = [i for task in bbh_adapter.TASKS
              for i in bbh_adapter.load_items(data_dir, task, limit=args.per_task, seed=args.seed)]
+    spend = lambda: {"spent_usd": float(provider.spent_usd), "input_tokens": provider.input_tokens,  # noqa: E731
+                     "output_tokens": provider.output_tokens}
     report = run_trial(
         lambda p: provider.complete_json_text(p, claim_prompt.API_SCHEMA, max_tokens=1500),
-        lambda p: provider.complete_json_text(p, DIRECT_SCHEMA, max_tokens=200),
+        lambda p: provider.complete_json_text(p, DIRECT_SCHEMA, max_tokens=1500),
         items)
     report.update(model=CHEAPEST_CLAUDE_MODEL, seed=args.seed, per_task=args.per_task,
-                  spend={"spent_usd": float(provider.spent_usd), "input_tokens": provider.input_tokens,
-                         "output_tokens": provider.output_tokens})
+                  spend=spend())
     print(json.dumps(report, indent=1))
     return 0
 
