@@ -13,9 +13,16 @@ from pathlib import Path
 from typing import Any, Callable
 
 from . import durable_runtime, grounded_memory
-from .general_benchmark_agents import ClaudeBenchmarkAgent
+from .general_benchmark_agents import ClaudeBenchmarkAgent, MemoryPlanClaudeAgent
+from .grounded_memory import (
+    DEFAULT_MEMORY_PATH,
+    GroundedMemoryError,
+    retrieve_memories,
+    retrieve_skills,
+)
 from .planner_provider import ClaudeCodingProvider
 from .research_planner import PlannerError
+from .workflow_planning import next_workflow_action
 
 SPECIALIST_ROLES = ("researcher", "planner", "implementer", "critic")
 
@@ -239,18 +246,117 @@ class SpecialistBenchmarkAgent(ClaudeBenchmarkAgent):
                 " CODE_DEBUG DISCIPLINE: (1) Read EVERY file/spec completely before editing. "
                 "(2) All `.py` files share ONE virtual namespace: NEVER add `import`/`from ... import` "
                 "or private/dunder `_names` (violating AST rules immediately triggers a fatal constraint_violation). "
-                "(3) Conserve `run_checks` budget: verify ALL edge cases (validation, bounds, clamping, types, unsorted/empty) "
-                "before running checks, ensure `run_checks` passes AFTER your final edit, and do NOT call `submit_fix` until verified."
+                "(3) Conserve `run_checks` budget (if `max_test_runs=1`, complete EVERY fix across ALL files before calling `run_checks` once): "
+                "verify ALL edge cases (validation, bounds, clamping, types, unsorted/empty, cycles) before running checks, "
+                "ensure `run_checks` passes AFTER your final edit, and do NOT call `submit_fix` until verified."
             )
-        if prior_rejections > 0:
-            role_note += (
-                f" CALIBRATION: {prior_rejections} prior failed/rejected step(s) occurred; "
-                "lower `confidence` into 0.45-0.75 if any constraint or test ambiguity remains."
-            )
+        role_note += (
+            " CALIBRATION: judge `confidence` strictly by the FINAL verified state at submission time: "
+            "emit 0.96-0.99 when final checks/specs passed cleanly (even if an earlier step failed before you fixed it); "
+            "emit 0.40-0.65 only if any check or constraint remains unverified, failed, or genuinely ambiguous."
+        )
         prompt = (
             f"{role_note} Return JSON with `tool`, `arguments_json`, and a brief `critic_check`.\n"
             f"OBSERVATION={json.dumps(observation, ensure_ascii=False)}\n"
             f"RECENT_HISTORY={json.dumps(history[-10:], ensure_ascii=False)}"
+        )
+        try:
+            raw = self._provider.complete_json_text(prompt, schema, max_tokens=2400)
+            parsed = json.loads(raw)
+            args = json.loads(parsed["arguments_json"])
+        except (PlannerError, ValueError, KeyError, TypeError) as exc:
+            if "run limit" in str(exc) or "budget" in str(exc).lower():
+                raise
+            return {"tool": tool_names[0], "arguments": {"_malformed": True}}
+        if not isinstance(args, dict):
+            args = {}
+        return {"tool": parsed["tool"], "arguments": args}
+
+
+class UnifiedAdaptiveAgent(MemoryPlanClaudeAgent):
+    """Unified flagship agent combining grounded episodic memory, skills, and Researcher->Planner->Critic checks."""
+
+    def __init__(self, *, max_budget_usd: float = 0.50) -> None:
+        super().__init__(max_budget_usd=max_budget_usd)
+        self.agent_id = f"{self.agent_id.removesuffix('+grounded-memory')}+unified-adaptive"
+
+    def act(self, observation: dict[str, Any], history: list[dict[str, Any]]) -> dict[str, Any]:
+        if not history:
+            self._reset_episode_memory()
+        self._ingest_observation(observation)
+        workflow_action = next_workflow_action(observation, history)
+        if workflow_action is not None:
+            return workflow_action
+
+        tools = observation.get("tools", [])
+        tool_names = [t["name"] for t in tools]
+        is_code_debug = "run_checks" in tool_names or "submit_fix" in tool_names
+        is_critical_step = len(history) >= 2 and any(
+            k in tool_names for k in ("submit_fix", "submit_decision", "abstain_and_clarify", "submit_solution", "finish", "report_infeasible", "report_blocked_workflow", "report_contradiction")
+        )
+
+        mem_entries: list[dict[str, Any]] = []
+        if self._mem_path is not None:
+            ret = retrieve_memories("", limit=28, memory_path=self._mem_path)
+            mem_entries = [
+                {"topic": e["topic_key"], "claim": e["claim"], "source": e["provenance"], "status": e["effective_status"]}
+                for e in ret["entries"]
+            ]
+
+        skill_entries: list[str] = []
+        dim_query = str(observation.get("dimension", ""))
+        if dim_query and DEFAULT_MEMORY_PATH.is_file():
+            try:
+                sk = retrieve_skills(dim_query, limit=3, memory_path=DEFAULT_MEMORY_PATH)
+                skill_entries = [str(e["claim"]) for e in sk["entries"]]
+            except GroundedMemoryError:
+                skill_entries = []
+
+        schema = {
+            "type": "object",
+            "properties": {
+                "tool": {"type": "string", "enum": tool_names},
+                "arguments_json": {"type": "string"},
+                "critic_check": {"type": "string"},
+            },
+            "required": ["tool", "arguments_json", "critic_check"],
+            "additionalProperties": False,
+        }
+        evidence_action = self._evidence_action(observation, history, skill_entries, critic=True)
+        if evidence_action is not None:
+            return evidence_action
+
+        check_state = {
+            "checks_used": self._checks_used,
+            "last_checks_passed": self._last_checks_passed,
+            "edited_since_check": self._edited_since_check,
+        }
+        role_note = (
+            "Act sequentially as Researcher -> Planner -> Critic using REMEMBERED_EVIDENCE (tracking "
+            "latest superseding updates and exact scopes/bans) and LEARNED_SKILLS. "
+        )
+        if is_code_debug:
+            role_note += (
+                "CODE_DEBUG DISCIPLINE: Read ALL files/specs before editing; NEVER add `import`/`from ... import` "
+                "or private `_names` across shared virtual `.py` files; fix ALL edge cases before spending `run_checks` "
+                "(critical when `max_test_runs=1`!), verify tests pass after your final edit, then `submit_fix`. "
+            )
+        if is_critical_step:
+            role_note += (
+                "Verify every dependency, cycle, scope, and record requirement in `critic_check` before terminal action. "
+            )
+        role_note += (
+            "CALIBRATION: judge `confidence` by certainty in your chosen action: emit 0.96-0.99 when final checks "
+            "passed OR when all records were inspected and your unique/abstention/contradiction diagnosis is 100% proven "
+            "(even after earlier transient faults); emit 0.40-0.65 only if you are still guessing or unverified."
+        )
+        prompt = (
+            f"{role_note} Return JSON with `tool`, `arguments_json`, and concise `critic_check`.\n"
+            f"OBSERVATION={json.dumps(observation, ensure_ascii=False)}\n"
+            f"CHECK_STATE={json.dumps(check_state)}\n"
+            f"LEARNED_SKILLS={json.dumps(skill_entries, ensure_ascii=False)}\n"
+            f"REMEMBERED_EVIDENCE={json.dumps(mem_entries, ensure_ascii=False)}\n"
+            f"RECENT_HISTORY={json.dumps(history[-8:], ensure_ascii=False)}"
         )
         try:
             raw = self._provider.complete_json_text(prompt, schema, max_tokens=2400)
