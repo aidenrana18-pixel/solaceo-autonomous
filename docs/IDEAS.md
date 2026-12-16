@@ -106,3 +106,15 @@ compare the first result on short queries that reuse vocabulary in a new
 context. Include higher-confidence distractors and internal skills. Stop
 on scope leakage or a regression in existing retrieval tests. This first
 check measures retrieval. A later paired task run will measure transfer.
+
+## Phase 4 · Paired skill transfer trial
+
+Freeze the skill text and task generator before drawing a fresh seed. Compare
+the same Haiku configuration with and without access to one retrieved skill.
+Use eight synthetic prerequisite-budget cases and eight binary service-window
+cases. Randomize arm order and leave both calls stateless. Return only a
+structured selection. Score exactly on Modal against exhaustive search.
+Stop on incomplete pairs or added task regressions. Report paired counts by
+family and exact McNemar p. Treat a tie or mixed result as grounds for a
+targeted Phase 5 experiment. Keep any gain provisional pending independent
+tasks. Use a scratch memory store and preserve the live store.
