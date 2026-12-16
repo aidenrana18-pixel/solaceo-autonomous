@@ -13,18 +13,26 @@ import argparse
 import json
 import math
 import os
+import re
 import secrets
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from . import durable_runtime, grounded_memory, improvement_package
+from . import durable_runtime, grounded_memory, improvement_package, run_provenance
 from .planner_provider import ClaudeCodingProvider, OllamaProposalProvider, _setting
 from .self_model import REPO_ROOT, build_self_model
 from .self_repair_agent import SelfRepairError, prepare_validated, prepare_validated_durable
 
 APPROVAL_DIR = REPO_ROOT / improvement_package.APPROVAL_DIR_NAME
 PACKAGE_DIR = REPO_ROOT / "improvement_packages"
+_SUITE_VERSION_RE = re.compile(r"^(?P<base>.+)-v(?P<version>[1-9]\d*)$")
+_DEFAULT_BENCHMARK_GOAL = (
+    "Improve agent efficiency, confidence calibration, and memory-backed planning across general benchmark development suites without touching held-back data."
+)
+_NO_SIGNAL_REASON = (
+    "No current verified development model report provides a stronger targeted signal; using the general capability program priority."
+)
 
 
 def _pending_packages(model: dict[str, Any]) -> list[dict[str, Any]]:
@@ -97,6 +105,13 @@ def pending_approval_details() -> list[dict[str, Any]]:
 def cancel_brain_task(task_id: str) -> dict[str, Any]:
     """Request cooperative cancellation of a durable brain task by ID."""
     return durable_runtime.request_cancel(task_id)
+
+
+def pause_brain_task(task_id: str) -> dict[str, Any]:
+    """Request cooperative pause of a durable brain task by ID."""
+    if not isinstance(task_id, str) or not task_id.startswith("brain-"):
+        raise ValueError("Brain task pause requires a 'brain-' task ID.")
+    return durable_runtime.request_pause(task_id)
 
 
 def improvement_history(tasks: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -190,13 +205,26 @@ def brain_telemetry() -> dict[str, Any]:
     }
 
 
-def _goal_from_benchmark_evidence(results_dir: Path = REPO_ROOT / "benchmarks" / "results") -> tuple[str, str]:
+def _suite_base_and_version(suite_id: str) -> tuple[str, int]:
+    match = _SUITE_VERSION_RE.fullmatch(suite_id)
+    if match is None:
+        return suite_id, 0
+    return match.group("base"), int(match.group("version"))
+
+
+def _goal_from_benchmark_evidence(
+    results_dir: Path = REPO_ROOT / "benchmarks" / "results",
+    *,
+    require_signature: bool = False,
+) -> tuple[str, str]:
     """Select a goal only from current, integrity-checked development model reports."""
     latest_by_key: dict[tuple[str, str], tuple[datetime, dict[str, Any]]] = {}
     now = datetime.now(timezone.utc)
     if results_dir.is_dir() and not results_dir.is_symlink():
         for path in sorted(results_dir.glob("*.json")):
-            if path.is_symlink() or not path.is_file() or "held_back" in path.name:
+            if path.is_symlink() or not path.is_file() or any(
+                marker in path.name.lower() for marker in ("held_back", "held-back", "holdout")
+            ):
                 continue
             try:
                 data = json.loads(path.read_text(encoding="utf-8"))
@@ -204,11 +232,18 @@ def _goal_from_benchmark_evidence(results_dir: Path = REPO_ROOT / "benchmarks" /
                 continue
             if not isinstance(data, dict):
                 continue
+            try:
+                if run_provenance.verify_payload(data) == "invalid":
+                    continue
+            except run_provenance.ProvenanceError:
+                continue
             reports = data.get("reports") if isinstance(data.get("reports"), dict) else {}
             for key, rep in reports.items():
                 try:
                     metadata = grounded_memory._validate_development_report(
-                        rep, role="program goal evidence"
+                        rep,
+                        role="program goal evidence",
+                        require_signature=require_signature,
                     )
                     stamp = grounded_memory._parse_iso(rep["created_utc"])
                 except (grounded_memory.GroundedMemoryError, KeyError, TypeError, ValueError):
@@ -221,10 +256,23 @@ def _goal_from_benchmark_evidence(results_dir: Path = REPO_ROOT / "benchmarks" /
                 if pair not in latest_by_key or stamp >= latest_by_key[pair][0]:
                     latest_by_key[pair] = (stamp, rep)
 
+    # Versioned suites (<base>-v<N>) supersede unversioned <base> and lower <N> reports.
+    max_version_by_base: dict[str, int] = {}
+    for suite_id, _agent_id in latest_by_key:
+        base, version = _suite_base_and_version(suite_id)
+        if version > max_version_by_base.get(base, -1):
+            max_version_by_base[base] = version
+
+    active_entries = [
+        (suite_id, rep)
+        for (suite_id, _agent_id), (_stamp, rep) in latest_by_key.items()
+        if _suite_base_and_version(suite_id)[1] == max_version_by_base[_suite_base_and_version(suite_id)[0]]
+    ]
+
     top_failure: tuple[int, str, str] | None = None
     worst_cal: tuple[float, str] | None = None
     highest_calls: tuple[float, str] | None = None
-    for (suite_id, _agent_id), (_stamp, rep) in latest_by_key.items():
+    for suite_id, rep in active_entries:
         taxonomy = rep.get("failure_taxonomy") if isinstance(rep.get("failure_taxonomy"), dict) else {}
         for tag, info in taxonomy.items():
             cnt = int(info.get("count", 0)) if isinstance(info, dict) else 0
@@ -256,13 +304,15 @@ def _goal_from_benchmark_evidence(results_dir: Path = REPO_ROOT / "benchmarks" /
             f"Reduce mean tool calls on long-horizon development tasks (currently {calls:.2f} on {suite_id}) via grounded memory retrieval without regressing accuracy.",
             f"Selected from development efficiency telemetry on {suite_id} (mean_tool_calls={calls:.2f}).",
         )
-    return (
-        "Improve agent efficiency, confidence calibration, and memory-backed planning across general benchmark development suites without touching held-back data.",
-        "No current verified development model report provides a stronger targeted signal; using the general capability program priority.",
-    )
+    return (_DEFAULT_BENCHMARK_GOAL, _NO_SIGNAL_REASON)
 
 
-def build_decision(*, goal: str | None = None) -> dict[str, Any]:
+def build_decision(
+    *,
+    goal: str | None = None,
+    require_signature: bool = False,
+    use_benchmark_evidence: bool | None = None,
+) -> dict[str, Any]:
     """Choose one program-level action from current evidence, without side effects."""
     model = build_self_model()
     pending = _pending_packages(model)
@@ -296,6 +346,22 @@ def build_decision(*, goal: str | None = None) -> dict[str, Any]:
     if isinstance(goal, str):
         selected_goal = goal.strip()
         selection_reason = "Using explicitly supplied program-level goal."
+    elif use_benchmark_evidence is False:
+        selected_goal = model["program_level_priority"]["goal"]
+    elif use_benchmark_evidence is True or require_signature:
+        selected_goal, selection_reason = _goal_from_benchmark_evidence(require_signature=require_signature)
+        if selected_goal == _DEFAULT_BENCHMARK_GOAL:
+            selected_goal = model["program_level_priority"]["goal"]
+            if require_signature:
+                selection_reason = (
+                    "No current signed development model report provides a stronger targeted signal; "
+                    "using the program-level priority from the self-model."
+                )
+            elif not package_evidence_available:
+                selection_reason = (
+                    "No currently discoverable passing package artifact or targeted development benchmark "
+                    "signal is available; using the program-level priority from the self-model."
+                )
     elif package_evidence_available:
         selected_goal, selection_reason = _goal_from_benchmark_evidence()
     else:
@@ -318,40 +384,69 @@ def build_decision(*, goal: str | None = None) -> dict[str, Any]:
     }
 
 
-def execute_one_cycle(decision: dict[str, Any], *, provider_choice: str = "auto",
-                      provider: Any | None = None) -> dict[str, Any]:
-    """Perform one bounded candidate cycle with durable checkpointing and memory logging."""
-    if decision.get("action") != "prepare_and_validate_candidate":
-        return decision
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ") + "-" + secrets.token_hex(6)
-    task_id = f"brain-{stamp}"
+def _run_cycle_lifecycle(
+    decision: dict[str, Any],
+    *,
+    task_id: str,
+    provider_choice: str = "auto",
+    provider: Any | None = None,
+    resume: bool = False,
+) -> dict[str, Any]:
+    if provider is None and provider_choice not in {"auto", "claude", "local"}:
+        raise ValueError("Provider choice must be auto, claude, or local.")
     try:
         if provider is None:
-            use_claude = provider_choice == "claude" or (provider_choice == "auto" and _setting("ANTHROPIC_API_KEY"))
+            use_claude = provider_choice == "claude" or (
+                provider_choice == "auto" and bool(_setting("ANTHROPIC_API_KEY"))
+            )
             provider = (ClaudeCodingProvider if use_claude else OllamaProposalProvider).from_project_config()
         if hasattr(provider, "health"):
             health = provider.health()
             if health.get("model_available") is not True:
-                return {**decision, "status": "blocked_model_unavailable",
-                        "reason": "The configured loopback Ollama model is not available."}
+                blocked = {
+                    **decision,
+                    "status": "blocked_model_unavailable",
+                    "reason": "The configured loopback Ollama model is not available.",
+                }
+                if resume:
+                    blocked["durable_task_id"] = task_id
+                return blocked
         outcome = prepare_validated_durable(decision["goal"], task_id=task_id, provider=provider)
-        result = {**decision, "status": outcome.get("status", "work_finished"),
-                  "durable_task_id": task_id, "result": outcome}
+        result = {
+            **decision,
+            "status": outcome.get("status", "work_finished"),
+            "durable_task_id": task_id,
+            "result": outcome,
+        }
+        if resume:
+            result["resumed"] = True
     except (OSError, ValueError) as exc:
         detail = " ".join(str(exc).split())
         api_key = _setting("ANTHROPIC_API_KEY")
         if api_key:
             detail = detail.replace(api_key, "[redacted]")
-        result = {**decision, "status": "work_failed", "durable_task_id": task_id,
-                  "reason": f"Candidate work stopped safely ({type(exc).__name__}): {detail[:400]}"}
+        result = {
+            **decision,
+            "status": "work_failed",
+            "durable_task_id": task_id,
+            "reason": f"Candidate work stopped safely ({type(exc).__name__}): {detail[:400]}",
+        }
+        if resume:
+            result["resumed"] = True
         if provider is not None and hasattr(provider, "budget_report"):
             result["claude_api_usage"] = provider.budget_report()
 
+    suffix = task_id.removeprefix("brain-").lower()[:70]
+    if resume:
+        resume_stamp = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S%f") + "-" + secrets.token_hex(3)
+        topic_key = f"brain-cycle/{suffix}-resume-{resume_stamp}"
+    else:
+        topic_key = f"brain-cycle/{suffix}"
     try:
         grounded_memory.record_memory(
-            kind="episode" if result["status"] == "awaiting_owner_approval" else "failure",
-            topic_key=f"brain-cycle/{stamp.lower()}",
-            claim=f"Cycle {task_id} finished with status={result['status']}.",
+            kind="episode" if result["status"] in {"awaiting_owner_approval", "interrupted"} else "failure",
+            topic_key=topic_key,
+            claim=f"Cycle {task_id} {'resumed and ' if resume else ''}finished with status={result['status']}.",
             provenance=f"runtime_state/tasks/{task_id}.json",
             confidence=0.98,
             scope="research_public",
@@ -359,6 +454,72 @@ def execute_one_cycle(decision: dict[str, Any], *, provider_choice: str = "auto"
     except (OSError, ValueError):
         result["memory_warning"] = "The cycle receipt could not be added to research memory."
     return result
+
+
+def execute_one_cycle(
+    decision: dict[str, Any],
+    *,
+    provider_choice: str = "auto",
+    provider: Any | None = None,
+) -> dict[str, Any]:
+    """Perform one bounded candidate cycle with durable checkpointing and memory logging."""
+    if decision.get("action") != "prepare_and_validate_candidate":
+        return decision
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ") + "-" + secrets.token_hex(6)
+    task_id = f"brain-{stamp}"
+    return _run_cycle_lifecycle(
+        decision,
+        task_id=task_id,
+        provider_choice=provider_choice,
+        provider=provider,
+        resume=False,
+    )
+
+
+def resume_brain_task(
+    task_id: str,
+    *,
+    provider_choice: str = "auto",
+    provider: Any | None = None,
+) -> dict[str, Any]:
+    """Resume an interrupted durable brain task with full cycle lifecycle checks."""
+    if not isinstance(task_id, str) or not task_id.startswith("brain-"):
+        raise ValueError("Brain task resume requires a 'brain-' task ID.")
+    state = durable_runtime.load_task(task_id)
+    if state.get("status") != "interrupted":
+        raise ValueError(
+            f"Task {task_id!r} cannot be resumed because status is {state.get('status')!r}, not 'interrupted'."
+        )
+    goal = state.get("goal")
+    if not isinstance(goal, str) or not 4 <= len(goal.strip()) <= 2000:
+        raise ValueError("Interrupted task goal must contain 4 to 2000 characters.")
+    provider_setting = _setting("SOLACEO_LLM_PROVIDER", "auto").lower()
+    model_backend = (
+        "Claude API configured"
+        if provider_choice == "claude"
+        or (provider_choice == "auto" and (provider_setting == "claude" or _setting("ANTHROPIC_API_KEY")))
+        else "loopback Ollama; availability is checked when work is run"
+    )
+    decision = {
+        "brain_version": "executive-coordinator-v1",
+        "status": "ready_to_work",
+        "action": "prepare_and_validate_candidate",
+        "reason": f"Resuming interrupted durable brain task {task_id}.",
+        "goal": goal.strip(),
+        "packages": [],
+        "model_backend": model_backend,
+        "owner_approval_point": (
+            "No approval is requested for this bounded candidate run. "
+            "A separate approval is required only to apply a resulting package."
+        ),
+    }
+    return _run_cycle_lifecycle(
+        decision,
+        task_id=task_id,
+        provider_choice=provider_choice,
+        provider=provider,
+        resume=True,
+    )
 
 
 def main(argv: list[str] | None = None) -> int:

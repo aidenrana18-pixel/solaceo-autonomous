@@ -34,6 +34,7 @@ MAX_MEMBER_BYTES = 32 * 1024 * 1024
 MAX_EXTRACTED_BYTES = 128 * 1024 * 1024
 MAX_OUTPUT_BYTES = 16 * 1024
 PROCESS_TIMEOUT_SECONDS = 600
+DEV_EVAL_SUITE = "benchmarks/general_capability/general_suite_dev_v1.json"
 
 # Include this trusted runner module in the remote container. The candidate
 # repository still arrives only through the bounded ZIP argument below; setting
@@ -275,11 +276,13 @@ def _command_ok(result: dict[str, Any]) -> bool:
     return result.get("returncode") == 0 and not result.get("timed_out", False)
 
 
-def _run_candidate(snapshot_zip: bytes, patch: str) -> dict[str, Any]:
+def _run_candidate(snapshot_zip: bytes, patch: str, *, evaluate_dev: bool = False) -> dict[str, Any]:
     if not isinstance(snapshot_zip, bytes):
         raise TypeError("snapshot_zip must be bytes")
     if not isinstance(patch, str):
         raise TypeError("patch must be text")
+    if type(evaluate_dev) is not bool:
+        raise TypeError("evaluate_dev must be bool")
 
     result: dict[str, Any] = {
         "ok": False,
@@ -372,8 +375,58 @@ def _run_candidate(snapshot_zip: bytes, patch: str) -> dict[str, Any]:
             result["ok"] = all(item["ok"] for item in result["validations"].values())
             if not result["ok"]:
                 result["errors"].append("one or more fixed validations failed")
+            if evaluate_dev:
+                suite_lower = DEV_EVAL_SUITE.casefold()
+                if any(marker in suite_lower for marker in ("held_back", "held-back", "holdout", "validation")):
+                    raise ValueError("evaluate_dev may never run held-back or validation suites")
+                if not result["ok"]:
+                    result["dev_evaluation"] = {
+                        "ok": False,
+                        "skipped": True,
+                        "suite": DEV_EVAL_SUITE,
+                        "reason": "base validations failed",
+                    }
+                else:
+                    suite_file = workspace / DEV_EVAL_SUITE
+                    if suite_file.is_symlink() or not suite_file.is_file():
+                        result["dev_evaluation"] = {
+                            "ok": False,
+                            "suite": DEV_EVAL_SUITE,
+                            "reason": "development benchmark suite is missing or unsafe",
+                        }
+                        result["ok"] = False
+                        result["errors"].append("deterministic dev baseline evaluation failed")
+                    else:
+                        suite_meta = json.loads(suite_file.read_text(encoding="utf-8"))
+                        if not isinstance(suite_meta, dict) or suite_meta.get("split") != "development":
+                            result["dev_evaluation"] = {
+                                "ok": False,
+                                "suite": DEV_EVAL_SUITE,
+                                "reason": "evaluate_dev requires split=='development'",
+                            }
+                            result["ok"] = False
+                            result["errors"].append("deterministic dev baseline evaluation failed")
+                        else:
+                            dev_eval = _run_process(
+                                (
+                                    python,
+                                    "-m",
+                                    "solaceo_autonomous.general_benchmark",
+                                    "--run-baselines",
+                                    "--suite",
+                                    DEV_EVAL_SUITE,
+                                ),
+                                workspace,
+                                candidate_env,
+                            )
+                            dev_eval["ok"] = _command_ok(dev_eval)
+                            dev_eval["suite"] = DEV_EVAL_SUITE
+                            result["dev_evaluation"] = dev_eval
+                            if not dev_eval["ok"]:
+                                result["ok"] = False
+                                result["errors"].append("deterministic dev baseline evaluation failed")
             return result
-    except (ValueError, OSError, zipfile.BadZipFile) as exc:
+    except (ValueError, OSError, UnicodeDecodeError, json.JSONDecodeError, zipfile.BadZipFile) as exc:
         # Keep errors bounded and avoid returning candidate path details.
         result["errors"].append(str(exc)[:240] or type(exc).__name__)
         return result
@@ -389,9 +442,13 @@ def _run_candidate(snapshot_zip: bytes, patch: str) -> dict[str, Any]:
     cpu=2.0,
     memory=4096,
 )
-def validate_candidate(snapshot_zip: bytes, patch: str) -> dict[str, Any]:
+def validate_candidate(
+    snapshot_zip: bytes,
+    patch: str,
+    evaluate_dev: bool = False,
+) -> dict[str, Any]:
     """Validate one source snapshot and patch in a disposable worker."""
-    return _run_candidate(snapshot_zip, patch)
+    return _run_candidate(snapshot_zip, patch, evaluate_dev=evaluate_dev)
 
 
 def _read_bounded(path: Path, maximum: int) -> bytes:
@@ -407,20 +464,27 @@ def _write_result(path: Path, result: dict[str, Any]) -> None:
 
 
 @app.local_entrypoint()
-def main(source_archive: str, patch_file: str, out: str) -> None:
+def main(
+    source_archive: str,
+    patch_file: str,
+    out: str,
+    evaluate_dev: bool = False,
+) -> None:
     """CLI bridge: upload only bounded inputs, then save the bounded result."""
     source_path = Path(source_archive)
     patch_path = Path(patch_file)
     output_path = Path(out)
 
     try:
+        if type(evaluate_dev) is not bool:
+            raise ValueError("evaluate_dev must be a boolean")
         output_resolved = output_path.resolve()
         if output_resolved in (source_path.resolve(), patch_path.resolve()):
             raise ValueError("output path must differ from both input paths")
         snapshot_zip = _read_bounded(source_path, MAX_ARCHIVE_BYTES)
         patch_bytes = _read_bounded(patch_path, MAX_PATCH_BYTES)
         patch = patch_bytes.decode("utf-8", errors="strict")
-        result = validate_candidate.remote(snapshot_zip, patch)
+        result = validate_candidate.remote(snapshot_zip, patch, evaluate_dev=evaluate_dev)
     except (OSError, UnicodeDecodeError, ValueError) as exc:
         result = {
             "ok": False,
