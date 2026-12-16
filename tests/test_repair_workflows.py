@@ -400,3 +400,206 @@ def test_durable_receipt_distinguishes_shared_provider_spend_from_cycle_cost(tmp
     assert result["claude_api_usage"]["spent_usd"] == pytest.approx(0.13)
     checkpoint = repair.durable_runtime.load_task("brain-shared-budget", state_dir=tmp_path / "tasks")
     assert checkpoint["context"]["finalize_or_retry"]["cycle_spent_usd"] == 0.02
+
+
+@pytest.mark.parametrize("replacement,accepted", [
+    ("value=1  # docs", False),
+    ('"""new description"""\nvalue = 1', False),
+    ("value = 2", True),
+])
+def test_effect_preflight_requires_changed_code(tmp_path, replacement, accepted):
+    import difflib
+
+    target = "src/solaceo_autonomous/sample.py"
+    path = tmp_path / target
+    path.parent.mkdir(parents=True)
+    path.write_text("value = 1\n")
+    diff = "".join(difflib.unified_diff(
+        path.read_text().splitlines(True), (replacement + "\n").splitlines(True),
+        fromfile="a/" + target, tofile="b/" + target,
+    ))
+    patch = {"changed_paths": [target], "patch": diff}
+    error = repair._local_patch_preflight(tmp_path, patch, effect_target=target)
+    assert (error is None) is accepted
+    assert path.read_text() == "value = 1\n"
+
+
+@pytest.mark.parametrize("target", [
+    "tests/test_example.py", "src/solaceo_autonomous/agent_brain.py",
+    "src/solaceo_autonomous/../escape.py", "src/solaceo_autonomous/missing.py",
+])
+def test_bad_target_blocked_before_any_provider_call(tmp_path, target, monkeypatch):
+    monkeypatch.setattr(repair, "build_self_model", lambda: pytest.fail("started research"))
+    with pytest.raises(repair.SelfRepairError, match="effect target"):
+        repair.prepare_validated(root=tmp_path, effect_target=target)
+
+
+def test_test_only_candidate_stops_before_modal(tmp_path, monkeypatch):
+    target = "src/solaceo_autonomous/sample.py"
+    source = tmp_path / target
+    source.parent.mkdir(parents=True)
+    source.write_text("value = 1\n")
+    test = "tests/test_example.py"
+    (tmp_path / "tests").mkdir()
+    (tmp_path / test).write_text("assert True\n")
+    patch = (f"diff --git a/{test} b/{test}\n--- a/{test}\n+++ b/{test}\n"
+             "@@ -1 +1 @@\n-assert True\n+assert 1\n")
+    monkeypatch.setattr(repair, "build_self_model", lambda: {})
+    monkeypatch.setattr(repair, "candidate_catalog", lambda root: {})
+    monkeypatch.setattr(repair, "select_files", lambda *a: ([test], "Fixture selection."))
+    monkeypatch.setattr(repair, "planner_context", lambda model: {})
+    monkeypatch.setattr(repair, "build_source_archive", lambda root: (b"", "hash"))
+    monkeypatch.setattr(repair, "validate_on_modal", lambda *a, **kw: pytest.fail("sent to Modal"))
+    prompts = []
+
+    def propose(provider, prompt, schema, **kwargs):
+        prompts.append(prompt)
+        return dict(patch=patch, summary="Change one test.", rationale="Exercise fixture.",
+                    rollback="Restore the fixture.", risks="No metric improvement.")
+
+    monkeypatch.setattr(repair, "_json", propose)
+    with pytest.raises(repair.SelfRepairError, match="Missing required source"):
+        repair.prepare_validated("Improve the fixture", provider=_FakeProvider(),
+                                 root=tmp_path, effect_target=target)
+    assert len(prompts) == 2
+    assert "Missing required source" in prompts[-1]
+
+
+def test_effect_preflight_rejects_unreferenced_dead_function(tmp_path):
+    import difflib
+
+    target = "src/solaceo_autonomous/sample.py"
+    path = tmp_path / target
+    path.parent.mkdir(parents=True)
+    before = "def solve(x):\n    return x + 1\n"
+    after = "def solve(x):\n    return x + 1\n\n\ndef unused_helper():\n    return 99\n"
+    path.write_text(before)
+    diff = "".join(difflib.unified_diff(
+        before.splitlines(True), after.splitlines(True),
+        fromfile="a/" + target, tofile="b/" + target,
+    ))
+    error = repair._local_patch_preflight(tmp_path, {"changed_paths": [target], "patch": diff}, effect_target=target)
+    assert error is not None
+    assert "No reachable executable code" in error
+
+
+def test_source_context_renders_line_anchors_on_small_files(tmp_path):
+    target = "src/solaceo_autonomous/small.py"
+    path = tmp_path / target
+    path.parent.mkdir(parents=True)
+    path.write_text("\n".join(f"line_{i} = {i}" for i in range(1, 65)) + "\n")
+    rendered = repair.source_context(tmp_path, [target], goal="Check small.py")
+    assert "(total_lines=64;" in rendered
+    assert "--- LINES 1-60 ---" in rendered
+    assert "--- LINES 61-64 ---" in rendered
+
+
+def test_prepare_validated_durable_enforces_effect_target_before_modal(tmp_path, monkeypatch):
+    target = "src/solaceo_autonomous/sample.py"
+    (tmp_path / "src/solaceo_autonomous").mkdir(parents=True)
+    (tmp_path / target).write_text("value = 1\n")
+    test = "tests/test_example.py"
+    (tmp_path / "tests").mkdir()
+    (tmp_path / test).write_text("assert True\n")
+    patch = (f"diff --git a/{test} b/{test}\n--- a/{test}\n+++ b/{test}\n"
+             "@@ -1 +1 @@\n-assert True\n+assert 1\n")
+    monkeypatch.setattr(repair, "build_self_model", lambda: {})
+    monkeypatch.setattr(repair, "candidate_catalog", lambda root: {})
+    monkeypatch.setattr(repair, "select_files", lambda *a: ([test], "Fixture selection."))
+    monkeypatch.setattr(repair, "planner_context", lambda model: {})
+    monkeypatch.setattr(repair, "build_source_archive", lambda root: (b"", "hash"))
+    monkeypatch.setattr(repair, "validate_on_modal", lambda *a, **kw: pytest.fail("sent to Modal"))
+    monkeypatch.setattr(repair, "_json", lambda *a, **kw: dict(
+        patch=patch, summary="Change one test.", rationale="Exercise fixture.",
+        rollback="Restore the fixture.", risks="No metric improvement.",
+    ))
+    with pytest.raises(repair.SelfRepairError, match="Missing required source"):
+        repair.prepare_validated_durable(
+            "Improve the fixture",
+            task_id="repair-effect-durable",
+            provider=_FakeProvider(),
+            root=tmp_path,
+            state_dir=tmp_path / "tasks",
+            effect_target=target,
+        )
+
+
+def test_draft_patch_realigns_unique_miscounted_hunk_headers(tmp_path, monkeypatch):
+    target = "src/solaceo_autonomous/sample.py"
+    path = tmp_path / target
+    path.parent.mkdir(parents=True)
+    path.write_text("a = 1\nb = 2\nc = 3\nd = 4\ne = 5\n", encoding="utf-8")
+    monkeypatch.setattr(repair, "planner_context", lambda _m: {})
+
+    miscounted = (
+        f"diff --git a/{target} b/{target}\n"
+        f"--- a/{target}\n"
+        f"+++ b/{target}\n"
+        "@@ -99,9 +99,9 @@\n"
+        " c = 3\n"
+        "-d = 4\n"
+        "+d = 40\n"
+        " e = 5\n"
+    )
+    monkeypatch.setattr(repair, "_json", lambda *a, **kw: {
+        "patch": miscounted,
+        "summary": "Update d constant in sample module.",
+        "rationale": "Adjust constant d from 4 to 40.",
+        "risks": "Minimal isolated constant change.",
+        "rollback": "Revert d back to 4.",
+    })
+    out = repair.draft_patch(object(), "Change d to 40", {}, [target], "Sample only.", root=tmp_path, effect_target=target)
+    assert "@@ -3,3 +3,3 @@" in out["patch"]
+    assert out["changed_paths"] == [target]
+
+
+def test_draft_patch_realigns_collapsed_pep8_blank_lines(tmp_path, monkeypatch):
+    target = "src/solaceo_autonomous/sample.py"
+    path = tmp_path / target
+    path.parent.mkdir(parents=True)
+    path.write_text("CONST = 1\n\n\ndef fn():\n    return CONST\n", encoding="utf-8")
+    monkeypatch.setattr(repair, "planner_context", lambda _m: {})
+
+    collapsed = (
+        f"diff --git a/{target} b/{target}\n"
+        f"--- a/{target}\n"
+        f"+++ b/{target}\n"
+        "@@ -2,3 +2,4 @@\n"
+        " \n"
+        " def fn():\n"
+        "-    return CONST\n"
+        "+    return CONST + 1\n"
+    )
+    monkeypatch.setattr(repair, "_json", lambda *a, **kw: {
+        "patch": collapsed,
+        "summary": "Increment fn return value in sample.",
+        "rationale": "Return CONST + 1 from fn.",
+        "risks": "Minimal isolated return change.",
+        "rollback": "Restore return CONST.",
+    })
+    out = repair.draft_patch(object(), "Increment fn return", {}, [target], "Sample only.", root=tmp_path, effect_target=target)
+    assert "@@ -3,3 +3,3 @@" in out["patch"] or "@@ -2,4 +2,4 @@" in out["patch"]
+    assert repair._local_patch_preflight(tmp_path, out, effect_target=target) is None
+
+
+def test_draft_patch_compiles_structured_edits_into_exact_diff(tmp_path, monkeypatch):
+    target = "src/solaceo_autonomous/sample.py"
+    test = "tests/test_sample.py"
+    (tmp_path / "src/solaceo_autonomous").mkdir(parents=True)
+    (tmp_path / "tests").mkdir()
+    (tmp_path / target).write_text("CONST = 1\n\n\ndef fn():\n    return CONST\n", encoding="utf-8")
+    (tmp_path / test).write_text("def test_fn():\n    assert True\n", encoding="utf-8")
+    monkeypatch.setattr(repair, "planner_context", lambda _m: {})
+    monkeypatch.setattr(repair, "_json", lambda *a, **kw: {
+        "summary": "Increment fn return and verify it.",
+        "rationale": "Exact search-and-replace edits avoid diff header errors.",
+        "risks": "Minimal isolated return change.",
+        "rollback": "Restore return CONST.",
+        "edits": [
+            {"path": target, "old_text": "def fn():\n    return CONST", "new_text": "def fn():\n    return CONST + 1"},
+            {"path": test, "old_text": "    assert True", "new_text": "    assert 2 == 2"},
+        ],
+    })
+    out = repair.draft_patch(object(), "Increment fn return", {}, [target, test], "Sample only.", root=tmp_path, effect_target=target)
+    assert out["changed_paths"] == [target, test]
+    assert repair._local_patch_preflight(tmp_path, out, effect_target=target) is None

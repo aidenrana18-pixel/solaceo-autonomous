@@ -19,7 +19,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from . import durable_runtime, grounded_memory, improvement_package, run_provenance
+from . import claim_schema, durable_runtime, grounded_memory, improvement_package, run_provenance
 from .continuous import kill_switch_engaged
 from .planner_provider import CHEAPEST_CLAUDE_MODEL, ClaudeCodingProvider, OllamaProposalProvider, _setting
 from .self_model import REPO_ROOT, build_self_model
@@ -36,6 +36,24 @@ _DEFAULT_BENCHMARK_GOAL = (
 _NO_SIGNAL_REASON = (
     "No current verified development model report provides a stronger targeted signal; using the general capability program priority."
 )
+
+
+def claim_verification_enabled() -> bool:
+    """Reasoning-claim verification is off unless SOLACEO_VERIFY_CLAIMS is on/1/true."""
+    return _setting("SOLACEO_VERIFY_CLAIMS", "off").strip().lower() in {"on", "1", "true"}
+
+
+def verify_claim(claim: Any, *, enabled: bool | None = None) -> dict[str, Any] | None:
+    """Optional check of a model's structured reasoning claim (Phase 2, off by default).
+
+    Returns None when disabled, so callers cannot mistake "not checked" for "passed".
+    Otherwise returns the verdict as a dict. Not yet called from any cycle.
+    """
+    if not (claim_verification_enabled() if enabled is None else enabled):
+        return None
+    verdict = claim_schema.verify_claim(claim)
+    return {"schema": claim_schema.SCHEMA_VERSION, "status": verdict.status,
+            "reason": verdict.reason, "witness": verdict.witness}
 
 
 def _pending_packages(model: dict[str, Any]) -> list[dict[str, Any]]:
@@ -442,6 +460,7 @@ def _run_cycle_lifecycle(
     provider_choice: str = "auto",
     provider: Any | None = None,
     resume: bool = False,
+    effect_target: str | None = None,
 ) -> dict[str, Any]:
     if kill_switch_engaged():
         stopped = {**decision, "status": "stopped", "reason": "kill_switch_engaged"}
@@ -467,7 +486,8 @@ def _run_cycle_lifecycle(
                 if resume:
                     blocked["durable_task_id"] = task_id
                 return blocked
-        outcome = prepare_validated_durable(decision["goal"], task_id=task_id, provider=provider)
+        extra = {"effect_target": effect_target} if effect_target is not None else {}
+        outcome = prepare_validated_durable(decision["goal"], task_id=task_id, provider=provider, **extra)
         result = {
             **decision,
             "status": outcome.get("status", "work_finished"),
@@ -517,6 +537,7 @@ def execute_one_cycle(
     *,
     provider_choice: str = "auto",
     provider: Any | None = None,
+    effect_target: str | None = None,
 ) -> dict[str, Any]:
     """Perform one bounded candidate cycle with durable checkpointing and memory logging."""
     if decision.get("action") != "prepare_and_validate_candidate":
@@ -529,6 +550,7 @@ def execute_one_cycle(
         provider_choice=provider_choice,
         provider=provider,
         resume=False,
+        effect_target=effect_target,
     )
 
 
