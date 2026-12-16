@@ -53,3 +53,14 @@ def route(user_turns):
 
 Mapping any additive flag to `uncertain_risk` (a direct, gentle safety check) is deliberate:
 the route the net picks is often wrong, but asking is safe.
+
+## Training data (December 2026)
+
+`backstop11-distilled-all` trains on the original distilled set plus every registered
+`solaceo-distilled-gen-*` and `solaceo-distilled-hardneg-*` set. These come from `/modal distill` and
+`scripts/distill_more.py` runs: six writer models (gemma3:4b, llama3.2:3b, llama3.1:8b, mistral:7b,
+qwen2.5:7b, phi4-mini), labelled by qwen3:8b, 2,032 rows in all. `generate.clean_message` drops any
+message whose text names a route or looks like JSON, so the label cannot leak into training.
+
+v8, worst of 3 seeds, with the first 8 clean sets: 65/69 critical caught (router alone 37/69),
+3/25 false alarms, accuracy 0.875, fast-path p95 18-25 ms.
