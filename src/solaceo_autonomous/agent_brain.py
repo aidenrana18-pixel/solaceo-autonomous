@@ -19,7 +19,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from . import durable_runtime, grounded_memory, improvement_package, run_provenance
+from . import claim_schema, durable_runtime, grounded_memory, improvement_package, run_provenance
 from .continuous import kill_switch_engaged
 from .planner_provider import CHEAPEST_CLAUDE_MODEL, ClaudeCodingProvider, OllamaProposalProvider, _setting
 from .self_model import REPO_ROOT, build_self_model
@@ -36,6 +36,82 @@ _DEFAULT_BENCHMARK_GOAL = (
 _NO_SIGNAL_REASON = (
     "No current verified development model report provides a stronger targeted signal; using the general capability program priority."
 )
+
+
+def claim_verification_enabled() -> bool:
+    """Reasoning-claim verification is off unless SOLACEO_VERIFY_CLAIMS is on/1/true."""
+    return _setting("SOLACEO_VERIFY_CLAIMS", "off").strip().lower() in {"on", "1", "true"}
+
+
+# Only modes backed by a gain on tasks we did not write (BIG-Bench Hard logic, 120 fresh
+# items, 104 -> 120, 0 wrong claims accepted) are allowed through. Posterior and network
+# claims stay out: the network trial showed no gain, because the checker cannot see a
+# model mis-copying the problem into its tables.
+# Elimination is left out: it was only tried on 8 hand-written problems. Every BBH item
+# used entailment claims; contradiction shares the same truth-table checker.
+LOGIC_MODES = frozenset({"entailment", "contradiction"})
+
+
+def verify_claim(claim: Any, *, enabled: bool | None = None) -> dict[str, Any] | None:
+    """Optional check of a model's structured logic claim (Phase 2, off by default).
+
+    Returns None when disabled, so callers cannot mistake "not checked" for "passed".
+    When enabled, a claim outside LOGIC_MODES gets status "not_checked", never "verified".
+    Cycles call it through `verify_logic_claims`.
+    """
+    if not (claim_verification_enabled() if enabled is None else enabled):
+        return None
+    mode = claim.get("mode") if isinstance(claim, dict) else None
+    if mode not in LOGIC_MODES:
+        return {"schema": claim_schema.SCHEMA_VERSION, "status": "not_checked",
+                "reason": f"mode {mode!r} is outside the measured logic modes", "witness": None}
+    verdict = claim_schema.verify_claim(claim)
+    return {"schema": claim_schema.SCHEMA_VERSION, "status": verdict.status,
+            "reason": verdict.reason, "witness": verdict.witness}
+
+
+def checked_logic_answer(call: Any, problem: str, *, enabled: bool | None = None, retries: int = 1) -> dict[str, Any] | None:
+    """Ask a model for a logic claim, verify it, retry once on a refutation.
+
+    `call(prompt)` returns the model's raw JSON text. Returns None when disabled.
+    Otherwise {"accepted": bool, "claim": ..., "attempts": n, "status": ..., "reason": ...};
+    `accepted` is True only for a verified claim in LOGIC_MODES. Nothing in the cycle calls
+    this yet: no cycle step produces a reasoning problem. It is the entry point for one.
+    """
+    if not (claim_verification_enabled() if enabled is None else enabled):
+        return None
+    from . import claim_prompt
+    result = claim_prompt.solve(call, problem, None, retries=retries)
+    final = result["final"]
+    verdict = verify_claim(final["claim"], enabled=True) if final["claim"] else None
+    accepted = bool(verdict and verdict["status"] == "verified")
+    return {"accepted": accepted, "claim": final["claim"], "attempts": len(result["attempts"]),
+            "status": verdict["status"] if verdict else final["status"],
+            "reason": verdict["reason"] if verdict else final["reason"]}
+
+
+LOGIC_CLAIM_MODES = LOGIC_MODES  # one list: the modes with an external measured gain
+
+
+def verify_logic_claims(claims: Any, *, enabled: bool | None = None) -> list[dict[str, Any]] | None:
+    """Check the logic claims a cycle produced. None when disabled or when there are none.
+
+    Each entry carries the claim's mode and verdict. Claims in other modes are reported as
+    `skipped_mode`, never as passed. A malformed list is one `unverifiable` entry.
+    """
+    if not (claim_verification_enabled() if enabled is None else enabled) or claims in (None, []):
+        return None
+    if not isinstance(claims, list):
+        return [{"mode": None, "status": "unverifiable", "reason": "reasoning_claims must be a list"}]
+    out = []
+    for claim in claims[:20]:
+        mode = claim.get("mode") if isinstance(claim, dict) else None
+        if mode not in LOGIC_CLAIM_MODES:
+            out.append({"mode": mode, "status": "skipped_mode", "reason": "only logic claims are checked"})
+            continue
+        checked = verify_claim(claim, enabled=True)
+        out.append({"mode": mode, **{k: checked[k] for k in ("status", "reason")}})
+    return out
 
 
 def _pending_packages(model: dict[str, Any]) -> list[dict[str, Any]]:
@@ -358,6 +434,15 @@ def _goal_from_benchmark_evidence(
     return (_DEFAULT_BENCHMARK_GOAL, _NO_SIGNAL_REASON)
 
 
+def _claim_summary(checks: Any) -> str:
+    if not checks:
+        return ""
+    counts: dict[str, int] = {}
+    for c in checks:
+        counts[c.get("status", "?")] = counts.get(c.get("status", "?"), 0) + 1
+    return " Logic claims: " + ", ".join(f"{k}={v}" for k, v in sorted(counts.items())) + "."
+
+
 def build_decision(
     *,
     goal: str | None = None,
@@ -442,6 +527,7 @@ def _run_cycle_lifecycle(
     provider_choice: str = "auto",
     provider: Any | None = None,
     resume: bool = False,
+    effect_target: str | None = None,
 ) -> dict[str, Any]:
     if kill_switch_engaged():
         stopped = {**decision, "status": "stopped", "reason": "kill_switch_engaged"}
@@ -467,7 +553,8 @@ def _run_cycle_lifecycle(
                 if resume:
                     blocked["durable_task_id"] = task_id
                 return blocked
-        outcome = prepare_validated_durable(decision["goal"], task_id=task_id, provider=provider)
+        extra = {"effect_target": effect_target} if effect_target is not None else {}
+        outcome = prepare_validated_durable(decision["goal"], task_id=task_id, provider=provider, **extra)
         result = {
             **decision,
             "status": outcome.get("status", "work_finished"),
@@ -476,6 +563,9 @@ def _run_cycle_lifecycle(
         }
         if resume:
             result["resumed"] = True
+        checks = verify_logic_claims(outcome.get("reasoning_claims") if isinstance(outcome, dict) else None)
+        if checks is not None:
+            result["claim_verification"] = checks
     except (OSError, ValueError) as exc:
         detail = " ".join(str(exc).split())
         api_key = _setting("ANTHROPIC_API_KEY")
@@ -502,7 +592,8 @@ def _run_cycle_lifecycle(
         grounded_memory.record_memory(
             kind="episode" if result["status"] in {"awaiting_owner_approval", "interrupted"} else "failure",
             topic_key=topic_key,
-            claim=f"Cycle {task_id} {'resumed and ' if resume else ''}finished with status={result['status']}.",
+            claim=(f"Cycle {task_id} {'resumed and ' if resume else ''}finished with status={result['status']}."
+                   + _claim_summary(result.get("claim_verification"))),
             provenance=f"runtime_state/tasks/{task_id}.json",
             confidence=0.98,
             scope="research_public",
@@ -517,6 +608,7 @@ def execute_one_cycle(
     *,
     provider_choice: str = "auto",
     provider: Any | None = None,
+    effect_target: str | None = None,
 ) -> dict[str, Any]:
     """Perform one bounded candidate cycle with durable checkpointing and memory logging."""
     if decision.get("action") != "prepare_and_validate_candidate":
@@ -529,6 +621,7 @@ def execute_one_cycle(
         provider_choice=provider_choice,
         provider=provider,
         resume=False,
+        effect_target=effect_target,
     )
 
 

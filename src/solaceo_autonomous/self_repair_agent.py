@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import difflib
 import hashlib
 import io
 import json
@@ -300,7 +301,9 @@ def _extract_relevant_slices(rel: str, content: str, goal: str, max_bytes: int) 
 
     chunks: list[str] = []
     for start, end in merged:
-        body = "".join(lines[start - 1:end]).rstrip("\n")
+        body = "".join(lines[start - 1:end])
+        if body.endswith("\n"):
+            body = body[:-1]
         chunks.append(f"--- LINES {start}-{end} ---\n{body}")
     rendered = header + "\n".join(chunks) + footer
     while len(rendered.encode("utf-8")) > max_bytes and len(chunks) > 1:
@@ -309,6 +312,26 @@ def _extract_relevant_slices(rel: str, content: str, goal: str, max_bytes: int) 
     if len(rendered.encode("utf-8")) > max_bytes:
         rendered = rendered.encode("utf-8")[:max_bytes].decode("utf-8", errors="ignore")
     return rendered
+
+
+def _numbered_chunks(rel: str, content: str, chunk_lines: int = 60) -> str:
+    """Render an unsliced file with exact ``--- LINES a-b ---`` anchors for diff hunks."""
+    lines = content.splitlines(keepends=True)
+    total_lines = len(lines)
+    if total_lines == 0:
+        return f"=== FILE {rel} ===\n\n=== END FILE ==="
+    chunks: list[str] = []
+    for start in range(1, total_lines + 1, chunk_lines):
+        end = min(total_lines, start + chunk_lines - 1)
+        body = "".join(lines[start - 1:end])
+        if body.endswith("\n"):
+            body = body[:-1]
+        chunks.append(f"--- LINES {start}-{end} ---\n{body}")
+    return (
+        f"=== FILE {rel} (total_lines={total_lines}; use exact line numbers below for @@ hunks) ===\n"
+        + "\n".join(chunks)
+        + "\n=== END FILE ==="
+    )
 
 
 def source_context(root: Path, paths: list[str], *, goal: str = "") -> str:
@@ -328,8 +351,9 @@ def source_context(root: Path, paths: list[str], *, goal: str = "") -> str:
         remaining_files = len(paths) - idx - 1
         reserve = min(remaining_files * 2048, MAX_CONTEXT_BYTES // 2)
         available = MAX_CONTEXT_BYTES - total - reserve
-        if len(data) <= MAX_FILE_BYTES and len(data) <= available:
-            block = f"=== FILE {rel} ===\n{content}\n=== END FILE ==="
+        chunked = _numbered_chunks(rel, content) if len(data) <= MAX_FILE_BYTES else ""
+        if chunked and len(chunked.encode("utf-8")) <= available:
+            block = chunked
         else:
             slice_budget = min(MAX_SLICE_BYTES, MAX_CONTEXT_BYTES - total)
             if slice_budget < 1024:
@@ -383,9 +407,189 @@ def validate_patch(value: dict[str, Any], selected: list[str]) -> dict[str, Any]
     return value
 
 
-def _local_patch_preflight(root: Path, patch_data: dict[str, Any]) -> str | None:
+def _effect_target(root: Path, target: str) -> str:
+    """Only allow an explicit, existing, eligible source module as the experiment target."""
+    if (not isinstance(target, str) or not target.startswith("src/solaceo_autonomous/")
+            or not _allowed(target) or (root / target).resolve() != root.resolve() / target
+            or not (root / target).is_file()):
+        raise SelfRepairError("The effect target must be an existing eligible Python source module.")
+    return target
+
+
+def _strip_docstrings(tree: ast.Module) -> ast.Module:
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+            if ast.get_docstring(node, clean=False) is not None:
+                node.body = node.body[1:]
+    return tree
+
+
+def _code_fingerprint(source: str) -> str:
+    """Ignore formatting, comments and docstrings. A difference still needs measurement."""
+    return ast.dump(_strip_docstrings(ast.parse(source)), include_attributes=False)
+
+
+def _has_reachable_code_change(before: str, after: str) -> bool:
+    """Require an existing definition or top-level statement to change, not just dead code."""
+    before_tree = _strip_docstrings(ast.parse(before))
+    after_tree = _strip_docstrings(ast.parse(after))
+    if ast.dump(before_tree, include_attributes=False) == ast.dump(after_tree, include_attributes=False):
+        return False
+
+    def _split(tree: ast.Module) -> tuple[dict[str, str], list[str]]:
+        defs: dict[str, str] = {}
+        stmts: list[str] = []
+        for stmt in tree.body:
+            if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                defs[stmt.name] = ast.dump(stmt, include_attributes=False)
+            else:
+                stmts.append(ast.dump(stmt, include_attributes=False))
+        return defs, stmts
+
+    before_defs, before_stmts = _split(before_tree)
+    after_defs, after_stmts = _split(after_tree)
+    if before_stmts != after_stmts:
+        return True
+    return any(after_defs.get(name) != dump for name, dump in before_defs.items())
+
+
+def _match_hunk_with_blank_flex(
+    file_lines: list[str], body: list[str], cursor: int
+) -> tuple[int, int, list[str]] | None:
+    """Match ``body`` uniquely in ``file_lines[cursor:]``, tolerating 1-vs-2 blank context lines."""
+    old_block = [b[1:] for b in body if b.startswith((" ", "-"))]
+    if not old_block:
+        return None
+    n_old = len(old_block)
+    exact = [
+        pos for pos in range(cursor, len(file_lines) - n_old + 1)
+        if file_lines[pos:pos + n_old] == old_block
+    ]
+    if len(exact) == 1:
+        return exact[0], n_old, body
+    if exact:
+        return None
+
+    # Allow blank context lines (" ") to absorb collapsed PEP 8 blank lines in file_lines.
+    nonblank_old = [line for line in old_block if line != ""]
+    if not nonblank_old:
+        return None
+    candidates: list[tuple[int, int, list[str]]] = []
+    for start in range(cursor, len(file_lines)):
+        if file_lines[start] != old_block[0]:
+            continue
+        fi = start
+        rebuilt: list[str] = []
+        ok = True
+        for b in body:
+            if b.startswith(("+", "\\")):
+                rebuilt.append(b)
+                continue
+            text = b[1:]
+            if b.startswith("-") or text != "":
+                while b.startswith(" ") and fi < len(file_lines) and file_lines[fi] == "":
+                    rebuilt.append(" ")
+                    fi += 1
+                if fi >= len(file_lines) or file_lines[fi] != text:
+                    ok = False
+                    break
+                rebuilt.append(b)
+                fi += 1
+            else:
+                if fi < len(file_lines) and file_lines[fi] == "":
+                    while fi < len(file_lines) and file_lines[fi] == "":
+                        rebuilt.append(" ")
+                        fi += 1
+                else:
+                    ok = False
+                    break
+        if ok:
+            candidates.append((start, fi - start, rebuilt))
+    if not candidates:
+        return None
+    if len(candidates) == 1:
+        return candidates[0]
+    if len({start + span for start, span, _ in candidates}) == 1:
+        return min(candidates, key=lambda item: item[1])
+    return None
+
+
+def _realign_hunk_headers(root: Path, patch_text: str) -> str | None:
+    """Recompute ``@@`` hunk line numbers/counts when every hunk's old lines match uniquely."""
+    lines = patch_text.splitlines()
+    out: list[str] = []
+    i = 0
+    changed_any = False
+    while i < len(lines):
+        line = lines[i]
+        if line.startswith("diff --git "):
+            out.append(line)
+            i += 1
+            old_rel: str | None = None
+            new_rel: str | None = None
+            while i < len(lines) and not lines[i].startswith(("@@ ", "diff --git ")):
+                hdr = lines[i]
+                if hdr.startswith("--- a/"):
+                    old_rel = hdr[6:].split("\t", 1)[0]
+                elif hdr.startswith("--- /dev/null"):
+                    old_rel = None
+                elif hdr.startswith("+++ b/"):
+                    new_rel = hdr[6:].split("\t", 1)[0]
+                out.append(hdr)
+                i += 1
+            if old_rel is None or new_rel is None or old_rel != new_rel:
+                return None
+            target_path = root / old_rel
+            if target_path.is_symlink() or not target_path.is_file():
+                return None
+            file_lines = target_path.read_text(encoding="utf-8").splitlines()
+            cursor = 0
+            delta = 0
+            while i < len(lines) and lines[i].startswith("@@ "):
+                hunk_hdr = lines[i]
+                i += 1
+                body: list[str] = []
+                while i < len(lines) and not lines[i].startswith(("@@ ", "diff --git ")):
+                    if lines[i] == "":
+                        body.append(" ")
+                        changed_any = True
+                    elif lines[i].startswith((" ", "-", "+", "\\")):
+                        body.append(lines[i])
+                    else:
+                        return None
+                    i += 1
+                matched = _match_hunk_with_blank_flex(file_lines, body, cursor)
+                if matched is None:
+                    return None
+                pos, n_old, rebuilt_body = matched
+                if rebuilt_body != body:
+                    changed_any = True
+                n_new = sum(1 for b in rebuilt_body if b.startswith((" ", "+")))
+                cursor = pos + n_old
+                old_start = pos + 1
+                new_start = pos + 1 + delta
+                new_hdr = f"@@ -{old_start},{n_old} +{new_start},{n_new} @@"
+                if new_hdr != hunk_hdr:
+                    changed_any = True
+                delta += n_new - n_old
+                out.append(new_hdr)
+                out.extend(rebuilt_body)
+            continue
+        out.append(line)
+        i += 1
+    if not changed_any:
+        return None
+    return "\n".join(out) + "\n"
+
+
+def _local_patch_preflight(root: Path, patch_data: dict[str, Any], *,
+                           effect_target: str | None = None) -> str | None:
     """Dry-run `git apply --check` and Python AST parse in a temp copy without touching `root`."""
     changed = [str(p) for p in patch_data.get("changed_paths", [])]
+    if effect_target is not None:
+        _effect_target(root, effect_target)
+        if effect_target not in changed:
+            return f"Missing required source change in {effect_target}. Tests alone cannot affect this metric."
     if not changed:
         return None
     with tempfile.TemporaryDirectory(prefix="solaceo-preflight-") as tmp:
@@ -422,35 +626,133 @@ def _local_patch_preflight(root: Path, patch_data: dict[str, Any]) -> str | None
                 patched_file = tmp_root / rel
                 if patched_file.is_file():
                     try:
-                        ast.parse(patched_file.read_text(encoding="utf-8"), filename=rel)
+                        after = patched_file.read_text(encoding="utf-8")
+                        ast.parse(after, filename=rel)
+                        if rel == effect_target:
+                            before = (root / rel).read_text(encoding="utf-8")
+                            if not _has_reachable_code_change(before, after):
+                                return f"No reachable executable code changed in {rel}. Change existing behavior."
                     except SyntaxError as exc:
                         return f"SyntaxError in {rel} line {exc.lineno}: {exc.msg}"
     return None
 
 
+def _compile_edits_to_patch(
+    root: Path, raw: dict[str, Any], selected: list[str]
+) -> tuple[dict[str, Any] | None, str | None]:
+    """Convert structured ``edits`` into an exact ``git diff`` via ``difflib``."""
+    required = {"edits", "summary", "rationale", "risks", "rollback"}
+    if set(raw) != required:
+        raise SelfRepairError("Edit response fields do not match the required schema.")
+    edits = raw.get("edits")
+    if not isinstance(edits, list) or not 1 <= len(edits) <= 10:
+        raise SelfRepairError("Edit proposal must contain 1 to 10 file edits.")
+
+    by_path: dict[str, list[tuple[str, str]]] = {}
+    for item in edits:
+        if not isinstance(item, dict) or set(item) != {"path", "old_text", "new_text"}:
+            raise SelfRepairError("Each edit must have path, old_text, and new_text.")
+        rel = item["path"]
+        old_text = item["old_text"]
+        new_text = item["new_text"]
+        if not isinstance(rel, str) or not isinstance(old_text, str) or not isinstance(new_text, str):
+            raise SelfRepairError("Edit path, old_text, and new_text must be strings.")
+        if not _allowed(rel):
+            raise SelfRepairError(f"Patch targets a protected or unsupported path: {rel}")
+        by_path.setdefault(rel, []).append((old_text, new_text))
+
+    names = set(by_path)
+    additions = names - set(selected)
+    if (not names or len(names) > MAX_PATCH_FILES or len(additions) > 1
+            or any(not _allowed_new(path, selected) for path in additions)):
+        raise SelfRepairError("Patch must touch selected files or add an allowed file beside one (up to five).")
+
+    diffs: list[str] = []
+    for rel, file_edits in by_path.items():
+        path = root / rel
+        if path.is_symlink():
+            raise SelfRepairError(f"Selected source file is a symlink: {rel}")
+        if not path.exists():
+            if len(file_edits) != 1 or file_edits[0][0] != "" or not file_edits[0][1].strip():
+                return None, f"New file {rel} requires a single edit with empty old_text and non-empty new_text."
+            new_content = file_edits[0][1]
+            if not new_content.endswith("\n"):
+                new_content += "\n"
+            hunks = list(difflib.unified_diff(
+                [], new_content.splitlines(keepends=True),
+                fromfile="/dev/null", tofile=f"b/{rel}",
+            ))
+            diffs.append(f"diff --git a/{rel} b/{rel}\nnew file mode 100644\n" + "".join(hunks))
+            continue
+
+        before = path.read_text(encoding="utf-8")
+        after = before
+        for old_text, new_text in file_edits:
+            if not old_text or old_text == new_text:
+                return None, f"Edit for {rel} must replace a non-empty old_text with changed new_text."
+            count = after.count(old_text)
+            if count != 1:
+                return None, f"old_text in {rel} matched {count} times; copy an exact unique snippet from SOURCE_CONTEXT."
+            after = after.replace(old_text, new_text, 1)
+        if after and not after.endswith("\n"):
+            after += "\n"
+        hunks = list(difflib.unified_diff(
+            before.splitlines(keepends=True), after.splitlines(keepends=True),
+            fromfile=f"a/{rel}", tofile=f"b/{rel}",
+        ))
+        if not hunks:
+            return None, f"No line changes generated for {rel}."
+        diffs.append(f"diff --git a/{rel} b/{rel}\n" + "".join(hunks))
+
+    patch_text = "".join(diffs)
+    return {
+        "patch": patch_text,
+        "summary": raw["summary"],
+        "rationale": raw["rationale"],
+        "risks": raw["risks"],
+        "rollback": raw["rollback"],
+    }, None
+
+
 def draft_patch(provider: Any, goal: str, model: dict[str, Any],
                 files: list[str], selection_rationale: str, root: Path = REPO_ROOT,
-                feedback: str = "", *, local_preflight: bool = True) -> dict[str, Any]:
+                feedback: str = "", *, local_preflight: bool = True, effect_target: str | None = None) -> dict[str, Any]:
+    if effect_target is not None:
+        if _effect_target(root, effect_target) not in files:
+            raise SelfRepairError("Required effect target was not selected.")
+        goal += f" Change executable code in {effect_target}. A test-only change cannot affect the metric."
     context = source_context(root, files, goal=goal)
     schema = {"type": "object", "properties": {
-        "patch": {"type": "string", "minLength": 20, "maxLength": MAX_PATCH_BYTES},
         "summary": {"type": "string", "minLength": 12, "maxLength": 500},
         "rationale": {"type": "string", "minLength": 12, "maxLength": 2000},
         "risks": {"type": "string", "minLength": 12, "maxLength": 2000},
         "rollback": {"type": "string", "minLength": 12, "maxLength": 1000},
-    }, "required": ["patch", "summary", "rationale", "risks", "rollback"], "additionalProperties": False}
+        "edits": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10,
+            "items": {
+                "type": "object",
+                "properties": {
+                    "path": {"type": "string"},
+                    "old_text": {"type": "string"},
+                    "new_text": {"type": "string"},
+                },
+                "required": ["path", "old_text", "new_text"],
+                "additionalProperties": False,
+            },
+        },
+    }, "required": ["summary", "rationale", "risks", "rollback", "edits"], "additionalProperties": False}
     prompt = (
-        "Propose one source-code improvement as a unified git diff only. Do not execute commands, "
+        "Propose one minimal source-code improvement using exact search-and-replace `edits` only. Do not execute commands, "
         "edit files directly, change policy/governance/approval/sandbox controls, or target any path "
         "outside the selected files, except you may add at most one new source, test, or documentation "
-        "file in the same directory as a selected file if needed. Preserve Solaceo Autonomous's role as the general intelligence "
+        "file in the same directory as a selected file (with `old_text: \"\"`). Preserve Solaceo Autonomous's role as the general intelligence "
         "research program and Solaceo AI as a separate downstream mental-health application. "
-        "The diff is untrusted and will be checked and run in a separate network-blocked disposable "
-        "candidate. Format `patch` as a valid `git diff` with `diff --git a/<path> b/<path>`, "
-        "`--- a/<path>`, `+++ b/<path>`, and `@@ -start,count +start,count @@` hunks using exact "
-        "context lines and exact line numbers from SOURCE_CONTEXT (count from each `--- LINES start-end ---` header), ending with a newline. "
-        "Keep the change minimal, include tests in selected test files when useful, keep summary/rationale/risks/rollback "
-        "concise, and be honest about risks and how to roll it back. Do not claim tests were run.\n"
+        "The resulting diff is untrusted and will be checked and run in a separate network-blocked disposable "
+        "candidate. For each edit, copy `old_text` verbatim from SOURCE_CONTEXT (unique, minimal snippet—never copy an entire file) "
+        "and provide `new_text`. Keep summary/rationale/risks/rollback to 1-2 concise sentences each, "
+        "include concise unit tests in selected test files when useful, and be honest about risks and rollback. Do not claim tests were run.\n"
         "GOAL=" + json.dumps(goal) + "\nSELF_MODEL=" + json.dumps(planner_context(model), ensure_ascii=False)
         + "\nSELECTED_FILES=" + json.dumps(files) + "\nFILE_SELECTION_RATIONALE="
         + json.dumps(selection_rationale) + "\nSOURCE_CONTEXT=\n" + context
@@ -459,8 +761,29 @@ def draft_patch(provider: Any, goal: str, model: dict[str, Any],
         prompt += "\nPRIOR_VALIDATION_FEEDBACK=" + json.dumps(feedback[:6000], ensure_ascii=False)
     from . import improvement_package
 
+    err: str | None = None
     for attempt in range(2):
-        validated = validate_patch(_json(provider, prompt, schema, max_tokens=8000), files)
+        budget_tokens = 12000 if attempt == 0 else 16000
+        try:
+            raw_proposal = _json(provider, prompt, schema, max_tokens=budget_tokens)
+        except PlannerError as exc:
+            if attempt == 0 and "output limit" in str(exc).casefold():
+                prompt += "\nLOCAL_PREFLIGHT_ERROR=" + json.dumps(
+                    "Your prior JSON response hit the output token limit. Emit smaller edits and 1-sentence fields.",
+                    ensure_ascii=False,
+                )
+                continue
+            raise
+        if "edits" in raw_proposal:
+            compiled, compile_err = _compile_edits_to_patch(root, raw_proposal, files)
+            if compile_err is not None or compiled is None:
+                err = compile_err or "Could not compile edits into a patch."
+                if attempt == 0:
+                    prompt += "\nLOCAL_PREFLIGHT_ERROR=" + json.dumps(err, ensure_ascii=False)
+                    continue
+                raise SelfRepairError(f"Corrected patch failed local preflight: {err}")
+            raw_proposal = compiled
+        validated = validate_patch(raw_proposal, files)
         # Header and policy validation always applies, even when a caller
         # explicitly disables the optional local Git and AST dry run.
         try:
@@ -471,7 +794,24 @@ def draft_patch(provider: Any, goal: str, model: dict[str, Any],
             raise SelfRepairError("Patch headers disagree with the selected candidate paths.")
         if any(len(validated[key]) < 12 for key in ("summary", "rationale", "rollback")):
             raise SelfRepairError("Patch summary, rationale and rollback each require at least 12 characters.")
-        err = _local_patch_preflight(root, validated) if local_preflight else None
+        if effect_target is not None:
+            err = _local_patch_preflight(root, validated, effect_target=effect_target)
+        else:
+            err = _local_patch_preflight(root, validated) if local_preflight else None
+        if err and (local_preflight or effect_target is not None) and "SyntaxError" not in err and "Missing required source" not in err and "No reachable executable code" not in err:
+            realigned = _realign_hunk_headers(root, validated["patch"])
+            if realigned is not None:
+                candidate = dict(validated)
+                candidate["patch"] = realigned
+                candidate["patch_sha256"] = hashlib.sha256(realigned.encode("utf-8")).hexdigest()
+                recheck = (
+                    _local_patch_preflight(root, candidate, effect_target=effect_target)
+                    if effect_target is not None
+                    else _local_patch_preflight(root, candidate)
+                )
+                if not recheck:
+                    return candidate
+                err = recheck
         if not err:
             return validated
         if attempt == 0:
@@ -723,15 +1063,20 @@ def _validation_record(report: dict[str, Any]) -> dict[str, Any]:
 
 
 def prepare_validated(goal: str | None = None, *, provider: Any | None = None,
-                      root: Path = REPO_ROOT, max_attempts: int = 2) -> dict[str, Any]:
+                      root: Path = REPO_ROOT, max_attempts: int = 2, effect_target: str | None = None) -> dict[str, Any]:
     """Draft, validate remotely, repair once from failures, and stage a review package."""
     if not 1 <= max_attempts <= 2:
         raise SelfRepairError("Self-repair retries must be between one and two.")
+    if effect_target is not None:
+        _effect_target(root, effect_target)
     model = build_self_model()
     target = goal or model["program_level_priority"]["goal"]
     provider = provider or configured_provider()
     catalog = candidate_catalog(root)
     files, selection_rationale = select_files(provider, target, model, catalog)
+    if effect_target is not None and effect_target not in files:
+        files = [effect_target, *files[:MAX_SELECTED_FILES - 1]]
+        selection_rationale += f" Operator required {effect_target}."
     snapshot, archive_sha = build_source_archive(root)
     attempts: list[dict[str, Any]] = []
     feedback = ""
@@ -739,7 +1084,8 @@ def prepare_validated(goal: str | None = None, *, provider: Any | None = None,
     last_validation: dict[str, Any] | None = None
     for attempt_number in range(1, max_attempts + 1):
         last_patch = draft_patch(provider, target, model, files, selection_rationale, root,
-                                 feedback=feedback)
+                                 feedback=feedback,
+                                 **({"effect_target": effect_target} if effect_target is not None else {}))
         last_validation = validate_on_modal(snapshot, last_patch["patch"], root=root)
         if last_validation.get("archive_sha256") != archive_sha:
             raise SelfRepairError("Modal validation result is not bound to the submitted source archive.")
@@ -799,10 +1145,13 @@ def prepare_validated_durable(
     state_dir: Path = durable_runtime.DEFAULT_STATE_DIR,
     max_attempts: int = 2,
     stop_after_steps: int | None = None,
+    effect_target: str | None = None,
 ) -> dict[str, Any]:
     """Run ``prepare_validated`` as a checkpointed, resumable durable step plan."""
     if not 1 <= max_attempts <= 2:
         raise SelfRepairError("Self-repair retries must be between one and two.")
+    if effect_target is not None:
+        _effect_target(root, effect_target)
     model = build_self_model()
     target = goal or model["program_level_priority"]["goal"]
     provider = provider or configured_provider()
@@ -859,13 +1208,24 @@ def prepare_validated_durable(
     def _step_select(_ctx: dict[str, Any]) -> dict[str, Any]:
         before_spend = _provider_spent()
         files, rationale = select_files(provider, target, model, catalog)
+        if effect_target is not None and effect_target not in files:
+            files = [effect_target, *files[:MAX_SELECTED_FILES - 1]]
+            rationale += f" Operator required {effect_target}."
         return {"files": files, "rationale": rationale, **_step_spend_delta(before_spend)}
 
     def _step_attempt_1(ctx: dict[str, Any]) -> dict[str, Any]:
         before_spend = _provider_spent()
         sel = ctx["select_files"]
         snapshot, archive_sha = build_source_archive(root)
-        patch = draft_patch(provider, target, model, sel["files"], sel["rationale"], root)
+        patch = draft_patch(
+            provider,
+            target,
+            model,
+            sel["files"],
+            sel["rationale"],
+            root,
+            **({"effect_target": effect_target} if effect_target is not None else {}),
+        )
         validation = validate_on_modal(snapshot, patch["patch"], root=root)
         if validation.get("archive_sha256") != archive_sha:
             raise SelfRepairError("Modal validation result is not bound to the submitted source archive.")
@@ -902,7 +1262,16 @@ def prepare_validated_durable(
                 "address these results, and return one corrected unified diff. Failure report: "
                 + json.dumps(last_validation, ensure_ascii=False)[:6000]
             )
-            last_patch = draft_patch(provider, target, model, sel["files"], sel["rationale"], root, feedback=feedback)
+            last_patch = draft_patch(
+                provider,
+                target,
+                model,
+                sel["files"],
+                sel["rationale"],
+                root,
+                feedback=feedback,
+                **({"effect_target": effect_target} if effect_target is not None else {}),
+            )
             last_validation = validate_on_modal(snapshot, last_patch["patch"], root=root)
             if last_validation.get("archive_sha256") != archive_sha:
                 raise SelfRepairError("Modal validation result is not bound to the submitted source archive.")
@@ -991,14 +1360,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--provider", choices=["auto", "claude", "local"], default="auto",
                         help="Use configured Claude API, loopback Ollama, or auto-select with Claude preferred")
     parser.add_argument("--out", type=Path, help="Optional new JSON result file; must not already exist")
+    parser.add_argument("--effect-target", help="Require an executable syntax change to this source path before Modal")
     parser.add_argument("--draft-only", action="store_true", help="Draft a patch without running candidate validation")
     args = parser.parse_args(argv)
+    if args.draft_only and args.effect_target is not None:
+        parser.error("--effect-target requires validation mode.")
     if args.out and (args.out.exists() or args.out.is_symlink()):
         parser.error("--out must be a new path; refusing to overwrite.")
     try:
         provider = configured_provider(args.provider)
         proposal = (prepare(args.goal, provider=provider) if args.draft_only
-                    else prepare_validated(args.goal, provider=provider))
+                    else prepare_validated(args.goal, provider=provider, effect_target=args.effect_target))
     except (OSError, PlannerError, SelfRepairError, ValueError) as exc:
         parser.error(str(exc))
     if args.out:

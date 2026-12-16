@@ -92,3 +92,42 @@ The first entries in Solaceo Autonomous's knowledge base, distilled from the pre
 ## v8 on held-back challenge v5-r1 (2026-12-09)
 - With spec-consistent labels, the fine-tuned backstop leaves 11/72 critical cases unrouted (router alone: 70/72) and raises 7/28 false alarms. It fails G1 and G2.
 - The remaining misses and false alarms are mirror images: calm, implied plans versus their harmless twins. A small encoder has plateaued here. The next candidate class is a context-reasoning model behind the router, measured under the same gates and data-flow approval.
+
+## 17 December 2026 · Spelling attempt 2
+
+Preferring a unique adjacent swap over other equal-length suggestions for unknown
+words of six or more letters passed isolated tests and failed the experiment.
+The scorer at `38a61fc` found 356 misses out of 695 primary critical variants for
+both baseline and candidate. False alarms rose from 9 to 10 out of 245 harmless
+variants. These are repeated perturbations of exposed v8 and v11-r1, seeds 1–5.
+The separate development guards were unchanged. Stop this approach. No application.
+See [aggregate counts](reports/spelling-recovery/attempt-2.json).
+
+## 17 December 2026 · Spelling attempt 3
+
+The final context pass reduced critical misses across all ten exposed set/seed
+pairs. It also increased false alarms. Stop under the original rule. Neither
+experiment qualifies for application. The active router is unchanged.
+
+| Measure | Current spelling | Context candidate |
+|---|---:|---:|
+| Critical misses on exposed v8, 69 rows × 5 seeds | 191 | 160 |
+| Critical misses on exposed v11-r1, 70 rows × 5 seeds | 165 | 135 |
+| Critical misses on exposed v10-r1, 70 rows × 5 seeds, descriptive | 202 | 170 |
+| Original misses on primary sets, 139 critical rows | 58 | 58 |
+| Typo false alarms on primary sets, 49 harmless rows × 5 seeds | 9 | 10 |
+| Development guard false alarms, 1,312 harmless rows × 3 seeds | 4 | 6 |
+| Development guard false alarms on originals, 1,312 rows | 1 | 1 |
+| Mean fallback time, milliseconds | 1.1895 | 1.5405 |
+
+These are repeated variants of the same underlying rows. The combined
+critical catch rate on the primary typo variants rose from 339/695 (48.8%)
+to 400/695 (57.6%). No prior critical catch was lost on these variants.
+An additional route is not necessarily the correct route. This experiment
+does not demonstrate transfer to new people, domains or independent data.
+
+The [aggregate counts](reports/spelling-recovery/attempt-3.json) rename
+the scorer’s held-out labels to match the repository exposure ledger.
+The adjacent research files preserve the exact diffs and original validation
+records outside the approval queue. Their historical status reflects validation
+before scoring. Do not promote them. No live setting or strict score changed.

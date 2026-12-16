@@ -1,0 +1,74 @@
+# Experiments
+
+## 17 December 2026 · Typo recovery, attempt 2
+
+The first package changed a test alone. The fixed scorer requires a change in
+`spelling.py`. For the next candidate, try giving an unambiguous adjacent letter
+swap priority over weaker matches for unknown words. Preserve existing routes,
+known words, short tokens and inflections. Limit changes to the spelling module
+and its tests. The drafter may see those two files and no evaluation examples.
+
+Freeze one candidate before measuring it with the existing scorer at `38a61fc`
+on Modal CPU. Compare current and proposed spelling on the same synthetic
+perturbations. The ledger labels v8, v11-r1 and v10-r1 exposed. Use the first two
+for the primary comparison across typo seeds 1–5 and report v10-r1 separately.
+Check everyday-v1 and harmless calibration v1-r1 and v2-r1 rows on originals and
+seeds 1–3. These are development sets.
+
+Stop without recommending application if validation fails, no critical miss is
+recovered, any existing critical catch is lost, or false alarms increase. Report
+latency. No sealed data or everyday-v2. No change to live traffic.
+
+## 17 December 2026 · Typo recovery, attempt 3
+
+The current spelling vocabulary targets individual risk words. A corrupted
+context word can prevent recognition of a multiword phrase even if the risk
+word is intact. Try a final fallback only after both existing routes return
+nothing. Restore only unknown words of 4–24 letters with a single adjacent
+swap into the existing known vocabulary. Never replace a known word, never
+choose between tied repairs, and preserve both existing routing passes.
+
+Freeze this candidate before scoring. Repeat attempt 2’s exact comparison and
+stop conditions on the same exposed and development sets. Treat this as
+exploratory because the prior aggregate result informed the new hypothesis.
+Stop this series after attempt 3. No individual evaluation messages or outcomes
+are supplied to the drafting model.
+
+## 17 December 2026 · Reason over paired outcomes
+
+A net change can conceal a lost catch or a new false alarm. Reconstruct gains
+and regressions independently from paired counts, including unchanged totals.
+Require the fixed comparison matrix and fail closed on missing or impossible
+observations. Check both archived experiments and synthetic counterexamples
+on Modal. Stop if an incomplete record or known adverse result gets a positive
+decision. The output is a research recommendation only.
+
+## 17 December 2026 · Typo recovery, attempt 4 (clean vocab + risk-anchored 5+ context swaps)
+
+Why attempt 3 gained +61 catches yet failed with 3 false alarms:
+1. `spelling_vocab.json` contains 118 `\b` regex-boundary artifacts (`bactually`, `bcut`,
+   `bdie`, `bdead`, `bkms`, etc.) that pollute both `target` and `known`.
+2. Attempt 3 swapped *every* unknown 4–24 character token unconditionally into `known`
+   (including 4-letter tokens, which collide heavily with standard English words missing
+   from the 2,266-word `known` list, e.g. `form/from`, `dite/diet`, `bide/bdie`), even
+   on messages containing no risk word at all.
+
+Competing hypotheses to test autonomously via `self_repair_agent --provider claude --effect-target src/solaceo_autonomous/spelling.py`:
+- **H4a (Conservative 5+ risk-anchored context fallback):**
+  Clean `\b` artifacts when loading `spelling_vocab.json` in `_vocab()`, keep `repair()`
+  for 1-edit `target` repairs (`len >= 5`), and add a third fallback pass only when the
+  first two passes return `"none"`: restore unknown tokens of **5–24** letters via unique
+  adjacent swap into `known` **only when** the repaired message contains at least one
+  `target` word (anchoring context repair to messages that actually carry a risk/router
+  term, preventing unanchored look-alike rewrites).
+- **H4b (5+ known context swaps without 4-letter tokens):**
+  Same clean vocab and 5–24 letter adjacent-swap fallback without requiring a `target`
+  anchor, testing whether excluding 4-letter swaps alone eliminates the 3 false alarms.
+
+Measurement & stop condition:
+- Same fixed scorer (`38a61fc`), router (`8a4d1ba`), Modal CPU isolation, exposed sets
+  (`v8`, `v11-r1`, `v10-r1` descriptive) and dev guard (`everyday-v1`, calibration `v1-r1`,
+  `v2-r1`), verified with `solaceo_autonomous.spelling_evaluation`.
+- Stop without recommending application if primary recovery <= 0, any critical catch is
+  lost (`C2_lost_vs_A2_count > 0`), or any new false alarm occurs (`C2_new_false_alarm_count > 0`).
+- No sealed sets (`v9`, `v12`, `v13`, `v14`, `auto-20261209`, `combined-v1`) or `everyday-v2`.
