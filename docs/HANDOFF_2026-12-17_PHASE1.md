@@ -113,3 +113,73 @@ not yet on `origin/main`.
 - No new self-repair runs or Modal runs were started.
 - task-312 was not touched.
 - No code was changed on `main`. This addendum only adds this file.
+
+---
+
+## 9. Roadmap proposal from Aiden (17 Dec, logged as a proposal only)
+
+Aiden asked for the next development stage to focus on independent knowledge acquisition,
+reasoning on unfamiliar problems, learning from experience and self-improvement. He agreed
+with the assessment in this handoff: the engineering foundation is stronger than the
+demonstrated general intelligence. **This is a proposal. No new work has been started on it.**
+
+Capability gap (his table, summarised): reasoning, learning, planning, memory, tool use,
+self-repair, evaluation, autonomy and metacognition each have a working base, but the missing
+part is demonstrated transfer to unfamiliar problems, and independently authored evaluation.
+The current benchmarks are small, largely self-authored and saturated, so a perfect score does
+not establish general intelligence.
+
+Ten phases:
+
+1. **Prove genuine self-improvement.** Identify a weakness, investigate causes, generate
+   competing hypotheses, design an experiment, build a candidate, validate on Modal against a
+   baseline, record what worked, request approval of the exact change, keep the verified lesson.
+   Add an effectiveness check before validation (the test-only first attempt showed the need).
+   *Success:* an measurable gain on an evaluation the system did not author, with no
+   unacceptable regressions.
+2. **Multi-strategy reasoning engine.** Deductive, inductive, abductive, causal, counterfactual,
+   probabilistic, analogical, spatial/temporal, symbolic, uncertainty handling, contradiction
+   detection, hypothesis elimination. Combine LLM reasoning with deterministic solvers and
+   independent verification.
+3. **World model.** Entities, actions, constraints, cause and effect, uncertainty. Predict
+   consequences, simulate alternatives, compare with actual outcomes. Start in software
+   repositories and controlled simulations where predictions can be checked.
+4. **Continuous learning and consolidation.** Working, episodic, semantic, procedural and
+   metacognitive memory. Periodically extract reusable strategies from past runs, test them on
+   new problems, keep only repeatable gains, retire ineffective skills, resolve contradictions.
+5. **Autonomous research.** Find knowledge gaps, generate hypotheses, compare architectures,
+   design budgeted experiments with a recorded baseline and stop condition, record negative
+   results, and change direction when justified. Addresses the invention plateau.
+6. **Long-horizon planning.** Hierarchical goals, dependency-aware plans, replanning, recovery
+   from interruption, recognising impossible objectives, knowing when to ask a human.
+7. **Metacognition and calibration.** A continuously updated capability profile built from real
+   performance, with stated reliability per capability and a recommended behaviour. Targets the
+   confidence-calibration weakness in the earlier signed evaluation. Figures in the proposal are
+   illustrative, not measurements.
+8. **Hybrid architecture.** One coordinator routing among Claude, local models, symbolic solvers
+   and Solaceo-owned models, choosing the cheapest adequate option. Prefers one coordinator with
+   specialised modules over expensive swarms. Solaceo-owned models only through controlled
+   training and independent evaluation.
+9. **Multimodal and interactive.** Documents, diagrams, screens, audio, video, datasets,
+   repositories and simulations, combined into one understanding of a problem.
+10. **Independent general capability evaluation.** A separate General Capability Scorecard,
+    alongside the Solaceo AI safety scorecard. Proposed weights: reasoning 15, learning 15,
+    transfer 15, planning 10, memory 10, tool use 10, self-improvement 10, causal 5,
+    metacognition 5, multimodal 5. Evaluation families proposed: ARC-AGI, SWE-bench, GAIA, GPQA,
+    BIG-Bench Hard, interactive planning, human-authored challenges. Unmeasured capabilities get
+    no credit. Report performance against the underlying model alone, improvement after
+    learning, retention, cost per successful outcome, and human intervention rate.
+
+Waves: Wave 5 is self-improvement, independent measurement and loop reliability. Wave 6 is
+reasoning, world model and consolidation. Wave 7 is research, metacognition and long-horizon
+planning. Wave 8 is hybrid intelligence, owned models and multimodal work. Independent evaluation
+starts in Wave 5 and continues through every wave.
+
+Aiden's first five priorities, if he authorises implementation: (1) prove autonomous
+self-improvement on an independently defined measurement; (2) build the separate general
+capability scorecard; (3) a reasoning and metacognition engine that recognises uncertainty,
+contradictions and ineffective strategies; (4) continuous learning with independently verified
+transfer; (5) a world model that learns from prediction errors.
+
+Throughout: keep the operational rules in section 7, use Modal, control spend, protect sealed
+sets, and respect Aiden's approval boundaries.
