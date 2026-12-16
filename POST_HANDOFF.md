@@ -545,3 +545,14 @@ remains available. Fewer than 30 comparable resolutions are marked insufficient.
 [Modal](https://modal.com/apps/abhirana2402/main/ap-FMLzB6bVhCHMECck0PdBdz)
 passed 1,090 tests with two skipped, 87.8% coverage and all safety modules at
 least 90%. The existing ledger remains too small for model calibration.
+
+## Phase 8 · Hybrid logic routing
+
+The hybrid logic entry point uses deterministic verification for formal
+input and supports a local model adapter followed by an optional fallback
+for prose. Fixture tests confirm call counts and abstention. A verified
+formalization from prose still needs source alignment. No commercial model
+was called for these routing tests.
+[Modal](https://modal.com/apps/abhirana2402/main/ap-juieYDqWgDH1s2E3zMVtnI)
+passed 1,093 tests with two skipped, 87.8% coverage and all safety modules
+at least 90%. Broader provider quality and cost comparisons remain open.

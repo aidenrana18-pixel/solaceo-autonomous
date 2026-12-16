@@ -152,3 +152,11 @@ Compare each resolved forecast against a smoothed historical rate for the
 same event kind. Compute the rate using only resolutions entered before the
 prediction. Test overlapping unresolved events and unrelated event kinds.
 Require 30 resolved events of one kind before calling the comparison ready.
+
+## Phase 8 · Route typed logic directly and escalate prose selectively
+
+Use the existing deterministic checker for supplied formal premises.
+For prose, try a configured local adapter before an explicitly supplied
+fallback adapter. A checker may verify the proposed formalization while the
+translation remains unreviewed. Check dispatch counts with fixture providers,
+including a refuted first answer, and block unsupported typed requests.
