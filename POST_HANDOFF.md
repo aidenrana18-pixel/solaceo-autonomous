@@ -584,3 +584,16 @@ modules at least 90%. The downstream scorecard remains 5.2. Phase 4 and 5
 reported total model spend USD 0.0653550, excluding Modal compute.
 The stack from Phase 4 onward is in draft PRs. No approval packages were
 applied or deployed.
+
+## Phase 10 · First independent benchmark
+
+Ran ProofWriter's independently authored public OWA depth-5 test split on a
+frozen 18-question sample. Direct Haiku scored 16/18. Solaceo using the same
+model and deterministic Horn inference scored 18/18. The paired difference was
+two wins with no losses, exact p=0.50. Every answer was usable. Reported model
+spend was USD 0.0091533. The scorecard measures only reasoning. Full weighted
+scores remain blank. No tasks or labels were used for tuning or skill learning.
+
+See docs/reports/phase10/proofwriter for the frozen manifest, Phase 10 score
+and reproduction steps. The [Modal grader](https://modal.com/apps/abhirana2402/main/ap-l67XXlTewjcRApdlKqsk81)
+ran exact comparisons in an isolated CPU worker after a local-path startup fix.

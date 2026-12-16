@@ -1,0 +1,85 @@
+{
+  "author": "Oyvind Tafjord, Bhavana Dalvi and Peter Clark (AI2)",
+  "authorship": "independent",
+  "exposure": "held_aside",
+  "labels_sha256": "034fe45282fb859b389dc7a73dac9e27dae2c00b51879927eafc32aaf75fe427",
+  "questions_sha256": "b3fc37ab49ec06b80638c1789c014ec26c0c480e0d46022bdb25d0d53aa9be26",
+  "schema": "solaceo-capability-v1",
+  "seed": 8570001469804337814,
+  "source": "ProofWriter V2020.12.3 OWA/depth-5/meta-test.jsonl",
+  "source_sha256": "c09fad796aaf546d6fcbfc77ecf91f935ffed3c936c2b0e96f4aa57211fad842",
+  "tasks": [
+    {
+      "dimension": "reasoning",
+      "id": "AttNoneg-OWA-D5-353/Q17"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNeg-OWA-D5-1039/Q8"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNeg-OWA-D5-985/Q24"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNoneg-OWA-D5-712/Q11"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNeg-OWA-D5-724/Q9"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNeg-OWA-D5-708/Q11"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNeg-OWA-D5-359/Q18"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNoneg-OWA-D5-800/Q8"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNoneg-OWA-D5-597/Q22"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNoneg-OWA-D5-904/Q7"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNeg-OWA-D5-253/Q17"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNoneg-OWA-D5-455/Q17"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNoneg-OWA-D5-462/Q12"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNeg-OWA-D5-123/Q11"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNoneg-OWA-D5-258/Q8"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNeg-OWA-D5-413/Q9"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNoneg-OWA-D5-490/Q8"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNoneg-OWA-D5-357/Q12"
+    }
+  ]
+}
