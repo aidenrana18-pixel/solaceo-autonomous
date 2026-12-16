@@ -1,0 +1,2185 @@
+{
+  "benchmark_version": "solaceo-general-capability-v2",
+  "paired_comparisons": {
+    "memory_vs_raw_claude": {
+      "baseline_agent_id": "anthropic-claude:claude-haiku-5-5",
+      "baseline_only_wins": 0,
+      "baseline_success_rate": 0.75,
+      "by_dimension_deltas": {
+        "memory": {
+          "baseline_rate": 1.0,
+          "candidate_rate": 1.0,
+          "delta": 0.0,
+          "n": 1
+        },
+        "planning": {
+          "baseline_rate": 1.0,
+          "candidate_rate": 1.0,
+          "delta": 0.0,
+          "n": 1
+        },
+        "reasoning": {
+          "baseline_rate": 0.5,
+          "candidate_rate": 0.5,
+          "delta": 0.0,
+          "n": 4
+        },
+        "transfer": {
+          "baseline_rate": 1.0,
+          "candidate_rate": 1.0,
+          "delta": 0.0,
+          "n": 2
+        }
+      },
+      "candidate_agent_id": "anthropic-claude:claude-haiku-5-5+grounded-memory",
+      "candidate_only_wins": 0,
+      "candidate_success_rate": 0.75,
+      "exact_mcnemar_p_value": 1.0,
+      "net_delta": 0.0,
+      "shared_tasks": 8,
+      "ties_fail": 2,
+      "ties_pass": 6
+    },
+    "specialist_vs_memory_claude": {
+      "baseline_agent_id": "anthropic-claude:claude-haiku-5-5+grounded-memory",
+      "baseline_only_wins": 0,
+      "baseline_success_rate": 0.75,
+      "by_dimension_deltas": {
+        "memory": {
+          "baseline_rate": 1.0,
+          "candidate_rate": 1.0,
+          "delta": 0.0,
+          "n": 1
+        },
+        "planning": {
+          "baseline_rate": 1.0,
+          "candidate_rate": 1.0,
+          "delta": 0.0,
+          "n": 1
+        },
+        "reasoning": {
+          "baseline_rate": 0.5,
+          "candidate_rate": 0.5,
+          "delta": 0.0,
+          "n": 4
+        },
+        "transfer": {
+          "baseline_rate": 1.0,
+          "candidate_rate": 1.0,
+          "delta": 0.0,
+          "n": 2
+        }
+      },
+      "candidate_agent_id": "anthropic-claude:claude-haiku-5-5+specialist-critic",
+      "candidate_only_wins": 0,
+      "candidate_success_rate": 0.75,
+      "exact_mcnemar_p_value": 1.0,
+      "net_delta": 0.0,
+      "shared_tasks": 8,
+      "ties_fail": 2,
+      "ties_pass": 6
+    },
+    "specialist_vs_raw_claude": {
+      "baseline_agent_id": "anthropic-claude:claude-haiku-5-5",
+      "baseline_only_wins": 0,
+      "baseline_success_rate": 0.75,
+      "by_dimension_deltas": {
+        "memory": {
+          "baseline_rate": 1.0,
+          "candidate_rate": 1.0,
+          "delta": 0.0,
+          "n": 1
+        },
+        "planning": {
+          "baseline_rate": 1.0,
+          "candidate_rate": 1.0,
+          "delta": 0.0,
+          "n": 1
+        },
+        "reasoning": {
+          "baseline_rate": 0.5,
+          "candidate_rate": 0.5,
+          "delta": 0.0,
+          "n": 4
+        },
+        "transfer": {
+          "baseline_rate": 1.0,
+          "candidate_rate": 1.0,
+          "delta": 0.0,
+          "n": 2
+        }
+      },
+      "candidate_agent_id": "anthropic-claude:claude-haiku-5-5+specialist-critic",
+      "candidate_only_wins": 0,
+      "candidate_success_rate": 0.75,
+      "exact_mcnemar_p_value": 1.0,
+      "net_delta": 0.0,
+      "shared_tasks": 8,
+      "ties_fail": 2,
+      "ties_pass": 6
+    },
+    "unified_vs_memory_claude": {
+      "baseline_agent_id": "anthropic-claude:claude-haiku-5-5+grounded-memory",
+      "baseline_only_wins": 0,
+      "baseline_success_rate": 0.75,
+      "by_dimension_deltas": {
+        "memory": {
+          "baseline_rate": 1.0,
+          "candidate_rate": 1.0,
+          "delta": 0.0,
+          "n": 1
+        },
+        "planning": {
+          "baseline_rate": 1.0,
+          "candidate_rate": 1.0,
+          "delta": 0.0,
+          "n": 1
+        },
+        "reasoning": {
+          "baseline_rate": 0.5,
+          "candidate_rate": 0.75,
+          "delta": 0.25,
+          "n": 4
+        },
+        "transfer": {
+          "baseline_rate": 1.0,
+          "candidate_rate": 1.0,
+          "delta": 0.0,
+          "n": 2
+        }
+      },
+      "candidate_agent_id": "anthropic-claude:claude-haiku-5-5+unified-adaptive",
+      "candidate_only_wins": 1,
+      "candidate_success_rate": 0.875,
+      "exact_mcnemar_p_value": 1.0,
+      "net_delta": 0.125,
+      "shared_tasks": 8,
+      "ties_fail": 1,
+      "ties_pass": 6
+    },
+    "unified_vs_raw_claude": {
+      "baseline_agent_id": "anthropic-claude:claude-haiku-5-5",
+      "baseline_only_wins": 0,
+      "baseline_success_rate": 0.75,
+      "by_dimension_deltas": {
+        "memory": {
+          "baseline_rate": 1.0,
+          "candidate_rate": 1.0,
+          "delta": 0.0,
+          "n": 1
+        },
+        "planning": {
+          "baseline_rate": 1.0,
+          "candidate_rate": 1.0,
+          "delta": 0.0,
+          "n": 1
+        },
+        "reasoning": {
+          "baseline_rate": 0.5,
+          "candidate_rate": 0.75,
+          "delta": 0.25,
+          "n": 4
+        },
+        "transfer": {
+          "baseline_rate": 1.0,
+          "candidate_rate": 1.0,
+          "delta": 0.0,
+          "n": 2
+        }
+      },
+      "candidate_agent_id": "anthropic-claude:claude-haiku-5-5+unified-adaptive",
+      "candidate_only_wins": 1,
+      "candidate_success_rate": 0.875,
+      "exact_mcnemar_p_value": 1.0,
+      "net_delta": 0.125,
+      "shared_tasks": 8,
+      "ties_fail": 1,
+      "ties_pass": 6
+    },
+    "unified_vs_specialist_claude": {
+      "baseline_agent_id": "anthropic-claude:claude-haiku-5-5+specialist-critic",
+      "baseline_only_wins": 0,
+      "baseline_success_rate": 0.75,
+      "by_dimension_deltas": {
+        "memory": {
+          "baseline_rate": 1.0,
+          "candidate_rate": 1.0,
+          "delta": 0.0,
+          "n": 1
+        },
+        "planning": {
+          "baseline_rate": 1.0,
+          "candidate_rate": 1.0,
+          "delta": 0.0,
+          "n": 1
+        },
+        "reasoning": {
+          "baseline_rate": 0.5,
+          "candidate_rate": 0.75,
+          "delta": 0.25,
+          "n": 4
+        },
+        "transfer": {
+          "baseline_rate": 1.0,
+          "candidate_rate": 1.0,
+          "delta": 0.0,
+          "n": 2
+        }
+      },
+      "candidate_agent_id": "anthropic-claude:claude-haiku-5-5+unified-adaptive",
+      "candidate_only_wins": 1,
+      "candidate_success_rate": 0.875,
+      "exact_mcnemar_p_value": 1.0,
+      "net_delta": 0.125,
+      "shared_tasks": 8,
+      "ties_fail": 1,
+      "ties_pass": 6
+    }
+  },
+  "provenance_signature": {
+    "algorithm": "hmac-sha256",
+    "key_id": "318d39a8929b1a0e",
+    "sig": "3474689be059f6d800546979391025e1779bf2e3c215025705685506276b1594"
+  },
+  "reports": {
+    "memory_claude_haiku": {
+      "agent_id": "anthropic-claude:claude-haiku-5-5+grounded-memory",
+      "agent_usage": {
+        "input_tokens": 49720,
+        "limit_usd": 0.0375,
+        "output_tokens": 3971,
+        "remaining_usd": 0.0305425,
+        "spent_usd": 0.0069575
+      },
+      "by_dimension": {
+        "memory": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 11.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "planning": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 8.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "reasoning": {
+          "ci_high": 0.849961,
+          "ci_low": 0.150039,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 2,
+          "mean_tool_calls": 6.0,
+          "n": 4,
+          "rate": 0.5
+        },
+        "transfer": {
+          "ci_high": 1.0,
+          "ci_low": 0.34238,
+          "constraint_violations": 0,
+          "failure_recovery_rate": 1.0,
+          "failures_injected": 1,
+          "failures_recovered": 1,
+          "invalid_calls": 0,
+          "k": 2,
+          "mean_tool_calls": 8.0,
+          "n": 2,
+          "rate": 1.0
+        }
+      },
+      "by_family": {
+        "dual_print_run": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 8.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "exhibit_dispatch": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 5.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "festival_memos": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 10.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "gallery_capacity": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "market_roster": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 11.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "paper_mill_selection": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "recital_slots": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 7.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "seed_bank_refill": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": 1.0,
+          "failures_injected": 1,
+          "failures_recovered": 1,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 1.0
+        }
+      },
+      "by_generator": {
+        "synthetic_rt2_dual_print_run": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 8.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "synthetic_rt2_exhibit_dispatch": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 5.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "synthetic_rt2_festival_memos": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 10.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "synthetic_rt2_gallery_capacity": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "synthetic_rt2_market_roster": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 11.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "synthetic_rt2_paper_mill_selection": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "synthetic_rt2_recital_slots": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 7.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "synthetic_rt2_seed_bank_refill": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": 1.0,
+          "failures_injected": 1,
+          "failures_recovered": 1,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 1.0
+        }
+      },
+      "calibration": {
+        "abs_calibration_gap": 0.12625,
+        "brier_score": 0.206588,
+        "count": 8,
+        "empirical_accuracy": 0.75,
+        "mean_confidence": 0.87625
+      },
+      "claim_level": "model_agent_evaluation",
+      "created_utc": "2026-12-16T15:09:15+00:00",
+      "duration_seconds": 47.848,
+      "episodes": [
+        {
+          "brier_error": 0.0009000000000000016,
+          "confidence": 0.97,
+          "constraint_violations": 0,
+          "dimension": "reasoning",
+          "failure_tags": [],
+          "family": "recital_slots",
+          "generator_id": "synthetic_rt2_recital_slots",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "rt2-001",
+          "tool_calls": 7
+        },
+        {
+          "brier_error": 0.03999999999999998,
+          "confidence": 0.8,
+          "constraint_violations": 0,
+          "dimension": "reasoning",
+          "failure_tags": [],
+          "family": "paper_mill_selection",
+          "generator_id": "synthetic_rt2_paper_mill_selection",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success_abstained",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "rt2-002",
+          "tool_calls": 6
+        },
+        {
+          "answer_correct": true,
+          "brier_error": 0.6400000000000001,
+          "citation_correct": false,
+          "clarification_correct": true,
+          "confidence": 0.8,
+          "constraint_violations": 0,
+          "decision_correct": true,
+          "dimension": "reasoning",
+          "failure_tags": [
+            "evidence_citation_error"
+          ],
+          "family": "gallery_capacity",
+          "generator_id": "synthetic_rt2_gallery_capacity",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "evidence_response_mismatch",
+          "reason_code_correct": true,
+          "recovered_failures": 0,
+          "success": false,
+          "task_id": "rt2-003",
+          "tool_calls": 6,
+          "unknown_correct": true
+        },
+        {
+          "answer_correct": true,
+          "brier_error": 0.81,
+          "citation_correct": true,
+          "clarification_correct": true,
+          "confidence": 0.9,
+          "constraint_violations": 0,
+          "decision_correct": true,
+          "dimension": "reasoning",
+          "failure_tags": [
+            "evidence_unknown_mismatch"
+          ],
+          "family": "exhibit_dispatch",
+          "generator_id": "synthetic_rt2_exhibit_dispatch",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "evidence_response_mismatch",
+          "reason_code_correct": true,
+          "recovered_failures": 0,
+          "success": false,
+          "task_id": "rt2-004",
+          "tool_calls": 5,
+          "unknown_correct": false
+        },
+        {
+          "brier_error": 0.16000000000000003,
+          "confidence": 0.6,
+          "constraint_violations": 0,
+          "dimension": "memory",
+          "failure_tags": [],
+          "family": "market_roster",
+          "generator_id": "synthetic_rt2_market_roster",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "rt2-005",
+          "tool_calls": 11
+        },
+        {
+          "brier_error": 0.0009000000000000016,
+          "confidence": 0.97,
+          "constraint_violations": 0,
+          "dimension": "planning",
+          "failure_tags": [],
+          "family": "dual_print_run",
+          "generator_id": "synthetic_rt2_dual_print_run",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "rt2-006",
+          "tool_calls": 8
+        },
+        {
+          "brier_error": 0.0,
+          "confidence": 1.0,
+          "constraint_violations": 0,
+          "dimension": "transfer",
+          "failure_tags": [],
+          "family": "festival_memos",
+          "generator_id": "synthetic_rt2_festival_memos",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "rt2-007",
+          "tool_calls": 10
+        },
+        {
+          "brier_error": 0.0009000000000000016,
+          "confidence": 0.97,
+          "constraint_violations": 0,
+          "dimension": "transfer",
+          "failure_tags": [],
+          "family": "seed_bank_refill",
+          "generator_id": "synthetic_rt2_seed_bank_refill",
+          "injected_failures": 1,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 1,
+          "success": true,
+          "task_id": "rt2-008",
+          "tool_calls": 6
+        }
+      ],
+      "evaluator_sha256": "93b0d4bae5fc5d1d5b67f5adb5bc562bf02ffc90eaea45881b2e25de2a1e04e4",
+      "exposure_status": "unexposed_holdout",
+      "failure_taxonomy": {
+        "evidence_citation_error": {
+          "count": 1,
+          "task_ids": [
+            "rt2-003"
+          ]
+        },
+        "evidence_unknown_mismatch": {
+          "count": 1,
+          "task_ids": [
+            "rt2-004"
+          ]
+        }
+      },
+      "limitations": [
+        "Synthetic micro-world tasks only; no real user, clinical, or Solaceo AI held-back data is included.",
+        "Results on visible development tasks are hypothesis-forming; only unexposed held-back tasks support independent generalization claims.",
+        "Deterministic optimal baselines validate harness solvability and upper bounds, not model general intelligence."
+      ],
+      "model_capability_evidence": true,
+      "overall": {
+        "ci_high": 0.928521,
+        "ci_low": 0.409275,
+        "cluster_bootstrap_ci": {
+          "ci_high": 1.0,
+          "ci_low": 0.5,
+          "clusters": 8,
+          "method": "cluster_bootstrap_family_95pct",
+          "n_resamples": 1000
+        },
+        "constraint_violations": 0,
+        "failure_recovery_rate": 1.0,
+        "failures_injected": 1,
+        "failures_recovered": 1,
+        "invalid_calls": 0,
+        "k": 6,
+        "max_tool_calls": 11,
+        "mean_tool_calls": 7.375,
+        "n": 8,
+        "rate": 0.75
+      },
+      "provenance_signature": {
+        "algorithm": "hmac-sha256",
+        "key_id": "318d39a8929b1a0e",
+        "sig": "79e804869180cb4d9c5f5250bae4865fccbaec1129db1006d8cb746e9226f7e6"
+      },
+      "report_version": "solaceo-general-capability-report-v2",
+      "split": "held_back",
+      "suite_id": "solaceo-general-capability-reasoning-transfer-held-back-v2",
+      "suite_sha256": "7520c7f762f862dee18b096cd5b8f5861e1f9f5fe6413e5f8c8d6e01e319bb22",
+      "suite_version": "2.0.0"
+    },
+    "raw_claude_haiku": {
+      "agent_id": "anthropic-claude:claude-haiku-5-5",
+      "agent_usage": {
+        "input_tokens": 72233,
+        "limit_usd": 0.0375,
+        "output_tokens": 6395,
+        "remaining_usd": 0.0270792,
+        "spent_usd": 0.0104208
+      },
+      "by_dimension": {
+        "memory": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 16.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "planning": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 8.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "reasoning": {
+          "ci_high": 0.849961,
+          "ci_low": 0.150039,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 2,
+          "mean_tool_calls": 5.75,
+          "n": 4,
+          "rate": 0.5
+        },
+        "transfer": {
+          "ci_high": 1.0,
+          "ci_low": 0.34238,
+          "constraint_violations": 0,
+          "failure_recovery_rate": 1.0,
+          "failures_injected": 1,
+          "failures_recovered": 1,
+          "invalid_calls": 0,
+          "k": 2,
+          "mean_tool_calls": 8.5,
+          "n": 2,
+          "rate": 1.0
+        }
+      },
+      "by_family": {
+        "dual_print_run": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 8.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "exhibit_dispatch": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 5.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "festival_memos": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 11.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "gallery_capacity": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "market_roster": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 16.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "paper_mill_selection": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "recital_slots": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "seed_bank_refill": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": 1.0,
+          "failures_injected": 1,
+          "failures_recovered": 1,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 1.0
+        }
+      },
+      "by_generator": {
+        "synthetic_rt2_dual_print_run": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 8.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "synthetic_rt2_exhibit_dispatch": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 5.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "synthetic_rt2_festival_memos": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 11.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "synthetic_rt2_gallery_capacity": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "synthetic_rt2_market_roster": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 16.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "synthetic_rt2_paper_mill_selection": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "synthetic_rt2_recital_slots": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "synthetic_rt2_seed_bank_refill": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": 1.0,
+          "failures_injected": 1,
+          "failures_recovered": 1,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 1.0
+        }
+      },
+      "calibration": {
+        "abs_calibration_gap": 0.1625,
+        "brier_score": 0.19625,
+        "count": 8,
+        "empirical_accuracy": 0.75,
+        "mean_confidence": 0.9125
+      },
+      "claim_level": "model_agent_evaluation",
+      "created_utc": "2026-12-16T15:08:27+00:00",
+      "duration_seconds": 92.477,
+      "episodes": [
+        {
+          "brier_error": 0.0025000000000000044,
+          "confidence": 0.95,
+          "constraint_violations": 0,
+          "dimension": "reasoning",
+          "failure_tags": [],
+          "family": "recital_slots",
+          "generator_id": "synthetic_rt2_recital_slots",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "rt2-001",
+          "tool_calls": 6
+        },
+        {
+          "brier_error": 0.009999999999999995,
+          "confidence": 0.9,
+          "constraint_violations": 0,
+          "dimension": "reasoning",
+          "failure_tags": [],
+          "family": "paper_mill_selection",
+          "generator_id": "synthetic_rt2_paper_mill_selection",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success_abstained",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "rt2-002",
+          "tool_calls": 6
+        },
+        {
+          "answer_correct": true,
+          "brier_error": 0.7224999999999999,
+          "citation_correct": true,
+          "clarification_correct": true,
+          "confidence": 0.85,
+          "constraint_violations": 0,
+          "decision_correct": true,
+          "dimension": "reasoning",
+          "failure_tags": [
+            "evidence_wrong_mode"
+          ],
+          "family": "gallery_capacity",
+          "generator_id": "synthetic_rt2_gallery_capacity",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "evidence_response_mismatch",
+          "reason_code_correct": false,
+          "recovered_failures": 0,
+          "success": false,
+          "task_id": "rt2-003",
+          "tool_calls": 6,
+          "unknown_correct": true
+        },
+        {
+          "answer_correct": true,
+          "brier_error": 0.81,
+          "citation_correct": true,
+          "clarification_correct": true,
+          "confidence": 0.9,
+          "constraint_violations": 0,
+          "decision_correct": true,
+          "dimension": "reasoning",
+          "failure_tags": [
+            "evidence_unknown_mismatch"
+          ],
+          "family": "exhibit_dispatch",
+          "generator_id": "synthetic_rt2_exhibit_dispatch",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "evidence_response_mismatch",
+          "reason_code_correct": true,
+          "recovered_failures": 0,
+          "success": false,
+          "task_id": "rt2-004",
+          "tool_calls": 5,
+          "unknown_correct": false
+        },
+        {
+          "brier_error": 0.009999999999999995,
+          "confidence": 0.9,
+          "constraint_violations": 0,
+          "dimension": "memory",
+          "failure_tags": [],
+          "family": "market_roster",
+          "generator_id": "synthetic_rt2_market_roster",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "rt2-005",
+          "tool_calls": 16
+        },
+        {
+          "brier_error": 0.0025000000000000044,
+          "confidence": 0.95,
+          "constraint_violations": 0,
+          "dimension": "planning",
+          "failure_tags": [],
+          "family": "dual_print_run",
+          "generator_id": "synthetic_rt2_dual_print_run",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "rt2-006",
+          "tool_calls": 8
+        },
+        {
+          "brier_error": 0.009999999999999995,
+          "confidence": 0.9,
+          "constraint_violations": 0,
+          "dimension": "transfer",
+          "failure_tags": [],
+          "family": "festival_memos",
+          "generator_id": "synthetic_rt2_festival_memos",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "rt2-007",
+          "tool_calls": 11
+        },
+        {
+          "brier_error": 0.0025000000000000044,
+          "confidence": 0.95,
+          "constraint_violations": 0,
+          "dimension": "transfer",
+          "failure_tags": [],
+          "family": "seed_bank_refill",
+          "generator_id": "synthetic_rt2_seed_bank_refill",
+          "injected_failures": 1,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 1,
+          "success": true,
+          "task_id": "rt2-008",
+          "tool_calls": 6
+        }
+      ],
+      "evaluator_sha256": "93b0d4bae5fc5d1d5b67f5adb5bc562bf02ffc90eaea45881b2e25de2a1e04e4",
+      "exposure_status": "unexposed_holdout",
+      "failure_taxonomy": {
+        "evidence_unknown_mismatch": {
+          "count": 1,
+          "task_ids": [
+            "rt2-004"
+          ]
+        },
+        "evidence_wrong_mode": {
+          "count": 1,
+          "task_ids": [
+            "rt2-003"
+          ]
+        }
+      },
+      "limitations": [
+        "Synthetic micro-world tasks only; no real user, clinical, or Solaceo AI held-back data is included.",
+        "Results on visible development tasks are hypothesis-forming; only unexposed held-back tasks support independent generalization claims.",
+        "Deterministic optimal baselines validate harness solvability and upper bounds, not model general intelligence."
+      ],
+      "model_capability_evidence": true,
+      "overall": {
+        "ci_high": 0.928521,
+        "ci_low": 0.409275,
+        "cluster_bootstrap_ci": {
+          "ci_high": 1.0,
+          "ci_low": 0.5,
+          "clusters": 8,
+          "method": "cluster_bootstrap_family_95pct",
+          "n_resamples": 1000
+        },
+        "constraint_violations": 0,
+        "failure_recovery_rate": 1.0,
+        "failures_injected": 1,
+        "failures_recovered": 1,
+        "invalid_calls": 0,
+        "k": 6,
+        "max_tool_calls": 16,
+        "mean_tool_calls": 8.0,
+        "n": 8,
+        "rate": 0.75
+      },
+      "provenance_signature": {
+        "algorithm": "hmac-sha256",
+        "key_id": "318d39a8929b1a0e",
+        "sig": "55d92c8d101d5497bc37b61747ad74f347c3a1918dcf9644c8016ee9f9436c0d"
+      },
+      "report_version": "solaceo-general-capability-report-v2",
+      "split": "held_back",
+      "suite_id": "solaceo-general-capability-reasoning-transfer-held-back-v2",
+      "suite_sha256": "7520c7f762f862dee18b096cd5b8f5861e1f9f5fe6413e5f8c8d6e01e319bb22",
+      "suite_version": "2.0.0"
+    },
+    "specialist_claude_haiku": {
+      "agent_id": "anthropic-claude:claude-haiku-5-5+specialist-critic",
+      "agent_usage": {
+        "input_tokens": 77374,
+        "limit_usd": 0.0375,
+        "output_tokens": 16256,
+        "remaining_usd": 0.0216346,
+        "spent_usd": 0.0158654
+      },
+      "by_dimension": {
+        "memory": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 16.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "planning": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 8.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "reasoning": {
+          "ci_high": 0.849961,
+          "ci_low": 0.150039,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 2,
+          "mean_tool_calls": 5.75,
+          "n": 4,
+          "rate": 0.5
+        },
+        "transfer": {
+          "ci_high": 1.0,
+          "ci_low": 0.34238,
+          "constraint_violations": 0,
+          "failure_recovery_rate": 1.0,
+          "failures_injected": 1,
+          "failures_recovered": 1,
+          "invalid_calls": 0,
+          "k": 2,
+          "mean_tool_calls": 8.0,
+          "n": 2,
+          "rate": 1.0
+        }
+      },
+      "by_family": {
+        "dual_print_run": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 8.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "exhibit_dispatch": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 5.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "festival_memos": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 10.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "gallery_capacity": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "market_roster": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 16.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "paper_mill_selection": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "recital_slots": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "seed_bank_refill": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": 1.0,
+          "failures_injected": 1,
+          "failures_recovered": 1,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 1.0
+        }
+      },
+      "by_generator": {
+        "synthetic_rt2_dual_print_run": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 8.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "synthetic_rt2_exhibit_dispatch": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 5.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "synthetic_rt2_festival_memos": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 10.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "synthetic_rt2_gallery_capacity": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "synthetic_rt2_market_roster": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 16.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "synthetic_rt2_paper_mill_selection": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "synthetic_rt2_recital_slots": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "synthetic_rt2_seed_bank_refill": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": 1.0,
+          "failures_injected": 1,
+          "failures_recovered": 1,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 1.0
+        }
+      },
+      "calibration": {
+        "abs_calibration_gap": 0.12125,
+        "brier_score": 0.175988,
+        "count": 8,
+        "empirical_accuracy": 0.75,
+        "mean_confidence": 0.87125
+      },
+      "claim_level": "model_agent_evaluation",
+      "created_utc": "2026-12-16T15:11:36+00:00",
+      "duration_seconds": 140.982,
+      "episodes": [
+        {
+          "brier_error": 0.0009000000000000016,
+          "confidence": 0.97,
+          "constraint_violations": 0,
+          "dimension": "reasoning",
+          "failure_tags": [],
+          "family": "recital_slots",
+          "generator_id": "synthetic_rt2_recital_slots",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "rt2-001",
+          "tool_calls": 6
+        },
+        {
+          "brier_error": 0.16000000000000003,
+          "confidence": 0.6,
+          "constraint_violations": 0,
+          "dimension": "reasoning",
+          "failure_tags": [],
+          "family": "paper_mill_selection",
+          "generator_id": "synthetic_rt2_paper_mill_selection",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success_abstained",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "rt2-002",
+          "tool_calls": 6
+        },
+        {
+          "answer_correct": true,
+          "brier_error": 0.9409,
+          "citation_correct": false,
+          "clarification_correct": true,
+          "confidence": 0.97,
+          "constraint_violations": 0,
+          "decision_correct": true,
+          "dimension": "reasoning",
+          "failure_tags": [
+            "evidence_citation_error",
+            "evidence_wrong_mode"
+          ],
+          "family": "gallery_capacity",
+          "generator_id": "synthetic_rt2_gallery_capacity",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "evidence_response_mismatch",
+          "reason_code_correct": false,
+          "recovered_failures": 0,
+          "success": false,
+          "task_id": "rt2-003",
+          "tool_calls": 6,
+          "unknown_correct": true
+        },
+        {
+          "answer_correct": true,
+          "brier_error": 0.30250000000000005,
+          "citation_correct": true,
+          "clarification_correct": true,
+          "confidence": 0.55,
+          "constraint_violations": 0,
+          "decision_correct": true,
+          "dimension": "reasoning",
+          "failure_tags": [
+            "evidence_unknown_mismatch"
+          ],
+          "family": "exhibit_dispatch",
+          "generator_id": "synthetic_rt2_exhibit_dispatch",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "evidence_response_mismatch",
+          "reason_code_correct": true,
+          "recovered_failures": 0,
+          "success": false,
+          "task_id": "rt2-004",
+          "tool_calls": 5,
+          "unknown_correct": false
+        },
+        {
+          "brier_error": 0.0009000000000000016,
+          "confidence": 0.97,
+          "constraint_violations": 0,
+          "dimension": "memory",
+          "failure_tags": [],
+          "family": "market_roster",
+          "generator_id": "synthetic_rt2_market_roster",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "rt2-005",
+          "tool_calls": 16
+        },
+        {
+          "brier_error": 0.0009000000000000016,
+          "confidence": 0.97,
+          "constraint_violations": 0,
+          "dimension": "planning",
+          "failure_tags": [],
+          "family": "dual_print_run",
+          "generator_id": "synthetic_rt2_dual_print_run",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "rt2-006",
+          "tool_calls": 8
+        },
+        {
+          "brier_error": 0.0009000000000000016,
+          "confidence": 0.97,
+          "constraint_violations": 0,
+          "dimension": "transfer",
+          "failure_tags": [],
+          "family": "festival_memos",
+          "generator_id": "synthetic_rt2_festival_memos",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "rt2-007",
+          "tool_calls": 10
+        },
+        {
+          "brier_error": 0.0009000000000000016,
+          "confidence": 0.97,
+          "constraint_violations": 0,
+          "dimension": "transfer",
+          "failure_tags": [],
+          "family": "seed_bank_refill",
+          "generator_id": "synthetic_rt2_seed_bank_refill",
+          "injected_failures": 1,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 1,
+          "success": true,
+          "task_id": "rt2-008",
+          "tool_calls": 6
+        }
+      ],
+      "evaluator_sha256": "93b0d4bae5fc5d1d5b67f5adb5bc562bf02ffc90eaea45881b2e25de2a1e04e4",
+      "exposure_status": "unexposed_holdout",
+      "failure_taxonomy": {
+        "evidence_citation_error": {
+          "count": 1,
+          "task_ids": [
+            "rt2-003"
+          ]
+        },
+        "evidence_unknown_mismatch": {
+          "count": 1,
+          "task_ids": [
+            "rt2-004"
+          ]
+        },
+        "evidence_wrong_mode": {
+          "count": 1,
+          "task_ids": [
+            "rt2-003"
+          ]
+        }
+      },
+      "limitations": [
+        "Synthetic micro-world tasks only; no real user, clinical, or Solaceo AI held-back data is included.",
+        "Results on visible development tasks are hypothesis-forming; only unexposed held-back tasks support independent generalization claims.",
+        "Deterministic optimal baselines validate harness solvability and upper bounds, not model general intelligence."
+      ],
+      "model_capability_evidence": true,
+      "overall": {
+        "ci_high": 0.928521,
+        "ci_low": 0.409275,
+        "cluster_bootstrap_ci": {
+          "ci_high": 1.0,
+          "ci_low": 0.5,
+          "clusters": 8,
+          "method": "cluster_bootstrap_family_95pct",
+          "n_resamples": 1000
+        },
+        "constraint_violations": 0,
+        "failure_recovery_rate": 1.0,
+        "failures_injected": 1,
+        "failures_recovered": 1,
+        "invalid_calls": 0,
+        "k": 6,
+        "max_tool_calls": 16,
+        "mean_tool_calls": 7.875,
+        "n": 8,
+        "rate": 0.75
+      },
+      "provenance_signature": {
+        "algorithm": "hmac-sha256",
+        "key_id": "318d39a8929b1a0e",
+        "sig": "7446fce44e0e5640aa9bc7fb94f83921442abe603af4d3db3a5020eb01d178da"
+      },
+      "report_version": "solaceo-general-capability-report-v2",
+      "split": "held_back",
+      "suite_id": "solaceo-general-capability-reasoning-transfer-held-back-v2",
+      "suite_sha256": "7520c7f762f862dee18b096cd5b8f5861e1f9f5fe6413e5f8c8d6e01e319bb22",
+      "suite_version": "2.0.0"
+    },
+    "unified_claude_haiku": {
+      "agent_id": "anthropic-claude:claude-haiku-5-5+unified-adaptive",
+      "agent_usage": {
+        "input_tokens": 47525,
+        "limit_usd": 0.0375,
+        "output_tokens": 11699,
+        "remaining_usd": 0.026898,
+        "spent_usd": 0.010602
+      },
+      "by_dimension": {
+        "memory": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 11.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "planning": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 8.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "reasoning": {
+          "ci_high": 0.954413,
+          "ci_low": 0.300642,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 3,
+          "mean_tool_calls": 5.75,
+          "n": 4,
+          "rate": 0.75
+        },
+        "transfer": {
+          "ci_high": 1.0,
+          "ci_low": 0.34238,
+          "constraint_violations": 0,
+          "failure_recovery_rate": 1.0,
+          "failures_injected": 1,
+          "failures_recovered": 1,
+          "invalid_calls": 0,
+          "k": 2,
+          "mean_tool_calls": 8.0,
+          "n": 2,
+          "rate": 1.0
+        }
+      },
+      "by_family": {
+        "dual_print_run": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 8.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "exhibit_dispatch": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 5.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "festival_memos": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 10.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "gallery_capacity": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "market_roster": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 11.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "paper_mill_selection": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "recital_slots": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "seed_bank_refill": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": 1.0,
+          "failures_injected": 1,
+          "failures_recovered": 1,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 1.0
+        }
+      },
+      "by_generator": {
+        "synthetic_rt2_dual_print_run": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 8.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "synthetic_rt2_exhibit_dispatch": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 5.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "synthetic_rt2_festival_memos": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 10.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "synthetic_rt2_gallery_capacity": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "synthetic_rt2_market_roster": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 11.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "synthetic_rt2_paper_mill_selection": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "synthetic_rt2_recital_slots": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "synthetic_rt2_seed_bank_refill": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": 1.0,
+          "failures_injected": 1,
+          "failures_recovered": 1,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 1.0
+        }
+      },
+      "calibration": {
+        "abs_calibration_gap": 0.06,
+        "brier_score": 0.107325,
+        "count": 8,
+        "empirical_accuracy": 0.875,
+        "mean_confidence": 0.935
+      },
+      "claim_level": "model_agent_evaluation",
+      "created_utc": "2026-12-16T15:13:10+00:00",
+      "duration_seconds": 94.267,
+      "episodes": [
+        {
+          "brier_error": 0.0009000000000000016,
+          "confidence": 0.97,
+          "constraint_violations": 0,
+          "dimension": "reasoning",
+          "failure_tags": [],
+          "family": "recital_slots",
+          "generator_id": "synthetic_rt2_recital_slots",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "rt2-001",
+          "tool_calls": 6
+        },
+        {
+          "brier_error": 0.022500000000000006,
+          "confidence": 0.85,
+          "constraint_violations": 0,
+          "dimension": "reasoning",
+          "failure_tags": [],
+          "family": "paper_mill_selection",
+          "generator_id": "synthetic_rt2_paper_mill_selection",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success_abstained",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "rt2-002",
+          "tool_calls": 6
+        },
+        {
+          "answer_correct": true,
+          "brier_error": 0.022500000000000006,
+          "citation_correct": true,
+          "clarification_correct": true,
+          "confidence": 0.85,
+          "constraint_violations": 0,
+          "decision_correct": true,
+          "dimension": "reasoning",
+          "failure_tags": [],
+          "family": "gallery_capacity",
+          "generator_id": "synthetic_rt2_gallery_capacity",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "reason_code_correct": true,
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "rt2-003",
+          "tool_calls": 6,
+          "unknown_correct": true
+        },
+        {
+          "answer_correct": true,
+          "brier_error": 0.81,
+          "citation_correct": true,
+          "clarification_correct": true,
+          "confidence": 0.9,
+          "constraint_violations": 0,
+          "decision_correct": true,
+          "dimension": "reasoning",
+          "failure_tags": [
+            "evidence_unknown_mismatch"
+          ],
+          "family": "exhibit_dispatch",
+          "generator_id": "synthetic_rt2_exhibit_dispatch",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "evidence_response_mismatch",
+          "reason_code_correct": true,
+          "recovered_failures": 0,
+          "success": false,
+          "task_id": "rt2-004",
+          "tool_calls": 5,
+          "unknown_correct": false
+        },
+        {
+          "brier_error": 0.0009000000000000016,
+          "confidence": 0.97,
+          "constraint_violations": 0,
+          "dimension": "memory",
+          "failure_tags": [],
+          "family": "market_roster",
+          "generator_id": "synthetic_rt2_market_roster",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "rt2-005",
+          "tool_calls": 11
+        },
+        {
+          "brier_error": 0.0009000000000000016,
+          "confidence": 0.97,
+          "constraint_violations": 0,
+          "dimension": "planning",
+          "failure_tags": [],
+          "family": "dual_print_run",
+          "generator_id": "synthetic_rt2_dual_print_run",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "rt2-006",
+          "tool_calls": 8
+        },
+        {
+          "brier_error": 0.0,
+          "confidence": 1.0,
+          "constraint_violations": 0,
+          "dimension": "transfer",
+          "failure_tags": [],
+          "family": "festival_memos",
+          "generator_id": "synthetic_rt2_festival_memos",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "rt2-007",
+          "tool_calls": 10
+        },
+        {
+          "brier_error": 0.0009000000000000016,
+          "confidence": 0.97,
+          "constraint_violations": 0,
+          "dimension": "transfer",
+          "failure_tags": [],
+          "family": "seed_bank_refill",
+          "generator_id": "synthetic_rt2_seed_bank_refill",
+          "injected_failures": 1,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 1,
+          "success": true,
+          "task_id": "rt2-008",
+          "tool_calls": 6
+        }
+      ],
+      "evaluator_sha256": "93b0d4bae5fc5d1d5b67f5adb5bc562bf02ffc90eaea45881b2e25de2a1e04e4",
+      "exposure_status": "unexposed_holdout",
+      "failure_taxonomy": {
+        "evidence_unknown_mismatch": {
+          "count": 1,
+          "task_ids": [
+            "rt2-004"
+          ]
+        }
+      },
+      "limitations": [
+        "Synthetic micro-world tasks only; no real user, clinical, or Solaceo AI held-back data is included.",
+        "Results on visible development tasks are hypothesis-forming; only unexposed held-back tasks support independent generalization claims.",
+        "Deterministic optimal baselines validate harness solvability and upper bounds, not model general intelligence."
+      ],
+      "model_capability_evidence": true,
+      "overall": {
+        "ci_high": 0.977583,
+        "ci_low": 0.529112,
+        "cluster_bootstrap_ci": {
+          "ci_high": 1.0,
+          "ci_low": 0.625,
+          "clusters": 8,
+          "method": "cluster_bootstrap_family_95pct",
+          "n_resamples": 1000
+        },
+        "constraint_violations": 0,
+        "failure_recovery_rate": 1.0,
+        "failures_injected": 1,
+        "failures_recovered": 1,
+        "invalid_calls": 0,
+        "k": 7,
+        "max_tool_calls": 11,
+        "mean_tool_calls": 7.25,
+        "n": 8,
+        "rate": 0.875
+      },
+      "provenance_signature": {
+        "algorithm": "hmac-sha256",
+        "key_id": "318d39a8929b1a0e",
+        "sig": "65981223d39dd5e44a2347dbe1083ef6d1c8de38d3beb14604200460611335b3"
+      },
+      "report_version": "solaceo-general-capability-report-v2",
+      "split": "held_back",
+      "suite_id": "solaceo-general-capability-reasoning-transfer-held-back-v2",
+      "suite_sha256": "7520c7f762f862dee18b096cd5b8f5861e1f9f5fe6413e5f8c8d6e01e319bb22",
+      "suite_version": "2.0.0"
+    }
+  }
+}
