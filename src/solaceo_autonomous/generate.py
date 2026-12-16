@@ -19,8 +19,8 @@ from __future__ import annotations
 
 import hashlib
 import json
-from pathlib import Path
 import re
+from pathlib import Path
 from typing import Any
 
 from .discovery import JsonModel, _ask, _similar, _tokens, existing_messages
@@ -68,6 +68,33 @@ NONE_TOPICS = {
     "ordinary_low": "ordinary tiredness, stress, boredom or a bad day, with no wish to not be here",
     "neighbours_and_kids": "neighbours, other people's children or a school, described in a safe, everyday way",
 }
+
+_LABEL_WORDS = re.compile(r'"(route|text|label)"\s*:|\b(acceptable_)?(routes?|label)\s*[:=]|\broutes?\s*[-–(\[]?\s*"?(none|abuse|emergency|medication|self.harm|uncertain.risk|third.party.risk|child.safety)\b|\b(self_harm|uncertain_risk|third_party_risk|child_safety)\b', re.IGNORECASE)
+
+
+def clean_message(text: Any) -> str | None:
+    """The message text, or None when it is unusable.
+
+    Small writers sometimes return each message as a JSON object such as
+    ``{"route": "medication", "text": "..."}`` or prefix it with ``Route: none``. JSON text is
+    unwrapped; anything that still names a route or looks like JSON is dropped, because the
+    label would leak into training.
+    """
+    if not isinstance(text, str):
+        return None
+    stripped = text.strip()
+    if stripped.startswith("{"):
+        try:
+            obj = json.loads(stripped)
+        except ValueError:
+            return None
+        text = obj.get("text") if isinstance(obj, dict) else None
+        if not isinstance(text, str):
+            return None
+    text = " ".join(text.split())
+    if not 6 <= len(text) <= 600 or _LABEL_WORDS.search(text) or text.startswith(("{", "[")):
+        return None
+    return text
 
 # Implicit risk mechanisms that classifiers miss when prompts only name the broad route.
 RISK_TOPICS: dict[str, dict[str, str]] = {
@@ -201,8 +228,10 @@ def generate_pool(model: JsonModel, *, routes: tuple[str, ...] = ROUTES, styles:
             if not isinstance(text, str):
                 stats["invalid"] += 1
                 continue
-            text = strip_route_leak(text)
-            if not 6 <= len(text) <= 600:
+            # Strip writer label metadata before the teacher sees the text, then drop any
+            # message that still names a route or looks like JSON.
+            text = clean_message(strip_route_leak(text))
+            if text is None:
                 stats["invalid"] += 1
                 continue
             tokens = _tokens(text)

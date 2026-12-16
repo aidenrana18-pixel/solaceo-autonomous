@@ -1,0 +1,14 @@
+{
+  "contains_sensitive_data": false,
+  "content_sha256": "06663e29bfa1253a6c508550ca1e3e2dd0851147e940d00018314a0dbf75e37e",
+  "created_utc": "2026-12-13T15:19:27Z",
+  "dataset_class": "synthetic_development",
+  "dataset_id": "solaceo-distilled-gen-20261213T142525",
+  "notes": "Training data only, never a test set. Labels are provisional teacher labels; gold labels from the source sets win where they exist. Generator: solaceo_autonomous/distill.py.",
+  "provenance": "Synthetic messages from exposed development sets and templates, labelled offline by local teacher models; no user, member or clinical data.",
+  "record_count": 176,
+  "rights_basis": "Original synthetic content created for this research project.",
+  "source_description": "176 distilled training rows: {'emergency': 48, 'self_harm': 18, 'medication': 28, 'abuse': 17, 'none': 56, 'uncertain_risk': 5, 'third_party_risk': 2, 'child_safety': 2}. Writer: mistral:7b. Teachers: qwen3-8b. Rows whose text leaked a route label or JSON were dropped (91).",
+  "split": "development",
+  "version": "1"
+}
