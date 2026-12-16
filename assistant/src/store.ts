@@ -63,6 +63,7 @@ export type ApprovalPackage = {
   risks?: string[]
   rollback?: string
   patch?: string
+  patch_truncated?: boolean
   created_utc?: string
   validation_status?: string
   validation_runner?: string
@@ -71,6 +72,14 @@ export type ApprovalPackage = {
 
 export type BrainTelemetry = {
   approvals: ApprovalPackage[]
+  improvement_history?: Array<{
+    task_id: string
+    status: string
+    updated_utc: string
+    attempts: number
+    spent_usd: number | null
+    failed_checks: string[]
+  }>
   tasks: Array<{
     task_id: string
     goal?: string
@@ -85,6 +94,8 @@ export type BrainTelemetry = {
     has_conflicts: boolean
     conflicts: Array<{ topic_key: string; claim: string }>
     skills_count: number
+    pruned_skills_count?: number
+    active_skills?: string[]
     recent: Array<{
       memory_id: string
       kind: string

@@ -29,6 +29,18 @@ import { homedir, tmpdir } from 'node:os'
 import { basename, dirname, isAbsolute, relative, resolve as resolvePath, sep } from 'node:path'
 import { blockedAddress, vetTarget } from './net.mjs'
 
+/** Only the app's in-process servers belong in the conversation session. */
+export function solaceoConnectorOptions(servers) {
+  const mcpServers = {}
+  for (const name of ['solaceo_brain', 'jarvis', 'jarvis_ui']) {
+    const server = servers[name]
+    if (server?.type === 'sdk' && server.name === name && server.instance) {
+      mcpServers[name] = server
+    }
+  }
+  return { mcpServers, settingSources: [], strictMcpConfig: true }
+}
+
 /**
  * Both spellings of every renamed built-in are listed on purpose. The SDK
  * presents several tools to the model under newer names — Task is Agent,

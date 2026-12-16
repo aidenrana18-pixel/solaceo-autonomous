@@ -55,13 +55,16 @@ const paint = (tag, colour) => (line) =>
 
 const children = []
 
-function run(name, command, args, colour, env) {
+function run(name, command, args, colour, env, onStdout) {
   const label = paint(name, colour)
   const child = spawn(command, args, {
     env: { ...process.env, ...env },
     shell: false,
   })
-  child.stdout.on('data', (d) => process.stdout.write(label(d) + '\n'))
+  child.stdout.on('data', (d) => {
+    process.stdout.write(label(d) + '\n')
+    onStdout?.(d.toString())
+  })
   child.stderr.on('data', (d) => process.stderr.write(label(d) + '\n'))
   child.on('exit', (code) => {
     // If either half dies the other is useless, so take the whole thing down
@@ -91,31 +94,32 @@ process.on('SIGINT', () => shutdown(0))
 process.on('SIGTERM', () => shutdown(0))
 
 /**
- * Tell the bridge which port the face will actually be on.
- *
- * The bridge only trusts WebSocket origins on localhost:5173-5199 and
- * 4173-4199, which is the right default — a socket that any local page can open
- * is a socket that drives every MCP server on the machine. But a launcher that
- * assigns a port outside that range produces the single most confusing failure
- * this project has: the interface loads, the reactor spins, the microphone
- * hears you, and the brain answers nothing, because the handshake is being 403'd
- * somewhere neither half reports. Passing the port through closes that gap
- * without widening what the bridge trusts by default.
+ * Pin Vite to one port and configure the bridge with only that exact origin.
+ * Trusting a localhost port range lets another local web app read approval
+ * details and call the bridge's package-approval API.
  */
-const port = process.env.PORT
-const bridgeEnv = {}
-if (port) {
-  bridgeEnv.JARVIS_ALLOWED_ORIGINS = `http://localhost:${port},http://127.0.0.1:${port}`
-  console.log(`  serving the face on port ${port}; the bridge will accept it.\n`)
+const port = Number(process.env.PORT) || 5173
+const bridgeEnv = {
+  JARVIS_ALLOWED_ORIGINS: process.env.JARVIS_ALLOWED_ORIGINS?.trim()
+    || `http://localhost:${port},http://127.0.0.1:${port}`,
 }
+console.log(`  serving the face on port ${port}; the bridge trusts its exact origin(s).\n`)
 
 vendorWasm()
 
 console.log('\nSolaceo Autonomous starting — the JARVIS interface and central brain.\n')
-run('bridge', 'node', ['bridge/server.mjs'], '36', bridgeEnv)
 // npm is a shell script on most systems; call the vite binary directly so we do
 // not need shell:true (which would break the argument handling above).
-run('face', process.execPath, ['node_modules/vite/bin/vite.js'], '35', {})
+let faceOutput = ''
+let bridgeStarted = false
+run('face', process.execPath, ['node_modules/vite/bin/vite.js'], '35', {}, (chunk) => {
+  faceOutput = (faceOutput + chunk.replace(/\u001b\[[0-9;]*m/g, '')).slice(-4000)
+  const exactLocalOrigin = new RegExp(`Local:\\s+http:\\/\\/(?:localhost|127\\.0\\.0\\.1):${port}\\/`)
+  if (!bridgeStarted && exactLocalOrigin.test(faceOutput)) {
+    bridgeStarted = true
+    run('bridge', 'node', ['bridge/server.mjs'], '36', bridgeEnv)
+  }
+})
 
 console.log(
   '\nWhen it says the dev server is ready, open the URL it prints in Chrome,\n' +

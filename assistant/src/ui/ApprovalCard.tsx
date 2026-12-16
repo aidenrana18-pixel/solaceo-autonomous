@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { useStore, type ApprovalPackage } from '../store'
+import { useStore, type ApprovalPackage, type BrainTelemetry } from '../store'
 import { approvePackage, cancelTask, fetchTelemetry, rejectPackage } from '../lib/brain'
 
 function ApprovalItem({ pkg }: { pkg: ApprovalPackage }) {
@@ -8,9 +8,10 @@ function ApprovalItem({ pkg }: { pkg: ApprovalPackage }) {
   const [busy, setBusy] = useState<'approve' | 'reject' | null>(null)
   const [localError, setLocalError] = useState<string | null>(null)
   const setApprovalNotice = useStore((s) => s.setApprovalNotice)
+  const canApply = pkg.applicable && !pkg.patch_truncated && !!pkg.patch_sha256
 
   const handleApprove = async () => {
-    if (!pkg.patch_sha256 || busy) return
+    if (!canApply || !pkg.patch_sha256 || busy) return
     setBusy('approve')
     setLocalError(null)
     try {
@@ -41,7 +42,7 @@ function ApprovalItem({ pkg }: { pkg: ApprovalPackage }) {
 
   return (
     <motion.section
-      className={`approval-card ${pkg.applicable ? '' : 'is-stale'}`}
+      className={`approval-card ${canApply ? '' : 'is-stale'}`}
       initial={{ opacity: 0, y: 12, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: 8, scale: 0.98 }}
@@ -50,19 +51,21 @@ function ApprovalItem({ pkg }: { pkg: ApprovalPackage }) {
     >
       <header className="approval-head">
         <span className="approval-kicker">
-          {pkg.applicable ? 'OWNER APPROVAL REQUIRED' : 'STALE PACKAGE'}
+          {canApply ? 'OWNER APPROVAL REQUIRED' : 'REVIEW ONLY'}
         </span>
         <span className="approval-val">
-          MODAL: {(pkg.validation_status || 'unknown').toUpperCase()}
+          {(pkg.validation_runner || 'Validation').toUpperCase()} · {(pkg.validation_status || 'unknown').toUpperCase()}
         </span>
       </header>
 
       <div className="approval-id">{pkg.package_id}</div>
 
       {pkg.summary && <p className="approval-summary">{pkg.summary}</p>}
-      {pkg.reason && !pkg.applicable && <p className="approval-warn">{pkg.reason}</p>}
+      {pkg.patch_truncated ? (
+        <p className="approval-warn">Only part of this patch fits here. Review the full package before applying it from the CLI.</p>
+      ) : pkg.reason && !canApply && <p className="approval-warn">{pkg.reason}</p>}
 
-      {pkg.changed_paths.length > 0 && (
+      {pkg.changed_paths?.length > 0 && (
         <div className="approval-files">
           <span className="approval-label">FILES:</span>{' '}
           {pkg.changed_paths.join(', ')}
@@ -87,6 +90,12 @@ function ApprovalItem({ pkg }: { pkg: ApprovalPackage }) {
           </button>
           {showDiff && (
             <div className="approval-details">
+              {pkg.rationale && <p className="approval-meta">{pkg.rationale}</p>}
+              {pkg.validation_checks?.map((check, index) => (
+                <div className="approval-meta" key={index}>
+                  {check.name} · {check.status}
+                </div>
+              ))}
               <pre className="approval-diff">{pkg.patch}</pre>
               {pkg.risks && pkg.risks.length > 0 && (
                 <div className="approval-meta">
@@ -109,7 +118,7 @@ function ApprovalItem({ pkg }: { pkg: ApprovalPackage }) {
         <button
           type="button"
           className="approval-btn approval-btn-approve"
-          disabled={!pkg.applicable || !pkg.patch_sha256 || busy !== null}
+          disabled={!canApply || busy !== null}
           onClick={() => void handleApprove()}
         >
           {busy === 'approve' ? 'APPLYING…' : 'APPROVE & APPLY'}
@@ -124,6 +133,37 @@ function ApprovalItem({ pkg }: { pkg: ApprovalPackage }) {
         </button>
       </div>
     </motion.section>
+  )
+}
+
+function ImprovementHistory({ history }: { history: BrainTelemetry['improvement_history'] }) {
+  if (!history) return null
+  return (
+    <section className="telemetry-section" aria-label="Improvement history">
+      <div className="approval-label">IMPROVEMENT HISTORY</div>
+      {history.length === 0 && <div className="telemetry-empty">No improvement runs yet.</div>}
+      {history.slice(0, 5).map((run) => {
+        const updated = new Date(run.updated_utc)
+        return (
+          <div className="telemetry-run" key={run.task_id}>
+            <div className="telemetry-row">
+              <strong>{run.status.replaceAll('_', ' ')}</strong>
+              {Number.isFinite(updated.valueOf()) && (
+                <time dateTime={run.updated_utc}>{updated.toLocaleString()}</time>
+              )}
+            </div>
+            <code>{run.task_id}</code>
+            <div>
+              {run.attempts} {run.attempts === 1 ? 'attempt' : 'attempts'} ·{' '}
+              {run.spent_usd === null ? 'Cost unavailable' : `US$${run.spent_usd.toFixed(5)}`}
+            </div>
+            {run.failed_checks.length > 0 && (
+              <div className="approval-warn">Failed checks · {run.failed_checks.join(', ')}</div>
+            )}
+          </div>
+        )
+      })}
+    </section>
   )
 }
 
@@ -154,7 +194,9 @@ export function ApprovalCard() {
         <section className="approval-card telemetry-card" aria-label="Brain memory and tasks">
           <div className="approval-head">
             <span className="approval-kicker">DURABLE TASKS & GROUNDED MEMORY</span>
-            <span className="approval-val">SKILLS: {telemetry.memory.skills_count}</span>
+            <span className="approval-val">
+              SKILLS: {telemetry.memory.skills_count} ({telemetry.memory.pruned_skills_count ?? 0} pruned)
+            </span>
           </div>
           {telemetry.memory.has_conflicts && (
             <div className="approval-warn">
@@ -184,6 +226,7 @@ export function ApprovalCard() {
               ))
             )}
           </div>
+          <ImprovementHistory history={telemetry.improvement_history} />
           <div className="telemetry-section">
             <div className="approval-label">GROUNDED MEMORY</div>
             {telemetry.memory.recent.length === 0 ? (

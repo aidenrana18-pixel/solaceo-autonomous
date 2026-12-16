@@ -5,10 +5,11 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   server: {
-    // Honour PORT so a second instance can run alongside the first. The bridge
-    // only accepts sockets from localhost:5173-5199, so stay inside that range
-    // or set JARVIS_ALLOWED_ORIGINS to match.
+    // Keep the frontend on the exact port the launcher configured for the
+    // bridge's origin allowlist. If it is occupied, fail visibly instead of
+    // silently widening trust to another localhost port.
     port: Number(process.env.PORT) || 5173,
+    strictPort: true,
   },
   optimizeDeps: {
     // kokoro-js pulls in `phonemizer`, which carries espeak-ng as inline WASM.

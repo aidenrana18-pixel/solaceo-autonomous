@@ -138,10 +138,28 @@ export async function approvePackage(
   packageId: string,
   approveSha256: string,
 ): Promise<{ result: Record<string, unknown>; packages: ApprovalPackage[] }> {
-  const res = await fetch(`${BRIDGE_HTTP_URL}/brain/approve`, {
+  const tokenResponse = await fetch(`${BRIDGE_HTTP_URL}/brain/approval-token`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ package_id: packageId, approve_sha256: approveSha256 }),
+  })
+  const tokenData = (await tokenResponse.json()) as {
+    ok?: boolean
+    error?: string
+    confirmation_token?: string
+  }
+  if (!tokenResponse.ok || !tokenData.ok || typeof tokenData.confirmation_token !== 'string') {
+    throw new Error(tokenData.error || `Could not prepare approval (${tokenResponse.status}).`)
+  }
+
+  const res = await fetch(`${BRIDGE_HTTP_URL}/brain/approve`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      package_id: packageId,
+      approve_sha256: approveSha256,
+      confirmation_token: tokenData.confirmation_token,
+    }),
   })
   const data = (await res.json()) as {
     ok?: boolean
@@ -346,7 +364,7 @@ function connect(): Promise<WebSocket> {
        * status, no reason, just `error` — and the two have completely different
        * fixes. The old message named only one of them, and confidently: it said
        * to start the bridge. When the real cause was the page being served on a
-       * port outside the range the bridge trusts, that advice sent everyone to
+       * port outside the launcher's exact origin allowlist, that advice sent everyone to
        * inspect a process that was running perfectly the whole time.
        *
        * So say both, and put the actual port in front of them, since that is
@@ -356,7 +374,7 @@ function connect(): Promise<WebSocket> {
         new Error(
           `Cannot reach the bridge at ${BRIDGE_WS_URL}. Either it is not ` +
             'running (start it with `npm start`), or this page is on a port it ' +
-            `refuses — it accepts localhost:5173-5199 and 4173-4199, and this ` +
+            `refuses — the launcher allows only its configured exact origin, and this ` +
             `page is on ${location.port || '80'}.`,
         ),
       )

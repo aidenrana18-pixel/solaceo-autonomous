@@ -14,6 +14,7 @@ import { z } from 'zod'
  * human button clicks from the JARVIS HUD can call the bridge approval API.
  */
 const activeWork = new Set()
+const applying = new Set()
 const PACKAGE_ID_RE = /^improvement-[A-Za-z0-9_-]{6,80}$/
 const SHA256_RE = /^[0-9a-f]{64}$/
 const TASK_ID_RE = /^[a-zA-Z0-9._-]{3,64}$/
@@ -154,11 +155,20 @@ export async function applyApprovedPackage(repoRoot, packageId, approveSha256) {
   if (stats.isSymbolicLink() || !stats.isFile()) {
     throw new Error('Improvement package must be a regular non-symlink file.')
   }
-  return invoke(
-    repoRoot,
-    ['-m', 'solaceo_autonomous.improvement_package', 'apply', pkgPath, '--approve-sha256', approveSha256],
-    { timeout: 60_000 },
-  )
+  if (applying.has(pkgPath)) throw new Error('This package is already being applied.')
+  if (existsSync(join(repoRoot, '.solaceo-approvals', `${packageId}.rejected.json`))) {
+    throw new Error('The owner already rejected this package.')
+  }
+  applying.add(pkgPath)
+  try {
+    return await invoke(
+      repoRoot,
+      ['-m', 'solaceo_autonomous.improvement_package', 'apply', pkgPath, '--approve-sha256', approveSha256],
+      { timeout: 60_000 },
+    )
+  } finally {
+    applying.delete(pkgPath)
+  }
 }
 
 export function rejectPendingPackage(repoRoot, packageId, reason = 'Rejected by owner in JARVIS interface') {
@@ -171,7 +181,15 @@ export function rejectPendingPackage(repoRoot, packageId, reason = 'Rejected by 
     throw new Error('Improvement package must be a regular non-symlink file.')
   }
   const approvalsDir = join(repoRoot, '.solaceo-approvals')
-  mkdirSync(approvalsDir, { recursive: true })
+  if (applying.has(pkgPath)) throw new Error('This package is already being applied.')
+  mkdirSync(approvalsDir, { recursive: true, mode: 0o700 })
+  const directory = lstatSync(approvalsDir)
+  if (!directory.isDirectory() || directory.isSymbolicLink() || (directory.mode & 0o077)) {
+    throw new Error('The approval log requires a private, non-symlink directory.')
+  }
+  if (existsSync(join(approvalsDir, `${packageId}.json`))) {
+    throw new Error('An approval record already exists for this package.')
+  }
   const recordPath = join(approvalsDir, `${packageId}.rejected.json`)
   const payload = {
     package_id: packageId,
@@ -179,7 +197,7 @@ export function rejectPendingPackage(repoRoot, packageId, reason = 'Rejected by 
     reason: String(reason || 'Rejected by owner in JARVIS interface').slice(0, 500),
     rejected_utc: new Date().toISOString(),
   }
-  writeFileSync(recordPath, `${JSON.stringify(payload, null, 2)}\n`, { encoding: 'utf8', flag: 'wx' })
+  writeFileSync(recordPath, `${JSON.stringify(payload, null, 2)}\n`, { encoding: 'utf8', flag: 'wx', mode: 0o600 })
   return payload
 }
 

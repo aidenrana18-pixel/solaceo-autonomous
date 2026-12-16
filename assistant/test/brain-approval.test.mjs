@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
@@ -36,7 +36,7 @@ test('brain approval bridge rejects malformed package IDs and digests', async ()
   }
 })
 
-test('rejectPendingPackage writes one non-overwriting audit record', () => {
+test('rejectPendingPackage writes one private audit record and blocks stale confirmations', async () => {
   const repo = mkdtempSync(join(tmpdir(), 'solaceo-reject-'))
   try {
     const pkgId = 'improvement-20261216T000000Z-abc123def456'
@@ -51,6 +51,8 @@ test('rejectPendingPackage writes one non-overwriting audit record', () => {
       readFileSync(join(repo, '.solaceo-approvals', `${pkgId}.rejected.json`), 'utf8'),
     )
     assert.equal(saved.reason, 'Do not apply')
+    assert.equal(statSync(join(repo, '.solaceo-approvals')).mode & 0o077, 0)
+    await assert.rejects(() => applyApprovedPackage(repo, pkgId, 'a'.repeat(64)), /already rejected/)
 
     // Refuses to overwrite an existing rejection record
     assert.throws(() => rejectPendingPackage(repo, pkgId, 'second'))

@@ -1,66 +1,42 @@
-// The bridge hands MCP servers from ~/.claude.json to the agent. These start it
-// against a throwaway home directory and read which ones it says it passed on.
+// Verify the options handed to Claude without launching a session or reading
+// personal configuration. JARVIS only uses its own in-process tools.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
-import { mkdtempSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { brainServer } from '../bridge/brain.mjs'
+import { displayServer } from '../bridge/panels.mjs'
+import { uiServer } from '../bridge/ui.mjs'
+import { solaceoConnectorOptions } from '../bridge/policy.mjs'
 
-const SERVER = fileURLToPath(new URL('../bridge/server.mjs', import.meta.url))
+test('the Solaceo brain and the configured HUD controls reach the SDK', () => {
+  const servers = {
+    solaceo_brain: brainServer('/tmp'),
+    jarvis: displayServer(() => {}, () => {}, { camera: false }),
+    jarvis_ui: uiServer(() => {}),
+  }
+  assert.deepEqual(solaceoConnectorOptions(servers).mcpServers, servers)
+})
 
-function bannerWith(overrides) {
-  const home = mkdtempSync(join(tmpdir(), 'jarvis-home-'))
-  writeFileSync(
-    join(home, '.claude.json'),
-    JSON.stringify({
-      mcpServers: {
-        search: { command: 'true' },
-        mailer: { command: 'true' },
-      },
-    }),
-  )
-  const env = { ...process.env, HOME: home, USERPROFILE: home, JARVIS_BRIDGE_PORT: '0' }
-  delete env.JARVIS_MCP_SERVERS
-  delete env.JARVIS_ACCOUNT_CONNECTORS
-  Object.assign(env, overrides)
-  const child = spawn(process.execPath, [SERVER], { env, stdio: ['ignore', 'pipe', 'pipe'] })
-  return new Promise((resolve, reject) => {
-    let log = ''
-    const onData = (d) => {
-      log += d
-      const line = /MCP servers from config: .*/.exec(log)
-      if (line) {
-        child.kill()
-        resolve(line[0])
-      }
-    }
-    child.stdout.on('data', onData)
-    child.stderr.on('data', (d) => (log += d))
-    child.on('exit', () => reject(new Error(log)))
-    setTimeout(() => {
-      child.kill()
-      reject(new Error(`no banner: ${log}`))
-    }, 15_000)
+test('personal MCP servers stay out even when supplied alongside the brain', () => {
+  const brain = brainServer('/tmp')
+  const options = solaceoConnectorOptions({
+    solaceo_brain: brain,
+    search: { command: 'true' },
+    mailer: { type: 'sdk', name: 'mailer', instance: {} },
   })
-}
-
-test('unset passes every configured server, as before', async () => {
-  assert.match(await bannerWith({}), /config: search, mailer ·/)
+  assert.deepEqual(options.mcpServers, { solaceo_brain: brain })
 })
 
-test('JARVIS_MCP_SERVERS passes only the named servers', async () => {
-  const line = await bannerWith({ JARVIS_MCP_SERVERS: 'search' })
-  assert.match(line, /config: search ·/)
-  assert.doesNotMatch(line, /mailer/)
+test('a personal or misnamed server cannot take over a built-in name', () => {
+  const options = solaceoConnectorOptions({
+    solaceo_brain: { command: 'true' },
+    jarvis: { type: 'http', url: 'https://example.com/' },
+    jarvis_ui: brainServer('/tmp'),
+  })
+  assert.deepEqual(options.mcpServers, {})
 })
 
-test('an empty JARVIS_MCP_SERVERS passes none', async () => {
-  assert.match(await bannerWith({ JARVIS_MCP_SERVERS: '' }), /config: none/)
-})
-
-test('account connectors are off unless asked for', async () => {
-  assert.match(await bannerWith({}), /account connectors off/)
-  assert.match(await bannerWith({ JARVIS_ACCOUNT_CONNECTORS: '1' }), /account connectors ON/)
+test('SDK settings and account connectors stay disabled', () => {
+  const options = solaceoConnectorOptions({})
+  assert.deepEqual(options.settingSources, [])
+  assert.equal(options.strictMcpConfig, true)
 })

@@ -2134,6 +2134,25 @@ kbd {
 .telemetry-section {
   margin-top: 6px;
 }
+.telemetry-run {
+  padding: 4px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 15%, transparent);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.telemetry-run strong {
+  color: var(--accent);
+  text-transform: uppercase;
+}
+.telemetry-run time {
+  text-align: right;
+}
+.telemetry-run code {
+  opacity: 0.8;
+}
+.telemetry-run .approval-warn {
+  margin: 3px 0;
+}
 .telemetry-row {
   margin-top: 3px;
   opacity: 0.86;

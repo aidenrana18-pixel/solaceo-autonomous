@@ -10,6 +10,7 @@
 
 import { WebSocketServer } from 'ws'
 import { query } from '@anthropic-ai/claude-agent-sdk'
+import { createApprovalTokenStore } from './approvalTokens.mjs'
 import { spawnSync } from 'node:child_process'
 import {
   appendSessionHistory,
@@ -35,7 +36,7 @@ import { fileURLToPath } from 'node:url'
 import { openRemote, proxyError, vetTarget, PROXY_UA } from './net.mjs'
 import { probeUrl, renderPage } from './page.mjs'
 import {
-  builtinTools,
+  solaceoConnectorOptions,
   checkToolUse,
   decideTool as decidePolicy,
   fetchTargetProblem,
@@ -97,21 +98,22 @@ process.on('unhandledRejection', (err) => {
 })
 
 /**
- * Who is allowed to talk to this bridge.
+ * Which exact origins are allowed to talk to this bridge.
  *
  * A WebSocket handshake is not subject to the same-origin policy: the browser
  * sends it on behalf of whatever page asked, no preflight stands in the way,
  * and the page reads every byte that comes back. Without a check here, any tab
  * the user happens to have open could open a socket to ws://localhost:8787,
  * drive the agent with every MCP server on this machine, and read back every
- * token and panel. The Origin header is the only thing that separates our own
- * dev server from someone else's page, so it is checked explicitly.
+ * token and panel. The Origin header is checked against the exact origin list
+ * supplied by the launcher to distinguish JARVIS from another web page.
  *
  * A missing Origin means a non-browser client — curl, a script, a native app.
- * That is also exactly what local malware looks like, so it is refused on the
- * socket unless JARVIS_ALLOW_NO_ORIGIN=1 says otherwise.
+ * That is refused on the socket unless JARVIS_ALLOW_NO_ORIGIN=1 says otherwise.
+ * Approval APIs below are stricter: they require an exact configured browser
+ * origin even when no-Origin clients are allowed for other bridge features.
  */
-const EXTRA_ORIGINS = new Set(
+const CONFIGURED_ORIGINS = new Set(
   (process.env.JARVIS_ALLOWED_ORIGINS ?? '')
     .split(',')
     .map((s) => s.trim().replace(/\/+$/, ''))
@@ -119,30 +121,17 @@ const EXTRA_ORIGINS = new Set(
 )
 const ALLOW_NO_ORIGIN = process.env.JARVIS_ALLOW_NO_ORIGIN === '1'
 
-const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
-
-/**
- * Vite takes the next free port when 5173 is busy and `vite preview` starts at
- * 4173, so the dev ranges are allowed rather than two exact numbers. Anything
- * else — including localhost on a port some other app is serving — has to be
- * named in JARVIS_ALLOWED_ORIGINS.
- */
-const isDevPort = (port) =>
-  (port >= 5173 && port <= 5199) || (port >= 4173 && port <= 4199)
+function configuredOriginAllowed(origin) {
+  return typeof origin === 'string' && CONFIGURED_ORIGINS.has(origin)
+}
 
 function originAllowed(origin) {
   if (!origin) return ALLOW_NO_ORIGIN
-  if (EXTRA_ORIGINS.has(origin.replace(/\/+$/, ''))) return true
-  let url
-  try {
-    url = new URL(origin)
-  } catch {
-    return false
-  }
-  if (url.protocol !== 'http:') return false
-  if (!LOCAL_HOSTS.has(url.hostname)) return false
-  return isDevPort(Number(url.port))
+  return configuredOriginAllowed(origin)
 }
+
+const approvalTokens = createApprovalTokenStore()
+const telemetryClients = new WeakSet()
 
 /**
  * Which Host header a request must carry.
@@ -158,6 +147,7 @@ function originAllowed(origin) {
  * JARVIS_ALLOWED_HOSTS names extra hostnames, for anyone who deliberately
  * serves the bridge under another name.
  */
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
 const EXTRA_HOSTS = new Set(
   (process.env.JARVIS_ALLOWED_HOSTS ?? '')
     .split(',')
@@ -176,12 +166,8 @@ function hostAllowed(host) {
   return LOCAL_HOSTS.has(name) || EXTRA_HOSTS.has(name)
 }
 
-/**
- * The interface cannot apply source changes. Candidate application is handled
- * by the separate exact-digest approval workflow in Python.
- */
-// This interface is permanently read-only. Self-repair package application
-// remains a separate exact-digest operation in the Python CLI.
+// Model tools cannot apply source changes. The owner's approval button uses
+// the dedicated HTTP route and Python's exact-digest package gate.
 const ALLOW_WRITES = false
 
 /**
@@ -234,77 +220,6 @@ process.env.SOLACEO_CLAUDE_MODEL = MODEL
  * dead air shows.
  */
 const EFFORT = process.env.JARVIS_EFFORT ?? 'high'
-
-/**
- * Every MCP server Claude Code has configured, read out of its own config.
- *
- * This does two jobs. The HUD wants the names while the boot animation plays,
- * and the agent doesn't emit its init message — and therefore its server
- * list — until the first user message flows through, which is far too late.
- * More importantly, this bridge turns filesystem settings off (see
- * settingSources below) and the SDK stops discovering these servers on its
- * own, so handing them over explicitly is what keeps the local stdio ones —
- * the whole reason the bridge exists — in play.
- *
- * Only the global block and the home-directory project scope — the scope
- * `claude` itself applies when run from home, which is where these servers
- * have always been picked up from. That makes the list a close but not exact match for
- * the agent's own: the 'ready' sent on connect comes from here and the second
- * one, sent from the init message a turn later, carries live status. Expect
- * the two to differ, and treat the later one as authoritative.
- */
-function configuredServers() {
-  try {
-    const cfg = JSON.parse(
-      readFileSync(join(homedir(), '.claude.json'), 'utf8'),
-    )
-    return {
-      ...(cfg.mcpServers ?? {}),
-      // Servers scoped to the home directory apply too, since that's our cwd.
-      ...(cfg.projects?.[homedir()]?.mcpServers ?? {}),
-    }
-  } catch {
-    return {}
-  }
-}
-
-/**
- * Which of those JARVIS actually gets.
- *
- * Every server in your Claude Code config is a server a voice agent that reads
- * the open web can be talked into calling, so "all of them" is a poor default
- * for anyone whose config has grown. JARVIS_MCP_SERVERS names the ones to hand
- * over, comma separated; unset keeps the old behaviour of passing everything
- * configured, and an empty value passes none.
- */
-function allowedServers(all, list) {
-  if (list === undefined) return all
-  const wanted = new Set(
-    list
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean),
-  )
-  return Object.fromEntries(Object.entries(all).filter(([name]) => wanted.has(name)))
-}
-
-// Personal MCP servers are not imported into Solaceo's conversation session.
-const MCP_SERVERS = {}
-
-/**
- * Account connectors — the mail, drive, calendar and other integrations
- * attached to your claude.ai account — are not in ~/.claude.json and are not
- * affected by settingSources. The CLI fetches them itself and they join the
- * session from the second turn on, which is why the HUD's server count jumps
- * after the first question. Measured on SDK 0.3.220: mail, drive, calendar
- * and other account connectors all arrived that way, with their read tools
- * running in read-only mode and their send, share and delete tools one
- * JARVIS_ALLOW_WRITES away.
- *
- * strictMcpConfig limits the session to the servers passed below. Set
- * JARVIS_ACCOUNT_CONNECTORS=1 to let the account's connectors in as well.
- */
-const ACCOUNT_CONNECTORS = false
 
 /**
  * The tool policy lives in policy.mjs so it can be tested on its own. Bound to
@@ -700,6 +615,10 @@ const handleRequest = async (req, res) => {
   }
 
   if (req.method === 'GET' && req.url === '/brain/approvals') {
+    if (!configuredOriginAllowed(origin)) {
+      res.writeHead(403, { ...cors, 'content-type': 'application/json' })
+      return res.end(JSON.stringify({ error: 'approval details require an exact configured JARVIS origin' }))
+    }
     try {
       const packages = await listPendingApprovals(REPO_ROOT)
       res.writeHead(200, { ...cors, 'content-type': 'application/json' })
@@ -711,6 +630,10 @@ const handleRequest = async (req, res) => {
   }
 
   if (req.method === 'GET' && req.url === '/brain/telemetry') {
+    if (!configuredOriginAllowed(origin)) {
+      res.writeHead(403, { ...cors, 'content-type': 'application/json' })
+      return res.end(JSON.stringify({ error: 'brain telemetry requires an exact configured JARVIS origin' }))
+    }
     try {
       const telemetry = await getBrainTelemetry(REPO_ROOT)
       res.writeHead(200, { ...cors, 'content-type': 'application/json' })
@@ -721,10 +644,10 @@ const handleRequest = async (req, res) => {
     }
   }
 
-  if (req.method === 'POST' && (req.url === '/brain/approve' || req.url === '/brain/reject' || req.url === '/brain/tasks/cancel')) {
-    if (!originAllowed(origin)) {
+  if (req.method === 'POST' && (req.url === '/brain/approval-token' || req.url === '/brain/approve' || req.url === '/brain/reject' || req.url === '/brain/tasks/cancel')) {
+    if (!configuredOriginAllowed(origin)) {
       res.writeHead(403, { ...cors, 'content-type': 'application/json' })
-      return res.end(JSON.stringify({ error: 'approval action requires a trusted JARVIS browser origin' }))
+      return res.end(JSON.stringify({ error: 'approval action requires an exact configured JARVIS origin' }))
     }
     const chunks = []
     let size = 0
@@ -746,7 +669,24 @@ const handleRequest = async (req, res) => {
     }
     try {
       let result
-      if (req.url === '/brain/approve') {
+      if (req.url === '/brain/approval-token') {
+        const packages = await listPendingApprovals(REPO_ROOT)
+        const pending = packages.find((item) =>
+          item?.package_id === body?.package_id
+          && item?.patch_sha256 === body?.approve_sha256
+          && item?.applicable === true)
+        if (!pending) {
+          res.writeHead(404, { ...cors, 'content-type': 'application/json' })
+          return res.end(JSON.stringify({ error: 'No applicable pending package matches that ID and digest.' }))
+        }
+        const confirmationToken = approvalTokens.issue(body.package_id, body.approve_sha256)
+        res.writeHead(200, { ...cors, 'content-type': 'application/json' })
+        return res.end(JSON.stringify({ ok: true, confirmation_token: confirmationToken, expires_in_seconds: 60 }))
+      } else if (req.url === '/brain/approve') {
+        if (!approvalTokens.consume(body?.confirmation_token, body?.package_id, body?.approve_sha256)) {
+          res.writeHead(403, { ...cors, 'content-type': 'application/json' })
+          return res.end(JSON.stringify({ error: 'Approval confirmation is missing, expired, or does not match this package. Click Approve & Apply again.' }))
+        }
         result = await applyApprovedPackage(REPO_ROOT, body?.package_id, body?.approve_sha256)
         await syncBrainMemory(REPO_ROOT).catch(() => {})
       } else if (req.url === '/brain/reject') {
@@ -1057,7 +997,7 @@ const wss = new WebSocketServer({
   server,
   // The handshake is the only place a page can be turned away, so it happens
   // here rather than after the socket is open. Rejections are logged loudly:
-  // the likeliest cause is a dev server on an unexpected port, and a silent
+  // the likeliest cause is a page outside the exact configured origin, and a silent
   // 403 would look like the bridge simply isn't running.
   verifyClient: ({ origin, req }, done) => {
     const path = (req.url ?? '/').split('?')[0]
@@ -1106,7 +1046,7 @@ console.log(`[solaceo] speech ${elevenKey() ? 'via ElevenLabs' : 'using browser 
 console.log(LLM_PROVIDER === 'ollama'
   ? `[solaceo] local Ollama model ${LOCAL_MODEL} at ${LOCAL_MODEL_URL}`
   : `[solaceo] Claude API ${process.env.ANTHROPIC_API_KEY ? 'key configured' : 'key missing'}; model ${MODEL} · effort ${EFFORT}`)
-console.log('[solaceo] source writes and package application are unavailable in the interface')
+console.log('[solaceo] candidate application requires owner approval of the exact patch')
 // Asynchronous, so it lands a beat after the rest of the banner. Worth printing
 // at all because an extension that is simply not running is indistinguishable
 // at the tool boundary from one that is broken, and this is the one place the
@@ -1121,9 +1061,9 @@ if (!DISABLED.has('browser')) void chromeAvailable().then((ok) => {
 })
 
 console.log(
-  '[jarvis] accepting local dev origins' +
-    (EXTRA_ORIGINS.size ? ` plus ${[...EXTRA_ORIGINS].join(', ')}` : '') +
-    (ALLOW_NO_ORIGIN ? ' and clients that send no origin' : ''),
+  '[jarvis] trusted browser origins: ' +
+    (CONFIGURED_ORIGINS.size ? [...CONFIGURED_ORIGINS].join(', ') : 'none (start with npm start)') +
+    (ALLOW_NO_ORIGIN ? ' · clients without Origin can chat only' : ''),
 )
 
 /**
@@ -1145,7 +1085,7 @@ async function broadcastApprovals() {
     const approvalFrame = JSON.stringify({ type: 'approvals', packages })
     const telemetryFrame = JSON.stringify({ type: 'telemetry', telemetry })
     for (const client of wss.clients) {
-      if (client.readyState === client.OPEN) {
+      if (telemetryClients.has(client) && client.readyState === client.OPEN) {
         client.send(approvalFrame)
         client.send(telemetryFrame)
       }
@@ -1157,7 +1097,7 @@ async function broadcastApprovals() {
   }
 }
 
-wss.on('connection', (socket) => {
+wss.on('connection', (socket, request) => {
   console.log('[solaceo] JARVIS interface connected')
 
   // Answer the HUD straight away rather than making it wait for the agent's
@@ -1168,14 +1108,17 @@ wss.on('connection', (socket) => {
       ? ['local_model', 'solaceo_brain']
       : ['claude_api', 'solaceo_brain', 'jarvis', 'jarvis_ui'],
   }))
-  void getBrainTelemetry(REPO_ROOT)
-    .then((telemetry) => {
-      if (socket.readyState === socket.OPEN) {
-        socket.send(JSON.stringify({ type: 'approvals', packages: telemetry.approvals ?? [] }))
-        socket.send(JSON.stringify({ type: 'telemetry', telemetry }))
-      }
-    })
-    .catch(() => {})
+  if (configuredOriginAllowed(request.headers.origin)) {
+    telemetryClients.add(socket)
+    void getBrainTelemetry(REPO_ROOT)
+      .then((telemetry) => {
+        if (socket.readyState === socket.OPEN) {
+          socket.send(JSON.stringify({ type: 'approvals', packages: telemetry.approvals ?? [] }))
+          socket.send(JSON.stringify({ type: 'telemetry', telemetry }))
+        }
+      })
+      .catch(() => {})
+  }
 
   /** Resolves the pending user message into the SDK's input generator. */
   let deliver = null
@@ -1352,12 +1295,8 @@ wss.on('connection', (socket) => {
   const session = query({
     prompt: userMessages(),
     options: {
-      // Everything Claude Code has configured, plus the HUD as an in-process
-      // server. The HUD's handler closes over this socket, so a `display` call
-      // lands on screen directly — which is also why this object is built per
-      // connection rather than once.
-      mcpServers: {
-        ...MCP_SERVERS,
+      // The HUD and brain belong to this socket only.
+      ...solaceoConnectorOptions({
         solaceo_brain: brainServer(REPO_ROOT, 'claude', broadcastApprovals),
         jarvis: displayServer(
           (panel) => send({ type: 'panel', panel }),
@@ -1379,7 +1318,7 @@ wss.on('connection', (socket) => {
           : { jarvis_chrome: chromeServer({ allowWrites: ALLOW_WRITES }) }),
         // The camera, which unlike everything else here has to ask and wait.
         ...(DISABLED.has('camera') ? {} : { jarvis_eyes: visionServer(ask) }),
-      },
+      }),
       // A plain system prompt, not the claude_code preset. The preset is
       // tuned for a coding agent — verbose, file-oriented, and a large chunk
       // of input tokens on every turn. Replacing it makes the persona stick,
@@ -1401,20 +1340,6 @@ wss.on('connection', (socket) => {
       // but absent from the model's context. See builtinTools in policy.mjs.
       tools: [], // No Claude Code shell, filesystem, web, or other built-in tools.
       hooks: { PreToolUse: [{ hooks: [enforcePolicy] }] },
-      // No filesystem settings at all. Left to its default the SDK loads
-      // ~/.claude/settings.json and settings.local.json exactly as the CLI
-      // does — which on a working machine means a bypassPermissions default
-      // and a pile of allow-rules for Bash. Allow-rules are matched before the
-      // permission callback, so decideTool below would never even be asked
-      // about the tools it most needs to refuse. Empty makes this bridge the
-      // only authority. It also stops the global CLAUDE.md riding along on
-      // every voice turn, carrying instructions written for a coding agent
-      // into a conversation that is meant to be two sentences long.
-      //
-      // The cost is that MCP servers stop being discovered too, which is why
-      // mcpServers above passes them in by hand.
-      settingSources: [],
-      strictMcpConfig: !ACCOUNT_CONNECTORS,
       // Stated explicitly, and it has to be.
       //
       // With no `model` here the SDK falls back to its own default, which on
