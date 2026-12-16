@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import difflib
 import hashlib
 import io
 import json
@@ -636,6 +637,83 @@ def _local_patch_preflight(root: Path, patch_data: dict[str, Any], *,
     return None
 
 
+def _compile_edits_to_patch(
+    root: Path, raw: dict[str, Any], selected: list[str]
+) -> tuple[dict[str, Any] | None, str | None]:
+    """Convert structured ``edits`` into an exact ``git diff`` via ``difflib``."""
+    required = {"edits", "summary", "rationale", "risks", "rollback"}
+    if set(raw) != required:
+        raise SelfRepairError("Edit response fields do not match the required schema.")
+    edits = raw.get("edits")
+    if not isinstance(edits, list) or not 1 <= len(edits) <= 10:
+        raise SelfRepairError("Edit proposal must contain 1 to 10 file edits.")
+
+    by_path: dict[str, list[tuple[str, str]]] = {}
+    for item in edits:
+        if not isinstance(item, dict) or set(item) != {"path", "old_text", "new_text"}:
+            raise SelfRepairError("Each edit must have path, old_text, and new_text.")
+        rel = item["path"]
+        old_text = item["old_text"]
+        new_text = item["new_text"]
+        if not isinstance(rel, str) or not isinstance(old_text, str) or not isinstance(new_text, str):
+            raise SelfRepairError("Edit path, old_text, and new_text must be strings.")
+        if not _allowed(rel):
+            raise SelfRepairError(f"Patch targets a protected or unsupported path: {rel}")
+        by_path.setdefault(rel, []).append((old_text, new_text))
+
+    names = set(by_path)
+    additions = names - set(selected)
+    if (not names or len(names) > MAX_PATCH_FILES or len(additions) > 1
+            or any(not _allowed_new(path, selected) for path in additions)):
+        raise SelfRepairError("Patch must touch selected files or add an allowed file beside one (up to five).")
+
+    diffs: list[str] = []
+    for rel, file_edits in by_path.items():
+        path = root / rel
+        if path.is_symlink():
+            raise SelfRepairError(f"Selected source file is a symlink: {rel}")
+        if not path.exists():
+            if len(file_edits) != 1 or file_edits[0][0] != "" or not file_edits[0][1].strip():
+                return None, f"New file {rel} requires a single edit with empty old_text and non-empty new_text."
+            new_content = file_edits[0][1]
+            if not new_content.endswith("\n"):
+                new_content += "\n"
+            hunks = list(difflib.unified_diff(
+                [], new_content.splitlines(keepends=True),
+                fromfile="/dev/null", tofile=f"b/{rel}",
+            ))
+            diffs.append(f"diff --git a/{rel} b/{rel}\nnew file mode 100644\n" + "".join(hunks))
+            continue
+
+        before = path.read_text(encoding="utf-8")
+        after = before
+        for old_text, new_text in file_edits:
+            if not old_text or old_text == new_text:
+                return None, f"Edit for {rel} must replace a non-empty old_text with changed new_text."
+            count = after.count(old_text)
+            if count != 1:
+                return None, f"old_text in {rel} matched {count} times; copy an exact unique snippet from SOURCE_CONTEXT."
+            after = after.replace(old_text, new_text, 1)
+        if after and not after.endswith("\n"):
+            after += "\n"
+        hunks = list(difflib.unified_diff(
+            before.splitlines(keepends=True), after.splitlines(keepends=True),
+            fromfile=f"a/{rel}", tofile=f"b/{rel}",
+        ))
+        if not hunks:
+            return None, f"No line changes generated for {rel}."
+        diffs.append(f"diff --git a/{rel} b/{rel}\n" + "".join(hunks))
+
+    patch_text = "".join(diffs)
+    return {
+        "patch": patch_text,
+        "summary": raw["summary"],
+        "rationale": raw["rationale"],
+        "risks": raw["risks"],
+        "rollback": raw["rollback"],
+    }, None
+
+
 def draft_patch(provider: Any, goal: str, model: dict[str, Any],
                 files: list[str], selection_rationale: str, root: Path = REPO_ROOT,
                 feedback: str = "", *, local_preflight: bool = True, effect_target: str | None = None) -> dict[str, Any]:
@@ -645,24 +723,36 @@ def draft_patch(provider: Any, goal: str, model: dict[str, Any],
         goal += f" Change executable code in {effect_target}. A test-only change cannot affect the metric."
     context = source_context(root, files, goal=goal)
     schema = {"type": "object", "properties": {
-        "patch": {"type": "string", "minLength": 20, "maxLength": MAX_PATCH_BYTES},
         "summary": {"type": "string", "minLength": 12, "maxLength": 500},
         "rationale": {"type": "string", "minLength": 12, "maxLength": 2000},
         "risks": {"type": "string", "minLength": 12, "maxLength": 2000},
         "rollback": {"type": "string", "minLength": 12, "maxLength": 1000},
-    }, "required": ["patch", "summary", "rationale", "risks", "rollback"], "additionalProperties": False}
+        "edits": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10,
+            "items": {
+                "type": "object",
+                "properties": {
+                    "path": {"type": "string"},
+                    "old_text": {"type": "string"},
+                    "new_text": {"type": "string"},
+                },
+                "required": ["path", "old_text", "new_text"],
+                "additionalProperties": False,
+            },
+        },
+    }, "required": ["summary", "rationale", "risks", "rollback", "edits"], "additionalProperties": False}
     prompt = (
-        "Propose one source-code improvement as a unified git diff only. Do not execute commands, "
+        "Propose one minimal source-code improvement using exact search-and-replace `edits` only. Do not execute commands, "
         "edit files directly, change policy/governance/approval/sandbox controls, or target any path "
         "outside the selected files, except you may add at most one new source, test, or documentation "
-        "file in the same directory as a selected file if needed. Preserve Solaceo Autonomous's role as the general intelligence "
+        "file in the same directory as a selected file (with `old_text: \"\"`). Preserve Solaceo Autonomous's role as the general intelligence "
         "research program and Solaceo AI as a separate downstream mental-health application. "
-        "The diff is untrusted and will be checked and run in a separate network-blocked disposable "
-        "candidate. Format `patch` as a valid `git diff` with `diff --git a/<path> b/<path>`, "
-        "`--- a/<path>`, `+++ b/<path>`, and `@@ -start,count +start,count @@` hunks using exact "
-        "context lines and exact line numbers from SOURCE_CONTEXT (count from each `--- LINES start-end ---` header), ending with a newline. "
-        "Keep the change minimal (only changed hunks, never rewrite unchanged code), include concise unit tests in selected test files when useful, keep summary/rationale/risks/rollback "
-        "to 1-2 concise sentences each, and be honest about risks and how to roll it back. Do not claim tests were run.\n"
+        "The resulting diff is untrusted and will be checked and run in a separate network-blocked disposable "
+        "candidate. For each edit, copy `old_text` verbatim from SOURCE_CONTEXT (unique, minimal snippet—never copy an entire file) "
+        "and provide `new_text`. Keep summary/rationale/risks/rollback to 1-2 concise sentences each, "
+        "include concise unit tests in selected test files when useful, and be honest about risks and rollback. Do not claim tests were run.\n"
         "GOAL=" + json.dumps(goal) + "\nSELF_MODEL=" + json.dumps(planner_context(model), ensure_ascii=False)
         + "\nSELECTED_FILES=" + json.dumps(files) + "\nFILE_SELECTION_RATIONALE="
         + json.dumps(selection_rationale) + "\nSOURCE_CONTEXT=\n" + context
@@ -679,11 +769,20 @@ def draft_patch(provider: Any, goal: str, model: dict[str, Any],
         except PlannerError as exc:
             if attempt == 0 and "output limit" in str(exc).casefold():
                 prompt += "\nLOCAL_PREFLIGHT_ERROR=" + json.dumps(
-                    "Your prior JSON response hit the output token limit. Emit a much shorter diff and 1-sentence fields.",
+                    "Your prior JSON response hit the output token limit. Emit smaller edits and 1-sentence fields.",
                     ensure_ascii=False,
                 )
                 continue
             raise
+        if "edits" in raw_proposal:
+            compiled, compile_err = _compile_edits_to_patch(root, raw_proposal, files)
+            if compile_err is not None or compiled is None:
+                err = compile_err or "Could not compile edits into a patch."
+                if attempt == 0:
+                    prompt += "\nLOCAL_PREFLIGHT_ERROR=" + json.dumps(err, ensure_ascii=False)
+                    continue
+                raise SelfRepairError(f"Corrected patch failed local preflight: {err}")
+            raw_proposal = compiled
         validated = validate_patch(raw_proposal, files)
         # Header and policy validation always applies, even when a caller
         # explicitly disables the optional local Git and AST dry run.

@@ -580,3 +580,26 @@ def test_draft_patch_realigns_collapsed_pep8_blank_lines(tmp_path, monkeypatch):
     out = repair.draft_patch(object(), "Increment fn return", {}, [target], "Sample only.", root=tmp_path, effect_target=target)
     assert "@@ -3,3 +3,3 @@" in out["patch"] or "@@ -2,4 +2,4 @@" in out["patch"]
     assert repair._local_patch_preflight(tmp_path, out, effect_target=target) is None
+
+
+def test_draft_patch_compiles_structured_edits_into_exact_diff(tmp_path, monkeypatch):
+    target = "src/solaceo_autonomous/sample.py"
+    test = "tests/test_sample.py"
+    (tmp_path / "src/solaceo_autonomous").mkdir(parents=True)
+    (tmp_path / "tests").mkdir()
+    (tmp_path / target).write_text("CONST = 1\n\n\ndef fn():\n    return CONST\n", encoding="utf-8")
+    (tmp_path / test).write_text("def test_fn():\n    assert True\n", encoding="utf-8")
+    monkeypatch.setattr(repair, "planner_context", lambda _m: {})
+    monkeypatch.setattr(repair, "_json", lambda *a, **kw: {
+        "summary": "Increment fn return and verify it.",
+        "rationale": "Exact search-and-replace edits avoid diff header errors.",
+        "risks": "Minimal isolated return change.",
+        "rollback": "Restore return CONST.",
+        "edits": [
+            {"path": target, "old_text": "def fn():\n    return CONST", "new_text": "def fn():\n    return CONST + 1"},
+            {"path": test, "old_text": "    assert True", "new_text": "    assert 2 == 2"},
+        ],
+    })
+    out = repair.draft_patch(object(), "Increment fn return", {}, [target, test], "Sample only.", root=tmp_path, effect_target=target)
+    assert out["changed_paths"] == [target, test]
+    assert repair._local_patch_preflight(tmp_path, out, effect_target=target) is None
