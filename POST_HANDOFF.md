@@ -556,3 +556,15 @@ was called for these routing tests.
 [Modal](https://modal.com/apps/abhirana2402/main/ap-juieYDqWgDH1s2E3zMVtnI)
 passed 1,093 tests with two skipped, 87.8% coverage and all safety modules
 at least 90%. Broader provider quality and cost comparisons remain open.
+
+## Phase 9 · Audio and written evidence
+
+The audio_evidence CLI checks timestamped quiet or audible annotations
+against the RMS level of a mono PCM WAV and reports the source digest,
+observed level and supported, contradicted or unmeasured status. The written
+claim is preserved. Synthetic fixtures cover all three outcomes and a
+truncated recording. This slice measures amplitude rather than recognizing
+speech or sound sources.
+[Modal](https://modal.com/apps/abhirana2402/main/ap-fIDFWxUml474uTooTMtTPQ)
+passed 1,095 tests with two skipped, 87.8% coverage and safety modules at
+least 90%.

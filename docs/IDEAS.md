@@ -160,3 +160,10 @@ For prose, try a configured local adapter before an explicitly supplied
 fallback adapter. A checker may verify the proposed formalization while the
 translation remains unreviewed. Check dispatch counts with fixture providers,
 including a refuted first answer, and block unsupported typed requests.
+
+## Phase 9 · Reconcile audio with a written annotation
+
+Use sample energy to check claims that a timestamped interval is quiet or
+audible in a synthetic recording. Preserve the text claim and report the
+measured interval. Check agreement, contradiction and incomplete recordings.
+This tests cross-modal evidence with known answers and no paid calls.
