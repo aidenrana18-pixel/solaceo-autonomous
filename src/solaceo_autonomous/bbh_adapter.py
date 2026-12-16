@@ -60,11 +60,13 @@ for _n in ("three", "five", "seven"):
         "labels": None,
         "kind": "option",
         "from_claim": None,
-        "hint": ("Use mode entailment. Atoms are \"<object>_<position>\" (position 1 = leftmost/first/"
-                 "oldest/cheapest as the paragraph orders it). Premises encode each object in exactly "
-                 "one position, each position holding exactly one object, and every stated fact. The "
-                 "conclusion is the statement of the option you choose, and claim is \"entails\". "
-                 "answer is the option letter in parentheses, e.g. \"(B)\"."),
+        "hint": ("Use mode entailment. Atoms are short \"<object><position>\" names such as \"jay1\" "
+                 "(position 1 = leftmost/first/oldest/cheapest as the paragraph orders it). Keep the claim "
+                 "compact: at most 8 premises. Put every 'each object in exactly one position and each "
+                 "position holds exactly one object' constraint into ONE [\"and\", ...] premise, and "
+                 "state each fact from the paragraph as one premise. The conclusion is the statement "
+                 "of the option you choose, and claim is \"entails\". answer is the option letter in "
+                 "parentheses, e.g. \"(B)\"."),
     }
 
 API_SCHEMA = {
