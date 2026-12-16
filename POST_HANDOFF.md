@@ -410,3 +410,17 @@ The preview returned `ready_to_work`. Both the CLI and loop review returned
 success on that suite. No skill was activated. Next, investigate the 0.14 absolute
 confidence gap on evidence development and measure it on additional unsaturated
 development tasks. Require improvements on both suites before activating a skill.
+
+## 17 December 2026 · Check source changes before Modal validation
+
+On codex/repair-effect-check, added optional `--effect-target` to the validated
+self-repair CLI. A named eligible Python implementation must have a changed
+syntax tree after omitting docstrings. Test-only, comment-only and formatting-only
+patches are returned for correction before remote validation. This check cannot
+establish a beneficial effect. See docs/REPAIR_EFFECT.md.
+
+[Modal CPU tests](https://modal.com/apps/abhirana2402/main/ap-y8DJrcl8ojRS8ujUjodVSO)
+passed 969, skipped 2, with 87.8% overall coverage and all safety modules at
+least 90%. The scorecard remained 5.2. No live model calls for this change.
+The test snapshot excluded reserved data. Use a restricted checkout for future
+experiments, since ledger status alone does not exclude v9 and everyday-v2.
