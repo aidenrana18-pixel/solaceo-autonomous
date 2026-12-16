@@ -162,10 +162,22 @@ def answers_agree(a: Mapping[str, Any] | None, b: Mapping[str, Any] | None, tole
             mapping = align_names(list(pa["survivors"]), names_b) if pa["survivors"] else {}
             return mapping is not None and len(pa["survivors"]) == len(names_b) and set(mapping.values()) == set(names_b)
         if mode == "posterior":
+            # A hypothesis is identified by its (prior, likelihood) pair, so "healthy" and
+            # "no_disease" match. If pairs are not unique that identity is ambiguous, so
+            # fall back to matching by name.
+            tol = Fraction(tolerance)
+
+            def rows(p: Mapping[str, Any]) -> dict[tuple[Fraction, Fraction], Fraction]:
+                out = {(Fraction(p["prior"][n]), Fraction(p["likelihood"][n])): Fraction(p["posterior"][n])
+                       for n in p["posterior"]}
+                return out if len(out) == len(p["posterior"]) else {}
+
+            ra, rb = rows(pa), rows(pb)
+            if ra and rb:
+                return set(ra) == set(rb) and all(abs(ra[k] - rb[k]) <= tol for k in ra)
             mapping = align_names(list(pa["posterior"]), list(pb["posterior"]))
             if mapping is None or len(pa["posterior"]) != len(pb["posterior"]):
                 return False
-            tol = Fraction(tolerance)
             return all(abs(Fraction(pa["posterior"][n]) - Fraction(pb["posterior"][m])) <= tol
                        for n, m in mapping.items())
     except (TypeError, ValueError, KeyError, AttributeError, ZeroDivisionError):

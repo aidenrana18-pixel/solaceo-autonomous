@@ -133,6 +133,15 @@ def test_answers_agree_across_modes():
     assert cp.answers_agree(e1, {"mode": "elimination", "payload": {"survivors": ["Driver", "Cook"]}})
     assert not cp.answers_agree(e1, {"mode": "elimination", "payload": {"survivors": ["cook"]}})
     assert not cp.answers_agree({"mode": "posterior", "payload": {"posterior": {"A": "x"}}}, a)
+    # Seen in the real trial: same answer, differently named hypotheses.
+    disease = {"mode": "posterior", "payload": {"prior": {"disease": "1/100", "healthy": "99/100"},
+               "likelihood": {"disease": "9/10", "healthy": "1/20"}, "posterior": {"disease": "2/13", "healthy": "11/13"}}}
+    renamed = {"mode": "posterior", "payload": {"prior": {"disease": "1/100", "no_disease": "99/100"},
+               "likelihood": {"disease": "9/10", "no_disease": "1/20"}, "posterior": {"disease": "2/13", "no_disease": "11/13"}}}
+    assert cp.answers_agree(disease, renamed)
+    swapped = {"mode": "posterior", "payload": {"prior": {"disease": "1/100", "no_disease": "99/100"},
+               "likelihood": {"disease": "9/10", "no_disease": "1/20"}, "posterior": {"disease": "9/10", "no_disease": "1/10"}}}
+    assert not cp.answers_agree(disease, swapped)
 
 
 def test_second_opinion_is_recorded_and_summarised():
