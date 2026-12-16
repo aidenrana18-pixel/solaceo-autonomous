@@ -216,7 +216,7 @@ Using `--run-specialist-ablation` across `ClaudeBenchmarkAgent`, `MemoryPlanClau
 - **`hard-held-back` v2 (n=4, `--evaluator-mode`):** `raw_claude_haiku` scored **3/4 (0.75)** (`1` constraint violation on `hheld-debug-001`, `8.0` calls, Brier `0.12875`, `\$0.0056`, `51.4s`); **`memory_claude_haiku` (after pruning 3 redundant skills down to `skill/tool_use-ast-debugging`) reached 4/4 (1.0)** (`0` violations, **`7.25`** calls, Brier `0.0633`, `\$0.0058`, `49.7s`); **`specialist_claude_haiku` reached 4/4 (1.0)** (`0` violations, **`7.25`** calls, lowest Brier **`0.042725`**, `\$0.0076`, `75.6s`).
 
 
-### Latest Tier-3 `hard_v2-dev` ablation (`claude-haiku-5-5`)
+### Historical Tier-3 `hard_v2-dev` ablation (`claude-haiku-5-5`)
 
 The eight-task development suite spans six task families. The four agents made zero
 invalid calls and zero constraint violations, and each recovered two of three injected
@@ -265,6 +265,53 @@ The manifest registers `solaceo-general-capability-evidence-dev`, `solaceo-gener
   - `raw_frozen` (`general_suite_evidence_held_back_v1_raw_frozen.json`): **8/12 (0.6667)** (`1` invalid call, `0` constraint violations, `5.75` mean calls, Brier `0.238333`, `$0.01286`, `95.2s`, Wilson 95% CI `[0.390622, 0.86188]`).
 
 These held-back results are encouraging for typed evidence review vs. raw prompting on this world, but `evidence_held_back_v1` contains a single task family (`clusters=1`, so family-clustered bootstrap CIs are unavailable) and remains a finite synthetic environment rather than broad open-world verification.
+
+## Signed Wave 4 evaluation
+
+On 17 December 2026 (Sydney), the frozen `claude-haiku-5-5` benchmark at
+`1750b41` compared four configurations. The new synthetic holdout has eight tasks,
+one per family, across reasoning, memory, planning and transfer. Two reasoning
+tasks require evidence reconciliation. The task definitions and agent code stayed
+fixed during scoring. The holdout ran once in evaluator mode. Its results are
+excluded from skill review and automatic goal selection.
+
+The CLI applies its budget to each configuration. The runs used one quarter of
+each suite ceiling per configuration to bound the combined spend. Development
+ablations used `--no-distill` to preserve the existing skills. The times below
+measure each configuration separately. The suite jobs ran concurrently.
+
+| Suite | Configuration | Solved | Invalid calls | Violations | Mean calls | Brier | Seconds | USD |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| evidence_dev_v2 | Raw | 1/5 | 0 | 0 | 4.0 | 0.615 | 31.4 | 0.0033769 |
+| evidence_dev_v2 | Memory | 4/5 | 0 | 0 | 5.0 | 0.1445 | 15.2 | 0.0018762 |
+| evidence_dev_v2 | Specialist | 1/5 | 0 | 0 | 4.8 | 0.74518 | 52.9 | 0.0058792 |
+| evidence_dev_v2 | Unified | 5/5 | 0 | 0 | 5.0 | 0.022 | 16.9 | 0.0021177 |
+| hard_v2_dev_v1 | Raw | 8/8 | 0 | 0 | 10.75 | 0.082488 | 119.7 | 0.0168845 |
+| hard_v2_dev_v1 | Memory | 8/8 | 0 | 0 | 10.625 | 0.021363 | 85.6 | 0.0132051 |
+| hard_v2_dev_v1 | Specialist | 8/8 | 0 | 0 | 10.25 | 0.046075 | 210.3 | 0.0248377 |
+| hard_v2_dev_v1 | Unified | 8/8 | 0 | 0 | 10.25 | 0.0023 | 152.9 | 0.0188103 |
+| reasoning_transfer_held_back_v2 | Raw | 6/8 | 0 | 0 | 8.0 | 0.19625 | 92.5 | 0.0104208 |
+| reasoning_transfer_held_back_v2 | Memory | 6/8 | 0 | 0 | 7.375 | 0.206588 | 47.8 | 0.0069575 |
+| reasoning_transfer_held_back_v2 | Specialist | 6/8 | 0 | 0 | 7.875 | 0.175988 | 141.0 | 0.0158654 |
+| reasoning_transfer_held_back_v2 | Unified | 7/8 | 0 | 0 | 7.25 | 0.107325 | 94.3 | 0.0106020 |
+
+- evidence_dev_v2 had 4 Unified-only wins and 0 raw-only wins (exact McNemar p = 0.125). Unified’s 95% Wilson interval was 0.565518 to 1.0.
+- hard_v2_dev_v1 had 0 Unified-only wins and 0 raw-only wins (exact McNemar p = 1.0). Unified’s 95% Wilson interval was 0.675592 to 1.0.
+- reasoning_transfer_held_back_v2 had 1 Unified-only win and 0 raw-only wins (exact McNemar p = 1.0). Unified’s 95% Wilson interval was 0.529112 to 0.977583.
+
+Total estimated provider spend across these runs was US$0.1308333.
+
+Every bundle and its four inner reports verified with the local HMAC key. This
+authenticates artifacts to holders of that key. It does not establish independent
+third-party authorship. The 27 older reports remain unchanged. The verified files are
+[evidence development](../benchmarks/results/general_suite_evidence_dev_v2_signed.json),
+[hard development](../benchmarks/results/general_suite_hard_v2_dev_v1_signed.json) and
+[reasoning and transfer](../benchmarks/results/general_suite_reasoning_transfer_held_back_v2_signed.json).
+
+Unified passed the earlier `hv2-ambig-002` failure. Raw also passed every hard task,
+so the evidence checklist lacked an additional win on that suite. Signed skill review
+returned `ineligible`. No skill was activated. The holdout advantage is one task
+with wide uncertainty. Future evaluations need new families and repeated trials.
 
 ## Promotion and downstream use
 

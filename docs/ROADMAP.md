@@ -27,7 +27,7 @@ experience. We will measure observable abilities and limits.
 - A multi-dimension synthetic general-capability benchmark (`general_benchmark.py`) now
   covers `tool_use`, `reasoning`, `planning`, `memory`, `transfer`, `ambiguous_spec`
   (calibration/abstention), `code_debug` (AST-sandboxed multi-file debugging with hidden
-  regressions), and `evidence_synthesis` across 13 manifest-registered suites. The
+  regressions), and `evidence_synthesis` across 14 manifest-registered suites. The
   evidence-synthesis track now includes `evidence_dev` (`n=5`), `evidence_dev_v2`
   (`n=5`), and `evidence_held_back_v1` (`n=12`, `--evaluator-mode`), where frozen
   `UnifiedAdaptiveAgent` scored **12/12 (1.0)** (Brier `0.010425`, `$0.00449`, `45.0s`)
@@ -41,20 +41,19 @@ experience. We will measure observable abilities and limits.
 - Paired ablations show `MemoryPlanClaudeAgent` reduces mean tool calls, API cost (-19.7%
   dev / -24.5% held-back), and Brier calibration error on frontier suites while preserving
   100% accuracy.
-- Next horizon: unbounded open-world repository/tool environments (Milestone 8) and
-  comparing `SpecialistBenchmarkAgent` against same-budget single-agent baselines on
-  harder non-saturated tasks. Existing Solaceo AI safety evaluations remain separate.
-- The local Ollama service was stopped at Aiden's request. The handoff records that the
-  Anthropic API key is available from `assistant/.env`; the current candidate changes have
-  not been model-evaluated.
-
-The handoff records one end-to-end self-repair candidate that passed Modal validation and
-was applied with owner approval. The current Phase 1 baseline hardens approval, report
-admission, budget checkpointing, and self-repair path boundaries, and adds measured
-evidence-synthesis (`evidence_dev_v2` 5/5 and `evidence_held_back_v1` 12/12 vs 8/12 raw)
-and `hard_v2-dev` (8/8 planned) results. Because `evidence_held_back_v1` spans a single
-synthetic task family (`clusters=1`) and Phase 2/3 runtime spend reconciliation and signed
-provenance are still ahead, neither result supports a broad general-intelligence claim.
+- The task cards expose step progress, assumptions, evidence, budget and stop conditions.
+  Pause, resume and cancel are available in the assistant. The runtime reconciles actual
+  provider spend where the handler reports it. Direct and resumed brain work check the
+  stop switch before contacting a provider.
+- The nine-stage loop can select goals from signed development evidence and preview
+  skill eligibility. Its optional Modal evaluation checks a registered development suite.
+  The four allowed brain tools can stage candidates. Applying one still requires the
+  owner's explicit approval of the exact patch digest.
+- The signed evaluation series adds eight transfer and reasoning tasks in eight families.
+  [Benchmark results](GENERAL_CAPABILITY_BENCHMARK.md#signed-wave-4-evaluation) include
+  the paired outcomes and uncertainty. Unified solved 7/8 and raw Claude solved 6/8.
+  Each family has one observation in this suite.
+  The sample is too small to establish general ability.
 
 ## Build sequence
 
@@ -190,16 +189,15 @@ the best score.
 
 ## Next work package
 
-1. Revalidate the hardened self-repair workflow in the isolated Modal worker using the
-   already configured Claude provider; do not restart Ollama unless Aiden asks.
-2. Diagnose and preserve any failure, then correct the workflow and repeat within the
-   same bounded goal.
-3. Review the exact-digest package and its validation evidence; do not infer current
-   applicability from a historical passing validation record.
-4. Add trusted signed provenance for benchmark results before memory or goal selection
-   treats local report files as authenticated.
-5. Expand held-back evaluations beyond single-family synthetic suites (`clusters=1` on
-   `evidence_held_back_v1`) with multi-family independent holdouts and signed provenance.
+1. Investigate Unified’s 0.14 confidence gap on the five evidence development tasks.
+   Build new development tasks with conflicting instructions, delayed corrections and
+   missing evidence. Require fresh paired improvements before activating a skill.
+2. Compare raw and Unified behavior on repeated seeds, recording calibration,
+   invalid calls, latency and cost per success. Keep scored holdouts out of this work.
+3. Freeze the next candidate before a separately authored evaluation with multiple
+   observations per family. Include changing goals and recoverable tool failures.
+4. For the next owner-directed repair, check the exact package against the current
+   base commit and review the isolated results before considering application.
 
 ## Downstream application: Solaceo AI
 

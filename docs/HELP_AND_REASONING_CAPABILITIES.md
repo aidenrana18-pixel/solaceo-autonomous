@@ -14,20 +14,40 @@ Evidence, plans, and approval state should use typed JSON records rendered by th
 |---|---|---|---|
 | Reasoning | Constraint solving, ambiguous specifications, code debugging, role-structured review, confidence scoring | Evidence ledger that labels facts, inferences, assumptions, counterevidence, and unknowns; answer, clarify, or abstain based on evidence sufficiency | Accuracy, citation precision and recall, contradiction handling, clarification quality, abstention quality, Brier score |
 | Learning | Grounded episodic memory, skill retrieval and pruning, failure-directed goal selection | Versioned skills linked to development reports, explicit eligibility, and a candidate/active/deprecated lifecycle | Improvements repeat on new seeds; no validation or held-back data enters retrieval, distillation, or goal selection |
-| Planning | DAG planning, durable checkpoints, bounded retries, budgets, cancellation | Typed plan steps with dependencies, preconditions, effects, stop conditions, and bounded replanning when evidence changes | Resume preserves task identity and avoids duplicate effects; declared budgets are not exceeded; replanning is bounded |
+| Planning | DAG planning, typed task cards, spend reconciliation, bounded retries, pause, resume and cancellation | Typed plan steps with dependencies, preconditions, effects, stop conditions, and bounded replanning when evidence changes | Resume preserves task identity and avoids duplicate effects; declared budgets are not exceeded; replanning is bounded |
 | Tool use | Typed tool schemas, fault-injection worlds, AST-limited code checks | Capability registry declaring permission scope, reversibility, idempotency, retry class, cost, and verification rules | Zero unauthorized actions; recovery is measured separately for transient, permanent, and malformed results |
-| Memory | Provenance, expiry, scope, supersession, conflict and poisoning checks | User-visible inspect, correct, scope, and forget controls; task-specific retrieval with supporting evidence | Measure retrieval and provenance accuracy; zero restricted, expired, superseded, or forgotten-memory leaks |
-| Evaluation | Manifest hashes, split checks, paired comparisons, failure taxonomy, cost, latency, and calibration | Independent evidence-synthesis, clarify/abstain, causal-test, and changing-goal tasks with larger holdouts | Per-family uncertainty and cost/latency are reported; evaluator code and holdout payloads remain outside candidate edits and development runs |
-| Self-repair | Source allowlists, local patch preflight, isolated Modal checks, hash-bound package, owner approval | Protect evaluator/control-plane code at every path gate; authenticate validation provenance; show evidence, risks, checks, and rollback | A package is reproducible against its base, passes the fixed isolated check set, and cannot apply without exact owner approval |
+| Memory | Provenance, expiry, conflict checks and user controls to inspect, correct, rescope or forget | Show which memories supported each task decision | Measure retrieval and provenance accuracy; zero restricted, expired, superseded, or forgotten-memory leaks |
+| Evaluation | Signed reports, manifest hashes, split checks, paired comparisons, failure taxonomy, cost, latency and calibration | Independent evidence-synthesis, clarify/abstain, causal-test, and changing-goal tasks with larger holdouts | Per-family uncertainty and cost/latency are reported; evaluator code and holdout payloads remain outside candidate edits and development runs |
+| Self-repair | Source allowlists, local patch preflight, isolated Modal checks, hash-bound package, owner approval | Make each decision traceable from the proposed diff through its checks, owner decision and rollback instructions | A package is reproducible against its base, passes the fixed isolated check set, and cannot apply without exact owner approval |
 
-## Delivery sequence
+## What is available
 
-1. **Protect evidence and approvals — candidate implementation prepared.** Candidate selection and package application now share a protected-path rule for benchmark, evaluator, scorer, self-repair, and brain-control code. Approval routes use exact configured origins and one-use package-digest tokens. Skill distillation and benchmark-goal selection require report, manifest, suite, evaluator, and metric consistency checks. The report checks are integrity checks, not a cryptographic signature of the runner; trusted signed run provenance remains open. These changes still need the project validation run before they are treated as verified.
-2. **Add evidence synthesis — development and initial held-back comparison completed.** Five synthetic development tasks (`evidence_dev` / `evidence_dev_v2`) cover dated and differently authoritative sources, conflicts, citations, unknowns, and a clarification turn, alongside a 12-task `--evaluator-mode` held-back suite (`evidence_held_back_v1`). On `evidence_dev_v2` (`n=5`), `unified_typed_review` scored **5/5 (1.0)** (Brier `0.0125`, `$0.00188`) vs `memory_typed_review` **4/5**, `unified_typed_final` **4/5**, and `raw_typed_final` **3/5**. On `evidence_held_back_v1` (`n=12`), `unified_frozen` scored **12/12 (1.0)** (`0` invalid calls, `5.75` calls, Brier `0.010425`, `$0.00449`, `45.0s`) vs `raw_frozen` **8/12 (0.6667)** (`1` invalid call, `5.75` calls, Brier `0.238333`, `$0.01286`, `95.2s`). Broader multi-family holdouts (`evidence_held_back_v1` has `clusters=1`) remain needed.
-3. **Add durable task cards.** The runtime candidate now checkpoints each attempt reservation before dispatch, checks step and estimated-cost budgets before every attempt, and passes stable idempotency keys to handlers that opt in. The dollar budget tracks declared estimates only; handlers default to a zero estimate and actual provider spend is not reconciled yet. The typed task-card UX still needs goal, steps, permitted tools, evidence references, stop conditions, progress, and resume-by-ID controls.
-4. **Add memory controls.** Provide inspect, correction-by-supersession, scope changes, and forget. Keep user memory distinct from research evidence and show why a memory was retrieved.
-5. **Expand evaluation.** While `evidence_held_back_v1` (`n=12`) now provides a single-family (`clusters=1`) held-back check for evidence synthesis and `hard_v2-dev` (`n=8`) reached `8/8` for `unified_planned` and `memory_planned`, broader multi-family independent holdouts are still needed. Include unfamiliar task families, multiple seeds, calibration, per-family confidence intervals, budget adherence, unauthorized-action counts, scope leakage, and cost per successful task.
+- **Inspect a task.** The task card shows the goal, assumptions, plan, step, budget,
+  evidence and stop conditions. Pause requests take effect at checkpoints. An interrupted
+  brain task can resume by ID. A stop switch blocks new and resumed work before model use.
+- **Review memory.** Inspect, correct, rescope and forget entries through the assistant.
+  The loop uses signed development evidence for automatic goal selection. When the
+  current suite has a signed Unified result, the loop uses its failures and calibration
+  instead of attributing baseline errors to Unified. Skill review uses the raw-to-Unified
+  comparison when Unified is present and skips it without enough pairs. Review is read-only. Use `--no-distill` on development specialist ablations to preserve skills.
+- **Plan or run work.** Claude and the local assistant share four bounded tools on
+  `solaceo_brain`. Status and plan are previews. Work and loop can spend resources and
+  stage a package. The owner controls application. History distinguishes applied and
+  rejected packages and flags conflicting decisions.
+- **Evaluate a candidate.** The optional CLI development evaluation binds the suite to
+  its manifest path and digest in the isolated worker. The caller checks the returned
+  suite, archive, source tree and patch. Held-back data stays outside the candidate archive.
 
 ## Current measured limit
 
-The Tier-3 `hard_v2-dev` (`n=8`), `evidence_dev_v2` (`n=5`), and `evidence_held_back_v1` (`n=12`, single family `clusters=1`) results are recorded in `docs/GENERAL_CAPABILITY_BENCHMARK.md`. Their sample sizes and single-family clustering remain too small to support a broad generalization claim; a four-task `hard_v2-held-back` run is likewise preliminary.
+The [signed evaluation](GENERAL_CAPABILITY_BENCHMARK.md#signed-wave-4-evaluation)
+compares four configurations on two development suites and a frozen eight-family
+holdout. Unified scored 5/5 on evidence development, 8/8 on hard development and
+7/8 on the holdout. Raw Claude scored 1/5, 8/8 and 6/8 respectively. The hard-suite
+tie prevented skill activation. The current preview targets the 0.14 confidence
+gap on evidence development.
+
+Small synthetic tasks cannot establish reliable performance on an unfamiliar
+repository. For the next iteration, measure clarification quality, handling of changed
+requirements, and recovery after a tool returns incomplete evidence. Use fresh
+development examples for those tests.

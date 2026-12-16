@@ -342,3 +342,71 @@ Work since committed checkpoint `8820477` (currently uncommitted on `main` while
   3. **Verification gates:** run local `pytest`, `assistant/` Node tests + `npm run build`, and `MODAL="modal" bash scripts/run_on_modal.sh tests` (`>= 85%` coverage / `>= 90%` safety floors).
   4. **Option B signed `claude-haiku-5-5` bootstrap:** source `assistant/.env` and run `general_benchmark --run-specialist-ablation` on `general_suite_evidence_dev_v2.json`, `general_suite_hard_v2_dev_v1.json`, and `--evaluator-mode` on `general_suite_reasoning_transfer_held_back_v2.json` into `*_signed.json`; verify `run_provenance.verify_payload == "verified"` on outer + inner reports, run read-only `improvement_loop` and `skill_review --require-signed`.
   5. **Docs & Final Review:** update `docs/GENERAL_CAPABILITY_BENCHMARK.md`, `docs/ROADMAP.md`, `docs/HELP_AND_REASONING_CAPABILITIES.md`, and `POST_HANDOFF.md`, commit cleanly on `main`, and run an independent final review across `94ad347..HEAD`.
+
+## 17 December 2026 (Sydney) — Wave 4 completed locally
+
+This entry supersedes the Wave 4 checklist above. Remain on local `main`. Nothing
+was pushed, no autonomous cycle executed and no approval package was applied.
+Aiden has asked to conserve usage and continue without subagents.
+During verification, the local remote-tracking branch advanced to `2a68b1c`
+(PR #94, generated datasets and Modal writers). That commit is outside this
+validation. Reconcile it before any future push and recheck the combined tree.
+
+- `1750b41` restricts the Claude bridge to the four intended brain actions on
+  `solaceo_brain`, forwards the chosen development suite through Modal, checks the
+  path, digest and split in the worker and rejects a mismatched response. It adds
+  `--no-distill`, tightens Modal upload exclusions and freezes the eight-family holdout.
+- `827a436` enforces the stop switch on direct and resumed work and updates receipt
+  history from the recorded owner decision. Conflicting or damaged decisions are flagged.
+- `daeb455` targets signed Unified results when available for a suite. A raw or specialist
+  failure no longer becomes a Unified repair goal. If Unified is present, the loop
+  reviews raw versus Unified and skips the review without two usable pairs.
+- `df23c76` stores the three signed reports. Each outer bundle and all 12 inner
+  reports verified locally. The 27 previous JSONs were left intact. Keep the private
+  HMAC key on this host and outside Git and Modal uploads.
+
+### Measurements and validation
+
+The frozen `claude-haiku-5-5` runs used `general_benchmark --run-specialist-ablation`
+with `--no-distill` on both development suites and `--evaluator-mode` on the holdout.
+The per-configuration limits were USD 0.0375, 0.05 and 0.0375 respectively, keeping
+the four configurations within the approved suite limits of USD 0.15, 0.20 and 0.15.
+Estimated total spend was USD 0.1308333. All configurations recorded zero invalid
+calls and zero constraint violations.
+
+| Suite | Raw | Memory | Specialist | Unified |
+|---|---:|---:|---:|---:|
+| Evidence dev v2 | 1/5 | 4/5 | 1/5 | 5/5 |
+| Hard v2 dev | 8/8 | 8/8 | 8/8 | 8/8 |
+| Reasoning and transfer held back v2 | 6/8 | 6/8 | 6/8 | 7/8 |
+
+See [the benchmark report](docs/GENERAL_CAPABILITY_BENCHMARK.md#signed-wave-4-evaluation)
+for paired tests, uncertainty and costs. The previous `hv2-ambig-002` failure passed.
+The one-task holdout difference is preliminary. Keep this suite out of prompts,
+goal selection, distillation and skill review. Use fresh data for the next blind test.
+
+- `PYTHONPATH=src python -m pytest tests/ -q` using the prototype virtualenv passed
+  941 tests with three skips. In `assistant/`, `node --test test/*.test.mjs` passed 38
+  with one WSL skip. `npm run build` passed with a large chunk warning.
+- `MODAL=modal bash scripts/run_on_modal.sh tests` on the filtered source snapshot
+  [passed 942 tests with two skips](https://modal.com/apps/abhirana2402/main/ap-yqVay99SPrNh10NNnd4IhI).
+  Coverage was 87.8% overall. All safety modules reached 90% or higher.
+  The scorecard was current at 5.2.
+- `PYTHONPATH=src python -m solaceo_autonomous.general_benchmark --validate-only`
+  verified all 14 registered suites. The preview and review below are read-only.
+
+```sh
+export PYTHONPATH=src
+python -m solaceo_autonomous.improvement_loop
+e=benchmarks/results/general_suite_evidence_dev_v2_signed.json
+h=benchmarks/results/general_suite_hard_v2_dev_v1_signed.json
+python -m solaceo_autonomous.skill_review --require-signed \
+  --comparison "$e" raw_claude_haiku "$e" unified_claude_haiku \
+  --comparison "$h" raw_claude_haiku "$h" unified_claude_haiku
+```
+
+The preview returned `ready_to_work`. Both the CLI and loop review returned
+`ineligible` (CLI exit 2). Raw solved the full hard suite, leaving no new evidence
+success on that suite. No skill was activated. Next, investigate the 0.14 absolute
+confidence gap on evidence development and measure it on additional unsaturated
+development tasks. Require improvements on both suites before activating a skill.
