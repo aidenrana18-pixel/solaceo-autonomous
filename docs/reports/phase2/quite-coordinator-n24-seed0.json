@@ -1,0 +1,477 @@
+{
+ "summary": {
+  "n": 24,
+  "direct_correct": 17,
+  "claim_first_correct": 14,
+  "claim_final_correct": 15,
+  "accepted": 17,
+  "accepted_and_correct": 15,
+  "accepted_but_wrong": 2,
+  "structure_ok": 16,
+  "unverified": 7,
+  "errors": 4
+ },
+ "rows": [
+  {
+   "network": "cancer0",
+   "qe_id": 2,
+   "gold": 0.2007,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true,
+    "structure_ok": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true,
+    "structure_ok": true
+   },
+   "attempts": 1,
+   "error": null,
+   "final_reason": "answer matches exact inference on the stated network"
+  },
+  {
+   "network": "child3",
+   "qe_id": 15,
+   "gold": 0.95,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true,
+    "structure_ok": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true,
+    "structure_ok": true
+   },
+   "attempts": 1,
+   "error": null,
+   "final_reason": "answer matches exact inference on the stated network"
+  },
+  {
+   "network": "hailfinder1",
+   "qe_id": 8,
+   "gold": 0.11824818,
+   "direct": false,
+   "first": {
+    "verified": false,
+    "correct": false,
+    "structure_ok": false
+   },
+   "final": {
+    "verified": false,
+    "correct": false,
+    "structure_ok": false
+   },
+   "attempts": 1,
+   "error": null,
+   "final_reason": "posterior within tolerance"
+  },
+  {
+   "network": "alarm1",
+   "qe_id": 29,
+   "gold": 0.016162918,
+   "direct": false,
+   "first": {
+    "verified": false,
+    "correct": false,
+    "structure_ok": false
+   },
+   "final": {
+    "verified": false,
+    "correct": false,
+    "structure_ok": false
+   },
+   "attempts": 0,
+   "error": "PlannerError: Claude structured response hit its output limit (1500 tokens)."
+  },
+  {
+   "network": "win95pts0",
+   "qe_id": 14,
+   "gold": 0.05,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true,
+    "structure_ok": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true,
+    "structure_ok": true
+   },
+   "attempts": 1,
+   "error": null,
+   "final_reason": "answer matches exact inference on the stated network"
+  },
+  {
+   "network": "cancer0",
+   "qe_id": 21,
+   "gold": 0.1,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true,
+    "structure_ok": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true,
+    "structure_ok": true
+   },
+   "attempts": 1,
+   "error": null,
+   "final_reason": "answer matches exact inference on the stated network"
+  },
+  {
+   "network": "sachs0",
+   "qe_id": 16,
+   "gold": 0.08,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true,
+    "structure_ok": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true,
+    "structure_ok": true
+   },
+   "attempts": 1,
+   "error": null,
+   "final_reason": "answer matches exact inference on the stated network"
+  },
+  {
+   "network": "sachs0",
+   "qe_id": 2,
+   "gold": 0.005,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true,
+    "structure_ok": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true,
+    "structure_ok": true
+   },
+   "attempts": 1,
+   "error": null,
+   "final_reason": "answer matches exact inference on the stated network"
+  },
+  {
+   "network": "alarm1",
+   "qe_id": 22,
+   "gold": 0.8,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true,
+    "structure_ok": false
+   },
+   "final": {
+    "verified": true,
+    "correct": true,
+    "structure_ok": false
+   },
+   "attempts": 1,
+   "error": null,
+   "final_reason": "answer matches exact inference on the stated network"
+  },
+  {
+   "network": "child3",
+   "qe_id": 2,
+   "gold": 0.72628135,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true,
+    "structure_ok": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true,
+    "structure_ok": true
+   },
+   "attempts": 1,
+   "error": null,
+   "final_reason": "answer matches exact inference on the stated network"
+  },
+  {
+   "network": "sachs0",
+   "qe_id": 15,
+   "gold": 0.0042564512,
+   "direct": false,
+   "first": {
+    "verified": false,
+    "correct": false,
+    "structure_ok": false
+   },
+   "final": {
+    "verified": false,
+    "correct": false,
+    "structure_ok": false
+   },
+   "attempts": 1,
+   "error": null,
+   "final_reason": "posterior within tolerance"
+  },
+  {
+   "network": "alarm1",
+   "qe_id": 20,
+   "gold": 0.9455,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true,
+    "structure_ok": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true,
+    "structure_ok": true
+   },
+   "attempts": 1,
+   "error": null,
+   "final_reason": "answer matches exact inference on the stated network"
+  },
+  {
+   "network": "win95pts0",
+   "qe_id": 23,
+   "gold": 0.989906,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true,
+    "structure_ok": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true,
+    "structure_ok": true
+   },
+   "attempts": 1,
+   "error": null,
+   "final_reason": "answer matches exact inference on the stated network"
+  },
+  {
+   "network": "sachs0",
+   "qe_id": 13,
+   "gold": 0.052671618,
+   "direct": true,
+   "first": {
+    "verified": false,
+    "correct": false,
+    "structure_ok": true
+   },
+   "final": {
+    "verified": false,
+    "correct": false,
+    "structure_ok": true
+   },
+   "attempts": 2,
+   "error": null,
+   "final_reason": "answer differs from exact inference on the stated network"
+  },
+  {
+   "network": "sachs0",
+   "qe_id": 17,
+   "gold": 0.018795,
+   "direct": false,
+   "first": {
+    "verified": true,
+    "correct": false,
+    "structure_ok": true
+   },
+   "final": {
+    "verified": true,
+    "correct": false,
+    "structure_ok": true
+   },
+   "attempts": 1,
+   "error": null,
+   "final_reason": "answer matches exact inference on the stated network"
+  },
+  {
+   "network": "hailfinder1",
+   "qe_id": 21,
+   "gold": 0.83081391,
+   "direct": false,
+   "first": {
+    "verified": false,
+    "correct": false,
+    "structure_ok": false
+   },
+   "final": {
+    "verified": false,
+    "correct": false,
+    "structure_ok": false
+   },
+   "attempts": 0,
+   "error": "PlannerError: Claude API run stopped before the request: its conservative cost estimate would exceed the $5.00 run limit."
+  },
+  {
+   "network": "phytophthora1",
+   "qe_id": 5,
+   "gold": 0.66317607,
+   "direct": false,
+   "first": {
+    "verified": false,
+    "correct": false,
+    "structure_ok": false
+   },
+   "final": {
+    "verified": false,
+    "correct": false,
+    "structure_ok": false
+   },
+   "attempts": 0,
+   "error": "PlannerError: Claude refused the structured coding request."
+  },
+  {
+   "network": "hailfinder1",
+   "qe_id": 15,
+   "gold": 0.97188547,
+   "direct": false,
+   "first": {
+    "verified": true,
+    "correct": false,
+    "structure_ok": false
+   },
+   "final": {
+    "verified": true,
+    "correct": false,
+    "structure_ok": false
+   },
+   "attempts": 1,
+   "error": null,
+   "final_reason": "answer matches exact inference on the stated network"
+  },
+  {
+   "network": "alarm1",
+   "qe_id": 28,
+   "gold": 0.99822519,
+   "direct": true,
+   "first": {
+    "verified": false,
+    "correct": false,
+    "structure_ok": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true,
+    "structure_ok": true
+   },
+   "attempts": 2,
+   "error": null,
+   "final_reason": "answer matches exact inference on the stated network"
+  },
+  {
+   "network": "cancer0",
+   "qe_id": 17,
+   "gold": 0.31034483,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true,
+    "structure_ok": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true,
+    "structure_ok": true
+   },
+   "attempts": 1,
+   "error": null,
+   "final_reason": "answer matches exact inference on the stated network"
+  },
+  {
+   "network": "win95pts0",
+   "qe_id": 28,
+   "gold": 0.99749373,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true,
+    "structure_ok": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true,
+    "structure_ok": true
+   },
+   "attempts": 1,
+   "error": null,
+   "final_reason": "answer matches exact inference on the stated network"
+  },
+  {
+   "network": "cancer0",
+   "qe_id": 14,
+   "gold": 0.10199937,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true,
+    "structure_ok": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true,
+    "structure_ok": true
+   },
+   "attempts": 1,
+   "error": null,
+   "final_reason": "answer matches exact inference on the stated network"
+  },
+  {
+   "network": "alarm1",
+   "qe_id": 5,
+   "gold": 0.9,
+   "direct": true,
+   "first": {
+    "verified": false,
+    "correct": false,
+    "structure_ok": false
+   },
+   "final": {
+    "verified": false,
+    "correct": false,
+    "structure_ok": false
+   },
+   "attempts": 0,
+   "error": "PlannerError: Claude API run stopped before the request: its conservative cost estimate would exceed the $5.00 run limit."
+  },
+  {
+   "network": "win95pts0",
+   "qe_id": 27,
+   "gold": 0.005,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true,
+    "structure_ok": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true,
+    "structure_ok": true
+   },
+   "attempts": 1,
+   "error": null,
+   "final_reason": "answer matches exact inference on the stated network"
+  }
+ ],
+ "stopped_early": false,
+ "model": "claude-haiku-5-5",
+ "seed": 0,
+ "n": 24,
+ "spend": {
+  "spent_usd": 0.0584863,
+  "input_tokens": 94248,
+  "output_tokens": 98123
+ }
+}

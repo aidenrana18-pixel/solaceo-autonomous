@@ -1,0 +1,627 @@
+{
+ "model": "claude-haiku-5-5",
+ "source": {
+  "commit": "9ee07bd481feebf959a6b59d61ea57bdcf30964d",
+  "status": "external, public, possibly in model training data"
+ },
+ "seed": 1,
+ "per_task": 40,
+ "workers": 8,
+ "summary": {
+  "overall": {
+   "n": 40,
+   "first_answer_correct": 40,
+   "final_answer_correct": 40,
+   "final_verified": 40,
+   "final_unverifiable": 0,
+   "final_refuted": 0,
+   "verified_and_correct": 40,
+   "verified_but_wrong": 0,
+   "claim_answer_mismatch": 0,
+   "retries_used": 3
+  },
+  "by_task": {
+   "logical_deduction_three_objects": {
+    "n": 40,
+    "first_answer_correct": 40,
+    "final_answer_correct": 40,
+    "final_verified": 40,
+    "final_unverifiable": 0,
+    "final_refuted": 0,
+    "verified_and_correct": 40,
+    "verified_but_wrong": 0,
+    "claim_answer_mismatch": 0,
+    "retries_used": 3
+   }
+  }
+ },
+ "errors": [],
+ "per_item": [
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 1,
+   "target": "(B)",
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(B)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  },
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 4,
+   "target": "(B)",
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(B)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  },
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 8,
+   "target": "(A)",
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(A)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  },
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 20,
+   "target": "(C)",
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(C)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  },
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 23,
+   "target": "(A)",
+   "attempts": [
+    {
+     "status": "refuted",
+     "reason": "a model of the premises falsifies the conclusion",
+     "answer": "(A)",
+     "answer_correct": true,
+     "claim_matches": null
+    },
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(A)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  },
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 31,
+   "target": "(C)",
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(C)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  },
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 32,
+   "target": "(C)",
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(C)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  },
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 56,
+   "target": "(C)",
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(C)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  },
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 62,
+   "target": "(C)",
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(C)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  },
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 68,
+   "target": "(C)",
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(C)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  },
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 69,
+   "target": "(B)",
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(B)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  },
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 78,
+   "target": "(A)",
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(A)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  },
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 83,
+   "target": "(B)",
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(B)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  },
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 84,
+   "target": "(B)",
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(B)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  },
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 95,
+   "target": "(C)",
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(C)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  },
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 97,
+   "target": "(A)",
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(A)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  },
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 99,
+   "target": "(B)",
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(B)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  },
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 111,
+   "target": "(A)",
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(A)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  },
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 113,
+   "target": "(A)",
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(A)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  },
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 122,
+   "target": "(C)",
+   "attempts": [
+    {
+     "status": "unverifiable",
+     "reason": "output was not valid JSON",
+     "answer": "(C)",
+     "answer_correct": true,
+     "claim_matches": null
+    },
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(C)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  },
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 129,
+   "target": "(B)",
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(B)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  },
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 141,
+   "target": "(C)",
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(C)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  },
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 154,
+   "target": "(B)",
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(B)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  },
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 157,
+   "target": "(C)",
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(C)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  },
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 161,
+   "target": "(C)",
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(C)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  },
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 174,
+   "target": "(A)",
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(A)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  },
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 183,
+   "target": "(C)",
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(C)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  },
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 186,
+   "target": "(B)",
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(B)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  },
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 187,
+   "target": "(B)",
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(B)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  },
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 193,
+   "target": "(B)",
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(B)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  },
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 194,
+   "target": "(A)",
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(A)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  },
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 195,
+   "target": "(B)",
+   "attempts": [
+    {
+     "status": "refuted",
+     "reason": "a model of the premises falsifies the conclusion",
+     "answer": "(B)",
+     "answer_correct": true,
+     "claim_matches": null
+    },
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(B)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  },
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 202,
+   "target": "(C)",
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(C)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  },
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 212,
+   "target": "(C)",
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(C)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  },
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 213,
+   "target": "(B)",
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(B)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  },
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 216,
+   "target": "(B)",
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(B)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  },
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 237,
+   "target": "(B)",
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(B)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  },
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 238,
+   "target": "(B)",
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(B)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  },
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 242,
+   "target": "(C)",
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(C)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  },
+  {
+   "task": "logical_deduction_three_objects",
+   "index": 245,
+   "target": "(C)",
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "holds in every model of the premises",
+     "answer": "(C)",
+     "answer_correct": true,
+     "claim_matches": null
+    }
+   ]
+  }
+ ],
+ "spend": {
+  "spent_usd": 0.0609165,
+  "input_tokens": 44245,
+  "output_tokens": 112984
+ }
+}
