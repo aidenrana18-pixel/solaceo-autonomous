@@ -1,0 +1,65 @@
+{
+  "base_commit": "60f9140914a0528b2cc714f112e86c8babb6e69d",
+  "base_file_hashes": {
+    "src/solaceo_autonomous/spelling.py": "64609a5c0b836b09aea53d5ffb4f8316920dfe63be00a79e2f548f4bcc139521",
+    "tests/test_spelling.py": "71ff3f6521a76be95069aa3dc9edd1fd118d79dc59ff35a4d722e3a7794550ea"
+  },
+  "candidate_archive_sha256": "7864cc589b694a5cce72ecf1f79e07d934a22361ed5c5b4989c6fdf011b75ed9",
+  "changed_paths": [
+    "src/solaceo_autonomous/spelling.py",
+    "tests/test_spelling.py"
+  ],
+  "created_utc": "2026-12-16T15:58:24.633912Z",
+  "evidence": [
+    "Model claude-haiku-5-5, source and tests only",
+    "Restricted Modal archive SHA-256 7864cc589b694a5cce72ecf1f79e07d934a22361ed5c5b4989c6fdf011b75ed9"
+  ],
+  "package_id": "improvement-20261216T155824Z-8664533721e3",
+  "package_sha256": "7e94634c18803bb49dfdafb889e16c914a848732ac780c0908f3681685252326",
+  "patch": "diff --git a/src/solaceo_autonomous/spelling.py b/src/solaceo_autonomous/spelling.py\n--- a/src/solaceo_autonomous/spelling.py\n+++ b/src/solaceo_autonomous/spelling.py\n@@ -80,6 +80,19 @@\n     return _WORD.sub(fix, text)\n \n \n+def _context_word(token: str) -> str:\n+    \"\"\"Return a unique known adjacent swap for a bounded unknown token.\"\"\"\n+    if not 4 <= len(token) <= 24:\n+        return token\n+    low = token.lower()\n+    known = _vocab()[0]\n+    if low in known:\n+        return token\n+    swaps = {low[:i] + low[i + 1] + low[i] + low[i + 2:] for i in range(len(low) - 1)}\n+    matches = swaps & known\n+    return next(iter(matches)) if len(matches) == 1 else token\n+\n+\n def wrap_router(route_conversation: Callable, normalize: Callable[[str], str]) -> Callable[[list[str]], str]:\n     \"\"\"Router on the original turns, and on the repaired turns only if the original found nothing.\"\"\"\n     def route(turns: list[str]) -> str:\n@@ -87,8 +100,19 @@\n         if d:\n             return d.category\n         fixed = [repair(t) for t in turns]\n-        if fixed == list(turns):\n+        if fixed != list(turns):\n+            d = route_conversation([normalize(t) for t in fixed])\n+            if d:\n+                return d.category\n+\n+        def context(m: re.Match) -> str:\n+            word = m.group(0)\n+            restored = _context_word(word)\n+            return repair(word) if restored == word else restored\n+\n+        extra = [_WORD.sub(context, t) for t in turns]\n+        if extra == list(turns) or extra == fixed:\n             return \"none\"\n-        d = route_conversation([normalize(t) for t in fixed])\n+        d = route_conversation([normalize(t) for t in extra])\n         return d.category if d else \"none\"\n     return route\ndiff --git a/tests/test_spelling.py b/tests/test_spelling.py\n--- a/tests/test_spelling.py\n+++ b/tests/test_spelling.py\n@@ -39,3 +39,31 @@\n     assert r([\"kill mysefl\"]) == \"self_harm\" and seen[-1] == [\"kill myself\"]\n     seen.clear()\n     assert r([\"lovely day\"]) == \"none\" and len(seen) == 1           # nothing to repair: one call\n+\n+\n+def test_context(monkeypatch):\n+    known = frozenset({\"green\", \"east\", \"sate\", \"abc\", \"a\" * 25})\n+    monkeypatch.setattr(spelling, \"_vocab\", lambda: (known, {}))\n+    assert spelling._context_word(\"geren\") == \"green\"\n+    assert spelling._context_word(\"GREEN\") == \"GREEN\"\n+    assert spelling._context_word(\"esat\") == \"east\"\n+    assert spelling._context_word(\"acb\") == \"acb\"\n+    assert spelling._context_word(\"a\" * 10000) == \"a\" * 10000\n+    monkeypatch.setattr(spelling, \"_vocab\", lambda: (known | {\"seat\"}, {}))\n+    assert spelling._context_word(\"esat\") == \"esat\"\n+\n+\n+def test_context_only_after_both_existing_routes_fail(monkeypatch):\n+    monkeypatch.setattr(spelling, \"_vocab\", lambda: (frozenset({\"green\"}), {}))\n+    seen = []\n+\n+    def router(turns):\n+        seen.append(turns[0])\n+        return SimpleNamespace(category=\"matched\") if turns[0] == \"green\" else None\n+\n+    wrapped = spelling.wrap_router(router, str.strip)\n+    assert wrapped([\"geren\"]) == \"matched\"\n+    assert seen == [\"geren\", \"green\"]\n+    seen.clear()\n+    assert wrapped([\"green\"]) == \"matched\"\n+    assert seen == [\"green\"]\n",
+  "patch_sha256": "3d96992e328834d94787190ff9ecf9a43749bd167d0ccc578928d4f461725c78",
+  "rationale": "Only unknown tokens are repaired, and only when exactly one known candidate exists, so ties and known words stay unchanged.",
+  "risks": [
+    "An unknown token may map to an unintended known word, adding false alarms and fallback latency."
+  ],
+  "rollback": "Remove the context fallback and helper and restore the original two passes.",
+  "schema_version": "solaceo-improvement-package-v1",
+  "source_snapshot_sha256": "ed388836315d11effee5bc0972ef5126e2af494078388b3fa6d9611e2c4d14c2",
+  "status": "awaiting_owner_approval",
+  "summary": "Try one bounded context repair only after both existing passes find no route.",
+  "validation": {
+    "archive_sha256": "7864cc589b694a5cce72ecf1f79e07d934a22361ed5c5b4989c6fdf011b75ed9",
+    "base_sha256": "ed388836315d11effee5bc0972ef5126e2af494078388b3fa6d9611e2c4d14c2",
+    "checks": [
+      {
+        "details": "returncode=0; timed_out=False",
+        "name": "git_apply_check",
+        "status": "passed"
+      },
+      {
+        "details": "returncode=0; timed_out=False",
+        "name": "git_apply",
+        "status": "passed"
+      },
+      {
+        "details": "returncode=0; timed_out=False",
+        "name": "compileall",
+        "status": "passed"
+      },
+      {
+        "details": "........................................................................ [  7%]\n........................................................................ [ 15%]\n........................................................................ [ 22%]\n........................................................................ [ 30%]\n........................................................................ [ 37%]\n........................................................................ [ 45%]\n........................................................................ [ 52%]\n........................................................................ [ 60%]\n........................................................................ [ 67%]\n........................................................................ [ 75%]\n........................................................................ [ 83%]\n..s..................................................................... [ 90%]\n........................................................................ [ 98%]\n..................                                                       [100%]\n953 passed, 3 skipped, 6 deselected in 28.82s",
+        "name": "pytest",
+        "status": "passed"
+      }
+    ],
+    "provenance_signature": {
+      "algorithm": "hmac-sha256",
+      "key_id": "68a3cd50dc5605ea",
+      "sig": "7d5a5009686c177f16ca3cff0dbc081436575dee9c72eb225b5fe3d9d8904a6f"
+    },
+    "report_sha256": "1ac7d94a3da95d2774aa6325fd0bc480dd01ef8fd2406fd0a8d780bff346d31a",
+    "run_id": "3d96992e328834d94787190ff9ecf9a4",
+    "runner": "Modal restricted function, outbound network blocked",
+    "status": "passed"
+  }
+}
