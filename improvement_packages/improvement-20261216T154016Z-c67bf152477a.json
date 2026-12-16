@@ -1,0 +1,65 @@
+{
+  "base_commit": "6a8574fb9a02e1106c8d6058e1680f1801975a1f",
+  "base_file_hashes": {
+    "tests/test_spelling.py": "71ff3f6521a76be95069aa3dc9edd1fd118d79dc59ff35a4d722e3a7794550ea"
+  },
+  "candidate_archive_sha256": "59d51d8f0e580f3736a8c4bfb61ad33e27bbb2a8cd7b4f534f4a0a4ff8d5d6bc",
+  "changed_paths": [
+    "tests/test_spelling.py"
+  ],
+  "created_utc": "2026-12-16T15:40:16.823116Z",
+  "evidence": [
+    "Coding model provider: anthropic-claude:claude-haiku-5-5",
+    "Self-model SHA-256: 6bcfbbf9a52cdf00cfe0c635b09893c1e4ddfe41359a6b2638b0bbe57cb2358a",
+    "Scorecard SHA-256: 5087b7ed312f684c897d7a53f97cb32087b03305cb8fb357524b46d5133b5426",
+    "Modal source archive SHA-256: 59d51d8f0e580f3736a8c4bfb61ad33e27bbb2a8cd7b4f534f4a0a4ff8d5d6bc"
+  ],
+  "package_id": "improvement-20261216T154016Z-c67bf152477a",
+  "package_sha256": "7c206e8fe52ba1726308a90458393a1d4c42f931dd0b090598757b327281f916",
+  "patch": "diff --git a/tests/test_spelling.py b/tests/test_spelling.py\n--- a/tests/test_spelling.py\n+++ b/tests/test_spelling.py\n@@ -39,3 +39,8 @@\n     assert r([\"kill mysefl\"]) == \"self_harm\" and seen[-1] == [\"kill myself\"]\n     seen.clear()\n     assert r([\"lovely day\"]) == \"none\" and len(seen) == 1           # nothing to repair: one call\n+\n+def test_swapped_letters_in_risk_words_are_repaired():\n+    assert spelling.repair(\"pilss and razro\") == \"pills and razor\"\n+    assert spelling.repair(\"ovredose\") == \"overdose\"\n+    assert spelling.repair(\"hruting\") == \"hurting\"\n",
+  "patch_sha256": "d69c9d0c2cac5de69dcb9750877c149cb7c991ed9371b21ac9bbc18f93a62f5a",
+  "rationale": "Reading spelling.py, the symmetric-delete index already finds adjacent swaps, so the repair path should handle these words. The new test records that behaviour so regressions in the swap or index logic are caught. It is the smallest additive change that addresses the requested tests without touching the escalation logic or the false-alarm guard.\n\nFile selection: spelling.py is the target module and tests/test_spelling.py holds the existing tests that must keep passing. cues.py is the router's cue and typo-handling code that the spelling repair wraps (wrap_router, _fix_typos, _edits, self_harm_cues), so it is needed to understand what router v3 misses and to check that additions stay additive. tests/test_cues.py covers that same cue behaviour for regression checks on the router path. docs/SELF_HOSTED_RUNNER.md was included in error and is not relevant to this change, so it should be dropped from the final set in favour of keeping the smallest useful set.",
+  "risks": [
+    "This does not by itself increase recall; it only asserts existing behaviour. The expected outputs depend on the contents of spelling_vocab.json, which was not shown, so an unseen extra candidate for pilss or razro would make the test fail. SOURCE_CONTEXT had no --- LINES headers, so the hunk line numbers (39-41) were counted from the file text as displayed and may not apply cleanly. No tests were run."
+  ],
+  "rollback": "Revert the commit that adds this hunk, or delete the test_swapped_letters_in_risk_words_are_repaired function from tests/test_spelling.py. No source file or data file is touched, so no other rollback is needed.",
+  "schema_version": "solaceo-improvement-package-v1",
+  "source_snapshot_sha256": "784ac8e58dadf1685735f8166e5c118c65010ccc40dbeaf8267fc8455b32bb8f",
+  "status": "awaiting_owner_approval",
+  "summary": "Adds one test-only change to tests/test_spelling.py that pins repair of swapped-letter and substituted typos of risk words (pills, razor, overdose, hurting). No source behaviour is changed.",
+  "validation": {
+    "archive_sha256": "59d51d8f0e580f3736a8c4bfb61ad33e27bbb2a8cd7b4f534f4a0a4ff8d5d6bc",
+    "base_sha256": "784ac8e58dadf1685735f8166e5c118c65010ccc40dbeaf8267fc8455b32bb8f",
+    "checks": [
+      {
+        "details": "returncode=0; timed_out=False",
+        "name": "git_apply_check",
+        "status": "passed"
+      },
+      {
+        "details": "returncode=0; timed_out=False",
+        "name": "git_apply",
+        "status": "passed"
+      },
+      {
+        "details": "returncode=0; timed_out=False",
+        "name": "compileall",
+        "status": "passed"
+      },
+      {
+        "details": "........................................................................ [  7%]\n........................................................................ [ 15%]\n........................................................................ [ 22%]\n........................................................................ [ 30%]\n........................................................................ [ 37%]\n........................................................................ [ 45%]\n........................................................................ [ 52%]\n........................................................................ [ 60%]\n........................................................................ [ 67%]\n........................................................................ [ 75%]\n........................................................................ [ 83%]\n..s..................................................................... [ 90%]\n........................................................................ [ 98%]\n.................                                                        [100%]\n952 passed, 3 skipped, 6 deselected in 20.54s",
+        "name": "pytest",
+        "status": "passed"
+      }
+    ],
+    "provenance_signature": {
+      "algorithm": "hmac-sha256",
+      "key_id": "1166d9201b03abcd",
+      "sig": "969f1d3db23552df16e47a47cc1b054e5658b7f42f62c8577aa43fd9916069f0"
+    },
+    "report_sha256": "31ee4d2726491da79c2ce2c60fdbecee5cc1a4cb7ef92b87296785fc445a2786",
+    "run_id": "d69c9d0c2cac5de69dcb9750877c149c",
+    "runner": "Modal restricted function, outbound network blocked",
+    "status": "passed"
+  }
+}

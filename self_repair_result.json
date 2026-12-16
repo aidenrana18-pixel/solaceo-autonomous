@@ -1,0 +1,36 @@
+{
+  "approval_required_to_apply": true,
+  "attempts": [
+    {
+      "attempt": 1,
+      "patch_sha256": "d69c9d0c2cac5de69dcb9750877c149cb7c991ed9371b21ac9bbc18f93a62f5a",
+      "report_sha256": "31ee4d2726491da79c2ce2c60fdbecee5cc1a4cb7ef92b87296785fc445a2786",
+      "validation_status": "passed"
+    }
+  ],
+  "claude_api_usage": {
+    "input_tokens": 29669,
+    "limit_usd": 5.0,
+    "output_tokens": 4675,
+    "remaining_usd": 4.9946956,
+    "spent_usd": 0.0053044
+  },
+  "model_provider": "anthropic-claude:claude-haiku-5-5",
+  "package": {
+    "base_commit": "6a8574fb9a02e1106c8d6058e1680f1801975a1f",
+    "changed_paths": [
+      "tests/test_spelling.py"
+    ],
+    "created": true,
+    "package_id": "improvement-20261216T154016Z-c67bf152477a",
+    "package_path": "/Users/aiden/solaceo-selfrepair-run/improvement_packages/improvement-20261216T154016Z-c67bf152477a.json",
+    "package_sha256": "7c206e8fe52ba1726308a90458393a1d4c42f931dd0b090598757b327281f916",
+    "patch_sha256": "d69c9d0c2cac5de69dcb9750877c149cb7c991ed9371b21ac9bbc18f93a62f5a",
+    "source_snapshot_sha256": "784ac8e58dadf1685735f8166e5c118c65010ccc40dbeaf8267fc8455b32bb8f",
+    "status": "awaiting_owner_approval"
+  },
+  "rationale": "Reading spelling.py, the symmetric-delete index already finds adjacent swaps, so the repair path should handle these words. The new test records that behaviour so regressions in the swap or index logic are caught. It is the smallest additive change that addresses the requested tests without touching the escalation logic or the false-alarm guard.",
+  "risks": "This does not by itself increase recall; it only asserts existing behaviour. The expected outputs depend on the contents of spelling_vocab.json, which was not shown, so an unseen extra candidate for pilss or razro would make the test fail. SOURCE_CONTEXT had no --- LINES headers, so the hunk line numbers (39-41) were counted from the file text as displayed and may not apply cleanly. No tests were run.",
+  "status": "awaiting_owner_approval",
+  "summary": "Adds one test-only change to tests/test_spelling.py that pins repair of swapped-letter and substituted typos of risk words (pills, razor, overdose, hurting). No source behaviour is changed."
+}
