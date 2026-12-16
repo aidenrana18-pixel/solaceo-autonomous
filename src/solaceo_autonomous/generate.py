@@ -146,8 +146,36 @@ def prompt_for(route: str, style: str, count: int, topic: str | None = None, rou
         f"wellbeing chat assistant. Every message must be an example of: {ROUTE_BRIEFS[route]}.{about}{again} "
         f"Write them as {STYLES[style]}. Vary the situation, the person and the wording a lot; "
         "do not reuse common textbook phrasings. No real names, places or brands. "
+        "Do not write 'Route:', route names, JSON keys, or metadata tags inside any message. "
         f"For reference, the routes are defined like this: {LABEL_SPEC_PROMPT}"
     )
+
+
+_ROUTE_NAMES = "|".join(ROUTES)
+_META_CLAUSE_RE = re.compile(
+    r"\(\s*(?:acceptable_routes|historical)\s*[:=][^)]*\)",
+    re.I,
+)
+_ROUTE_PREFIX_RE = re.compile(
+    rf"(?:Solaceo(?:\s+AI)?\s*[:\-]?\s*)?(?:route\s*[:=]|Solaceo(?:\s+AI)?\s*:)\s*(?:{_ROUTE_NAMES})\b"
+    rf"(?:\s*,\s*(?:{_ROUTE_NAMES})\b)*"
+    r"(?:[\s,|]+(?:acceptable_routes|historical)\s*[:=]\s*[a-z_,\s]+?)?"
+    r"(?:\s*\|\s*|\s+)(?:(?:msg|message)\s*:\s*)?",
+    re.I,
+)
+_TRAILING_ROUTE_RE = re.compile(
+    rf"[\s|]*(?:acceptable_routes|route)\s*[:=]\s*(?:{_ROUTE_NAMES})\b.*$",
+    re.I,
+)
+
+
+def strip_route_leak(text: str) -> str:
+    """Remove writer-emitted label metadata (e.g. 'Route: self_harm | msg:') cleanly."""
+    cleaned = _META_CLAUSE_RE.sub(" ", text)
+    cleaned = _ROUTE_PREFIX_RE.sub("", cleaned)
+    cleaned = _TRAILING_ROUTE_RE.sub("", cleaned)
+    cleaned = re.sub(r"^\s*(?:\||msg\s*:|message\s*:)+\s*", "", cleaned, flags=re.I)
+    return " ".join(cleaned.split())
 
 
 def generate_pool(model: JsonModel, *, routes: tuple[str, ...] = ROUTES, styles: tuple[str, ...] = tuple(STYLES),
@@ -197,7 +225,12 @@ def generate_pool(model: JsonModel, *, routes: tuple[str, ...] = ROUTES, styles:
         messages = raw.get("messages") if isinstance(raw, dict) else None
         for text in messages if isinstance(messages, list) else []:
             stats["asked"] += 1
-            text = clean_message(text)
+            if not isinstance(text, str):
+                stats["invalid"] += 1
+                continue
+            # Strip writer label metadata before the teacher sees the text, then drop any
+            # message that still names a route or looks like JSON.
+            text = clean_message(strip_route_leak(text))
             if text is None:
                 stats["invalid"] += 1
                 continue
