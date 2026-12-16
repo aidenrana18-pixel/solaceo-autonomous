@@ -459,3 +459,6 @@ experiments, since ledger status alone does not exclude v9 and everyday-v2.
   `docs/HANDOFF_2026-12-17_PHASE3.md` appendix A.
 - Wrote `docs/HANDOFF_2026-12-17_PHASE3.md` (current state, ten-phase progress, Phase 3 plan) and
   pointed `AGENTS.md` at it.
+- Phase 3, first slice: repository world model (`repo_world_model.py`, `scripts/modal/world_model_runner.py`).
+  It ran 80 mutants with seed 0 on Modal CPU. Learned beat static on held-out mutants: Brier
+  0.020 vs 0.058, AUC 0.967 vs 0.919. See `docs/PHASE3_RESULTS.md`.

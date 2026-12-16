@@ -131,3 +131,15 @@ the scorer’s held-out labels to match the repository exposure ledger.
 The adjacent research files preserve the exact diffs and original validation
 records outside the approval queue. Their historical status reflects validation
 before scoring. Do not promote them. No live setting or strict score changed.
+
+## 17 Dec 2026 · Phase 3: a learned test-impact model beats a hand-set one
+
+- **Result.** On 39 held-out "raise on entry" mutants, the feature table learned from 39
+  training mutants beat the hand-set prior: Brier 0.020 vs 0.058, AUC 0.967 vs 0.919. The
+  bootstrap 95% CI for the improvement is 0.027 to 0.052.
+- **Lesson.** A name-based call path is weak evidence on its own (0/293 broke without an import
+  path). A direct name plus a module import is near-certain (21/22).
+- **Open issue.** Mutants of functions that run at import time (2 of 80) broke test collection
+  and were dropped from scoring. Handle them as "all importers break" next time.
+- **Exposure.** The seed 0 held-out set is exposed. Use a new seed for the next comparison.
+  Details in `docs/PHASE3_RESULTS.md`.
