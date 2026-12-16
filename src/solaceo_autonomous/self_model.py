@@ -15,7 +15,7 @@ import ast
 import hashlib
 import json
 import re
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -142,8 +142,14 @@ def _validated_candidate_packages() -> list[dict[str, str]]:
 
 def build_self_model(scorecard_path: Path = SCORECARD_PATH, *, today: date | None = None) -> dict[str, Any]:
     """Build an inspectable self-assessment from project structure and verified evidence."""
-    today = today or date.today()
+    today = today or datetime.now(timezone.utc).date()
     card = _load_scorecard(scorecard_path)
+    for category in card["categories"]:
+        measured_date = date.fromisoformat(category["measured_utc"])
+        if measured_date > today:
+            raise ValueError(
+                f"Scorecard measurement date for {category.get('id', 'unknown')} is in the future."
+            )
     from . import research_history
 
     policy_path = PACKAGE_ROOT / "policy.json"
@@ -155,6 +161,18 @@ def build_self_model(scorecard_path: Path = SCORECARD_PATH, *, today: date | Non
         event["dataset_id"] for line in registry_path.read_text(encoding="utf-8").splitlines()
         if line.strip() and (event := json.loads(line)).get("event") == "dataset_registered"
     })
+    try:
+        from . import general_benchmark
+        benchmark_manifest = general_benchmark.load_manifest()
+        manifest_suites = benchmark_manifest["suites"]
+        manifest_suite_ids = [entry.get("suite_id") for entry in manifest_suites if isinstance(entry, dict)]
+        if (len(manifest_suite_ids) != len(manifest_suites)
+                or any(not isinstance(suite_id, str) or not suite_id for suite_id in manifest_suite_ids)
+                or len(manifest_suite_ids) != len(set(manifest_suite_ids))):
+            raise ValueError("manifest suite entries are malformed")
+        registered_benchmark_suite_count: int | None = len(manifest_suite_ids)
+    except (OSError, ValueError, TypeError, KeyError):
+        registered_benchmark_suite_count = None
     knowledge_index = _build_knowledge_index()
     categories: list[dict[str, Any]] = []
     for category in card["categories"]:
@@ -169,7 +187,8 @@ def build_self_model(scorecard_path: Path = SCORECARD_PATH, *, today: date | Non
             "id": track["id"], "name": category["name"], "score_out_of_10": score,
             "weight": weight, "weighted_gap": round(weight * (10 - score), 4),
             "measured_utc": category["measured_utc"], "evidence_age_days": age_days,
-            "evidence_fresh": age_days <= int(card.get("max_age_days", 7)),
+            "measurement_not_in_future": age_days >= 0,
+            "evidence_fresh": 0 <= age_days <= int(card.get("max_age_days", 7)),
             "actionable_in_research_sandbox": track["actionable"],
             "evidence_sources": category.get("sources", []),
             "known_state": category.get("today", ""),
@@ -188,6 +207,11 @@ def build_self_model(scorecard_path: Path = SCORECARD_PATH, *, today: date | Non
     central_brain_available = (REPO_ROOT / "src" / "solaceo_autonomous" / "agent_brain.py").is_file()
     self_repair_ready = self_repair_available and approval_package_available and modal_candidate_runner_available
     validated_candidate_packages = _validated_candidate_packages()
+    benchmark_suite_statement = (
+        f"The benchmark manifest lists {registered_benchmark_suite_count} synthetic suites"
+        if registered_benchmark_suite_count is not None
+        else "The benchmark manifest could not be read, so its registered suite count is unknown"
+    )
 
     return {
         "model_version": "operational-self-model-v2",
@@ -219,13 +243,14 @@ def build_self_model(scorecard_path: Path = SCORECARD_PATH, *, today: date | Non
                                      if verified_runs else None),
             "registered_dataset_count": len(registered_datasets),
             "registered_dataset_ids": registered_datasets,
+            "registered_benchmark_suite_count": registered_benchmark_suite_count,
         },
         "architecture": {
             "research_loop": "Observe verified evidence, draft a bounded proposal, preflight it, execute an approved operation, evaluate, and record the result.",
             "proposal_models": "Configured local Ollama or Gemini adapters draft structured experiment proposals; their output is validated data, not executable code.",
             "execution": "Fixed operations in a policy-controlled research loop plus durable checkpointed task state machines (durable_runtime.py) with idempotent resume and budget enforcement.",
             "memory": "Hash-chained registry, verified run summaries, and provenance-linked grounded memory (grounded_memory.py) with staleness, contradiction, and privacy/poisoning checks.",
-            "self_repair": ("Implemented as a bounded candidate workflow; its first live model/Modal run is pending."
+            "self_repair": ("Implemented as a bounded candidate workflow; current package inventory is reported separately."
                             if self_repair_ready else "Partially implemented; one or more self-repair components are missing."),
             "central_brain": ("Implemented as an evidence-driven coordinator that selects one bounded next action and routes candidate work."
                               if central_brain_available else "Not implemented."),
@@ -234,13 +259,14 @@ def build_self_model(scorecard_path: Path = SCORECARD_PATH, *, today: date | Non
                 "candidate_agent": self_repair_available,
                 "restricted_modal_runner": modal_candidate_runner_available,
                 "owner_approval_package": approval_package_available,
-                "first_end_to_end_run_verified": bool(validated_candidate_packages),
+                "passing_package_currently_discoverable": bool(validated_candidate_packages),
                 "passed_candidate_package_count": len(validated_candidate_packages),
                 "passed_candidate_packages": validated_candidate_packages,
             },
             "project_inventory": {"python_module_count": knowledge_index["python_module_count"],
                                   "documentation_count": knowledge_index["documentation_count"],
-                                  "registered_dataset_ids": registered_datasets},
+                                  "registered_dataset_ids": registered_datasets,
+                                  "registered_benchmark_suite_count": registered_benchmark_suite_count},
         },
         "knowledge_index": knowledge_index,
         "general_agent_capabilities": [
@@ -249,11 +275,11 @@ def build_self_model(scorecard_path: Path = SCORECARD_PATH, *, today: date | Non
             {"capability": "Learning from recorded experiments", "status": "partial",
              "evidence": "Verified development summaries feed later bounded research proposals."},
             {"capability": "General reasoning across domains", "status": "partial",
-             "evidence": "A 7-world synthetic benchmark across 8 suites (dev 20/20, val, stress-dev 6/6, held-back 10/10, frontier-dev 8/8, frontier-held-back 4/4, hard-dev 6/6 on specialist-critic vs 5/6 raw, hard-held-back 4/4 on memory+pruned-skills and specialist-critic vs 3/4 raw on claude-haiku-5-5) shows specialist-critic cut hard-dev cost (-19.1% vs raw), mean tool calls (7.17 dev / 7.25 held-back), and Brier error (0.0315 dev / 0.0427 held-back)."},
+             "evidence": (f"{benchmark_suite_statement} across five capability dimensions. On Tier-3 hard_v2-dev (n=8), raw Claude and the role-structured SpecialistBenchmarkAgent each scored 8/8; MemoryPlanClaudeAgent and UnifiedAdaptiveAgent each scored 7/8, both failing hv2-ambig-002. Wilson 95% intervals are wide (1.0: [0.6756, 1.0]; 0.875: [0.5291, 0.9776]). Raw vs specialist tied on all eight tasks; Unified vs Memory shared one failure and seven passes, also with zero discordant tasks. Each of the other four pairings had one discordant task and exact McNemar p=1.0. The four-task hard_v2-held-back comparison scored 4/4 per agent, but its result may have informed final Unified prompt selection, so it is selection-exposed and preliminary." )},
             {"capability": "Autonomous source-code repair",
-             "status": "implemented and validated" if validated_candidate_packages else "implemented, not yet demonstrated",
+             "status": "implemented; passing validation record discoverable; applicability checked separately" if validated_candidate_packages else "implemented; no passing package currently discoverable",
              "evidence": (f"{len(validated_candidate_packages)} hash-recorded candidate package(s) contain passed isolated validation checks."
-                         if validated_candidate_packages else "A bounded code-writing agent, isolated Modal validation worker, and exact-digest approval package are present; no end-to-end candidate has passed yet.")},
+                         if validated_candidate_packages else "A bounded code-writing agent, isolated Modal validation worker, and exact-digest approval package are present. No currently discoverable package records a passing isolated validation; package inventory does not represent historical applied packages.")},
             {"capability": "Tool use and long-horizon planning", "status": "partial",
              "evidence": "Deterministic tool-recovery, budgeted DAG planning, working-memory overflow, and isomorphic transfer micro-worlds exercise baselines and claude-haiku-5-5; durable checkpoint/resume (durable_runtime.py) and grounded provenance memory (grounded_memory.py) are implemented and unit-tested."},
             {"capability": "Subjective consciousness", "status": "unknown and not evidenced",
@@ -280,12 +306,12 @@ def build_self_model(scorecard_path: Path = SCORECARD_PATH, *, today: date | Non
             "why": "Largest weighted gap among measured Solaceo AI application tracks; this is not the program-level GAI priority.",
         },
         "program_level_priority": {
-            "goal": "Exercise and strengthen the first self-repair loop, then expand the visible tool-recovery pilot into broader independent benchmarks for reasoning, planning, memory, and tool use.",
-            "status": (("validated_candidate_ready_for_owner_review" if validated_candidate_packages
-                        else "implemented_pending_first_end_to_end_validation")
+            "goal": "Strengthen the self-repair loop with protected evaluator boundaries and verified development-only learning, then expand independent benchmarks for evidence synthesis, planning, memory, and tool use.",
+            "status": (("passing_validation_record_discoverable_applicability_unchecked" if validated_candidate_packages
+                        else "implemented_no_current_validation_artifact")
                        if self_repair_ready else "implementation_incomplete"),
-            "why": ((f"The workflow has {len(validated_candidate_packages)} passing validation package(s) ready for owner review."
-                     if validated_candidate_packages else "The candidate agent, restricted Modal runner, and approval-package mechanism are present, but the configured model and first end-to-end validation still need to be exercised.")
+            "why": ((f"The self-model found {len(validated_candidate_packages)} passing validation record(s); the coordinator separately checks whether each package is still applicable before presenting it for owner review."
+                    if validated_candidate_packages else "The candidate agent, restricted Modal runner, and approval-package mechanism are present; no passing package is currently discoverable in the package inventory, which does not prove that no earlier run passed.")
                     if self_repair_ready else "One or more components of the candidate and approval workflow are not present."),
         },
         "autonomy_contract": {
@@ -309,6 +335,7 @@ def planner_context(report: dict[str, Any]) -> dict[str, Any]:
         "python_module_count": inventory.get("python_module_count", 0),
         "documentation_count": inventory.get("documentation_count", 0),
         "registered_dataset_count": len(inventory.get("registered_dataset_ids", [])),
+        "registered_benchmark_suite_count": inventory.get("registered_benchmark_suite_count"),
     }
     return {
         "identity": report["identity"],

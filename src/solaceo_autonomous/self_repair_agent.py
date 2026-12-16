@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any
 
 from . import durable_runtime
+from .candidate_path_policy import is_protected_candidate_path
 from .planner_provider import ClaudeCodingProvider, OllamaProposalProvider, _setting
 from .research_planner import PlannerError
 from .self_model import build_self_model, planner_context
@@ -53,7 +54,7 @@ SAFE_ENV_KEYS = {
 }
 EXCLUDED_MODULES = {
     "control_plane.py", "policy.json", "promotion_gate.py", "schema_validation.py", "settings.py",
-    "improvement_package.py", "improvement_package.schema.json",
+    "improvement_package.py", "improvement_package.schema.json", "candidate_path_policy.py",
     "reply_tracks.py",
     "secure_runner.py", "secure_runner_preflight.py", "bounded_host_launcher.py",
     "host_candidate_watchdog.py", "host_artifact_staging.py", "evaluator_sign_report.py",
@@ -82,6 +83,8 @@ def configured_provider(choice: str = "auto") -> Any:
 def _allowed(path: str) -> bool:
     candidate = Path(path)
     if candidate.is_absolute() or ".." in candidate.parts or candidate.as_posix() != path:
+        return False
+    if is_protected_candidate_path(path):
         return False
     if path in EXCLUDED_MODULES or candidate.name in EXCLUDED_MODULES:
         return False
@@ -342,11 +345,13 @@ def validate_patch(value: dict[str, Any], selected: list[str]) -> dict[str, Any]
     if set(value) != required:
         raise SelfRepairError("Patch response fields do not match the required schema.")
     patch = value["patch"]
-    if not isinstance(patch, str) or not patch.strip() or len(patch.encode("utf-8")) > MAX_PATCH_BYTES:
-        raise SelfRepairError("Patch is empty or exceeds the 48 KiB limit.")
+    if not isinstance(patch, str) or not patch.strip():
+        raise SelfRepairError("Patch is empty.")
     if not patch.endswith("\n"):
         patch += "\n"
         value["patch"] = patch
+    if len(patch.encode("utf-8")) > MAX_PATCH_BYTES:
+        raise SelfRepairError(f"Patch exceeds the {MAX_PATCH_BYTES} byte limit.")
     lines = patch.splitlines()
     if not any(line.startswith("@@ ") for line in lines):
         raise SelfRepairError("Patch is missing unified diff hunk headers (@@ ... @@).")
@@ -376,9 +381,54 @@ def validate_patch(value: dict[str, Any], selected: list[str]) -> dict[str, Any]
     return value
 
 
+def _local_patch_preflight(root: Path, patch_data: dict[str, Any]) -> str | None:
+    """Dry-run `git apply --check` and Python AST parse in a temp copy without touching `root`."""
+    changed = [str(p) for p in patch_data.get("changed_paths", [])]
+    if not changed:
+        return None
+    with tempfile.TemporaryDirectory(prefix="solaceo-preflight-") as tmp:
+        tmp_root = Path(tmp)
+        for rel in changed:
+            src = root / rel
+            if src.is_symlink() or not src.is_file():
+                continue
+            dst = tmp_root / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_bytes(src.read_bytes())
+        diff_path = tmp_root / "candidate.diff"
+        diff_path.write_text(patch_data["patch"], encoding="utf-8")
+        check = subprocess.run(
+            ["git", "apply", "--check", "--whitespace=error", str(diff_path)],
+            cwd=tmp_root,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if check.returncode != 0:
+            return (check.stderr or check.stdout or "git apply --check failed").strip()[:1200]
+        applied = subprocess.run(
+            ["git", "apply", str(diff_path)],
+            cwd=tmp_root,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if applied.returncode != 0:
+            return (applied.stderr or applied.stdout or "git apply failed").strip()[:1200]
+        for rel in changed:
+            if rel.endswith(".py"):
+                patched_file = tmp_root / rel
+                if patched_file.is_file():
+                    try:
+                        ast.parse(patched_file.read_text(encoding="utf-8"), filename=rel)
+                    except SyntaxError as exc:
+                        return f"SyntaxError in {rel} line {exc.lineno}: {exc.msg}"
+    return None
+
+
 def draft_patch(provider: Any, goal: str, model: dict[str, Any],
                 files: list[str], selection_rationale: str, root: Path = REPO_ROOT,
-                feedback: str = "") -> dict[str, Any]:
+                feedback: str = "", *, local_preflight: bool = True) -> dict[str, Any]:
     context = source_context(root, files, goal=goal)
     schema = {"type": "object", "properties": {
         "patch": {"type": "string", "minLength": 20, "maxLength": MAX_PATCH_BYTES},
@@ -396,8 +446,8 @@ def draft_patch(provider: Any, goal: str, model: dict[str, Any],
         "The diff is untrusted and will be checked and run in a separate network-blocked disposable "
         "candidate. Format `patch` as a valid `git diff` with `diff --git a/<path> b/<path>`, "
         "`--- a/<path>`, `+++ b/<path>`, and `@@ -start,count +start,count @@` hunks using exact "
-        "context lines from SOURCE_CONTEXT, ending with a newline. Keep the change minimal, "
-        "include tests in selected test files when useful, keep summary/rationale/risks/rollback "
+        "context lines and exact line numbers from SOURCE_CONTEXT (count from each `--- LINES start-end ---` header), ending with a newline. "
+        "Keep the change minimal, include tests in selected test files when useful, keep summary/rationale/risks/rollback "
         "concise, and be honest about risks and how to roll it back. Do not claim tests were run.\n"
         "GOAL=" + json.dumps(goal) + "\nSELF_MODEL=" + json.dumps(planner_context(model), ensure_ascii=False)
         + "\nSELECTED_FILES=" + json.dumps(files) + "\nFILE_SELECTION_RATIONALE="
@@ -405,8 +455,30 @@ def draft_patch(provider: Any, goal: str, model: dict[str, Any],
     )
     if feedback:
         prompt += "\nPRIOR_VALIDATION_FEEDBACK=" + json.dumps(feedback[:6000], ensure_ascii=False)
-    result = _json(provider, prompt, schema, max_tokens=8000)
-    return validate_patch(result, files)
+    from . import improvement_package
+
+    for attempt in range(2):
+        validated = validate_patch(_json(provider, prompt, schema, max_tokens=8000), files)
+        # Header and policy validation always applies, even when a caller
+        # explicitly disables the optional local Git and AST dry run.
+        try:
+            paths = improvement_package._patch_paths(root, validated["patch"])
+        except improvement_package.ImprovementPackageError as exc:
+            raise SelfRepairError(f"Patch failed package checks: {exc}") from None
+        if sorted(paths) != validated["changed_paths"]:
+            raise SelfRepairError("Patch headers disagree with the selected candidate paths.")
+        if any(len(validated[key]) < 12 for key in ("summary", "rationale", "rollback")):
+            raise SelfRepairError("Patch summary, rationale and rollback each require at least 12 characters.")
+        err = _local_patch_preflight(root, validated) if local_preflight else None
+        if not err:
+            return validated
+        if attempt == 0:
+            prompt += "\nLOCAL_PREFLIGHT_ERROR=" + json.dumps(
+                f"Your diff failed local git apply / AST preflight BEFORE Modal: {err}. "
+                "Fix the @@ hunk line numbers and exact context lines from SOURCE_CONTEXT.",
+                ensure_ascii=False,
+            )
+    raise SelfRepairError(f"Corrected patch failed local preflight: {err}")
 
 
 def prepare(goal: str | None = None, *, provider: Any | None = None,
@@ -624,10 +696,14 @@ def _validation_record(report: dict[str, Any]) -> dict[str, Any]:
     validation_items = [(name, validations.get(name)) for name in sorted(required_validations)]
     for name, item in [("git_apply_check", report.get("patch_check")),
                        ("git_apply", report.get("patch_apply")), *validation_items]:
-        command_ok = (item.get("returncode") == 0 and not item.get("timed_out", False)) if isinstance(item, dict) else False
-        status = "passed" if isinstance(item, dict) and item.get("ok", command_ok) else "failed"
+        command_ok = (isinstance(item, dict) and type(item.get("returncode")) is int
+                      and item["returncode"] == 0 and item.get("timed_out", False) is False
+                      and item.get("ok", True) is True)
+        status = "passed" if command_ok else "failed"
         checks.append({"name": name, "status": status, "details": details(item)})
+    cli_code = report.get("modal_cli_returncode", 0)
     all_passed = (report.get("ok") is True and not report.get("errors")
+                  and type(cli_code) is int and cli_code == 0
                   and set(validations) == required_validations
                   and all(check["status"] == "passed" for check in checks))
     encoded = json.dumps(report, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
@@ -728,6 +804,17 @@ def prepare_validated_durable(
     catalog = candidate_catalog(root)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     tid = task_id or f"repair-{stamp}"
+    initial_spend = provider.budget_report().get("spent_usd") if hasattr(provider, "budget_report") else None
+
+    def usage_receipt() -> dict[str, Any]:
+        if not hasattr(provider, "budget_report"):
+            return {"cycle_spent_usd": None}
+        usage = provider.budget_report()
+        spent = usage.get("spent_usd")
+        delta = None
+        if type(initial_spend) in (int, float) and type(spent) in (int, float) and spent >= initial_spend:
+            delta = round(spent - initial_spend, 10)
+        return {"claude_api_usage": usage, "cycle_spent_usd": delta}
 
     try:
         durable_runtime.load_task(tid, state_dir=state_dir)
@@ -829,7 +916,7 @@ def prepare_validated_durable(
                 "risks": last_patch["risks"],
                 "attempts": attempts,
                 "approval_required_to_apply": True,
-                **({"claude_api_usage": provider.budget_report()} if hasattr(provider, "budget_report") else {}),
+                **usage_receipt(),
             }
 
         return {
@@ -842,7 +929,7 @@ def prepare_validated_durable(
             "attempts": attempts,
             "approval_required_to_apply": False,
             "message": "The candidate failed validation; no apply-approval package was created.",
-            **({"claude_api_usage": provider.budget_report()} if hasattr(provider, "budget_report") else {}),
+            **usage_receipt(),
         }
 
     steps = [

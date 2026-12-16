@@ -204,6 +204,11 @@ def evaluate_agent(
     t0 = time.monotonic()
     episodes = [run_episode(task, agent) for task in suite["tasks"]]
     duration_seconds = round(time.monotonic() - t0, 3)
+    # Keep evaluator-only feedback out of redacted or non-development runs,
+    # including any future world that forgets to check its own split.
+    if evaluator_mode or suite["split"] != "development" or exposure_status != "visible_development":
+        for episode in episodes:
+            episode.pop("development_diagnostics", None)
     usage = agent.budget_report() if hasattr(agent, "budget_report") else None
     report = build_general_report(
         suite=suite,
@@ -349,7 +354,7 @@ def main(argv: list[str] | None = None) -> int:
                 },
             }
         elif args.run_specialist_ablation:
-            from .specialist_team import SpecialistBenchmarkAgent
+            from .specialist_team import SpecialistBenchmarkAgent, UnifiedAdaptiveAgent
 
             raw_claude = evaluate_agent(
                 args.suite,
@@ -372,17 +377,35 @@ def main(argv: list[str] | None = None) -> int:
                 allow_validation=args.allow_validation,
                 evaluator_mode=args.evaluator_mode,
             )
+            unified_claude = evaluate_agent(
+                args.suite,
+                UnifiedAdaptiveAgent(max_budget_usd=args.max_budget_usd),
+                claim_level="model_agent_evaluation",
+                allow_validation=args.allow_validation,
+                evaluator_mode=args.evaluator_mode,
+            )
+            if not args.evaluator_mode and raw_claude.get("split") == "development":
+                try:
+                    from .grounded_memory import distill_and_prune_skills
+
+                    distill_and_prune_skills(mem_claude, baseline_report=raw_claude)
+                except Exception:
+                    pass
             output = {
                 "benchmark_version": "solaceo-general-capability-v2",
                 "reports": {
                     "raw_claude_haiku": raw_claude,
                     "memory_claude_haiku": mem_claude,
                     "specialist_claude_haiku": spec_claude,
+                    "unified_claude_haiku": unified_claude,
                 },
                 "paired_comparisons": {
                     "memory_vs_raw_claude": paired_comparison(mem_claude, raw_claude),
                     "specialist_vs_raw_claude": paired_comparison(spec_claude, raw_claude),
                     "specialist_vs_memory_claude": paired_comparison(spec_claude, mem_claude),
+                    "unified_vs_raw_claude": paired_comparison(unified_claude, raw_claude),
+                    "unified_vs_memory_claude": paired_comparison(unified_claude, mem_claude),
+                    "unified_vs_specialist_claude": paired_comparison(unified_claude, spec_claude),
                 },
             }
         else:

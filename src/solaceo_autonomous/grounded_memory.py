@@ -7,13 +7,19 @@ boundaries, and filters instruction-poisoning attempts.
 """
 from __future__ import annotations
 
+import fcntl
 import hashlib
 import json
+import math
 import os
 import re
+import stat
+import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MEMORY_PATH = REPO_ROOT / "runtime_state" / "memory.jsonl"
@@ -55,7 +61,7 @@ def _validate_text(text: str, *, field: str, max_len: int = 2000) -> str:
 
 
 def _load_entries(path: Path) -> list[dict[str, Any]]:
-    if path.is_symlink():
+    if path.is_symlink() or path.parent.is_symlink():
         raise GroundedMemoryError("Memory store path must not be a symlink.")
     if not path.exists():
         return []
@@ -64,27 +70,40 @@ def _load_entries(path: Path) -> list[dict[str, Any]]:
         if not line.strip():
             continue
         item = json.loads(line)
-        if isinstance(item, dict):
-            entries.append(item)
+        if not isinstance(item, dict):
+            raise GroundedMemoryError("Malformed memory record.")
+        entries.append(item)
     return entries
 
 
-def _write_entries(path: Path, entries: list[dict[str, Any]]) -> None:
-    if path.exists() and path.is_symlink():
+@contextmanager
+def _memory_lock(path: Path) -> Iterator[None]:
+    """Serialize read/modify/write operations across CLI, sync, and agent processes."""
+    if path.is_symlink() or path.parent.is_symlink():
         raise GroundedMemoryError("Memory store path must not be a symlink.")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(f".tmp.{os.getpid()}")
-    content = "".join(json.dumps(e, ensure_ascii=False, sort_keys=True) + "\n" for e in entries)
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    fd = os.open(path.with_suffix(path.suffix + ".lock"), os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
     try:
-        with os.fdopen(fd, "wb") as stream:
-            stream.write(content.encode("utf-8"))
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(fd)
+
+
+def _write_entries(path: Path, entries: list[dict[str, Any]]) -> None:
+    if path.is_symlink() or path.parent.is_symlink():
+        raise GroundedMemoryError("Memory store path must not be a symlink.")
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    fd, temporary = tempfile.mkstemp(dir=path.parent, prefix=".memory-")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            for item in entries:
+                stream.write(json.dumps(item, ensure_ascii=False, sort_keys=True, allow_nan=False) + "\n")
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(tmp, path)
+        os.replace(temporary, path)
     finally:
-        if tmp.exists():
-            tmp.unlink(missing_ok=True)
+        Path(temporary).unlink(missing_ok=True)
 
 
 def record_memory(
@@ -116,40 +135,51 @@ def record_memory(
     if expires_utc is not None:
         _parse_iso(expires_utc)  # validate timestamp format
 
+    with _memory_lock(memory_path):
+        return _record_locked(
+            memory_path, kind=kind, topic_key=topic_key, scope=scope, clean_claim=clean_claim,
+            clean_prov=clean_prov, confidence=confidence, expires_utc=expires_utc,
+            supersedes=supersedes, now_dt=now_dt,
+        )
+
+
+def _record_locked(
+    memory_path: Path, *, kind: str, topic_key: str, scope: str, clean_claim: str,
+    clean_prov: str, confidence: float, expires_utc: str | None, supersedes: str | None,
+    now_dt: datetime,
+) -> dict[str, Any]:
     entries = _load_entries(memory_path)
-    digest = hashlib.sha256(
-        f"{kind}:{topic_key}:{clean_claim}:{clean_prov}:{now_dt.isoformat()}".encode("utf-8")
-    ).hexdigest()[:16]
-    memory_id = f"mem-{digest}"
-
-    status = "active"
-    conflict_ids: list[str] = []
-
+    peers = [
+        e for e in entries if e.get("topic_key") == topic_key and e.get("scope") == scope
+        and e.get("status") in {"active", "conflicted"}
+    ]
     if supersedes is not None:
-        matched = False
-        for entry in entries:
-            if entry.get("memory_id") == supersedes and entry.get("topic_key") == topic_key:
-                entry["status"] = "superseded"
-                entry["superseded_by"] = memory_id
-                matched = True
-        if not matched:
-            raise GroundedMemoryError(f"supersedes target {supersedes!r} not found for topic {topic_key!r}.")
+        targets = [e for e in entries if e.get("memory_id") == supersedes]
+        if len(targets) != 1 or targets[0] not in peers:
+            raise GroundedMemoryError("Supersession requires a unique current record in the same topic and scope.")
+        target = targets[0]
+        peers.remove(target)
+        if (target.get("kind") == kind and target.get("claim") == clean_claim
+                and target.get("provenance") == clean_prov and target.get("expires_utc") == expires_utc):
+            return target
+    for peer in peers:
+        if peer.get("kind") == kind and peer.get("claim") == clean_claim and peer.get("provenance") == clean_prov:
+            if supersedes is not None:
+                raise GroundedMemoryError("The correction duplicates another current record.")
+            return peer
 
-    for entry in entries:
-        if entry.get("topic_key") != topic_key:
-            continue
-        if entry.get("status") not in {"active", "conflicted"}:
-            continue
-        if entry.get("claim") == clean_claim and entry.get("provenance") == clean_prov:
-            return entry
-        if supersedes is None:
-            # Do not silently overwrite or merge conflicting claims on the same topic.
-            entry["status"] = "conflicted"
-            entry.setdefault("conflicts_with", [])
-            if memory_id not in entry["conflicts_with"]:
-                entry["conflicts_with"].append(memory_id)
-            conflict_ids.append(str(entry["memory_id"]))
-            status = "conflicted"
+    identity = [scope, kind, topic_key, clean_claim, clean_prov, now_dt.isoformat(), supersedes]
+    digest = hashlib.sha256(json.dumps(identity).encode("utf-8")).hexdigest()[:16]
+    memory_id = f"mem-{digest}"
+    if any(e.get("memory_id") == memory_id for e in entries):
+        raise GroundedMemoryError("Duplicate memory ID.")
+    if supersedes is not None:
+        target.update(status="superseded", superseded_by=memory_id)
+    conflict_ids = [e["memory_id"] for e in peers]
+    status = "conflicted" if peers else "active"
+    for peer in peers:
+        peer["status"] = "conflicted"
+        peer["conflicts_with"] = [mid for mid in conflict_ids if mid != peer["memory_id"]] + [memory_id]
 
     new_entry: dict[str, Any] = {
         "memory_id": memory_id,
@@ -177,6 +207,7 @@ def retrieve_memories(
     allowed_scopes: set[str] | None = None,
     kinds: set[str] | None = None,
     include_stale: bool = False,
+    active_only: bool = False,
     limit: int = 10,
     memory_path: Path = DEFAULT_MEMORY_PATH,
     now: datetime | None = None,
@@ -203,6 +234,9 @@ def retrieve_memories(
         effective_status = "expired" if is_expired else entry.get("status", "active")
         if effective_status in {"superseded", "expired"} and not include_stale:
             stale_skipped += 1
+            continue
+
+        if active_only and effective_status != "active":
             continue
 
         haystack = f"{entry.get('topic_key', '')} {entry.get('claim', '')} {entry.get('kind', '')}".lower()
@@ -232,6 +266,121 @@ def retrieve_memories(
     }
 
 
+def _verified_package_memory_record(
+    repo_root: Path,
+    package_path: Path,
+    approvals_dir: Path,
+) -> tuple[dict[str, Any], str] | None:
+    """Return a schema/hash-verified package and its verified approval outcome."""
+    from . import improvement_package
+
+    if package_path.is_symlink():
+        return None
+    try:
+        validation = improvement_package.validate_package(repo_root, package_path)
+    except (OSError, TypeError, ValueError):
+        return None
+    if not isinstance(validation, dict) or validation.get("valid") is not True:
+        return None
+
+    try:
+        package = json.loads(package_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return None
+    if not isinstance(package, dict):
+        return None
+    package_id = validation.get("package_id")
+    package_sha256 = validation.get("package_sha256")
+    patch_sha256 = validation.get("patch_sha256")
+    if (not isinstance(package_id, str) or not package_id
+            or package_path.name != f"{package_id}.json"
+            or package.get("package_id") != package_id
+            or not isinstance(package_sha256, str)
+            or not re.fullmatch(r"[0-9a-f]{64}", package_sha256)
+            or package.get("package_sha256") != package_sha256
+            or not isinstance(patch_sha256, str)
+            or not re.fullmatch(r"[0-9a-f]{64}", patch_sha256)
+            or package.get("patch_sha256") != patch_sha256
+            or validation.get("status") != "awaiting_owner_approval"
+            or validation.get("validation_status") != "passed"
+            or not isinstance(package.get("summary"), str)):
+        return None
+
+    try:
+        approvals_info = approvals_dir.lstat()
+    except FileNotFoundError:
+        approvals_info = None
+    except OSError:
+        return None
+    if approvals_info is not None and (
+        not stat.S_ISDIR(approvals_info.st_mode)
+        or stat.S_ISLNK(approvals_info.st_mode)
+        or approvals_info.st_mode & 0o077
+    ):
+        return None
+    approval_path = approvals_dir / f"{package_id}.json"
+    rejected_path = approvals_dir / f"{package_id}.rejected.json"
+    try:
+        rejected_info = rejected_path.lstat()
+    except FileNotFoundError:
+        rejected_info = None
+    except OSError:
+        return None
+    if rejected_info is not None:
+        # There is no rejection-record contract to verify, so do not infer an outcome.
+        return None
+    try:
+        approval_info = approval_path.lstat()
+    except FileNotFoundError:
+        approval_info = None
+    except OSError:
+        return None
+    if approval_info is None:
+        if validation.get("applicable") is not True:
+            return None
+        return package, "awaiting_approval"
+    if (not stat.S_ISREG(approval_info.st_mode)
+            or stat.S_ISLNK(approval_info.st_mode)
+            or approval_info.st_mode & 0o077
+            or approval_info.st_size > 100_000):
+        return None
+
+    try:
+        approval = json.loads(approval_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return None
+    if not isinstance(approval, dict):
+        return None
+    approved_at = approval.get("approved_at_utc")
+    try:
+        if not isinstance(approved_at, str):
+            return None
+        parsed_approved_at = datetime.fromisoformat(approved_at.replace("Z", "+00:00"))
+        if parsed_approved_at.tzinfo is None or parsed_approved_at.utcoffset() is None:
+            return None
+    except (TypeError, ValueError):
+        return None
+
+    if (approval.get("schema_version") != "solaceo-improvement-approval-v1"
+            or approval.get("approval_method") != "explicit_cli_patch_sha256"
+            or approval.get("package_id") != package_id
+            or approval.get("package_sha256") != package_sha256
+            or approval.get("patch_sha256") != patch_sha256
+            or approval.get("approved_digest") != patch_sha256
+            or approval.get("apply_status") != "approved_and_applied"
+            or validation.get("validation_status") != "passed"
+            or approval.get("base_commit") != package.get("base_commit")
+            or approval.get("source_snapshot_sha256") != package.get("source_snapshot_sha256")
+            or approval.get("candidate_archive_sha256") != package.get("candidate_archive_sha256")
+            or approval.get("base_file_hashes") != package.get("base_file_hashes")
+            or approval.get("changed_paths") != package.get("changed_paths")
+            or approval.get("committed") is not False
+            or approval.get("pushed") is not False
+            or approval.get("deployed") is not False):
+        return None
+    return package, "applied"
+
+
 def sync_repository_memory(
     *,
     repo_root: Path = REPO_ROOT,
@@ -241,43 +390,48 @@ def sync_repository_memory(
     recorded = 0
     pkg_dir = repo_root / "improvement_packages"
     approvals_dir = repo_root / ".solaceo-approvals"
-    if pkg_dir.is_dir():
+    if pkg_dir.is_dir() and not pkg_dir.is_symlink():
         for pkg_file in sorted(pkg_dir.glob("improvement-*.json")):
-            if pkg_file.is_symlink():
-                continue
             try:
-                pkg = json.loads(pkg_file.read_text(encoding="utf-8"))
-            except (OSError, json.JSONDecodeError):
+                package_file_info = pkg_file.lstat()
+            except OSError:
                 continue
-            pkg_id = str(pkg.get("package_id", ""))
-            if not pkg_id:
+            if (pkg_file.parent != pkg_dir
+                    or not stat.S_ISREG(package_file_info.st_mode)
+                    or stat.S_ISLNK(package_file_info.st_mode)):
                 continue
-            applied = (approvals_dir / f"{pkg_id}.json").is_file()
-            rejected = (approvals_dir / f"{pkg_id}.rejected.json").is_file()
-            outcome = "applied" if applied else ("rejected" if rejected else "awaiting_approval")
+            verified_package = _verified_package_memory_record(repo_root, pkg_file, approvals_dir)
+            if verified_package is None:
+                continue
+            pkg, outcome = verified_package
+            pkg_id = pkg["package_id"]
             topic = f"package/{pkg_id.lower()}"
             claim = f"Package {pkg_id} ({outcome}): {pkg.get('summary', '')[:200]}"
-            prov = f"{pkg_file.relative_to(repo_root).as_posix()}#sha256={pkg.get('package_sha256', '')[:16]}"
+            prov = f"{pkg_file.relative_to(repo_root).as_posix()}#sha256={pkg['package_sha256'][:16]}"
             existing = [
                 e for e in _load_entries(memory_path)
-                if e.get("topic_key") == topic and e.get("status") in {"active", "conflicted"}
+                if e.get("scope") == "research_public" and e.get("topic_key") == topic and e.get("status") in {"active", "conflicted"}
             ]
             if existing and existing[-1].get("claim") == claim:
                 continue
-            record_memory(
-                kind="episode" if outcome == "applied" else "decision",
-                topic_key=topic,
-                claim=claim,
-                provenance=prov,
-                confidence=1.0,
-                scope="research_public",
-                supersedes=existing[-1]["memory_id"] if existing else None,
-                memory_path=memory_path,
-            )
+            try:
+                record_memory(
+                    kind="episode" if outcome == "applied" else "decision",
+                    topic_key=topic,
+                    claim=claim,
+                    provenance=prov,
+                    confidence=1.0,
+                    scope="research_public",
+                    supersedes=existing[-1]["memory_id"] if existing else None,
+                    memory_path=memory_path,
+                )
+            except GroundedMemoryError:
+                continue
             recorded += 1
 
     results_dir = repo_root / "benchmarks" / "results"
-    if results_dir.is_dir():
+    manifest_path = repo_root / "benchmarks" / "general_capability" / "manifest.json"
+    if results_dir.is_dir() and not results_dir.is_symlink():
         for res_file in sorted(results_dir.glob("*.json")):
             if res_file.is_symlink():
                 continue
@@ -285,34 +439,46 @@ def sync_repository_memory(
                 rep = json.loads(res_file.read_text(encoding="utf-8"))
             except (OSError, json.JSONDecodeError):
                 continue
-            if "reports" in rep and isinstance(rep["reports"], dict):
-                for key, sub in rep["reports"].items():
-                    overall = sub.get("overall", {})
-                    if not overall:
-                        continue
-                    topic = f"benchmark/{sub.get('suite_id', 'suite')}/{key}".lower().replace("_", "-")
-                    claim = (
-                        f"{sub.get('agent_id')} scored {overall.get('k')}/{overall.get('n')} "
-                        f"(rate={overall.get('rate')}) on {sub.get('suite_id')}."
+            if not isinstance(rep, dict) or not isinstance(rep.get("reports"), dict):
+                continue
+            for key, sub in rep["reports"].items():
+                if not isinstance(key, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", key):
+                    continue
+                try:
+                    metadata = _validate_development_report(
+                        sub,
+                        role=f"repository-memory report {key}",
+                        manifest_path=manifest_path,
                     )
-                    prov = f"{res_file.relative_to(repo_root).as_posix()}#eval={str(sub.get('evaluator_sha256', ''))[:12]}"
-                    existing = [
-                        e for e in _load_entries(memory_path)
-                        if e.get("topic_key") == topic and e.get("status") in {"active", "conflicted"}
-                    ]
-                    if existing and existing[-1].get("claim") == claim:
-                        continue
-                    record_memory(
-                        kind="fact",
-                        topic_key=topic,
-                        claim=claim,
-                        provenance=prov,
-                        confidence=0.98,
-                        scope="research_public",
-                        supersedes=existing[-1]["memory_id"] if existing else None,
-                        memory_path=memory_path,
-                    )
-                    recorded += 1
+                except GroundedMemoryError:
+                    continue
+                overall = sub["overall"]
+                topic = f"benchmark/{metadata['suite_id']}/{key}".lower().replace("_", "-")
+                claim = (
+                    f"{sub['agent_id']} scored {overall['k']}/{overall['n']} "
+                    f"(rate={overall['rate']}) on {metadata['suite_id']}."
+                )
+                prov = (
+                    f"{res_file.relative_to(repo_root).as_posix()}"
+                    f"#eval={metadata['evaluator_sha256'][:12]}"
+                )
+                existing = [
+                    e for e in _load_entries(memory_path)
+                    if e.get("scope") == "research_public" and e.get("topic_key") == topic and e.get("status") in {"active", "conflicted"}
+                ]
+                if existing and existing[-1].get("claim") == claim:
+                    continue
+                record_memory(
+                    kind="fact",
+                    topic_key=topic,
+                    claim=claim,
+                    provenance=prov,
+                    confidence=0.98,
+                    scope="research_public",
+                    supersedes=existing[-1]["memory_id"] if existing else None,
+                    memory_path=memory_path,
+                )
+                recorded += 1
 
     entries = _load_entries(memory_path)
     return {
@@ -340,7 +506,7 @@ def synthesize_skill(
     topic = f"skill/{clean_name}"
     existing = [
         e for e in _load_entries(memory_path)
-        if e.get("topic_key") == topic and e.get("status") in {"active", "conflicted"}
+        if e.get("scope") == scope and e.get("topic_key") == topic and e.get("status") in {"active", "conflicted"}
     ]
     claim = f"Skill {clean_name}: {checklist.strip()}"
     if existing and existing[-1].get("claim") == claim:
@@ -363,11 +529,12 @@ def retrieve_skills(
     limit: int = 5,
     memory_path: Path = DEFAULT_MEMORY_PATH,
 ) -> dict[str, Any]:
-    """Retrieve active synthesized skills matching ``query``."""
+    """Only active public skills can enter model prompts."""
     return retrieve_memories(
         query,
-        allowed_scopes={"research_public", "research_internal"},
+        allowed_scopes={"research_public"},
         kinds={"skill"},
+        active_only=True,
         limit=limit,
         memory_path=memory_path,
     )
@@ -397,7 +564,7 @@ def sync_downstream_failure_memories(
             claim = f"Solaceo AI downstream '{name}' ({score}/10): {summary}"
             existing = [
                 e for e in _load_entries(memory_path)
-                if e.get("topic_key") == topic and e.get("status") in {"active", "conflicted"}
+                if e.get("scope") == "research_internal" and e.get("topic_key") == topic and e.get("status") in {"active", "conflicted"}
             ]
             if existing and existing[-1].get("claim") == claim:
                 continue
@@ -446,7 +613,7 @@ def sync_downstream_failure_memories(
                     )
                     existing = [
                         e for e in _load_entries(memory_path)
-                        if e.get("topic_key") == topic and e.get("status") in {"active", "conflicted"}
+                        if e.get("scope") == "research_internal" and e.get("topic_key") == topic and e.get("status") in {"active", "conflicted"}
                     ]
                     if existing and existing[-1].get("claim") == claim:
                         continue
@@ -469,22 +636,348 @@ def sync_downstream_failure_memories(
     return {"newly_recorded": recorded, "memory_path": str(memory_path)}
 
 
+def _validate_development_report(
+    report: object,
+    *,
+    role: str,
+    manifest_path: Path | None = None,
+    require_comparison_metrics: bool = False,
+) -> dict[str, str]:
+    """Fail closed unless a benchmark report matches a registered dev suite and evaluator."""
+    from . import general_benchmark as benchmark
+
+    def reject(reason: str) -> NoReturn:
+        raise GroundedMemoryError(f"Cannot distill from invalid {role} report: {reason}")
+
+    if not isinstance(report, dict):
+        reject("report must be an object")
+    if report.get("report_version") != "solaceo-general-capability-report-v2":
+        reject("unsupported or missing report_version")
+    if report.get("split") != "development":
+        reject("split must be exactly 'development'")
+    if report.get("claim_level") != "model_agent_evaluation":
+        reject("claim_level must be model_agent_evaluation")
+    if report.get("model_capability_evidence") is not True:
+        reject("model_capability_evidence must be true")
+
+    suite_id = report.get("suite_id")
+    suite_version = report.get("suite_version")
+    suite_sha256 = report.get("suite_sha256")
+    evaluator_sha256 = report.get("evaluator_sha256")
+    if not all(isinstance(value, str) and value for value in (suite_id, suite_version)):
+        reject("suite identity is missing or malformed")
+    if not isinstance(suite_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", suite_sha256):
+        reject("suite_sha256 is missing or malformed")
+    if not isinstance(evaluator_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", evaluator_sha256):
+        reject("evaluator_sha256 is missing or malformed")
+    if not isinstance(report.get("agent_id"), str) or not report["agent_id"].strip():
+        reject("agent_id is missing or malformed")
+    try:
+        created_utc = report.get("created_utc")
+        if not isinstance(created_utc, str):
+            raise ValueError("created_utc is missing")
+        parsed_created_utc = datetime.fromisoformat(created_utc.replace("Z", "+00:00"))
+        if parsed_created_utc.tzinfo is None or parsed_created_utc.utcoffset() is None:
+            raise ValueError("created_utc must include a timezone")
+    except (TypeError, ValueError):
+        reject("created_utc is malformed")
+
+    manifest = Path(manifest_path) if manifest_path is not None else benchmark.DEFAULT_MANIFEST
+    try:
+        manifest_data = benchmark.load_manifest(manifest)
+    except (OSError, ValueError, TypeError) as exc:
+        reject(f"registered suite manifest could not be verified ({type(exc).__name__})")
+    if (manifest_data.get("manifest_version") != "solaceo-general-capability-manifest-v1"
+            or manifest_data.get("solaceo_ai_data_excluded") is not True):
+        reject("registered suite manifest metadata is missing or unsupported")
+    manifest_entries = manifest_data["suites"]
+    if any(not isinstance(item, dict) for item in manifest_entries):
+        reject("registered suite manifest contains malformed entries")
+    manifest_suite_ids: list[str] = []
+    for item in manifest_entries:
+        registered_id = item.get("suite_id")
+        registered_version = item.get("version")
+        registered_hash = item.get("sha256")
+        if (not isinstance(registered_id, str) or not registered_id
+                or not isinstance(registered_version, str) or not registered_version
+                or item.get("split") not in {"development", "validation", "held_back"}
+                or not isinstance(item.get("exposure_status"), str)
+                or not isinstance(item.get("path"), str) or not item["path"]
+                or not isinstance(registered_hash, str)
+                or not re.fullmatch(r"[0-9a-f]{64}", registered_hash)
+                or isinstance(item.get("task_count"), bool)
+                or not isinstance(item.get("task_count"), int)
+                or not isinstance(item.get("dimensions"), list)
+                or any(not isinstance(dimension, str) or not dimension for dimension in item["dimensions"])):
+            reject("registered suite manifest contains malformed entries")
+        manifest_suite_ids.append(registered_id)
+    if len(manifest_suite_ids) != len(set(manifest_suite_ids)):
+        reject("registered suite manifest contains duplicate suite IDs")
+    entries = [
+        entry for entry in manifest_entries if entry.get("suite_id") == suite_id
+    ]
+    if len(entries) != 1:
+        reject("suite_id is not uniquely registered")
+    entry = entries[0]
+    if entry.get("split") != "development":
+        reject("registered suite is not development")
+    if entry.get("version") != suite_version or entry.get("sha256") != suite_sha256:
+        reject("suite version or hash does not match the registered suite")
+    if report.get("exposure_status") != "visible_development" or entry.get("exposure_status") != "visible_development":
+        reject("exposure status is not visible_development")
+
+    relative_path = entry.get("path")
+    if not isinstance(relative_path, str) or not relative_path:
+        reject("registered suite path is missing")
+    relative_suite_path = Path(relative_path)
+    if relative_suite_path.is_absolute() or ".." in relative_suite_path.parts:
+        reject("registered suite path is unsafe")
+    suite_path = benchmark.REPO_ROOT / relative_suite_path
+    benchmark_root = benchmark.BENCHMARK_DIR.resolve()
+    try:
+        resolved_suite_path = suite_path.resolve(strict=True)
+        if not resolved_suite_path.is_relative_to(benchmark_root):
+            reject("registered suite path escapes the benchmark directory")
+        current_path = benchmark.REPO_ROOT
+        for part in relative_suite_path.parts:
+            current_path = current_path / part
+            if current_path.is_symlink():
+                reject("registered suite path contains a symlink")
+    except (OSError, RuntimeError):
+        reject("registered suite path could not be resolved")
+    try:
+        suite, raw_suite, exposure = benchmark.load_suite(
+            resolved_suite_path,
+            manifest_path=manifest,
+        )
+    except (OSError, ValueError, TypeError, AttributeError, KeyError) as exc:
+        reject(f"registered development suite could not be verified ({type(exc).__name__})")
+    if (suite.get("suite_id") != suite_id or suite.get("version") != suite_version
+            or suite.get("split") != "development"
+            or hashlib.sha256(raw_suite).hexdigest() != suite_sha256
+            or exposure != "visible_development"):
+        reject("loaded suite metadata does not match the report")
+    if (entry["task_count"] != len(suite["tasks"])
+            or set(entry["dimensions"]) != {task["dimension"] for task in suite["tasks"]}):
+        reject("registered suite manifest summary does not match the suite")
+
+    current_evaluator = hashlib.sha256()
+    try:
+        for path in sorted(benchmark.EVALUATOR_FILES, key=lambda item: item.as_posix()):
+            if path.is_symlink() or not path.is_file():
+                reject("an evaluator source file is missing or unsafe")
+            current_evaluator.update(hashlib.sha256(path.read_bytes()).hexdigest().encode("ascii"))
+    except OSError:
+        reject("evaluator sources could not be verified")
+    if current_evaluator.hexdigest() != evaluator_sha256:
+        reject("evaluator_sha256 does not match the current evaluator")
+
+    overall = report.get("overall")
+    calibration = report.get("calibration")
+    taxonomy = report.get("failure_taxonomy")
+    by_dimension = report.get("by_dimension")
+    episodes = report.get("episodes")
+
+    def finite_number(value: object, *, minimum: float, maximum: float | None = None) -> bool:
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return False
+        try:
+            numeric = float(value)
+        except (OverflowError, ValueError):
+            return False
+        return math.isfinite(numeric) and numeric >= minimum and (maximum is None or numeric <= maximum)
+
+    def valid_rate_summary(summary: object, expected_count: int) -> bool:
+        if not isinstance(summary, dict):
+            return False
+        wins = summary.get("k")
+        count = summary.get("n")
+        rate = summary.get("rate")
+        if (isinstance(wins, bool) or not isinstance(wins, int)
+                or isinstance(count, bool) or not isinstance(count, int)
+                or count != expected_count or not 0 <= wins <= count
+                or not finite_number(rate, minimum=0.0, maximum=1.0)):
+            return False
+        return abs(float(rate) - round(wins / count, 6)) <= 1e-6
+
+    if (not isinstance(episodes, list) or len(episodes) != len(suite["tasks"])):
+        reject("episode records are malformed")
+    expected_tasks = {task["task_id"]: task for task in suite["tasks"]}
+    episodes_by_id: dict[str, dict[str, Any]] = {}
+    for episode in episodes:
+        if not isinstance(episode, dict):
+            reject("episode records are malformed")
+        task_id = episode.get("task_id")
+        if (not isinstance(task_id, str) or task_id not in expected_tasks
+                or task_id in episodes_by_id
+                or episode.get("dimension") != expected_tasks[task_id]["dimension"]
+                or episode.get("family") != expected_tasks[task_id]["family"]
+                or episode.get("generator_id") != expected_tasks[task_id]["generator_id"]
+                or not isinstance(episode.get("success"), bool)
+                or isinstance(episode.get("tool_calls"), bool)
+                or not isinstance(episode.get("tool_calls"), int)
+                or episode["tool_calls"] < 0
+                or not isinstance(episode.get("failure_tags"), list)
+                or any(not isinstance(tag, str) or not tag for tag in episode["failure_tags"])):
+            reject("episode records do not match the registered suite")
+        episodes_by_id[task_id] = episode
+    if set(episodes_by_id) != set(expected_tasks):
+        reject("episode records do not cover the registered suite")
+
+    total_wins = sum(1 for episode in episodes_by_id.values() if episode["success"])
+    if (not isinstance(overall, dict)
+            or not valid_rate_summary(overall, len(suite["tasks"]))
+            or overall.get("k") != total_wins
+            or not finite_number(overall.get("mean_tool_calls"), minimum=0.0)):
+        reject("overall metrics are malformed")
+    expected_mean_calls = round(
+        sum(episode["tool_calls"] for episode in episodes_by_id.values()) / len(episodes_by_id), 4
+    )
+    if abs(float(overall["mean_tool_calls"]) - expected_mean_calls) > 0.0001:
+        reject("overall metrics do not match the episode records")
+    if not isinstance(calibration, dict):
+        reject("calibration metrics are malformed")
+    scored_episodes: list[dict[str, Any]] = []
+    for episode in episodes_by_id.values():
+        confidence = episode.get("confidence")
+        brier_error = episode.get("brier_error")
+        if confidence is None and brier_error is None:
+            continue
+        if (not finite_number(confidence, minimum=0.0, maximum=1.0)
+                or not finite_number(brier_error, minimum=0.0, maximum=1.0)):
+            reject("episode calibration data is malformed")
+        expected_brier_error = (float(confidence) - (1.0 if episode["success"] else 0.0)) ** 2
+        if abs(float(brier_error) - expected_brier_error) > 1e-12:
+            reject("episode Brier error does not match confidence and outcome")
+        scored_episodes.append(episode)
+    calibration_count = calibration.get("count")
+    if (isinstance(calibration_count, bool) or not isinstance(calibration_count, int)
+            or calibration_count != len(scored_episodes)):
+        reject("calibration metrics are malformed")
+    brier_score = calibration.get("brier_score")
+    if calibration_count == 0:
+        if (brier_score is not None or require_comparison_metrics
+                or calibration.get("mean_confidence") is not None
+                or calibration.get("empirical_accuracy") is not None
+                or calibration.get("abs_calibration_gap") is not None):
+            reject("calibration metrics are unavailable for report comparison")
+    else:
+        expected_brier = round(
+            sum(episode["brier_error"] for episode in scored_episodes) / calibration_count, 6
+        )
+        mean_confidence = (
+            sum(float(episode["confidence"]) for episode in scored_episodes) / calibration_count
+        )
+        empirical_accuracy = (
+            sum(1.0 if episode["success"] else 0.0 for episode in scored_episodes) / calibration_count
+        )
+        expected_mean_confidence = round(mean_confidence, 6)
+        expected_empirical_accuracy = round(empirical_accuracy, 6)
+        expected_calibration_gap = round(abs(mean_confidence - empirical_accuracy), 6)
+        if (not finite_number(brier_score, minimum=0.0, maximum=1.0)
+                or abs(float(brier_score) - expected_brier) > 1e-6
+                or not finite_number(calibration.get("mean_confidence"), minimum=0.0, maximum=1.0)
+                or abs(float(calibration["mean_confidence"]) - expected_mean_confidence) > 1e-6
+                or not finite_number(calibration.get("empirical_accuracy"), minimum=0.0, maximum=1.0)
+                or abs(float(calibration["empirical_accuracy"]) - expected_empirical_accuracy) > 1e-6
+                or not finite_number(calibration.get("abs_calibration_gap"), minimum=0.0, maximum=1.0)
+                or abs(float(calibration["abs_calibration_gap"]) - expected_calibration_gap) > 1e-6):
+            reject("calibration metrics do not match the episode records")
+
+    expected_taxonomy: dict[str, list[str]] = {}
+    for task_id, episode in episodes_by_id.items():
+        if episode["success"]:
+            continue
+        for tag in episode["failure_tags"] or ["wrong_answer"]:
+            expected_taxonomy.setdefault(tag, []).append(task_id)
+    expected_taxonomy = {
+        tag: sorted(task_ids) for tag, task_ids in sorted(expected_taxonomy.items())
+    }
+    if not isinstance(taxonomy, dict) or any(
+        not isinstance(tag, str) or not tag or not isinstance(info, dict)
+        or isinstance(info.get("count"), bool) or not isinstance(info.get("count"), int)
+        or info["count"] <= 0
+        or not isinstance(info.get("task_ids"), list)
+        or len(info["task_ids"]) != info["count"]
+        or any(not isinstance(task_id, str) or not task_id for task_id in info["task_ids"])
+        or len(set(info["task_ids"])) != len(info["task_ids"])
+        for tag, info in taxonomy.items()
+    ):
+        reject("failure taxonomy is malformed")
+    suite_task_ids = {task["task_id"] for task in suite["tasks"]}
+    if any(task_id not in suite_task_ids for info in taxonomy.values() for task_id in info["task_ids"]):
+        reject("failure taxonomy references tasks outside the registered suite")
+    observed_taxonomy = {
+        tag: sorted(info["task_ids"]) for tag, info in sorted(taxonomy.items())
+    }
+    if observed_taxonomy != expected_taxonomy:
+        reject("failure taxonomy does not match the episode records")
+
+    expected_dimensions: dict[str, int] = {}
+    for task in suite["tasks"]:
+        expected_dimensions[task["dimension"]] = expected_dimensions.get(task["dimension"], 0) + 1
+    if (not isinstance(by_dimension, dict)
+            or set(by_dimension) != set(expected_dimensions)
+            or any(not isinstance(dimension, str)
+                   or not valid_rate_summary(stats, expected_dimensions[dimension])
+                   for dimension, stats in by_dimension.items())):
+        reject("by_dimension metrics are malformed")
+    for dimension, stats in by_dimension.items():
+        dimension_episodes = [
+            episode for episode in episodes_by_id.values()
+            if episode["dimension"] == dimension
+        ]
+        dimension_wins = sum(1 for episode in dimension_episodes if episode["success"])
+        if stats["k"] != dimension_wins:
+            reject("by_dimension metrics do not match the episode records")
+
+    return {
+        "suite_id": suite_id,
+        "suite_version": suite_version,
+        "suite_sha256": suite_sha256,
+        "evaluator_sha256": evaluator_sha256,
+    }
+
+
 def distill_and_prune_skills(
     dev_report: dict[str, Any],
     *,
     baseline_report: dict[str, Any] | None = None,
     memory_path: Path = DEFAULT_MEMORY_PATH,
+    manifest_path: Path | None = None,
 ) -> dict[str, Any]:
     """Distill dev-only failure patterns into skills and supersede regression-inducing skills."""
-    if dev_report.get("split") == "held_back":
-        raise GroundedMemoryError("Cannot distill or prune skills from held_back splits.")
+    dev_metadata = _validate_development_report(
+        dev_report,
+        role="candidate",
+        manifest_path=manifest_path,
+        require_comparison_metrics=baseline_report is not None,
+    )
+    if baseline_report is not None:
+        baseline_metadata = _validate_development_report(
+            baseline_report,
+            role="baseline",
+            manifest_path=manifest_path,
+            require_comparison_metrics=True,
+        )
+        if baseline_metadata != dev_metadata:
+            raise GroundedMemoryError(
+                "Cannot distill or prune skills from reports with mismatched suite or evaluator metadata."
+            )
 
     distilled: list[str] = []
     pruned: list[str] = []
-    suite_id = str(dev_report.get("suite_id", "dev-suite"))
-    taxonomy = dev_report.get("failure_taxonomy") if isinstance(dev_report.get("failure_taxonomy"), dict) else {}
+    suite_id = dev_metadata["suite_id"]
+    taxonomy = dev_report["failure_taxonomy"]
 
-    if "constraint_violation" in taxonomy:
+    relevant_debug_failures = [
+        episode for episode in dev_report["episodes"]
+        if not episode["success"]
+        and episode["dimension"] == "tool_use"
+        and "debug" in episode["family"].casefold()
+        and "constraint_violation" in episode["failure_tags"]
+    ]
+    if relevant_debug_failures:
         entry = synthesize_skill(
             skill_name="tool_use-ast-debugging",
             checklist=(
@@ -498,30 +991,49 @@ def distill_and_prune_skills(
         )
         distilled.append(entry["topic_key"])
 
-    if baseline_report is not None and baseline_report.get("split") != "held_back":
-        base_rate = float(baseline_report.get("overall", {}).get("rate", 0.0))
-        cand_rate = float(dev_report.get("overall", {}).get("rate", 0.0))
-        base_brier = float(baseline_report.get("calibration", {}).get("brier_score", 0.0))
-        cand_brier = float(dev_report.get("calibration", {}).get("brier_score", 0.0))
-        base_calls = float(baseline_report.get("overall", {}).get("mean_tool_calls", 0.0))
-        cand_calls = float(dev_report.get("overall", {}).get("mean_tool_calls", 0.0))
+    if baseline_report is not None:
+        base_rate = float(baseline_report["overall"]["rate"])
+        cand_rate = float(dev_report["overall"]["rate"])
+        base_brier = float(baseline_report["calibration"]["brier_score"])
+        cand_brier = float(dev_report["calibration"]["brier_score"])
+        base_calls = float(baseline_report["overall"]["mean_tool_calls"])
+        cand_calls = float(dev_report["overall"]["mean_tool_calls"])
         if cand_rate <= base_rate and cand_brier > base_brier + 0.01 and cand_calls > base_calls:
-            entries = _load_entries(memory_path)
-            by_dim = dev_report.get("by_dimension") if isinstance(dev_report.get("by_dimension"), dict) else {}
-            changed = False
-            for entry in entries:
-                if entry.get("kind") != "skill" or entry.get("status") != "active":
-                    continue
-                topic = str(entry.get("topic_key", ""))
-                # Prune skills for dimensions that stayed under 1.0 when overall calibration regressed.
-                weak_dims = [dim for dim, stats in by_dim.items() if isinstance(stats, dict) and float(stats.get("rate", 1.0)) < 1.0]
-                if not weak_dims or any(topic.startswith(f"skill/{dim}") for dim in weak_dims):
-                    continue
-                entry["status"] = "superseded"
-                entry["superseded_by"] = f"pruned:{suite_id}"
-                pruned.append(topic)
-                changed = True
-            if changed:
-                _write_entries(memory_path, entries)
+            with _memory_lock(memory_path):
+                entries = _load_entries(memory_path)
+                candidate_by_dim = dev_report["by_dimension"]
+                baseline_by_dim = baseline_report["by_dimension"]
+                regressed_dims = {
+                    dimension for dimension, candidate_stats in candidate_by_dim.items()
+                    if dimension in baseline_by_dim
+                    and float(candidate_stats["rate"]) + 1e-6 < float(baseline_by_dim[dimension]["rate"])
+                }
+
+                def skill_dimension(topic_key: str) -> str | None:
+                    if not topic_key.startswith("skill/"):
+                        return None
+                    skill_name = topic_key.removeprefix("skill/")
+                    for dimension in candidate_by_dim:
+                        if (skill_name == dimension
+                                or skill_name.startswith(f"{dimension}-")
+                                or skill_name.startswith(f"{dimension}/")
+                                or skill_name.startswith(f"{dimension}_")):
+                            return dimension
+                    return None
+
+                changed = False
+                for entry in entries:
+                    if (entry.get("kind") != "skill" or entry.get("status") != "active"
+                            or entry.get("scope") != "research_public"):
+                        continue
+                    topic = str(entry.get("topic_key", ""))
+                    if topic in distilled or skill_dimension(topic) not in regressed_dims:
+                        continue
+                    entry["status"] = "superseded"
+                    entry["superseded_by"] = f"pruned:{suite_id}"
+                    pruned.append(topic)
+                    changed = True
+                if changed:
+                    _write_entries(memory_path, entries)
 
     return {"distilled": distilled, "pruned": pruned, "memory_path": str(memory_path)}

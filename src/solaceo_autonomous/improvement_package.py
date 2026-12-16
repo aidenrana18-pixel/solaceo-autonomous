@@ -31,6 +31,7 @@ from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from .candidate_path_policy import is_protected_candidate_path
 from .schema_validation import SchemaValidationError, validate_instance
 
 PACKAGE_DIR = Path(__file__).resolve().parent
@@ -60,6 +61,7 @@ CHECK_FIELDS = {"name", "status", "details"}
 PROTECTED_SOURCE_FILES = {
     "policy.json", "control_plane.py", "schema_validation.py", "settings.py",
     "promotion_gate.py", "improvement_package.py", "improvement_package.schema.json",
+    "candidate_path_policy.py",
     "registry.jsonl", "reply_tracks.py",
 }
 PROTECTED_TEST_PARTS = {"policy", "sandbox", "promotion", "improvement_package", "control_plane", "reply_tracks"}
@@ -196,6 +198,8 @@ def _validate_path(root: Path, relative: str) -> str:
         raise ImprovementPackageError("Patch path must be a normalized repository-relative path.")
     if len(path.parts) < 2 or path.parts[0] not in {"src", "docs", "tests"}:
         raise ImprovementPackageError("Patch files must be under src/, docs/, or tests/.")
+    if is_protected_candidate_path(path.as_posix()):
+        raise ImprovementPackageError(f"Patch path is protected from candidate self-edit: {relative}")
     lower_parts = [part.casefold() for part in path.parts]
     if any(part in PROTECTED_PARTS or any(token in part for token in ("sandbox", "kernel", "secret", "credential"))
            for part in lower_parts):
@@ -228,13 +232,17 @@ def _patch_paths(root: Path, patch_text: str) -> list[str]:
     patch_bytes = patch_text.encode("utf-8")
     if not patch_bytes or len(patch_bytes) > MAX_PATCH_BYTES:
         raise ImprovementPackageError(f"Patch must be between 1 byte and {MAX_PATCH_BYTES} bytes.")
-    if "\x00" in patch_text or "GIT binary patch" in patch_text or "Binary files " in patch_text:
+    if "\x00" in patch_text:
         raise ImprovementPackageError("Binary or NUL-containing patches are not accepted.")
     paths: list[str] = []
     current: str | None = None
     old_header: str | None = None
     new_header: str | None = None
     for line in patch_text.splitlines():
+        # Git emits binary metadata in column zero. Hunk text has a diff
+        # prefix, including when it quotes a binary marker verbatim.
+        if line.startswith(("GIT binary patch", "Binary files ")):
+            raise ImprovementPackageError("Binary or NUL-containing patches are not accepted.")
         if line.startswith("diff --git "):
             if current is not None:
                 if old_header is None or new_header is None:
@@ -492,6 +500,30 @@ def create_package(repo_root: Path, patch_text: str, metadata: dict,
     }
 
 
+def _approval_blocker(approvals: Path, package_id: str) -> str | None:
+    """A decision marker is terminal, even when unreadable or a dangling symlink."""
+    try:
+        mode = approvals.lstat().st_mode
+    except FileNotFoundError:
+        return None
+    if stat.S_ISLNK(mode):
+        return "Approval log directory cannot be a symlink."
+    if not stat.S_ISDIR(mode):
+        return "Approval log path must be a directory."
+    if mode & 0o077:
+        return "Approval log permissions must exclude group and other access."
+    for suffix, message in (
+        (".rejected.json", "Package has a rejection record and cannot be applied."),
+        (".json", "Approval record already exists; refusing duplicate application."),
+    ):
+        try:
+            (approvals / f"{package_id}{suffix}").lstat()
+        except FileNotFoundError:
+            continue
+        return message
+    return None
+
+
 def validate_package(repo_root: Path, package_path: Path) -> dict[str, Any]:
     """Verify package schema, hashes, path allowlist, and applicability without applying."""
     root = _repo_root(Path(repo_root))
@@ -513,7 +545,8 @@ def validate_package(repo_root: Path, package_path: Path) -> dict[str, Any]:
     except ImprovementPackageError as exc:
         patch_check_passed = False
         patch_check_error = str(exc)
-    approval_ready = (package["status"] == "awaiting_owner_approval"
+    blocker = _approval_blocker(root / APPROVAL_DIR_NAME, package["package_id"])
+    approval_ready = (blocker is None and package["status"] == "awaiting_owner_approval"
                       and package["validation"]["status"] == "passed")
     return {
         "valid": True, "applicable": (approval_ready and base_is_current and targets_match
@@ -526,7 +559,7 @@ def validate_package(repo_root: Path, package_path: Path) -> dict[str, Any]:
         "source_archive_is_current": source_archive_is_current,
         "targets_match_archived_snapshot": targets_match,
         "patch_check_passed": patch_check_passed, "patch_check_error": patch_check_error,
-        "approval_ready": approval_ready,
+        "approval_ready": approval_ready, "approval_blocker": blocker,
         "patch_sha256": package["patch_sha256"], "package_sha256": package["package_sha256"],
         "changed_paths": paths, "validation_status": package["validation"]["status"],
         "applied": False,
@@ -556,14 +589,11 @@ def apply_package(repo_root: Path, package_path: Path, approved_sha256: str) -> 
     _check_patch(root, patch)
 
     approvals = root / APPROVAL_DIR_NAME
-    if approvals.is_symlink():
-        raise ImprovementPackageError("Approval log directory cannot be a symlink.")
+    blocker = _approval_blocker(approvals, package["package_id"])
+    if blocker:
+        raise ImprovementPackageError(blocker)
     approvals.mkdir(mode=0o700, exist_ok=True)
-    if approvals.stat().st_mode & 0o077:
-        raise ImprovementPackageError("Approval log permissions must exclude group and other access.")
     final_record = approvals / f"{package['package_id']}.json"
-    if final_record.exists() or final_record.is_symlink():
-        raise ImprovementPackageError("Approval record already exists; refusing duplicate application.")
     temporary = approvals / f".incoming-{secrets.token_hex(12)}"
     approval = {
         "schema_version": "solaceo-improvement-approval-v1",
@@ -596,6 +626,10 @@ def apply_package(repo_root: Path, package_path: Path, approved_sha256: str) -> 
 
     patch_applied = False
     try:
+        # Recheck decisions made while staging and syncing the audit record.
+        blocker = _approval_blocker(approvals, package["package_id"])
+        if blocker:
+            raise ImprovementPackageError(blocker)
         applied = subprocess.run(
             ["git", "apply", "--whitespace=error", "-"], cwd=root,
             input=patch, capture_output=True, timeout=30, check=False,

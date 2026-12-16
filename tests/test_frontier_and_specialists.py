@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -9,7 +10,53 @@ from solaceo_autonomous import agent_brain as ab
 from solaceo_autonomous import general_benchmark as gb
 from solaceo_autonomous import specialist_team as st
 from solaceo_autonomous.general_benchmark_agents import MemoryPlanClaudeAgent
+from solaceo_autonomous.general_benchmark_stats import build_general_report
 from solaceo_autonomous.general_benchmark_worlds import build_world
+
+
+def _valid_goal_report(
+    *,
+    agent_id: str = "test-goal-agent",
+    failure_tag: str | None = None,
+    calibration_gap: float | None = None,
+    created_utc: str | None = None,
+) -> dict:
+    """Build an internally consistent report accepted by the production evidence gate."""
+    suite, raw_suite, exposure = gb.load_suite(gb.DEFAULT_DEV_SUITE)
+    failed_task_id = suite["tasks"][0]["task_id"] if failure_tag else None
+    episodes = []
+    for task in suite["tasks"]:
+        success = task["task_id"] != failed_task_id
+        confidence = (1.0 - calibration_gap) if calibration_gap is not None else None
+        episodes.append({
+            "task_id": task["task_id"],
+            "dimension": task["dimension"],
+            "family": task["family"],
+            "generator_id": task["generator_id"],
+            "success": success,
+            "failure_tags": [] if success else [failure_tag or "wrong_answer"],
+            "tool_calls": 4,
+            "invalid_calls": 0,
+            "constraint_violations": 0,
+            "injected_failures": 0,
+            "recovered_failures": 0,
+            "confidence": confidence,
+            "brier_error": (
+                (confidence - (1.0 if success else 0.0)) ** 2
+                if confidence is not None else None
+            ),
+        })
+    report = build_general_report(
+        suite=suite,
+        suite_bytes=raw_suite,
+        episodes=episodes,
+        agent_id=agent_id,
+        claim_level="model_agent_evaluation",
+        exposure_status=exposure,
+        evaluator_paths=gb.EVALUATOR_FILES,
+    )
+    report["created_utc"] = created_utc or datetime.now(timezone.utc).isoformat()
+    return report
 
 
 def test_ambiguous_spec_world_distinguishes_unique_and_ambiguous():
@@ -69,12 +116,11 @@ def test_agent_brain_selects_goal_from_dev_taxonomy_and_skips_held_back(tmp_path
         "reports": {"c": {"split": "held_back", "claim_level": "model_agent_evaluation",
                           "failure_taxonomy": {"secret_fail": {"count": 99}}}}
     }), encoding="utf-8")
-    (res_dir / "dev_rep.json").write_text(json.dumps({
-        "reports": {"c": {"split": "development", "claim_level": "model_agent_evaluation",
-                          "suite_id": "dev-suite", "failure_taxonomy": {"scope_leak": {"count": 3}}}}
-    }), encoding="utf-8")
+    suite, _, _ = gb.load_suite(gb.DEFAULT_DEV_SUITE)
+    dev_report = _valid_goal_report(failure_tag="scope_leak")
+    (res_dir / "dev_rep.json").write_text(json.dumps({"reports": {"c": dev_report}}), encoding="utf-8")
     goal, reason = ab._goal_from_benchmark_evidence(res_dir)
-    assert "scope_leak" in goal and "dev-suite" in reason
+    assert "scope_leak" in goal and suite["suite_id"] in reason
     assert "secret_fail" not in goal
 
 
@@ -191,3 +237,51 @@ def test_model_planner_application_auto_attaches_downstream_memories(tmp_path, m
     assert captured["summary"]["grounded_downstream_failures"] == [
         {"claim": "Solaceo AI downstream safety recall telemetry.", "source": "docs/scorecard.json"}
     ]
+
+
+def test_unified_adaptive_agent_combines_memory_and_critic(monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test-dummy-key")
+    agent = st.UnifiedAdaptiveAgent(max_budget_usd=0.25)
+    seen_prompts = []
+
+    class _FakeProvider:
+        def complete_json_text(self, prompt, schema, max_tokens=2400):
+            seen_prompts.append(prompt)
+            return json.dumps({
+                "tool": "submit_fix",
+                "arguments_json": json.dumps({"confidence": 0.98}),
+                "critic_check": "All public checks passed cleanly after final edit.",
+            })
+
+    agent._provider = _FakeProvider()
+    obs = {
+        "dimension": "tool_use",
+        "tools": [{"name": "run_checks"}, {"name": "submit_fix"}],
+        "last_result": {"ok": True, "passed": True, "runs_remaining": 0},
+    }
+    act = agent.act(obs, [])
+    assert act == {"tool": "submit_fix", "arguments": {"confidence": 0.98}}
+    assert '"last_checks_passed": true' in seen_prompts[0]
+    assert "REMEMBERED_EVIDENCE=" in seen_prompts[0]
+
+
+def test_agent_brain_prefers_latest_report_per_suite_and_agent(tmp_path):
+    old_file = tmp_path / "hard_dev_v1.json"
+    new_file = tmp_path / "hard_dev_v2.json"
+    now = datetime.now(timezone.utc)
+    agent_id = "anthropic-claude:claude-haiku-5-5+specialist-critic"
+    old_report = _valid_goal_report(
+        agent_id=agent_id,
+        calibration_gap=0.03,
+        created_utc=(now - timedelta(hours=1)).isoformat(),
+    )
+    new_report = _valid_goal_report(
+        agent_id=agent_id,
+        calibration_gap=0.155,
+        created_utc=now.isoformat(),
+    )
+    old_file.write_text(json.dumps({"reports": {"spec": old_report}}), encoding="utf-8")
+    new_file.write_text(json.dumps({"reports": {"spec": new_report}}), encoding="utf-8")
+    goal, reason = ab._goal_from_benchmark_evidence(tmp_path)
+    assert "abs_calibration_gap=0.1550" in goal
+    assert "v2" not in reason or "abs_calibration_gap=0.1550" in reason

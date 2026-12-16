@@ -606,6 +606,8 @@ class ClaudeCodingProvider:
             self.spent_usd += reservation
             raise
         if len(raw) > 512 * 1024:
+            # Usage cannot be parsed, so retain the reservation for this dispatched request.
+            self.spent_usd += reservation
             raise PlannerError("Claude API response exceeded the 512 KiB limit.")
         try:
             envelope = json.loads(raw)

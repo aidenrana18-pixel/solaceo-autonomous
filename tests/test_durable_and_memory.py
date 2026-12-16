@@ -268,12 +268,73 @@ def test_prepare_validated_durable_resumes_without_repeating_completed_steps(tmp
     assert len(res["attempts"]) == 2
     assert dr.load_task(tid, state_dir=state_dir)["status"] == "completed"
 
-    orig_list = dr.list_tasks
+    orig_list, orig_load = dr.list_tasks, dr.load_task
     monkeypatch.setattr(dr, "list_tasks", lambda: orig_list(state_dir=state_dir))
+    monkeypatch.setattr(dr, "load_task", lambda task_id: orig_load(task_id, state_dir=state_dir))
     monkeypatch.setattr(ab, "pending_approval_details", lambda: [])
     telemetry = ab.brain_telemetry()
-    assert set(telemetry) == {"approvals", "tasks", "memory"}
+    assert set(telemetry) == {"approvals", "tasks", "memory", "improvement_history"}
     assert len(telemetry["tasks"]) == 1
+    assert telemetry["improvement_history"] == [{
+        "task_id": tid, "status": "awaiting_owner_approval",
+        "updated_utc": telemetry["tasks"][0]["updated_utc"], "attempts": 2,
+        "spent_usd": None, "failed_checks": ["pytest"],
+    }]
+
+
+def test_history_is_recent_bounded_and_omits_untrusted_details(monkeypatch):
+    from solaceo_autonomous import agent_brain as ab
+
+    tasks = [{"task_id": f"brain-{i}", "updated_utc": f"2026-12-16T00:00:0{i}+00:00"} for i in range(7)]
+    tasks.append({"task_id": "other-task", "updated_utc": "2026-12-16T00:01:00+00:00"})
+
+    def load(task_id):
+        if task_id == "brain-6":
+            raise dr.DurableRuntimeError("damaged checkpoint")
+        return {
+            "updated_utc": tasks[int(task_id[-1])]["updated_utc"],
+            "status": "completed", "goal": "private goal",
+            "context": {"finalize_or_retry": {
+                "status": "candidate_rejected", "attempts": [{"patch": "private patch"}],
+                "cycle_spent_usd": 0.01, "claude_api_usage": {"spent_usd": 0.09},
+                "validation": {"checks": [{"status": "failed", "name": "private stderr"}]},
+            }},
+        }
+
+    monkeypatch.setattr(dr, "list_tasks", lambda: tasks)
+    monkeypatch.setattr(dr, "load_task", load)
+    monkeypatch.setattr(ab, "pending_approval_details", lambda: [])
+    rows = ab.brain_telemetry()["improvement_history"]
+    assert [row["task_id"] for row in rows] == [f"brain-{i}" for i in (5, 4, 3, 2, 1)]
+    assert rows[0]["spent_usd"] == 0.01
+    assert "private" not in str(rows)
+
+
+def test_shared_provider_and_optional_memory_failure_preserve_package(monkeypatch):
+    from solaceo_autonomous import agent_brain as ab
+
+    supplied = object()
+    seen, claims = [], []
+
+    def prepare(goal, *, task_id, provider):
+        assert provider is supplied
+        seen.append(task_id)
+        return {"status": "awaiting_owner_approval", "package": {"package_id": "approved-fixture"}}
+
+    def unavailable(**kwargs):
+        claims.append(kwargs["claim"])
+        raise OSError("memory offline")
+
+    monkeypatch.setattr(ab, "prepare_validated_durable", prepare)
+    monkeypatch.setattr(gm, "record_memory", unavailable)
+    for _ in range(2):
+        result = ab.execute_one_cycle(
+            {"action": "prepare_and_validate_candidate", "goal": "private goal"}, provider=supplied
+        )
+        assert result["status"] == "awaiting_owner_approval" and result["memory_warning"]
+        assert result["result"]["package"]["package_id"] == "approved-fixture"
+    assert len(set(seen)) == 2
+    assert len(claims) == 2 and "private" not in str(claims)
 
 
 def test_self_repair_slices_oversized_source_files(tmp_path):
@@ -300,34 +361,91 @@ def test_self_repair_slices_oversized_source_files(tmp_path):
 
 
 def test_distill_and_prune_skills_blocks_holdout_and_prunes_regression(tmp_path):
+    import math
+
+    from solaceo_autonomous import general_benchmark as gb
+    from solaceo_autonomous.general_benchmark_stats import build_general_report
+
     mem_path = tmp_path / "memory.jsonl"
     gm.synthesize_skill(
-        skill_name="memory-verbose-notes",
-        checklist="Always record verbose notes on every trivial step.",
+        skill_name="tool_use-verbose-retries",
+        checklist="Repeat the same tool call after every failed action.",
         provenance="seed",
         memory_path=mem_path,
     )
     with pytest.raises(gm.GroundedMemoryError):
         gm.distill_and_prune_skills({"split": "held_back", "failure_taxonomy": {}}, memory_path=mem_path)
 
-    base = {
-        "split": "development",
-        "suite_id": "hard-dev",
-        "overall": {"rate": 0.8333, "mean_tool_calls": 8.0},
-        "calibration": {"brier_score": 0.069},
-    }
-    dev = {
-        "split": "development",
-        "suite_id": "hard-dev",
-        "overall": {"rate": 0.8333, "mean_tool_calls": 8.5},
-        "calibration": {"brier_score": 0.095},
-        "by_dimension": {"tool_use": {"rate": 0.0}, "memory": {"rate": 1.0}},
-        "failure_taxonomy": {"constraint_violation": {"count": 1}},
-    }
+    suite_path = gb.BENCHMARK_DIR / "general_suite_hard_dev_v1.json"
+    suite, suite_bytes, exposure = gb.load_suite(suite_path)
+    tasks = suite["tasks"]
+    tool_task_id = next(task["task_id"] for task in tasks if task["dimension"] == "tool_use")
+    other_failure_id = next(task["task_id"] for task in tasks if task["task_id"] != tool_task_id)
+
+    def verified_report(
+        *,
+        agent_id: str,
+        failed_task_id: str,
+        mean_tool_calls: float,
+        brier_score: float,
+        constraint_failure: bool,
+    ) -> dict:
+        confidence = 1.0 - math.sqrt(brier_score)
+        first_success_index = next(
+            index for index, task in enumerate(tasks) if task["task_id"] != failed_task_id
+        )
+        episodes = []
+        for index, task in enumerate(tasks):
+            success = task["task_id"] != failed_task_id
+            scored = index == first_success_index
+            episode_confidence = confidence if scored else None
+            episodes.append({
+                "task_id": task["task_id"],
+                "dimension": task["dimension"],
+                "family": task["family"],
+                "generator_id": task["generator_id"],
+                "success": success,
+                "failure_tags": (
+                    [] if success else ["constraint_violation" if constraint_failure else "wrong_answer"]
+                ),
+                "tool_calls": 8 + (3 if agent_id == "memory-agent" and index == 0 else 0),
+                "invalid_calls": 0,
+                "constraint_violations": 0,
+                "injected_failures": 0,
+                "recovered_failures": 0,
+                "confidence": episode_confidence,
+                "brier_error": (
+                    (episode_confidence - 1.0) ** 2 if episode_confidence is not None else None
+                ),
+            })
+        return build_general_report(
+            suite=suite,
+            suite_bytes=suite_bytes,
+            episodes=episodes,
+            agent_id=agent_id,
+            claim_level="model_agent_evaluation",
+            exposure_status=exposure,
+            evaluator_paths=gb.EVALUATOR_FILES,
+        )
+
+    base = verified_report(
+        agent_id="raw-agent",
+        failed_task_id=other_failure_id,
+        mean_tool_calls=8.0,
+        brier_score=0.069,
+        constraint_failure=False,
+    )
+    dev = verified_report(
+        agent_id="memory-agent",
+        failed_task_id=tool_task_id,
+        mean_tool_calls=8.5,
+        brier_score=0.095,
+        constraint_failure=True,
+    )
     res = gm.distill_and_prune_skills(dev, baseline_report=base, memory_path=mem_path)
     assert "skill/tool_use-ast-debugging" in res["distilled"]
-    assert "skill/memory-verbose-notes" in res["pruned"]
-    assert gm.retrieve_skills("verbose notes", memory_path=mem_path)["count"] == 0
+    assert "skill/tool_use-verbose-retries" in res["pruned"]
+    assert gm.retrieve_skills("verbose retries", memory_path=mem_path)["count"] == 0
 
 
 def test_cancel_brain_task_sets_cooperative_cancel_flag(tmp_path, monkeypatch):
@@ -339,3 +457,73 @@ def test_cancel_brain_task_sets_cooperative_cancel_flag(tmp_path, monkeypatch):
     monkeypatch.setattr(dr, "request_cancel", lambda tid: orig_cancel(tid, state_dir=state_dir))
     res = ab.cancel_brain_task("brain-cancel-1")
     assert res["cancel_requested"] is True
+
+
+def test_local_patch_preflight_retries_bad_hunk_before_modal(tmp_path, monkeypatch):
+    from solaceo_autonomous import self_repair_agent as sra
+
+    mod_rel = "src/solaceo_autonomous/demo_preflight.py"
+    mod_path = tmp_path / mod_rel
+    mod_path.parent.mkdir(parents=True)
+    mod_path.write_text("VALUE = 1\n", encoding="utf-8")
+    monkeypatch.setattr(sra, "planner_context", lambda _m: {})
+
+    bad_patch = (
+        f"diff --git a/{mod_rel} b/{mod_rel}\n"
+        f"--- a/{mod_rel}\n"
+        f"+++ b/{mod_rel}\n"
+        "@@ -1 +1 @@\n"
+        "-WRONG_LINE = 1\n"
+        "+VALUE = 2\n"
+    )
+    good_patch = (
+        f"diff --git a/{mod_rel} b/{mod_rel}\n"
+        f"--- a/{mod_rel}\n"
+        f"+++ b/{mod_rel}\n"
+        "@@ -1 +1 @@\n"
+        "-VALUE = 1\n"
+        "+VALUE = 2\n"
+    )
+    calls = []
+
+    def _fake_json(_provider, prompt, _schema, max_tokens=8000):
+        calls.append(prompt)
+        return {
+            "patch": bad_patch if len(calls) == 1 else good_patch,
+            "summary": "Update VALUE cleanly in demo_preflight module.",
+            "rationale": "Fixes constant value after preflight alignment.",
+            "risks": "Minimal isolated constant change.",
+            "rollback": "git checkout -- src/solaceo_autonomous/demo_preflight.py",
+        }
+
+    monkeypatch.setattr(sra, "_json", _fake_json)
+    out = sra.draft_patch(object(), "Fix VALUE constant cleanly", {}, [mod_rel], "Fix VALUE constant.", root=tmp_path)
+    assert len(calls) == 2
+    assert "LOCAL_PREFLIGHT_ERROR=" in calls[1]
+    assert out["changed_paths"] == [mod_rel]
+
+
+def test_local_patch_preflight_checks_all_new_python_files(tmp_path):
+    from solaceo_autonomous import self_repair_agent as sra
+
+    mod_rel = "src/solaceo_autonomous/new_preflight_file.py"
+    good_patch = (
+        f"diff --git a/{mod_rel} b/{mod_rel}\n"
+        "new file mode 100644\n"
+        "--- /dev/null\n"
+        f"+++ b/{mod_rel}\n"
+        "@@ -0,0 +1 @@\n"
+        "+VALUE = 1\n"
+    )
+    assert sra._local_patch_preflight(
+        tmp_path, {"changed_paths": [mod_rel], "patch": good_patch}
+    ) is None
+    assert not (tmp_path / mod_rel).exists()
+
+    invalid_syntax_patch = good_patch.replace("+VALUE = 1", "+def unfinished(")
+    failure = sra._local_patch_preflight(
+        tmp_path, {"changed_paths": [mod_rel], "patch": invalid_syntax_patch}
+    )
+    assert failure is not None
+    assert failure.startswith("SyntaxError in src/solaceo_autonomous/new_preflight_file.py")
+    assert not (tmp_path / mod_rel).exists()

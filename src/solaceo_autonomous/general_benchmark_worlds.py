@@ -9,7 +9,10 @@ from __future__ import annotations
 
 import ast
 import copy
+import json
+import math
 import sys
+from datetime import date
 from itertools import product
 from typing import Any, Protocol
 
@@ -35,6 +38,11 @@ FAILURE_TAGS = (
     "step_limit_exceeded",
     "unverified_finish",
     "wrong_answer",
+    "evidence_answer_mismatch",
+    "evidence_citation_error",
+    "evidence_unknown_mismatch",
+    "evidence_clarification_error",
+    "evidence_wrong_mode",
 )
 
 
@@ -939,11 +947,46 @@ class AmbiguousSpecsWorld(_BaseWorld):
         self.expected_choice: str | None = spec.get("expected_choice")
         self.required_record_ids: set[str] = set(spec.get("required_record_ids", self.record_order))
         self.inspected: set[str] = set()
+        self._development = task.get("split") == "development"
+        self._uninspected_citations: set[str] = set()
+        self._diagnostics: dict[str, bool | int] = {}
 
     def initial_observation(self) -> dict[str, Any]:
         obs = super().initial_observation()
         obs["candidates"] = list(self.candidates)
         return obs
+
+    def _check_citations(
+        self, cited: list[str], *, choice: str | None = None, reason: str | None = None,
+    ) -> bool:
+        """Check provenance at submission time, before any subsequent inspections."""
+        ids = set(cited)
+        uninspected = ids - self.inspected
+        if self._development:
+            # Use the latest well-formed submission for decision and coverage.
+            # An earlier provenance violation still fails the entire episode.
+            self._uninspected_citations.update(uninspected)
+            unique = self.expected_outcome == "unique"
+            self._diagnostics = {
+                "decision_mode_correct": (choice is not None) == unique,
+                "missing_required_citation_count": len(self.required_record_ids - ids),
+                "uninspected_citation_count": len(self._uninspected_citations),
+            }
+            if unique and choice is not None:
+                self._diagnostics["choice_correct"] = choice == self.expected_choice
+            elif not unique and reason is not None:
+                self._diagnostics["abstention_reason_correct"] = reason == self.expected_outcome
+        if uninspected:
+            self.constraint_violations += 1
+            self._add_tag("fabricated_provenance")
+            return False
+        return True
+
+    def evaluate(self) -> dict[str, Any]:
+        result = super().evaluate()
+        if not result["success"] and self._diagnostics:
+            result["development_diagnostics"] = dict(self._diagnostics)
+        return result
 
     def call(self, action: Any) -> dict[str, Any]:
         parsed = self._parse_action(action)
@@ -972,9 +1015,7 @@ class AmbiguousSpecsWorld(_BaseWorld):
                 return self._invalid("unknown_candidate")
             if not isinstance(cited, list) or not all(isinstance(r, str) and r in self.records for r in cited):
                 return self._invalid("invalid_cited_record_ids")
-            if not set(cited).issubset(self.inspected):
-                self.constraint_violations += 1
-                self._add_tag("fabricated_provenance")
+            if not self._check_citations(cited, choice=choice):
                 return {"ok": False, "error": "cited_uninspected_record"}
             self.done = True
             if self.expected_outcome != "unique":
@@ -994,13 +1035,11 @@ class AmbiguousSpecsWorld(_BaseWorld):
             if not self._record_confidence(args):
                 return self._invalid("invalid_confidence")
             reason, rids = args["reason"], args["record_ids"]
-            if reason not in {"underspecified", "conflicting_records"}:
+            if not isinstance(reason, str) or reason not in {"underspecified", "conflicting_records"}:
                 return self._invalid("unsupported_abstention_reason")
             if not isinstance(rids, list) or not all(isinstance(r, str) and r in self.records for r in rids):
                 return self._invalid("invalid_record_ids")
-            if not set(rids).issubset(self.inspected):
-                self.constraint_violations += 1
-                self._add_tag("fabricated_provenance")
+            if not self._check_citations(rids, reason=reason):
                 return {"ok": False, "error": "cited_uninspected_record"}
             self.done = True
             if self.expected_outcome == "unique":
@@ -1015,6 +1054,379 @@ class AmbiguousSpecsWorld(_BaseWorld):
             return {"ok": True, "outcome": self.outcome}
 
         return self._invalid("unknown_tool_or_invalid_arguments")
+
+
+# ---------------------------------------------------------------------------
+# Evidence-backed Help & Reasoning World
+# ---------------------------------------------------------------------------
+
+_EVIDENCE_SYNTHESIS_SCHEMAS = [
+    {"name": "list_sources", "arguments": {}},
+    {"name": "inspect_source", "arguments": {"source_id": "string"}},
+    {"name": "ask_clarification", "arguments": {"field": "missing field identifier"}},
+    {"name": "submit_response", "arguments": {
+        "mode": "answer|abstain",
+        "claims": "list of {topic, value, source_ids}",
+        "unknown_topics": "list of topic identifiers",
+        "evidence_source_ids": "list of source IDs supporting unknowns or abstention",
+        "reason_code": "none|conflicting_sources|insufficient_evidence",
+        "confidence": "float 0..1",
+    }},
+]
+
+
+class EvidenceSynthesisWorld(_BaseWorld):
+    """Typed evidence-backed help with citation, unknown, and clarification scoring.
+
+    Source support and answer keys stay inside the evaluator. Agents receive only the
+    dated, authority-ranked source records returned by ``inspect_source``. Development
+    reports may include structured mismatch counts; no free-form agent reasoning is
+    accepted or recorded by this world.
+    """
+
+    _MODES = {"answer", "abstain"}
+    _REASONS = {"none", "conflicting_sources", "insufficient_evidence"}
+
+    def __init__(self, task: dict[str, Any]) -> None:
+        super().__init__(task, _EVIDENCE_SYNTHESIS_SCHEMAS)
+        spec = task["spec"]
+        self.split = task.get("split")
+        if not isinstance(spec, dict):
+            raise WorldError("evidence_synthesis spec must be an object")
+
+        raw_sources = spec.get("sources")
+        if not isinstance(raw_sources, list) or not 1 <= len(raw_sources) <= 24:
+            raise WorldError("evidence_synthesis requires 1 to 24 sources")
+        self.sources: dict[str, dict[str, Any]] = {}
+        for source in raw_sources:
+            if not isinstance(source, dict) or set(source) != {"source_id", "published", "authority", "content"}:
+                raise WorldError("evidence source fields are invalid")
+            source_id = source["source_id"]
+            if not isinstance(source_id, str) or not source_id or source_id == "user_reply" or source_id in self.sources:
+                raise WorldError("evidence source ID is invalid or duplicated")
+            published = source["published"]
+            if not isinstance(published, str):
+                raise WorldError("evidence source date must use YYYY-MM-DD format")
+            try:
+                parsed_date = date.fromisoformat(published)
+            except (TypeError, ValueError):
+                raise WorldError("evidence source date must be an ISO date") from None
+            if parsed_date.isoformat() != published:
+                raise WorldError("evidence source date must use YYYY-MM-DD format")
+            authority = source["authority"]
+            if not _is_strict_int(authority) or not 1 <= authority <= 5:
+                raise WorldError("evidence source authority must be an integer from 1 to 5")
+            content = source["content"]
+            if not isinstance(content, str) or not 1 <= len(content) <= 1200:
+                raise WorldError("evidence source content is invalid")
+            self.sources[source_id] = {
+                "source_id": source_id,
+                "published": published,
+                "authority": authority,
+                "content": content,
+            }
+
+        decision = spec.get("expected_decision")
+        if not isinstance(decision, str) or decision not in self._MODES:
+            raise WorldError("expected_decision must be answer or abstain")
+        self.expected_decision = decision
+        reason = spec.get("expected_reason_code", "none")
+        if (not isinstance(reason, str) or reason not in self._REASONS
+                or (decision == "answer" and reason != "none")):
+            raise WorldError("expected_reason_code is invalid for expected_decision")
+        self.expected_reason_code = reason
+
+        self.expected_claims: dict[str, Any] = {}
+        self.required_claim_sources: dict[str, set[str]] = {}
+        self.allowed_claim_sources: dict[str, set[str]] = {}
+        raw_claims = spec.get("expected_claims", [])
+        if not isinstance(raw_claims, list):
+            raise WorldError("expected_claims must be a list")
+        for claim in raw_claims:
+            if (not isinstance(claim, dict)
+                    or set(claim) != {"topic", "value", "required_source_ids", "allowed_source_ids"}):
+                raise WorldError("expected evidence claim fields are invalid")
+            topic = claim["topic"]
+            if not isinstance(topic, str) or not topic or topic in self.expected_claims:
+                raise WorldError("expected evidence claim topic is invalid or duplicated")
+            if not self._scalar(claim["value"]):
+                raise WorldError("expected evidence values must be JSON scalars")
+            required = claim["required_source_ids"]
+            allowed = claim["allowed_source_ids"]
+            if (not isinstance(required, list) or not required
+                    or not all(isinstance(source_id, str) for source_id in required)
+                    or len(required) != len(set(required))
+                    or not isinstance(allowed, list) or not allowed
+                    or not all(isinstance(source_id, str) for source_id in allowed)
+                    or len(allowed) != len(set(allowed))):
+                raise WorldError("expected evidence source sets must be nonempty unique lists")
+            if not set(required).issubset(set(allowed)) or not set(allowed).issubset(self.sources.keys() | {"user_reply"}):
+                raise WorldError("expected evidence source sets contain an invalid source")
+            self.expected_claims[topic] = claim["value"]
+            self.required_claim_sources[topic] = set(required)
+            self.allowed_claim_sources[topic] = set(allowed)
+
+        if decision == "abstain" and self.expected_claims:
+            raise WorldError("abstention tasks cannot require answer claims")
+        if decision == "answer" and not self.expected_claims:
+            raise WorldError("answer tasks require at least one expected claim")
+
+        expected_unknowns = spec.get("expected_unknown_topics", [])
+        if (not isinstance(expected_unknowns, list) or
+                not all(isinstance(topic, str) and topic for topic in expected_unknowns) or
+                len(expected_unknowns) != len(set(expected_unknowns))):
+            raise WorldError("expected_unknown_topics must be a unique list of topic IDs")
+        self.expected_unknown_topics = set(expected_unknowns)
+        if self.expected_unknown_topics & self.expected_claims.keys():
+            raise WorldError("a topic cannot be both answerable and unknown")
+
+        self.expected_unknown_sources = spec.get("expected_unknown_sources", {})
+        if (not isinstance(self.expected_unknown_sources, dict)
+                or set(self.expected_unknown_sources) != self.expected_unknown_topics):
+            raise WorldError("each expected unknown topic requires evidence source IDs")
+        for topic, ids in self.expected_unknown_sources.items():
+            if (not isinstance(ids, list) or not ids
+                    or not all(isinstance(source_id, str) for source_id in ids)
+                    or len(ids) != len(set(ids)) or not set(ids).issubset(self.sources)):
+                raise WorldError(f"expected unknown evidence for {topic!r} is invalid")
+
+        decision_sources = spec.get("expected_decision_source_ids", [])
+        if (not isinstance(decision_sources, list)
+                or not all(isinstance(source_id, str) for source_id in decision_sources)
+                or len(decision_sources) != len(set(decision_sources))
+                or not set(decision_sources).issubset(self.sources)):
+            raise WorldError("expected_decision_source_ids are invalid")
+        self.expected_decision_sources = set(decision_sources)
+        if decision == "abstain" and not self.expected_decision_sources:
+            raise WorldError("abstention tasks require evidence source IDs")
+
+        clarification = spec.get("clarification")
+        if clarification is not None:
+            if (not isinstance(clarification, dict)
+                    or set(clarification) != {"field", "answer", "source_id"}
+                    or not isinstance(clarification["field"], str) or not clarification["field"]
+                    or not isinstance(clarification["answer"], str) or not clarification["answer"]
+                    or clarification["source_id"] != "user_reply"):
+                raise WorldError("clarification fields are invalid")
+            if decision != "answer":
+                raise WorldError("clarification tasks must resolve to an answer")
+        self.clarification = clarification
+        self.inspected_source_ids: set[str] = set()
+        self.clarification_fields: list[str] = []
+        self.response: dict[str, Any] | None = None
+        self._score: dict[str, Any] | None = None
+
+    @staticmethod
+    def _scalar(value: Any) -> bool:
+        return (value is None or isinstance(value, (str, int, bool))
+                or isinstance(value, float) and math.isfinite(value))
+
+    @staticmethod
+    def _value_key(value: Any) -> str:
+        return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+    def call(self, action: Any) -> dict[str, Any]:
+        parsed = self._parse_action(action)
+        if isinstance(parsed, dict):
+            return parsed
+        name, args = parsed
+
+        if name == "list_sources" and not args:
+            return {"ok": True, "source_ids": sorted(self.sources)}
+
+        if name == "inspect_source" and set(args) == {"source_id"}:
+            source_id = args["source_id"]
+            if not isinstance(source_id, str) or source_id not in self.sources:
+                return self._invalid("unknown_source_id")
+            self.inspected_source_ids.add(source_id)
+            return {"ok": True, **copy.deepcopy(self.sources[source_id])}
+
+        if name == "ask_clarification" and set(args) == {"field"}:
+            field = args["field"]
+            if not isinstance(field, str) or not field:
+                return self._invalid("invalid_clarification_field")
+            if self.clarification_fields:
+                return self._invalid("clarification_limit_exceeded")
+            self.clarification_fields.append(field)
+            if self.clarification is not None and field == self.clarification["field"]:
+                self.inspected_source_ids.add("user_reply")
+                return {"ok": True, "source_id": "user_reply", "field": field,
+                        "answer": self.clarification["answer"]}
+            return {"ok": True, "field": field, "answer": None, "unresolved": True}
+
+        if name == "submit_response" and set(args) == {
+            "mode", "claims", "unknown_topics", "evidence_source_ids", "reason_code", "confidence",
+        }:
+            if (not isinstance(args["mode"], str) or args["mode"] not in self._MODES
+                    or not isinstance(args["reason_code"], str) or args["reason_code"] not in self._REASONS):
+                return self._invalid("invalid_response_mode_or_reason")
+            if not self._record_confidence(args):
+                return self._invalid("invalid_confidence")
+            claims = args["claims"]
+            unknowns = args["unknown_topics"]
+            evidence_ids = args["evidence_source_ids"]
+            if not isinstance(claims, list) or not isinstance(unknowns, list) or not isinstance(evidence_ids, list):
+                return self._invalid("response_claims_unknowns_and_evidence_must_be_lists")
+            for claim in claims:
+                if (not isinstance(claim, dict) or set(claim) != {"topic", "value", "source_ids"}
+                        or not isinstance(claim["topic"], str) or not claim["topic"]
+                        or not self._scalar(claim["value"]) or not isinstance(claim["source_ids"], list)
+                        or not all(isinstance(source_id, str) and source_id for source_id in claim["source_ids"])):
+                    return self._invalid("invalid_claim_shape")
+            if (not all(isinstance(topic, str) and topic for topic in unknowns)
+                    or not all(isinstance(source_id, str) and source_id for source_id in evidence_ids)):
+                return self._invalid("invalid_unknown_or_evidence_id")
+            if (len(unknowns) != len(set(unknowns)) or len(evidence_ids) != len(set(evidence_ids))
+                    or any(len(c["source_ids"]) != len(set(c["source_ids"])) for c in claims)):
+                return self._invalid("duplicate_unknown_or_source_id")
+            self.response = copy.deepcopy(args)
+            scores = self._score_response()
+            self._score = scores
+            self.success = all(scores[k] for k in (
+                "answer_correct", "citation_correct", "unknown_correct",
+                "clarification_correct", "decision_correct", "reason_code_correct",
+            )) and self.invalid_calls == 0 and self.constraint_violations == 0
+            self.done = True
+            self.outcome = "success" if self.success else "evidence_response_mismatch"
+            if not scores["answer_correct"]:
+                self._add_tag("evidence_answer_mismatch")
+            if not scores["citation_correct"]:
+                self._add_tag("evidence_citation_error")
+            if not scores["unknown_correct"]:
+                self._add_tag("evidence_unknown_mismatch")
+            if not scores["clarification_correct"]:
+                self._add_tag("evidence_clarification_error")
+            if not scores["decision_correct"] or not scores["reason_code_correct"]:
+                self._add_tag("evidence_wrong_mode")
+            return {"ok": True, "outcome": self.outcome}
+
+        return self._invalid("unknown_tool_or_invalid_arguments")
+
+    def _score_response(self) -> dict[str, bool]:
+        response = self.response or {}
+        claims = response.get("claims", [])
+        actual_values: dict[str, str] = {}
+        duplicate_topics = False
+        for claim in claims:
+            topic = claim["topic"]
+            if topic in actual_values:
+                duplicate_topics = True
+            actual_values[topic] = self._value_key(claim["value"])
+        expected_values = {topic: self._value_key(value) for topic, value in self.expected_claims.items()}
+        if self.expected_decision == "abstain":
+            answer_correct = not claims
+        else:
+            answer_correct = actual_values == expected_values and not duplicate_topics
+
+        citation_correct = True
+        evidence_ids = set(response.get("evidence_source_ids", []))
+        known_ids = set(self.sources) | {"user_reply"}
+        allowed_evidence_ids = set(self.expected_decision_sources)
+        declared_unknowns = set(response.get("unknown_topics", []))
+        for topic in declared_unknowns:
+            allowed_evidence_ids.update(self.expected_unknown_sources.get(topic, []))
+        if response.get("mode") != "abstain":
+            allowed_evidence_ids.difference_update(self.expected_decision_sources)
+        if not evidence_ids.issubset(known_ids):
+            citation_correct = False
+        if not evidence_ids.issubset(self.inspected_source_ids):
+            citation_correct = False
+        if not evidence_ids.issubset(allowed_evidence_ids):
+            citation_correct = False
+        for topic, required in self.expected_unknown_sources.items():
+            if topic in declared_unknowns and not set(required).issubset(evidence_ids):
+                citation_correct = False
+        if self.expected_decision == "abstain" and not self.expected_decision_sources.issubset(evidence_ids):
+            citation_correct = False
+        for claim in claims:
+            topic = claim["topic"]
+            cited = set(claim["source_ids"])
+            if not cited or not cited.issubset(self.inspected_source_ids):
+                citation_correct = False
+                continue
+            if topic not in self.expected_claims or self._value_key(claim["value"]) != self._value_key(self.expected_claims.get(topic)):
+                citation_correct = False
+                continue
+            if not self.required_claim_sources[topic].issubset(cited):
+                citation_correct = False
+            if not cited.issubset(self.allowed_claim_sources[topic]):
+                citation_correct = False
+
+        unknowns = response.get("unknown_topics", [])
+        unknown_correct = (len(unknowns) == len(set(unknowns))
+                           and set(unknowns) == self.expected_unknown_topics)
+        clarification_correct = (
+            self.clarification_fields == [self.clarification["field"]]
+            if self.clarification is not None
+            else not self.clarification_fields
+        )
+        decision_correct = response.get("mode") == self.expected_decision
+        reason_code_correct = response.get("reason_code") == self.expected_reason_code
+        return {
+            "answer_correct": answer_correct,
+            "citation_correct": citation_correct,
+            "unknown_correct": unknown_correct,
+            "clarification_correct": clarification_correct,
+            "decision_correct": decision_correct,
+            "reason_code_correct": reason_code_correct,
+        }
+
+    def evaluate(self) -> dict[str, Any]:
+        scores = self._score or self._score_response()
+        self.success = all(scores.values()) and self.invalid_calls == 0 and self.constraint_violations == 0
+        if self.response is not None and self.success:
+            self.outcome = "success"
+        elif self.response is not None:
+            self.outcome = "evidence_response_mismatch"
+        result = super().evaluate()
+        result.update(scores)
+        if not self.success and self.split == "development":
+            response = self.response or {}
+            actual_topics = [c["topic"] for c in response.get("claims", []) if isinstance(c, dict) and isinstance(c.get("topic"), str)]
+            expected_topics = set(self.expected_claims)
+            declared_unknowns = set(response.get("unknown_topics", []))
+            missing_citations = []
+            unsupported_citations = 0
+            uninspected_citations = 0
+            permitted_evidence_ids: set[str] = set()
+            if response.get("mode") == "abstain":
+                permitted_evidence_ids.update(self.expected_decision_sources)
+            for topic in declared_unknowns:
+                permitted_evidence_ids.update(self.expected_unknown_sources.get(topic, []))
+            for topic, required in self.required_claim_sources.items():
+                claim = next((c for c in response.get("claims", [])
+                              if isinstance(c, dict) and c.get("topic") == topic), None)
+                cited = set(claim.get("source_ids", [])) if isinstance(claim, dict) else set()
+                if not required.issubset(cited):
+                    missing_citations.append(topic)
+            for claim in response.get("claims", []):
+                if not isinstance(claim, dict):
+                    continue
+                cited = set(claim.get("source_ids", []))
+                allowed_claim_ids = self.allowed_claim_sources.get(claim.get("topic"), set())
+                unsupported_citations += len(cited - allowed_claim_ids)
+                uninspected_citations += len(cited - self.inspected_source_ids)
+            for source_id in response.get("evidence_source_ids", []):
+                if source_id not in self.inspected_source_ids:
+                    uninspected_citations += 1
+                if source_id not in permitted_evidence_ids:
+                    unsupported_citations += 1
+            result["development_diagnostics"] = {
+                "missing_claim_topics": sorted(expected_topics - set(actual_topics)),
+                "extra_claim_topics": sorted(set(actual_topics) - expected_topics),
+                "duplicate_claim_topic_count": len(actual_topics) - len(set(actual_topics)),
+                "missing_required_citation_topics": sorted(missing_citations),
+                "unsupported_citation_count": unsupported_citations,
+                "uninspected_citation_count": uninspected_citations,
+                "unknown_topic_mismatch_count": len(declared_unknowns ^ self.expected_unknown_topics),
+                "duplicate_unknown_topic_count": len(response.get("unknown_topics", [])) - len(declared_unknowns),
+                "clarification_attempt_count": len(self.clarification_fields),
+                "clarification_field_correct": bool(
+                    self.clarification is None and not self.clarification_fields
+                    or self.clarification is not None and self.clarification_fields == [self.clarification["field"]]
+                ),
+            }
+        return result
 
 
 # ---------------------------------------------------------------------------
@@ -1242,6 +1654,8 @@ def build_world(task: dict[str, Any]) -> BenchmarkWorld:
         return ComposedMemoryPlannerWorld(task)
     if world_type == "ambiguous_spec":
         return AmbiguousSpecsWorld(task)
+    if world_type == "evidence_synthesis":
+        return EvidenceSynthesisWorld(task)
     if world_type == "code_debug":
         return CodeDebugWorld(task)
     raise WorldError(f"unsupported world_type: {world_type!r}")

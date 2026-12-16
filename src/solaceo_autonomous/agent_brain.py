@@ -11,8 +11,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
-from datetime import datetime, timezone
+import secrets
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -60,13 +62,18 @@ def pending_approval_details() -> list[dict[str, Any]]:
     for entry in _pending_packages(model):
         package_id = entry["package_id"]
         package_path = PACKAGE_DIR / f"{package_id}.json"
-        detail: dict[str, Any] = dict(entry)
+        detail: dict[str, Any] = {"changed_paths": [], **entry}
         if package_path.is_file() and not package_path.is_symlink():
             try:
                 raw = json.loads(package_path.read_text(encoding="utf-8"))
             except (OSError, UnicodeError, json.JSONDecodeError):
                 raw = {}
             if isinstance(raw, dict):
+                patch = str(raw.get("patch", ""))
+                detail["patch_truncated"] = len(patch) > 32_768
+                if detail["patch_truncated"]:
+                    detail["applicable"] = False
+                    detail["reason"] = "Review the complete patch through the local package CLI."
                 val = raw.get("validation") if isinstance(raw.get("validation"), dict) else {}
                 checks = val.get("checks") if isinstance(val.get("checks"), list) else []
                 detail.update({
@@ -74,7 +81,7 @@ def pending_approval_details() -> list[dict[str, Any]]:
                     "rationale": raw.get("rationale", ""),
                     "risks": raw.get("risks", []),
                     "rollback": raw.get("rollback", ""),
-                    "patch": str(raw.get("patch", ""))[:32_768],
+                    "patch": patch[:32_768],
                     "created_utc": raw.get("created_utc", ""),
                     "validation_status": val.get("status", "unknown"),
                     "validation_runner": val.get("runner", ""),
@@ -92,6 +99,52 @@ def cancel_brain_task(task_id: str) -> dict[str, Any]:
     return durable_runtime.request_cancel(task_id)
 
 
+def improvement_history(tasks: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Project the five most recent brain checkpoints onto a small receipt schema."""
+    history = []
+    for task in tasks:
+        task_id = task.get("task_id")
+        if not isinstance(task_id, str) or not task_id.startswith("brain-"):
+            continue
+        try:
+            state = durable_runtime.load_task(task_id)
+            updated = datetime.fromisoformat(state["updated_utc"])
+            context = state["context"]
+            first = context.get("draft_and_validate_1", {}).get("normalized", {})
+            final = context.get("finalize_or_retry", {})
+            failed = sorted({
+                check["name"] for report in (first, final.get("validation", {}))
+                for check in report.get("checks", [])
+                if check.get("status") == "failed"
+                and check.get("name") in {"git_apply_check", "git_apply", "compileall", "pytest"}
+            })
+            status = state["status"]
+            if status not in durable_runtime.VALID_STATUSES or updated.tzinfo is None:
+                continue
+            if status == "completed" and final.get("status") in {"candidate_rejected", "awaiting_owner_approval"}:
+                status = final["status"]
+            # New multi-cycle providers share their budget across attempts.
+            # Legacy checkpoints only contain the single-cycle provider total.
+            spent = (final["cycle_spent_usd"] if "cycle_spent_usd" in final
+                     else final.get("claude_api_usage", {}).get("spent_usd"))
+            if type(spent) not in {int, float} or not math.isfinite(spent) or spent < 0:
+                spent = None
+            history.append({
+                "task_id": task_id,
+                "status": status,
+                "updated_utc": updated.astimezone(timezone.utc).isoformat(),
+                "attempts": len(final.get("attempts", [])) or int(bool(first)),
+                "spent_usd": spent,
+                "failed_checks": failed,
+            })
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError):
+            # A damaged checkpoint must not hide unrelated receipts and approvals.
+            continue
+        if len(history) == 5:
+            break
+    return history
+
+
 def brain_telemetry() -> dict[str, Any]:
     """Return read-only pending approvals, durable tasks, and grounded memory telemetry."""
     mem = grounded_memory.retrieve_memories(
@@ -99,17 +152,28 @@ def brain_telemetry() -> dict[str, Any]:
         allowed_scopes={"research_public", "research_internal"},
         limit=12,
     )
-    skills = grounded_memory.retrieve_skills("", limit=8)
-    tasks = durable_runtime.list_tasks()[:10]
+    skills = grounded_memory.retrieve_skills("", limit=12)
+    all_skills = grounded_memory.retrieve_memories(
+        "",
+        allowed_scopes={"research_public", "research_internal"},
+        kinds={"skill"},
+        include_stale=True,
+        limit=32,
+    )
+    pruned_count = sum(1 for e in all_skills["entries"] if e.get("effective_status") == "superseded")
+    tasks = sorted(durable_runtime.list_tasks(), key=lambda task: str(task.get("updated_utc", "")), reverse=True)
     return {
         "approvals": pending_approval_details(),
-        "tasks": tasks,
+        "tasks": tasks[:10],
+        "improvement_history": improvement_history(tasks),
         "memory": {
             "count": mem["count"],
             "stale_rejected": mem["stale_rejected"],
             "has_conflicts": mem["has_conflicts"],
             "conflicts": mem["conflicts"],
             "skills_count": skills["count"],
+            "pruned_skills_count": pruned_count,
+            "active_skills": [str(e.get("topic_key", "")) for e in skills["entries"]],
             "recent": [
                 {
                     "memory_id": e["memory_id"],
@@ -127,11 +191,9 @@ def brain_telemetry() -> dict[str, Any]:
 
 
 def _goal_from_benchmark_evidence(results_dir: Path = REPO_ROOT / "benchmarks" / "results") -> tuple[str, str]:
-    """Select a targeted goal from development-only benchmark reports (never held_back)."""
-    top_failure: tuple[int, str, str] | None = None
-    worst_cal: tuple[float, str] | None = None
-    highest_calls: tuple[float, str] | None = None
-
+    """Select a goal only from current, integrity-checked development model reports."""
+    latest_by_key: dict[tuple[str, str], tuple[datetime, dict[str, Any]]] = {}
+    now = datetime.now(timezone.utc)
     if results_dir.is_dir() and not results_dir.is_symlink():
         for path in sorted(results_dir.glob("*.json")):
             if path.is_symlink() or not path.is_file() or "held_back" in path.name:
@@ -140,25 +202,41 @@ def _goal_from_benchmark_evidence(results_dir: Path = REPO_ROOT / "benchmarks" /
                 data = json.loads(path.read_text(encoding="utf-8"))
             except (OSError, UnicodeError, json.JSONDecodeError):
                 continue
+            if not isinstance(data, dict):
+                continue
             reports = data.get("reports") if isinstance(data.get("reports"), dict) else {}
             for key, rep in reports.items():
-                if not isinstance(rep, dict) or rep.get("split") != "development":
+                try:
+                    metadata = grounded_memory._validate_development_report(
+                        rep, role="program goal evidence"
+                    )
+                    stamp = grounded_memory._parse_iso(rep["created_utc"])
+                except (grounded_memory.GroundedMemoryError, KeyError, TypeError, ValueError):
                     continue
-                if rep.get("claim_level") != "model_agent_evaluation":
+                if stamp > now + timedelta(minutes=5) or now - stamp > timedelta(days=90):
                     continue
-                suite_id = str(rep.get("suite_id", key))
-                taxonomy = rep.get("failure_taxonomy") if isinstance(rep.get("failure_taxonomy"), dict) else {}
-                for tag, info in taxonomy.items():
-                    cnt = int(info.get("count", 0)) if isinstance(info, dict) else 0
-                    if cnt > 0 and (top_failure is None or cnt > top_failure[0]):
-                        top_failure = (cnt, str(tag), suite_id)
-                cal = rep.get("calibration") if isinstance(rep.get("calibration"), dict) else {}
-                gap = cal.get("abs_calibration_gap")
-                if isinstance(gap, (int, float)) and (worst_cal is None or float(gap) > worst_cal[0]):
-                    worst_cal = (float(gap), suite_id)
-                mean_calls = rep.get("overall", {}).get("mean_tool_calls")
-                if isinstance(mean_calls, (int, float)) and (highest_calls is None or float(mean_calls) > highest_calls[0]):
-                    highest_calls = (float(mean_calls), suite_id)
+                suite_id = metadata["suite_id"]
+                agent_id = str(rep["agent_id"])
+                pair = (suite_id, agent_id)
+                if pair not in latest_by_key or stamp >= latest_by_key[pair][0]:
+                    latest_by_key[pair] = (stamp, rep)
+
+    top_failure: tuple[int, str, str] | None = None
+    worst_cal: tuple[float, str] | None = None
+    highest_calls: tuple[float, str] | None = None
+    for (suite_id, _agent_id), (_stamp, rep) in latest_by_key.items():
+        taxonomy = rep.get("failure_taxonomy") if isinstance(rep.get("failure_taxonomy"), dict) else {}
+        for tag, info in taxonomy.items():
+            cnt = int(info.get("count", 0)) if isinstance(info, dict) else 0
+            if cnt > 0 and (top_failure is None or cnt > top_failure[0]):
+                top_failure = (cnt, str(tag), suite_id)
+        cal = rep.get("calibration") if isinstance(rep.get("calibration"), dict) else {}
+        gap = cal.get("abs_calibration_gap")
+        if isinstance(gap, (int, float)) and (worst_cal is None or float(gap) > worst_cal[0]):
+            worst_cal = (float(gap), suite_id)
+        mean_calls = rep.get("overall", {}).get("mean_tool_calls")
+        if isinstance(mean_calls, (int, float)) and (highest_calls is None or float(mean_calls) > highest_calls[0]):
+            highest_calls = (float(mean_calls), suite_id)
 
     if top_failure is not None:
         cnt, tag, suite_id = top_failure
@@ -180,7 +258,7 @@ def _goal_from_benchmark_evidence(results_dir: Path = REPO_ROOT / "benchmarks" /
         )
     return (
         "Improve agent efficiency, confidence calibration, and memory-backed planning across general benchmark development suites without touching held-back data.",
-        "First self-repair package is verified and general benchmark suites exist; targeting efficiency and calibration improvements.",
+        "No current verified development model report provides a stronger targeted signal; using the general capability program priority.",
     )
 
 
@@ -211,13 +289,14 @@ def build_decision(*, goal: str | None = None) -> dict[str, Any]:
             "goal": None, "packages": [],
         }
 
+    package_evidence_available = bool(components.get("passing_package_currently_discoverable"))
     selection_reason = (
-        "The self-model has no integrity-checked successful self-repair package yet; the brain is prioritizing a first isolated candidate run."
+        "No currently discoverable passing package artifact is available to verify; the brain is prioritizing measured capability improvements without claiming that no earlier run passed."
     )
     if isinstance(goal, str):
         selected_goal = goal.strip()
         selection_reason = "Using explicitly supplied program-level goal."
-    elif components.get("first_end_to_end_run_verified"):
+    elif package_evidence_available:
         selected_goal, selection_reason = _goal_from_benchmark_evidence()
     else:
         selected_goal = model["program_level_priority"]["goal"]
@@ -239,54 +318,47 @@ def build_decision(*, goal: str | None = None) -> dict[str, Any]:
     }
 
 
-def execute_one_cycle(decision: dict[str, Any], *, provider_choice: str = "auto") -> dict[str, Any]:
+def execute_one_cycle(decision: dict[str, Any], *, provider_choice: str = "auto",
+                      provider: Any | None = None) -> dict[str, Any]:
     """Perform one bounded candidate cycle with durable checkpointing and memory logging."""
     if decision.get("action") != "prepare_and_validate_candidate":
         return decision
-    provider: Any | None = None
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ") + "-" + secrets.token_hex(6)
     task_id = f"brain-{stamp}"
     try:
-        if provider_choice == "claude" or (provider_choice == "auto" and _setting("ANTHROPIC_API_KEY")):
-            provider = ClaudeCodingProvider.from_project_config()
-        else:
-            provider = OllamaProposalProvider.from_project_config()
+        if provider is None:
+            use_claude = provider_choice == "claude" or (provider_choice == "auto" and _setting("ANTHROPIC_API_KEY"))
+            provider = (ClaudeCodingProvider if use_claude else OllamaProposalProvider).from_project_config()
+        if hasattr(provider, "health"):
             health = provider.health()
             if health.get("model_available") is not True:
                 return {**decision, "status": "blocked_model_unavailable",
                         "reason": "The configured loopback Ollama model is not available."}
         outcome = prepare_validated_durable(decision["goal"], task_id=task_id, provider=provider)
-        grounded_memory.record_memory(
-            kind="episode" if outcome.get("status") == "awaiting_owner_approval" else "failure",
-            topic_key=f"brain-cycle/{stamp.lower()}",
-            claim=f"Cycle {task_id} for goal '{decision['goal'][:120]}' finished with status={outcome.get('status')}.",
-            provenance=f"runtime_state/tasks/{task_id}.json",
-            confidence=0.98,
-            scope="research_public",
-        )
+        result = {**decision, "status": outcome.get("status", "work_finished"),
+                  "durable_task_id": task_id, "result": outcome}
     except (OSError, ValueError) as exc:
         detail = " ".join(str(exc).split())
         api_key = _setting("ANTHROPIC_API_KEY")
         if api_key:
             detail = detail.replace(api_key, "[redacted]")
-        try:
-            grounded_memory.record_memory(
-                kind="failure",
-                topic_key=f"brain-cycle/{stamp.lower()}",
-                claim=f"Cycle {task_id} stopped safely ({type(exc).__name__}): {detail[:240]}",
-                provenance=f"runtime_state/tasks/{task_id}.json",
-                confidence=0.95,
-                scope="research_public",
-            )
-        except ValueError:
-            pass
-        failed = {**decision, "status": "work_failed", "durable_task_id": task_id,
+        result = {**decision, "status": "work_failed", "durable_task_id": task_id,
                   "reason": f"Candidate work stopped safely ({type(exc).__name__}): {detail[:400]}"}
         if provider is not None and hasattr(provider, "budget_report"):
-            failed["claude_api_usage"] = provider.budget_report()
-        return failed
-    return {**decision, "status": outcome.get("status", "work_finished"),
-            "durable_task_id": task_id, "result": outcome}
+            result["claude_api_usage"] = provider.budget_report()
+
+    try:
+        grounded_memory.record_memory(
+            kind="episode" if result["status"] == "awaiting_owner_approval" else "failure",
+            topic_key=f"brain-cycle/{stamp.lower()}",
+            claim=f"Cycle {task_id} finished with status={result['status']}.",
+            provenance=f"runtime_state/tasks/{task_id}.json",
+            confidence=0.98,
+            scope="research_public",
+        )
+    except (OSError, ValueError):
+        result["memory_warning"] = "The cycle receipt could not be added to research memory."
+    return result
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -313,7 +385,9 @@ def main(argv: list[str] | None = None) -> int:
         with os.fdopen(fd, "w", encoding="utf-8") as stream:
             stream.write(rendered)
     print(rendered, end="")
-    return 0 if decision.get("status") in {"ready_to_work", "owner_review_required"} else 2
+    return 0 if decision.get("status") in {
+        "ready_to_work", "owner_review_required", "awaiting_owner_approval",
+    } else 2
 
 
 if __name__ == "__main__":
