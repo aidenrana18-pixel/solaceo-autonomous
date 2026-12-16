@@ -1,0 +1,65 @@
+"""Trial of the claim verifier on BIG-Bench Hard logic items, against a no-verifier baseline.
+
+    BBH_DATA_DIR=/path/to/bbh python scripts/bbh_trial.py --per-task 10 --budget 0.25
+
+PAID: calls claude-haiku-5-5 (about 3 calls per item). Run it only with Aiden's go-ahead.
+BBH is public and probably in the model's training data, so a good score here says little
+about generalisation. The data directory is outside the repo and must stay there (canary
+string). No sealed Solaceo sets are touched. Prints one JSON report; writes no files.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+from decimal import Decimal
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from solaceo_autonomous import bbh_adapter, claim_prompt  # noqa: E402
+
+DIRECT_SCHEMA = {"type": "object", "properties": {"answer": {"type": "string"}}, "required": ["answer"]}
+
+
+def run_trial(call_claim, call_direct, items, retries: int = 1) -> dict:
+    """call_claim(prompt) and call_direct(prompt) return raw model JSON text."""
+    rows = []
+    for item in items:
+        direct = bbh_adapter.score_direct(item, call_direct(bbh_adapter.direct_prompt(item)))
+        result = claim_prompt.solve(call_claim, bbh_adapter.problem_text(item), None, retries=retries)
+        first = bbh_adapter.score_claim(item, result["attempts"][0]["claim"])
+        final = bbh_adapter.score_claim(item, result["final"]["claim"])
+        rows.append({"task": item.task, "index": item.index, "direct": direct, "first": first,
+                     "final": final, "attempts": len(result["attempts"])})
+    return {"summary": bbh_adapter.summarise(rows), "rows": rows}
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--per-task", type=int, default=10)
+    parser.add_argument("--budget", default="0.25")
+    parser.add_argument("--seed", type=int, default=0)
+    args = parser.parse_args()
+    data_dir = os.environ.get("BBH_DATA_DIR")
+    if not data_dir:
+        raise SystemExit("Set BBH_DATA_DIR to the directory holding the BBH task JSON files.")
+    from solaceo_autonomous.planner_provider import CHEAPEST_CLAUDE_MODEL, ClaudeCodingProvider, _setting
+    provider = ClaudeCodingProvider(_setting("ANTHROPIC_API_KEY"), CHEAPEST_CLAUDE_MODEL,
+                                    run_budget_usd=Decimal(args.budget))
+    items = [i for task in bbh_adapter.TASKS
+             for i in bbh_adapter.load_items(data_dir, task, limit=args.per_task, seed=args.seed)]
+    report = run_trial(
+        lambda p: provider.complete_json_text(p, claim_prompt.API_SCHEMA, max_tokens=1500),
+        lambda p: provider.complete_json_text(p, DIRECT_SCHEMA, max_tokens=200),
+        items)
+    report.update(model=CHEAPEST_CLAUDE_MODEL, seed=args.seed, per_task=args.per_task,
+                  spend={"spent_usd": float(provider.spent_usd), "input_tokens": provider.input_tokens,
+                         "output_tokens": provider.output_tokens})
+    print(json.dumps(report, indent=1))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

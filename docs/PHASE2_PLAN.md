@@ -38,6 +38,24 @@ and temporal, symbolic maths.
 - Tests: `tests/test_claim_schema.py`. Run in a container only. **A Modal run of the full
   suite is still needed before any merge.**
 
+## Trials so far (16 Dec, Haiku, hand-written, 8 problems)
+
+Run 1: 8/8 verified, 7/8 correct against hand references ($0.0028). Run 2 (after tolerant
+name matching and a second independent formalisation): 8/8 correct, second opinion agreed
+7/8, the one miss being a naming false alarm, since fixed ($0.0052). Too small to measure
+anything. Verified-but-wrong is possible: the checker validates the model's own setup.
+
+## External set: BIG-Bench Hard (adapter built, not yet run)
+
+`bbh_adapter.py` maps boolean_expressions, web_of_lies and formal_fallacies (universal-only
+items) onto entailment claims and scores against BBH's own answers; `scripts/bbh_trial.py`
+compares claim+verifier against a no-verifier baseline on the same model. Oracle
+formalisations of all 500 boolean_expressions and web_of_lies items reproduce BBH's labels
+through the verifier, so the mapping is sound. The data stays outside the repo (canary
+string). BBH is public and probably in the model's training data; no probability task.
+Formal-fallacies scope is a crude text filter (140 of 250 pass). logical_deduction needs a
+constraint mode and causal_judgement fits nothing yet.
+
 ## Next steps, in order
 
 1. Done: claim schema. Still open: a prompt and translator that get a model to emit valid
