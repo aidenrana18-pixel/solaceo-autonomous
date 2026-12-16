@@ -507,3 +507,20 @@ found 15 ties won by both arms and one control-only win. Control 16/16,
 retrieval 15/16, exact McNemar p=1.0. Model spend was USD 0.0151386.
 The control ceiling blocked detection of gains on these tasks. Proceed with
 a harder Phase 5 experiment comparing shorter and more explicit instructions.
+
+## Phase 5 · Compare competing skill hypotheses
+
+First experiment ea7b415, seed 3008614644324223990, 12 cases with 13 choices
+each. The three arms were control, concise skill and explicit procedure.
+[Modal](https://modal.com/apps/abhirana2402/main/ap-TXXSqLvM2BDRrxfsAAaZuR)
+scored the completed pairs. 23 of 36 answers were missing, making every
+comparison inconclusive. The provider error classifier did not retain causes.
+Reported spend was USD 0.0378608.
+
+Rerun c0ff6fe, seed 6369730326370192805, eight fresh 11-choice tasks.
+[Modal](https://modal.com/apps/abhirana2402/main/ap-LWkIZmfiSNWoYgLhnYaVR3)
+confirmed all three arms solved the same 7/8. Every paired McNemar p was 1.0.
+No provider errors. Reported spend was USD 0.0123556. The rerun does not
+support selecting either prompt. Both raw summaries are in docs/reports/phase5.
+Consider executable planning and verification next. Phase 4 transfer remains
+unproven, and the eight-case result is too small to estimate equivalence.
