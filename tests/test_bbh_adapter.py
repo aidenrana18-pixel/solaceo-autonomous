@@ -204,3 +204,31 @@ def test_trial_survives_call_errors_and_stops_after_a_streak(tmp_path):
     good = json.dumps({"claim_json": json.dumps(claim(["true"], "true", "entails"))})
     report = ns["run_trial"](lambda p: good, flaky, items[:3])
     assert report["stopped_early"] is False and report["summary"]["by_task"]["boolean_expressions"]["errors"] == 1
+
+
+def test_parallel_trial_matches_serial_and_keeps_order(tmp_path):
+    import runpy
+    ns = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/bbh_trial.py"), run_name="not_main")
+    write(tmp_path, "boolean_expressions", [{"input": f"True and True is{' ' * i}", "target": "True"} for i in range(10)])
+    items = bbh.load_items(tmp_path, "boolean_expressions")
+    good = json.dumps({"claim_json": json.dumps(claim(["true"], "true", "entails"))})
+    direct = json.dumps({"answer": "True"})
+    made = []
+
+    def make():
+        made.append(1)
+        return (lambda p: good), (lambda p: direct)
+
+    serial = ns["run_trial"](*make(), items)
+    parallel = ns["run_trial_parallel"](make, items, workers=4)
+    assert [r["index"] for r in parallel["rows"]] == [i.index for i in items]
+    assert parallel["summary"] == serial["summary"] and not parallel["stopped_early"]
+    assert len(made) >= 2                                   # workers built their own clients
+
+    def boom():
+        def bad(prompt):
+            raise RuntimeError("down")
+        return bad, bad
+
+    out = ns["run_trial_parallel"](boom, items, workers=2)
+    assert out["stopped_early"] and len(out["rows"]) < len(items)
