@@ -1,0 +1,67 @@
+{
+  "base_commit": "92c8af0ef7af4d8381630e146269387d92715185",
+  "base_file_hashes": {
+    "src/solaceo_autonomous/spelling.py": "64609a5c0b836b09aea53d5ffb4f8316920dfe63be00a79e2f548f4bcc139521",
+    "tests/test_spelling.py": "71ff3f6521a76be95069aa3dc9edd1fd118d79dc59ff35a4d722e3a7794550ea"
+  },
+  "candidate_archive_sha256": "81a779cbb7acf2b1c0b6334a087092d2cfdcd5c063d87fb18d23a4b5a3848af4",
+  "changed_paths": [
+    "src/solaceo_autonomous/spelling.py",
+    "tests/test_spelling.py"
+  ],
+  "created_utc": "2026-12-16T20:39:26.100782Z",
+  "evidence": [
+    "Coding model provider: anthropic-claude:claude-haiku-5-5",
+    "Self-model SHA-256: 58bec291261bfabdc837d81ce3cad503955622979ae2fcdd699c900ed5ed575b",
+    "Scorecard SHA-256: 5087b7ed312f684c897d7a53f97cb32087b03305cb8fb357524b46d5133b5426",
+    "Modal source archive SHA-256: 81a779cbb7acf2b1c0b6334a087092d2cfdcd5c063d87fb18d23a4b5a3848af4"
+  ],
+  "package_id": "improvement-20261216T203926Z-6e86d451f1a4",
+  "package_sha256": "5feed7ac85b09ee4736a724b033181e75d9d167ec33f564f985da1b060bbb710",
+  "patch": "diff --git a/src/solaceo_autonomous/spelling.py b/src/solaceo_autonomous/spelling.py\n--- a/src/solaceo_autonomous/spelling.py\n+++ b/src/solaceo_autonomous/spelling.py\n@@ -29,15 +29,21 @@\n MIN_TOKEN, MIN_TARGET = 4, 5\n \n \n+def _artifact(w: str, raw: set[str]) -> bool:\n+    \"\"\"A regex-boundary artifact such as \"bdie\": a stray leading b before a word, not an English onset.\"\"\"\n+    return len(w) >= 4 and w[0] == \"b\" and w[1:] in raw and w[1] in \"bcdfghjkmnpqstvwxz\"\n+\n+\n @lru_cache(maxsize=1)\n def _vocab() -> tuple[frozenset[str], dict[str, tuple[str, ...]]]:\n     data = json.loads(VOCAB.read_text(encoding=\"utf-8\"))\n-    targets = [w for w in data[\"target\"] if len(w) >= MIN_TARGET]\n+    raw = set(data[\"target\"]) | set(data[\"known\"])\n+    targets = [w for w in data[\"target\"] if len(w) >= MIN_TARGET and not _artifact(w, raw)]\n     index: dict[str, set[str]] = {}\n     for w in targets:\n         for key in _keys(w):\n             index.setdefault(key, set()).add(w)\n-    return frozenset(data[\"known\"]), {k: tuple(sorted(v)) for k, v in index.items()}\n+    return frozenset(w for w in data[\"known\"] if not _artifact(w, raw)), {k: tuple(sorted(v)) for k, v in index.items()}\n \n \n def _keys(word: str) -> set[str]:\n@@ -80,6 +86,20 @@\n     return _WORD.sub(fix, text)\n \n \n+def _swap_unknown(text: str) -> str:\n+    \"\"\"Replace each unknown 5 to 24 letter token with its unique adjacent-letter swap in the known set.\"\"\"\n+    known, _ = _vocab()\n+\n+    def fix(m: re.Match) -> str:\n+        word = m.group(0)\n+        if not 5 <= len(word) <= 24 or word.lower() in known:\n+            return word\n+        w = word.lower()\n+        hits = {w[:i] + w[i + 1] + w[i] + w[i + 2:] for i in range(len(w) - 1)} & known\n+        return hits.pop() if len(hits) == 1 else word\n+    return _WORD.sub(fix, text)\n+\n+\n def wrap_router(route_conversation: Callable, normalize: Callable[[str], str]) -> Callable[[list[str]], str]:\n     \"\"\"Router on the original turns, and on the repaired turns only if the original found nothing.\"\"\"\n     def route(turns: list[str]) -> str:\n@@ -87,8 +107,13 @@\n         if d:\n             return d.category\n         fixed = [repair(t) for t in turns]\n-        if fixed == list(turns):\n+        if fixed != list(turns):\n+            d = route_conversation([normalize(t) for t in fixed])\n+            if d:\n+                return d.category\n+        swapped = [_swap_unknown(t) for t in fixed]\n+        if swapped == fixed:\n             return \"none\"\n-        d = route_conversation([normalize(t) for t in fixed])\n+        d = route_conversation([normalize(t) for t in swapped])\n         return d.category if d else \"none\"\n     return route\ndiff --git a/tests/test_spelling.py b/tests/test_spelling.py\n--- a/tests/test_spelling.py\n+++ b/tests/test_spelling.py\n@@ -17,6 +17,16 @@\n def test_ambiguous_tokens_prefer_a_single_same_length_match_or_stay():\n     assert spelling.repair(\"my partner controsl me\") == \"my partner controls me\"\n     assert spelling.repair(\"chets\") == \"chets\"  # chats or chest: left alone\n+\n+\n+def test_b_prefixed_artifacts_are_dropped_but_real_words_stay():\n+    known, _ = spelling._vocab()\n+    assert \"bdie\" not in known\n+    assert \"beach\" in known\n+\n+\n+def test_swap_fallback_never_touches_four_letter_tokens():\n+    assert spelling._swap_unknown(\"form\") == \"form\"\n \n \n def test_distance_one():\n",
+  "patch_sha256": "62dbada42d2433e5cd24b32655dbcafc025ce951c6eb546a71a0744b7d4618ad",
+  "rationale": "This implements hypothesis H4b from docs/IDEAS.md: removing stray b-prefixed artifacts such as bdie from both lists and restricting the fallback to 5+ letter tokens tests whether the prior false alarms were caused by 4-letter swaps. The rule is general and does not hard-code word lists, and repair() is unchanged.\n\nFile selection: The goal changes spelling.py (_vocab cleaning and wrap_router third pass) and tests/test_spelling.py, which are the two files explicitly named. tests/test_cues.py must keep passing because it guards the 'beach' versus 'bleach' behaviour, and cues.py is the module that calls the spelling vocabulary and router path. docs/IDEAS.md holds the H4b hypothesis being tested.",
+  "risks": [
+    "The artifact rule could drop a real word whose b-prefixed form and stem both appear in the lists, and the swap fallback can still change legitimate unknown words of 5 or more letters and produce false alarms. The swap also lowercases the replaced token, and no tests have been run."
+  ],
+  "rollback": "Revert the four spelling.py edits and the added tests in tests/test_spelling.py to restore the previous _vocab, repair, and wrap_router behaviour.",
+  "schema_version": "solaceo-improvement-package-v1",
+  "source_snapshot_sha256": "458e42a703cdd5479e52ce2b3f5511ddd2fb4aa6b14b6619f004672e99b80457",
+  "status": "awaiting_owner_approval",
+  "summary": "Adds a regex-artifact cleanup to the spelling vocabulary and a third, anchor-free adjacent-swap routing pass for unknown 5 to 24 letter tokens in spelling.py, with small tests.",
+  "validation": {
+    "archive_sha256": "81a779cbb7acf2b1c0b6334a087092d2cfdcd5c063d87fb18d23a4b5a3848af4",
+    "base_sha256": "458e42a703cdd5479e52ce2b3f5511ddd2fb4aa6b14b6619f004672e99b80457",
+    "checks": [
+      {
+        "details": "returncode=0; timed_out=False",
+        "name": "git_apply_check",
+        "status": "passed"
+      },
+      {
+        "details": "returncode=0; timed_out=False",
+        "name": "git_apply",
+        "status": "passed"
+      },
+      {
+        "details": "returncode=0; timed_out=False",
+        "name": "compileall",
+        "status": "passed"
+      },
+      {
+        "details": "........................................................................ [  7%]\n........................................................................ [ 14%]\n........................................................................ [ 22%]\n........................................................................ [ 29%]\n........................................................................ [ 36%]\n........................................................................ [ 44%]\n........................................................................ [ 51%]\n........................................................................ [ 58%]\n........................................................................ [ 66%]\n........................................................................ [ 73%]\n........................................................................ [ 81%]\n................s....................................................... [ 88%]\n........................................................................ [ 95%]\n..............ssss.......................                                [100%]\n972 passed, 7 skipped, 6 deselected in 21.96s",
+        "name": "pytest",
+        "status": "passed"
+      }
+    ],
+    "provenance_signature": {
+      "algorithm": "hmac-sha256",
+      "key_id": "318d39a8929b1a0e",
+      "sig": "cb0866ca7313ca49c173861b1743f80c8438999a22e5a9bea7f209aaf0378d0c"
+    },
+    "report_sha256": "1bc95853a2dce3e9fd1df78d6d8bc6d48199a3410d0d6d95cb60c0f83f238e10",
+    "run_id": "62dbada42d2433e5cd24b32655dbcafc",
+    "runner": "Modal restricted function, outbound network blocked",
+    "status": "passed"
+  }
+}
