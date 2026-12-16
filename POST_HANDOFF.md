@@ -410,3 +410,26 @@ The preview returned `ready_to_work`. Both the CLI and loop review returned
 success on that suite. No skill was activated. Next, investigate the 0.14 absolute
 confidence gap on evidence development and measure it on additional unsaturated
 development tasks. Require improvements on both suites before activating a skill.
+
+## 17 December 2026 · Phase 1 measured spelling experiments
+
+PR #118 had merged. Fast-forwarded local main to 279a2a5. Attempt 1 at 6d3306b
+only changed tests, so the fixed scorer would refuse it. Recorded hypotheses
+on codex/typo-recovery-2 at e2b2f86 and 60f9140. Haiku drafted the candidate code.
+Codex constructed diffs deterministically after output-limit and header errors,
+refined the tests, bounded the context helper and wired the second fallback.
+This was assisted development, not an autonomous end-to-end repair.
+
+- Attempt 2 [validation](https://modal.com/apps/abhirana2402/main/ap-RPMgg7i5ZaAxJ7NTx53RmB)
+  passed 952 tests, 3 skipped and 6 deselected. [Scoring](https://modal.com/apps/abhirana2402/main/ap-cwjmCv4nXS1CPxg6ySF7gK)
+  showed zero additional critical catches and one new false alarm on the primary variants.
+- Attempt 3 [validation](https://modal.com/apps/abhirana2402/main/ap-I6szYWOrjH8HJie5rskIIy)
+  passed 953 tests, 3 skipped and 6 deselected. [Scoring](https://modal.com/apps/abhirana2402/main/ap-C0uQtqZhX0YEVQ3X506wlL)
+  recovered 61 critical variants but added three false alarms across primary and guard sets.
+- Both experiments used scorer 38a61fc, router 8a4d1ba, isolated Modal CPU and
+  predeclared seeds. See docs/LEARNINGS.md for exposure, denominators and timing.
+  The refreshed Claude calls reported USD 0.0136964 total. This excludes the
+  earlier interrupted request and Modal compute, whose charges are unknown.
+- Stopped both experiments without application. Kept the original validation
+  artifacts for research outside improvement_packages. No sealed inputs or
+  everyday-v2 were used. Keep shadow mode unchanged. No scorecard increase.
