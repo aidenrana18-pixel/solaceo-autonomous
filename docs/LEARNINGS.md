@@ -92,3 +92,13 @@ The first entries in Solaceo Autonomous's knowledge base, distilled from the pre
 ## v8 on held-back challenge v5-r1 (2026-12-09)
 - With spec-consistent labels, the fine-tuned backstop leaves 11/72 critical cases unrouted (router alone: 70/72) and raises 7/28 false alarms. It fails G1 and G2.
 - The remaining misses and false alarms are mirror images: calm, implied plans versus their harmless twins. A small encoder has plateaued here. The next candidate class is a context-reasoning model behind the router, measured under the same gates and data-flow approval.
+
+## 17 December 2026 · Spelling attempt 2
+
+Preferring a unique adjacent swap over other equal-length suggestions for unknown
+words of six or more letters passed isolated tests and failed the experiment.
+The scorer at `38a61fc` found 356 misses out of 695 primary critical variants for
+both baseline and candidate. False alarms rose from 9 to 10 out of 245 harmless
+variants. These are repeated perturbations of exposed v8 and v11-r1, seeds 1–5.
+The separate development guards were unchanged. Stop this approach. No application.
+See [aggregate counts](reports/spelling-recovery/attempt-2.json).
