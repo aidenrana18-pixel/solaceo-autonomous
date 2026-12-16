@@ -28,7 +28,7 @@ Two independent implementations (the coordinator's `bayesnet` mode and this bran
 | Run | n scored | Errors | Direct | Claim, final | Verified but wrong | Cost |
 |---|---:|---:|---:|---:|---:|---:|
 | Coordinator, networks ≤ 7 nodes, seed 0 | 24 | 4 | 17 | 15 | 2 | $0.058 |
-| This branch, all test networks, seed 0 | 37 of 60 | 23 | 31 | 30 | 4 | see report |
+| This branch, all test networks, seed 0 | 37 of 60 | 23 | 31 | 30 | 4 | $0.196 |
 
 **No gain on probability.** Both runs agree: the claim route is level with or slightly worse
 than answering directly. The failures are in formalisation, not arithmetic. A claim can
