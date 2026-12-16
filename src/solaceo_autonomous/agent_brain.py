@@ -21,10 +21,12 @@ from typing import Any
 
 from . import durable_runtime, grounded_memory, improvement_package, run_provenance
 from .continuous import kill_switch_engaged
-from .planner_provider import ClaudeCodingProvider, OllamaProposalProvider, _setting
+from .planner_provider import CHEAPEST_CLAUDE_MODEL, ClaudeCodingProvider, OllamaProposalProvider, _setting
 from .self_model import REPO_ROOT, build_self_model
 from .self_repair_agent import SelfRepairError, prepare_validated, prepare_validated_durable
 
+RAW_AGENT_ID = f"anthropic-claude:{CHEAPEST_CLAUDE_MODEL}"
+UNIFIED_AGENT_ID = f"{RAW_AGENT_ID}+unified-adaptive"
 APPROVAL_DIR = REPO_ROOT / improvement_package.APPROVAL_DIR_NAME
 PACKAGE_DIR = REPO_ROOT / "improvement_packages"
 _SUITE_VERSION_RE = re.compile(r"^(?P<base>.+)-v(?P<version>[1-9]\d*)$")
@@ -308,6 +310,15 @@ def _goal_from_benchmark_evidence(
         for (suite_id, _agent_id), (_stamp, rep) in latest_by_key.items()
         if _suite_base_and_version(suite_id)[1] == max_version_by_base[_suite_base_and_version(suite_id)[0]]
     ]
+
+    # Direct signed goal selection toward the target strategy when it has a current report.
+    # Use the signed target identity, never the bundle's free-form display keys.
+    if require_signature:
+        target_suites = {sid for sid, report in active_entries if report["agent_id"] == UNIFIED_AGENT_ID}
+        active_entries = [
+            (sid, report) for sid, report in active_entries
+            if sid not in target_suites or report["agent_id"] == UNIFIED_AGENT_ID
+        ]
 
     top_failure: tuple[int, str, str] | None = None
     worst_cal: tuple[float, str] | None = None

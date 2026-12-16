@@ -266,12 +266,16 @@ def _read_only_skill_review(results_dir: Path | None = None) -> dict[str, Any]:
     for (suite_id, agent_id), (_stamp, rep) in latest_by_key.items():
         by_suite.setdefault(suite_id, {})[agent_id] = rep
 
+    # Use the predeclared comparison whenever a signed Unified run is present.
+    # Searching the reverse direction or a weaker baseline would bias eligibility.
+    target = (brain.RAW_AGENT_ID, brain.UNIFIED_AGENT_ID)
+    has_target = any(brain.UNIFIED_AGENT_ID in agents for agents in by_suite.values())
     pair_suites: dict[tuple[str, str], list[tuple[str, dict[str, Any], dict[str, Any]]]] = {}
     for suite_id, agents in sorted(by_suite.items()):
         agent_ids = sorted(agents)
         for base_id in agent_ids:
             for cand_id in agent_ids:
-                if base_id == cand_id:
+                if base_id == cand_id or (has_target and (base_id, cand_id) != target):
                     continue
                 pair_suites.setdefault((base_id, cand_id), []).append(
                     (suite_id, agents[base_id], agents[cand_id])

@@ -201,6 +201,31 @@ def test_goal_selection_ignores_unsigned_when_required_and_prefers_v2_over_v1(
     assert "legacy_v1_bug" not in targeted_decision["goal"]
 
 
+def test_signed_target_guides_goals_and_review_without_baseline_shopping(tmp_path, monkeypatch):
+    _setup_provenance_key(tmp_path, monkeypatch)
+    for suite in ("general_suite_evidence_dev_v2.json", "general_suite_hard_v2_dev_v1.json"):
+        raw = rp.sign_payload(_dev_report(suite, agent_id=brain.RAW_AGENT_ID))
+        weak = rp.sign_payload(_dev_report(suite, agent_id="specialist", failures=(0, 1)))
+        unified = rp.sign_payload(_dev_report(suite, agent_id=brain.UNIFIED_AGENT_ID))
+        # Misleading display names must not change the signed identity.
+        bundle = rp.sign_payload({"reports": {"unified": weak, "control": raw, "other": unified}})
+        (tmp_path / suite).write_text(json.dumps(bundle))
+
+    goal, _ = brain._goal_from_benchmark_evidence(tmp_path, require_signature=True)
+    assert goal == brain._DEFAULT_BENCHMARK_GOAL
+    review = loop._read_only_skill_review(tmp_path)
+    assert review["decision"] == "ineligible"
+    assert review["evidence"][0]["baseline_wins"] == review["evidence"][0]["tasks"]
+
+    failing = rp.sign_payload(_dev_report(
+        suite, agent_id=brain.UNIFIED_AGENT_ID, failures=(1,), failure_tag="target_failure",
+    ))
+    (tmp_path / suite).write_text(json.dumps(rp.sign_payload({"reports": {"a": weak, "b": failing}})))
+    goal, _ = brain._goal_from_benchmark_evidence(tmp_path, require_signature=True)
+    assert "target_failure" in goal
+    assert loop._read_only_skill_review(tmp_path)["decision"] == "skipped"
+
+
 def test_receipts_follow_exact_owner_decisions(tmp_path, monkeypatch):
     package = {"package_id": "improvement-20261217T120000Z-0123456789ab",
                "patch_sha256": "a" * 64, "package_sha256": "b" * 64}
