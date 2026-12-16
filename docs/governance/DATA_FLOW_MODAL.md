@@ -6,6 +6,7 @@ that synthetic test data would be sent there). Same scope as `DATA_FLOW_LLM_JUDG
 ## What is sent
 
 - This repository's files (code, docs, registered `synthetic_development` datasets), without `.git`.
+- For the manual `redteam` task, the selected failure-analysis artifact (case IDs, labels, mechanism tags, counts and digests, no message text) and any existing generated red-team draft files in the checkout. The task generates more synthetic drafts and returns them to the checkout without registering or pushing them.
 - The Solaceo AI router checkout at the pinned commit (code only, no data).
 - No user, member, clinical or production data. The control plane still refuses any other
   dataset class, and the policy in `src/solaceo_autonomous/policy.json` is unchanged.
@@ -21,9 +22,10 @@ that synthetic test data would be sent there). Same scope as `DATA_FLOW_LLM_JUDG
 
 ## What comes back
 
-Only the run's records (`registry.jsonl`, `runs/<run_id>`) and reports under `docs/reports`,
-which are committed to a `solaceo-results/modal-*` branch for review. Nothing is merged or
-promoted by the run.
+Evaluation runs return records (`registry.jsonl`, `runs/<run_id>`) and reports under `docs/reports`,
+which are committed to a `solaceo-results/modal-*` branch for review. The manual `redteam` task
+returns its draft JSONL to the checkout without pushing a branch. Nothing is merged or promoted by
+these runs.
 
 ## Not covered
 
