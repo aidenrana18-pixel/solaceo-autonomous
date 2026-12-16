@@ -447,3 +447,15 @@ passed 969, skipped 2, with 87.8% overall coverage and all safety modules at
 least 90%. The scorecard remained 5.2. No live model calls for this change.
 The test snapshot excluded reserved data. Use a restricted checkout for future
 experiments, since ledger status alone does not exclude v9 and everyday-v2.
+
+## 17 December 2026 · Phase 2 merged, branch cleanup, Phase 3 handoff
+
+- PR #123 merged at Aiden's request (main 41f7b23): Phase 1 self-repair work and the Phase 2
+  reasoning checkers. Full Modal suite on the merged head: 1,057 passed, 2 skipped.
+- Phase 2 result: on 120 fresh BBH logic items, Haiku scored 104 answering directly and 120 with
+  checked claims, with 0 false passes. No gain on QUITE probability. See `docs/PHASE2_RESULTS.md`.
+  Haiku spend about US$0.40 across all trials.
+- Deleted 26 fully-merged remote branches at Aiden's request; the names and tips are in
+  `docs/HANDOFF_2026-12-17_PHASE3.md` appendix A.
+- Wrote `docs/HANDOFF_2026-12-17_PHASE3.md` (current state, ten-phase progress, Phase 3 plan) and
+  pointed `AGENTS.md` at it.
