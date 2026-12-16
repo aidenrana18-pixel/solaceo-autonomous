@@ -210,6 +210,7 @@ def retrieve_memories(
     kinds: set[str] | None = None,
     include_stale: bool = False,
     active_only: bool = False,
+    prefer_complete_words: bool = False,
     limit: int = 10,
     memory_path: Path = DEFAULT_MEMORY_PATH,
     now: datetime | None = None,
@@ -222,7 +223,7 @@ def retrieve_memories(
     terms = {w for w in re.findall(r"[a-z0-9_]+", query.lower()) if len(w) >= 2}
 
     entries = _load_entries(memory_path)
-    results: list[tuple[int, dict[str, Any]]] = []
+    results: list[tuple[int, int, dict[str, Any]]] = []
     conflicts: list[dict[str, Any]] = []
     stale_skipped = 0
 
@@ -247,7 +248,10 @@ def retrieve_memories(
             continue
 
         item = {**entry, "effective_status": effective_status}
-        results.append((score, item))
+        whole_word_score = 0
+        if prefer_complete_words and terms:
+            whole_word_score = len(terms & set(re.findall(r"[a-z0-9_]+", haystack)))
+        results.append((whole_word_score, score, item))
         if effective_status == "conflicted":
             conflicts.append({
                 "memory_id": entry["memory_id"],
@@ -256,8 +260,10 @@ def retrieve_memories(
                 "conflicts_with": entry.get("conflicts_with", []),
             })
 
-    results.sort(key=lambda pair: (-pair[0], -float(pair[1].get("confidence", 0.0)), pair[1]["memory_id"]))
-    matched = [item for _, item in results[:limit]]
+    results.sort(key=lambda match: (
+        -match[0], -match[1], -float(match[2].get("confidence", 0.0)), match[2]["memory_id"]
+    ))
+    matched = [item for _, _, item in results[:limit]]
     return {
         "query": query,
         "count": len(matched),
@@ -537,6 +543,7 @@ def retrieve_skills(
         allowed_scopes={"research_public"},
         kinds={"skill"},
         active_only=True,
+        prefer_complete_words=True,
         limit=limit,
         memory_path=memory_path,
     )

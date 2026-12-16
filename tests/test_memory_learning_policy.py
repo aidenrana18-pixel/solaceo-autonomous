@@ -452,3 +452,19 @@ def test_package_memory_skips_tampered_package_or_approval(tmp_path: Path, tampe
 
     assert result["newly_recorded"] == 0
     assert not memory_path.exists()
+
+
+@pytest.mark.parametrize(("term", "substring"), [("port", "support"), ("plan", "planet"), ("stage", "backstage")])
+def test_retrieval_prefers_a_relevant_skill_over_more_confident_substrings(tmp_path, term, substring):
+    path = tmp_path / "skills.jsonl"
+    distractor = gm.synthesize_skill(skill_name=substring, checklist=f"Review {substring}.",
+                                     confidence=.99, provenance="synthetic", memory_path=path)
+    relevant = gm.synthesize_skill(skill_name=term, checklist=f"Confirm the {term} during setup.",
+                                   confidence=.8, provenance="synthetic", memory_path=path)
+    gm.synthesize_skill(skill_name=term, checklist=f"Internal {term}.", scope="research_internal",
+                        confidence=1.0, provenance="synthetic", memory_path=path)
+    query = f"{term} after restart"
+    baseline = gm.retrieve_memories(query, kinds={"skill"}, active_only=True, limit=1, memory_path=path)
+    ranked = gm.retrieve_skills(query, limit=1, memory_path=path)
+    assert baseline["entries"][0]["memory_id"] == distractor["memory_id"]
+    assert ranked["entries"][0]["memory_id"] == relevant["memory_id"]

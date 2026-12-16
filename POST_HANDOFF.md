@@ -477,3 +477,18 @@ interventions and counterfactuals, with tested confounding and mediation cases.
 The [full Modal suite](https://modal.com/apps/abhirana2402/main/ap-EUAX9nFSZwvd04Bm2u3UHf)
 passed 1,082 tests with two skips. Coverage was 87.8% overall and at least 90%
 in the safety modules. See docs/PHASE3_RESULTS.md for usage and limitations.
+
+## 17 December 2026 · Phase 4 skill retrieval
+
+Whole-word matches now rank ahead of substring-only matches for active public
+skills. Other memory retrieval keeps its original ranking. On three synthetic
+queries with higher-confidence substring distractors, the previous ranking
+selected 0/3 relevant skills first and the new ranking selected 3/3. The
+queries included an internal skill to check scope. This measures retrieval
+on fixtures. Transfer on independently authored tasks remains open.
+
+[Modal](https://modal.com/apps/abhirana2402/main/ap-sDoNhLoxCrmO1RMHT6vsZI)
+passed 1,085 tests with two skips, 87.8% coverage and all safety modules at
+least 90%. Next measure reuse on unfamiliar tasks and test revocation against
+the same held-aside evaluation. Preserve Phase 3 prediction collection over
+future changes and keep Phases 5–10 in order.

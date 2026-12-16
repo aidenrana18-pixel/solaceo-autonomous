@@ -97,3 +97,12 @@ Start causal simulation with explicit binary structural equations. Check
 interventions and counterfactuals against hand-calculated results, including
 confounding, mediation and impossible observations. Bound enumeration and
 reject incomplete models. Advance to memory consolidation after these checks.
+
+## Phase 4 · Retrieve a learned skill in a new context
+
+Prefer whole-word matches when ranking active public skills. Existing
+substring matches remain a fallback. Seed dated synthetic skills and
+compare the first result on short queries that reuse vocabulary in a new
+context. Include higher-confidence distractors and internal skills. Stop
+on scope leakage or a regression in existing retrieval tests. This first
+check measures retrieval. A later paired task run will measure transfer.
