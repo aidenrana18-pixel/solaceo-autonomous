@@ -45,16 +45,16 @@ def optimum(task):
     return list(min(options)[-1])
 
 
-def freeze(seed):
+def freeze(seed, *, per_family=8, choices=9, arms=ARMS):
     rng = Random(seed)
     tasks = []
     for family in SKILLS:
-        for index in range(8):
-            names = sorted(rng.sample(["".join(p) for p in product_ids()], 9))
+        for index in range(per_family):
+            names = sorted(rng.sample(["".join(p) for p in product_ids()], choices))
             rows = [{"id": name, "cost": rng.randint(2, 9)} for name in names]
             task = {"id": f"{family}-{index + 1}", "family": family, "rows": rows}
             if family == "prerequisite-budget":
-                task["budget"] = rng.randint(15, 24)
+                task["budget"] = rng.randint(15, 24) + (choices - 9) * 2
                 for i, row in enumerate(rows):
                     row["value"] = rng.randint(0, 18)
                     row["requires"] = sorted(rng.sample(names[:i], rng.randint(0, min(i, 2))))
@@ -62,7 +62,7 @@ def freeze(seed):
                 task["windows"] = list(range(7))
                 for i, row in enumerate(rows):
                     row["windows"] = sorted({i % 7, *rng.sample(task["windows"], rng.randint(1, 3))})
-            order = list(ARMS)
+            order = list(arms)
             rng.shuffle(order)
             task["order"] = order
             tasks.append(task)
@@ -86,13 +86,22 @@ def prompt(task):
     return f"{goal}\nReturn only the selected IDs.\n{json.dumps(data)}"
 
 
-def collect(tasks, key):
+def collect(tasks, key, *, skill_arms=None):
+    if skill_arms is None:
+        skill_arms = {"retrieval": SKILLS}
     with TemporaryDirectory(prefix="skill-transfer-") as directory:
         path = Path(directory) / "skills.jsonl"
-        for family, text in SKILLS.items():
-            synthesize_skill(skill_name=family, checklist=text, provenance="frozen-study-design", memory_path=path)
-        claims = {family: retrieve_skills(family.replace("-", " "), limit=1, memory_path=path)["entries"][0]["claim"]
-                  for family in SKILLS}
+        claims = {}
+        for arm, skills in skill_arms.items():
+            arm_store = path.with_name(arm + ".jsonl")
+            for family, content in skills.items():
+                synthesize_skill(skill_name=family, checklist=content,
+                                 provenance="frozen-study-design", memory_path=arm_store)
+            claims[arm] = {
+                family: retrieve_skills(family.replace("-", " "), limit=1,
+                                        memory_path=arm_store)["entries"][0]["claim"]
+                for family in skills
+            }
     groups = [tasks[i::4] for i in range(4)]
 
     def worker(group):
@@ -102,8 +111,8 @@ def collect(tasks, key):
             pair = {}
             for arm in task["order"]:
                 question = prompt(task)
-                if arm == "retrieval":
-                    question += "\nRelevant stored skill: " + claims[task["family"]]
+                if arm in claims:
+                    question += "\nRelevant stored skill: " + claims[arm][task["family"]]
                 try:
                     pair[arm] = json.loads(provider.complete_json_text(question, SCHEMA, max_tokens=2200))
                 except (OSError, ValueError, RuntimeError) as exc:

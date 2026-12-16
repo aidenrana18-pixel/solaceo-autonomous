@@ -118,3 +118,13 @@ Stop on incomplete pairs or added task regressions. Report paired counts by
 family and exact McNemar p. Treat a tie or mixed result as grounds for a
 targeted Phase 5 experiment. Keep any gain provisional pending independent
 tasks. Use a scratch memory store and preserve the live store.
+
+## Phase 5 · Competing hypotheses about retrieved procedures
+
+Phase 4 hit a control ceiling. Freeze a new task seed with thirteen choices
+per case and six cases per family. Compare no skill, the original concise
+skill, and a more explicit procedure on the same cases. If the concise note
+helps, it supports a useful reminder. If only the procedure helps, evaluate
+the additional steps and check whether extra inference effort explains the
+result. If neither helps, test using the procedure with an executable tool.
+Stop this trial after 36 calls and report incomplete cases, gains and losses.
