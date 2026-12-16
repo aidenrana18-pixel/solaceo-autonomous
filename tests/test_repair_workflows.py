@@ -535,7 +535,7 @@ def test_draft_patch_realigns_unique_miscounted_hunk_headers(tmp_path, monkeypat
         f"diff --git a/{target} b/{target}\n"
         f"--- a/{target}\n"
         f"+++ b/{target}\n"
-        "@@ -99,3 +99,3 @@\n"
+        "@@ -99,9 +99,9 @@\n"
         " c = 3\n"
         "-d = 4\n"
         "+d = 40\n"
