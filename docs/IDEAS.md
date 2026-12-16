@@ -167,3 +167,11 @@ Use sample energy to check claims that a timestamped interval is quiet or
 audible in a synthetic recording. Preserve the text claim and report the
 measured interval. Check agreement, contradiction and incomplete recordings.
 This tests cross-modal evidence with known answers and no paid calls.
+
+## Phase 10 · Separate independent capability measurement
+
+Implement the ten dimensions and weights from the plan. The evaluator freezes
+the manifest and grades the same task IDs for both systems. Confirm partial
+studies expose their missing dimensions and cannot yield a complete score.
+Keep public studies and locally authored development evidence documented
+without using them as a substitute for the independent scorecard.

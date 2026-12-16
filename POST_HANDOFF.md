@@ -568,3 +568,19 @@ speech or sound sources.
 [Modal](https://modal.com/apps/abhirana2402/main/ap-fIDFWxUml474uTooTMtTPQ)
 passed 1,095 tests with two skipped, 87.8% coverage and safety modules at
 least 90%.
+
+## Phase 10 · Independent capability evaluation
+
+Added the ten-dimension scorecard and evaluator protocol in
+docs/INDEPENDENT_CAPABILITY_SCORECARD.md. It validates a frozen manifest
+digest and complete paired grading, reports uncertainty and discordant
+counts by dimension, and withholds the full score when a dimension is
+unmeasured. Fixture authorship declarations test the contract only.
+An independently authored held-aside study still needs to be supplied.
+
+[Modal](https://modal.com/apps/abhirana2402/main/ap-FmZtMwr7sopP4bsh61sjMx)
+passed 1,097 tests with two skips, 87.7% overall coverage and all safety
+modules at least 90%. The downstream scorecard remains 5.2. Phase 4 and 5
+reported total model spend USD 0.0653550, excluding Modal compute.
+The stack from Phase 4 onward is in draft PRs. No approval packages were
+applied or deployed.
