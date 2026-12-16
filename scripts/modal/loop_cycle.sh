@@ -3,7 +3,8 @@
 # minus the GitHub-only parts. Called by `loop` in scripts/modal/solaceo_ci.py from a fresh clone of main,
 # with Ollama serving SOLACEO_LOCAL_MODEL and MiniLM verified in SOLACEO_MODELS_DIR.
 #
-# Exit codes: 0 cycles recorded and pushed, 3 nothing new to record, anything else a failure.
+# Exit codes: 0 cycles recorded and pushed, 3 nothing new to record, 4 needs a human (nothing run),
+# anything else a failure.
 # Writes the pushed branch's relation ("fresh" when it was restarted from main) to $WORK/relation.
 set -euo pipefail
 
@@ -46,7 +47,10 @@ python -m solaceo_autonomous.continuous --planner invent --goal "$SOLACEO_GOAL" 
   --interval-minutes 1 --attest-development-only | tee "$WORK/cycle-log.jsonl"
 code=${PIPESTATUS[0]}
 set -e
-[ "$code" = 0 ] || [ "$code" = 4 ] || exit "$code"
+# 4 = the inventor stopped for a human (plateau, budget used or no approved operation). Nothing was
+# run, so record nothing (it used to push a "Record 0 governed cycle(s)" commit) and let the caller say so.
+[ "$code" != 4 ] || exit 4
+[ "$code" = 0 ] || exit "$code"
 git status --porcelain -- "$REGISTRY" | grep -q . || exit 3
 
 # Record on the rolling results branch (as in the workflow's "Record" step).

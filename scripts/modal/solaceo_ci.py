@@ -331,6 +331,8 @@ def loop() -> None:
     if r.returncode == 3:
         state["loop_last_ok"] = time.time()  # ran fine, nothing new to record
         return
+    if r.returncode == 4:
+        return  # needs a human (plateau/budget): not healthy, so the silence alert in `poll` still fires
     if r.returncode:
         return  # the silence alert in `poll` reports it if this keeps happening
     state["loop_last_ok"] = time.time()
@@ -356,6 +358,8 @@ def check_loop() -> None:
         last = state.get("loop_last_result") or {}
         body = ("The daily autonomy loop on Modal (`loop` in scripts/modal/solaceo_ci.py) has not recorded "
                 f"a cycle for {LOOP_SILENCE_HOURS} hours.\n\nLast run exit code: `{last.get('code', 'none yet')}`"
+                + (" (4 = the inventor stopped for a human: add data or a new idea, or point "
+                   "`config/solaceo-loop.env` at another dataset)" if last.get("code") == 4 else "") +
                 f"\n\n```\n{last.get('tail', '')}\n```\n\nThis issue closes itself after the next good run.")
         state["loop_issue"] = gh("POST", f"repos/{REPO}/issues", {"title": LOOP_ISSUE_TITLE, "body": body})["number"]
     elif issue:
