@@ -1,0 +1,78 @@
+{
+  "source": "https://github.com/suzgunmirac/BIG-Bench-Hard",
+  "commit": "9ee07bd481feebf959a6b59d61ea57bdcf30964d",
+  "path": "bbh/",
+  "license": "MIT (data/LICENSE)",
+  "fetched_utc": "2026-12-16",
+  "status": "external, public, possibly in model training data",
+  "canary": "Files keep the BIG-bench canary GUID; the data is not committed to this public repo.",
+  "files": {
+    "LICENSE": {
+      "sha256": "4ef2ff4295d26ab6211235039c132697408cec5391d2c091b41e983771978db8",
+      "bytes": 1068
+    },
+    "boolean_expressions.json": {
+      "sha256": "ea6c754ec005e2d3f2d085d349a740f593b5764f32ea4638ffed4cfc0061b12a",
+      "bytes": 17172,
+      "examples": 250,
+      "targets": [
+        "False",
+        "True"
+      ]
+    },
+    "formal_fallacies.json": {
+      "sha256": "4c1adb664821157faade1d4153685403afcc02648f3c180a608a18f17f589629",
+      "bytes": 145562,
+      "examples": 250,
+      "targets": [
+        "invalid",
+        "valid"
+      ]
+    },
+    "logical_deduction_five_objects.json": {
+      "sha256": "d2df31394b903b7f0e085d42a69572a092987856eac076799017d70ef266fa8f",
+      "bytes": 155477,
+      "examples": 250,
+      "targets": [
+        "(A)",
+        "(B)",
+        "(C)",
+        "(D)",
+        "(E)"
+      ]
+    },
+    "logical_deduction_seven_objects.json": {
+      "sha256": "2896c7e3482eea318dd37bcc370d24ec3cc91e8374c1784287b5dbd38a529e33",
+      "bytes": 198404,
+      "examples": 250,
+      "targets": [
+        "(A)",
+        "(B)",
+        "(C)",
+        "(D)",
+        "(E)",
+        "(F)",
+        "(G)"
+      ]
+    },
+    "logical_deduction_three_objects.json": {
+      "sha256": "e590fae72e3a6041fbd23bd8ff6b74baf44ca563f6ba40a041c55e7b867c1681",
+      "bytes": 112213,
+      "examples": 250,
+      "targets": [
+        "(A)",
+        "(B)",
+        "(C)"
+      ]
+    },
+    "web_of_lies.json": {
+      "sha256": "3e60323f8514a107fdb4edf35f8832a9171c5a09c0eaa47823559de905e8ab8b",
+      "bytes": 52964,
+      "examples": 250,
+      "targets": [
+        "No",
+        "Yes"
+      ]
+    }
+  }
+}
