@@ -1,6 +1,6 @@
 # Instructions for coding agents (Codex and others)
 
-Read `docs/HANDOFF_2026-12-16.md` first, especially section 6 (runbook for Codex while Claude is
+Read `docs/HANDOFF_2026-12-17_PHASE2_DONE.md` (latest state), then `docs/HANDOFF_2026-12-16.md`, especially section 6 (runbook for Codex while Claude is
 away). The owner is Aiden (GitHub `aidenrana18-pixel`, Sydney, UTC+11). Log your work as dated
 entries in `POST_HANDOFF.md`.
 
