@@ -137,3 +137,11 @@ arms on a fresh seed with 11 choices and four tasks per family. Raise
 the response budget to 4,600 tokens and record safe error categories.
 Allow USD 0.16 total across four workers. Treat any incomplete comparison
 as inconclusive and publish both attempts.
+
+## Phase 6 · Prioritize milestones under a shared budget
+
+Compare selecting the highest-priority milestone first with comparing feasible
+milestone combinations including all prerequisites. Test shared costs,
+completed work and a failed prerequisite that forces a different plan.
+Report the selected steps in dependency order and preserve the distinction
+between a proposed plan and a completed step.

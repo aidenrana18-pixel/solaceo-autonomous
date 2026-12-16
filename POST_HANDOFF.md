@@ -524,3 +524,14 @@ No provider errors. Reported spend was USD 0.0123556. The rerun does not
 support selecting either prompt. Both raw summaries are in docs/reports/phase5.
 Consider executable planning and verification next. Phase 4 transfer remains
 unproven, and the eight-case result is too small to estimate equivalence.
+
+## Phase 6 · Schedule research milestones
+
+The milestone planner evaluates feasible subsets with shared dependencies
+and replans from completed and failed receipts. On a synthetic budget case
+it selected total priority 10 where picking the largest milestone first
+would yield 9. Separate fixtures cover a failed dependency, resumed work,
+cycles, invalid receipts and the JSON CLI. See docs/PHASE6_PLANNING.md.
+[Modal](https://modal.com/apps/abhirana2402/main/ap-7GtS6jXETW2AOd9uCWVkh9)
+passed 1,089 tests with two skipped, 87.8% overall coverage, every safety
+module at least 90%, and scorecard 5.2. Multi-day execution remains unmeasured.
