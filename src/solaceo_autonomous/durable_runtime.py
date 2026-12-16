@@ -154,6 +154,7 @@ def create_task(
         "next_action": f"execute:{plan[0]}",
         "status": "pending",
         "cancel_requested": False,
+        "pause_requested": False,
         "stop_conditions": list(stop_conditions or ["max_steps_reached", "budget_exceeded", "cancelled"]),
         "budget": {
             "max_steps": int(max_steps),
@@ -199,6 +200,9 @@ def _checkpoint(
     task_id = _validate_task_id(str(state.get("task_id", "")))
     if state.get("status") not in VALID_STATUSES:
         raise DurableRuntimeError("Invalid task status.")
+    clear_pause = bool(state.get("_durable_clear_pause"))
+    if "_durable_clear_pause" in state:
+        state = {k: v for k, v in state.items() if k != "_durable_clear_pause"}
     path = _task_path(state_dir, task_id)
     with _task_lock(path):
         current = load_task(task_id, state_dir=state_dir)
@@ -206,7 +210,15 @@ def _checkpoint(
             # Keep completed effects, but discard any unissued reservation.
             if reserving or current["status"] == "cancelled":
                 state = current
-            state = {**state, "cancel_requested": True, "status": "cancelled", "next_action": "none"}
+            state = {
+                **state,
+                "cancel_requested": True,
+                "pause_requested": False,
+                "status": "cancelled",
+                "next_action": "none",
+            }
+        elif current.get("pause_requested") and not clear_pause and state.get("status") == "running":
+            state = {**state, "pause_requested": True}
         updated = {**state, "updated_utc": _utc_now()}
         _atomic_write_json(path, updated)
         return updated
@@ -220,8 +232,37 @@ def request_cancel(task_id: str, *, state_dir: Path = DEFAULT_STATE_DIR) -> dict
             return state
         state.update(cancel_requested=True, updated_utc=_utc_now())
         if state["status"] in {"pending", "interrupted"}:
-            state.update(status="cancelled", next_action="none")
+            state.update(status="cancelled", pause_requested=False, next_action="none")
         _atomic_write_json(path, state)
+        return state
+
+
+def request_pause(task_id: str, *, state_dir: Path = DEFAULT_STATE_DIR) -> dict[str, Any]:
+    path = _task_path(state_dir, task_id)
+    with _task_lock(path):
+        state = load_task(task_id, state_dir=state_dir)
+        status = state.get("status")
+        if status in {"completed", "cancelled", "failed"}:
+            return state
+        if status == "pending":
+            plan = state.get("plan") if isinstance(state.get("plan"), list) else []
+            cursor = int(state.get("cursor", 0))
+            step_name = plan[cursor] if 0 <= cursor < len(plan) else "done"
+            state.update(
+                status="interrupted",
+                pause_requested=False,
+                next_action=f"resume:{step_name}",
+                updated_utc=_utc_now(),
+            )
+            _atomic_write_json(path, state)
+            return state
+        if status == "running":
+            state.update(pause_requested=True, updated_utc=_utc_now())
+            _atomic_write_json(path, state)
+            return state
+        if state.get("pause_requested"):
+            state.update(pause_requested=False, updated_utc=_utc_now())
+            _atomic_write_json(path, state)
         return state
 
 
@@ -237,13 +278,30 @@ def list_tasks(*, state_dir: Path = DEFAULT_STATE_DIR) -> list[dict[str, Any]]:
         except (OSError, UnicodeError, json.JSONDecodeError):
             continue
         if isinstance(data, dict) and "task_id" in data:
+            plan = list(data["plan"]) if isinstance(data.get("plan"), list) else []
+            budget = dict(data["budget"]) if isinstance(data.get("budget"), dict) else {}
+            task_id = str(data["task_id"])
             rows.append({
                 "task_id": data["task_id"],
                 "goal": data.get("goal"),
                 "status": data.get("status"),
                 "cursor": data.get("cursor"),
-                "plan_length": len(data.get("plan", [])),
+                "plan_length": len(plan),
                 "updated_utc": data.get("updated_utc"),
+                "assumptions": list(data["assumptions"]) if isinstance(data.get("assumptions"), list) else [],
+                "plan": plan,
+                "current_step": data.get("current_step"),
+                "next_action": data.get("next_action"),
+                "stop_conditions": (
+                    list(data["stop_conditions"]) if isinstance(data.get("stop_conditions"), list) else []
+                ),
+                "budget": budget,
+                "evidence": list(data["evidence"]) if isinstance(data.get("evidence"), list) else [],
+                "last_error": data.get("last_error"),
+                "can_resume": (
+                    data.get("status") == "interrupted"
+                    and task_id.startswith("brain-")
+                ),
             })
     return rows
 
@@ -326,16 +384,24 @@ def _execute_plan(
                 raise DurableRuntimeError("Step cost estimate must be a finite non-negative number.")
 
     state["status"] = "running"
+    state["pause_requested"] = False
     state["last_error"] = None
-    state = save_task(state, state_dir=state_dir)
+    state = save_task({**state, "_durable_clear_pause": True}, state_dir=state_dir)
 
     executed_this_call = 0
     while state["cursor"] < len(steps):
         if state.get("cancel_requested"):
             state["status"] = "cancelled"
+            state["pause_requested"] = False
             state["next_action"] = "none"
             return save_task(state, state_dir=state_dir)
+        if state.get("pause_requested"):
+            state["pause_requested"] = False
+            state["status"] = "interrupted"
+            state["next_action"] = f"resume:{steps[state['cursor']].name}"
+            return save_task(state, state_dir=state_dir)
         if stop_after_steps is not None and executed_this_call >= stop_after_steps:
+            state["pause_requested"] = False
             state["status"] = "interrupted"
             state["next_action"] = f"resume:{steps[state['cursor']].name}"
             return save_task(state, state_dir=state_dir)
@@ -371,7 +437,8 @@ def _execute_plan(
         )):
             # A process exited during a write or after recording a permanent
             # failure. A new run cannot infer whether an effect took place.
-            state.update(status="failed", last_error="Prior attempt requires reconciliation.",
+            state.update(status="failed", pause_requested=False,
+                         last_error="Prior attempt requires reconciliation.",
                          next_action=f"stop:reconcile:{step.name}")
             return save_task(state, state_dir=state_dir)
 
@@ -400,7 +467,10 @@ def _execute_plan(
             if budget["steps_taken"] >= budget["max_steps"]:
                 blocked_by_budget = ("Step budget exhausted.", "budget_exhausted")
                 break
-            if budget["spent_usd"] + tool.estimated_cost_usd > budget["max_cost_usd"] + 1e-12:
+            if (
+                (budget["spent_usd"] > 0.0 and budget["spent_usd"] >= budget["max_cost_usd"] - 1e-12)
+                or budget["spent_usd"] + tool.estimated_cost_usd > budget["max_cost_usd"] + 1e-12
+            ):
                 blocked_by_budget = ("Dollar budget limit would be exceeded.", "cost_limit_exceeded")
                 break
             budget["steps_taken"] += 1
@@ -427,9 +497,25 @@ def _execute_plan(
             if state.get("cancel_requested"):
                 return state
             try:
-                output = _run_step_handler(tool, dict(state["context"]), tool_key)
-                if not isinstance(output, dict):
+                raw_output = _run_step_handler(tool, dict(state["context"]), tool_key)
+                if not isinstance(raw_output, dict):
                     raise DurableRuntimeError(f"Step {step.name!r} must return a dict result.")
+                output = dict(raw_output)
+                if "_durable_actual_cost_usd" in output:
+                    actual_cost = output.pop("_durable_actual_cost_usd")
+                    if (
+                        isinstance(actual_cost, bool)
+                        or not isinstance(actual_cost, (int, float))
+                        or not math.isfinite(float(actual_cost))
+                        or float(actual_cost) < 0.0
+                    ):
+                        raise DurableRuntimeError("Step actual cost must be a finite non-negative number.")
+                    actual_cost_usd = round(float(actual_cost), 8)
+                    budget["spent_usd"] = round(
+                        max(0.0, float(budget["spent_usd"]) - float(tool.estimated_cost_usd) + float(actual_cost)),
+                        8,
+                    )
+                    attempt_trace["actual_cost_usd"] = actual_cost_usd
                 elapsed_ms = int((time.monotonic() - started) * 1000)
                 state["idempotency_results"][idem_key] = output
                 state["context"][step.name] = output
@@ -466,17 +552,20 @@ def _execute_plan(
         if blocked_by_budget is not None:
             message, reason = blocked_by_budget
             state["status"] = "failed"
+            state["pause_requested"] = False
             state["last_error"] = message
             state["next_action"] = f"stop:{reason}"
             return save_task(state, state_dir=state_dir)
 
         if last_exc is not None:
             state["status"] = "failed"
+            state["pause_requested"] = False
             state["last_error"] = f"{type(last_exc).__name__}: {str(last_exc)[:300]}"
             state["next_action"] = f"review_failure:{step.name}"
             return save_task(state, state_dir=state_dir)
 
     state["status"] = "completed"
+    state["pause_requested"] = False
     state["current_step"] = "done"
     state["next_action"] = "none"
     return save_task(state, state_dir=state_dir)

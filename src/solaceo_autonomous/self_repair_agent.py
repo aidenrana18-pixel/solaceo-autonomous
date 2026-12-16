@@ -14,6 +14,7 @@ import ast
 import hashlib
 import io
 import json
+import math
 import os
 import re
 import stat
@@ -24,7 +25,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from . import durable_runtime
+from . import durable_runtime, run_provenance
 from .candidate_path_policy import is_protected_candidate_path
 from .planner_provider import ClaudeCodingProvider, OllamaProposalProvider, _setting
 from .research_planner import PlannerError
@@ -47,6 +48,7 @@ ARCHIVE_ROOT_FILES = ("README.md", "pyproject.toml")
 EXCLUDED_ARCHIVE_PARTS = {
     ".git", ".venv", "__pycache__", ".pytest_cache", "node_modules", "improvement_packages",
     "planner_proposals", "runs", "reports", "datasets_authoring",
+    "runtime_state", ".provenance.key",
 }
 SAFE_ENV_KEYS = {
     "SOLACEO_DATASET", "SOLACEO_HOLDOUT", "SOLACEO_LABEL_FIELD", "SOLACEO_TEXT_FIELD",
@@ -568,6 +570,7 @@ def build_source_archive(root: Path = REPO_ROOT) -> tuple[bytes, str]:
                 if not env_keys.issubset(SAFE_ENV_KEYS):
                     continue
             if (path.name.startswith(".env") or path.name == "solaceo.toml"
+                    or path.name == ".provenance.key"
                     or any(token in lower_name for token in sensitive_name_tokens)
                     or any(part.casefold() in sensitive_dirs for part in relative.parts)
                     or path.suffix.lower() in
@@ -707,7 +710,7 @@ def _validation_record(report: dict[str, Any]) -> dict[str, Any]:
                   and set(validations) == required_validations
                   and all(check["status"] == "passed" for check in checks))
     encoded = json.dumps(report, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
-    return {
+    record = {
         "status": "passed" if all_passed else "failed",
         "checks": checks,
         "runner": report.get("runner", "Modal restricted function, outbound network blocked"),
@@ -716,6 +719,7 @@ def _validation_record(report: dict[str, Any]) -> dict[str, Any]:
         "base_sha256": report.get("base_sha256"),
         "archive_sha256": report.get("archive_sha256"),
     }
+    return run_provenance.sign_payload(record)
 
 
 def prepare_validated(goal: str | None = None, *, provider: Any | None = None,
@@ -794,6 +798,7 @@ def prepare_validated_durable(
     root: Path = REPO_ROOT,
     state_dir: Path = durable_runtime.DEFAULT_STATE_DIR,
     max_attempts: int = 2,
+    stop_after_steps: int | None = None,
 ) -> dict[str, Any]:
     """Run ``prepare_validated`` as a checkpointed, resumable durable step plan."""
     if not 1 <= max_attempts <= 2:
@@ -804,15 +809,37 @@ def prepare_validated_durable(
     catalog = candidate_catalog(root)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     tid = task_id or f"repair-{stamp}"
-    initial_spend = provider.budget_report().get("spent_usd") if hasattr(provider, "budget_report") else None
+
+    def _provider_spent() -> float | None:
+        if not hasattr(provider, "budget_report"):
+            return None
+        report = provider.budget_report()
+        if not isinstance(report, dict):
+            return None
+        spent = report.get("spent_usd")
+        if (
+            isinstance(spent, bool)
+            or not isinstance(spent, (int, float))
+            or not math.isfinite(float(spent))
+        ):
+            return None
+        return float(spent)
+
+    def _step_spend_delta(before: float | None) -> dict[str, float]:
+        after = _provider_spent()
+        if before is None or after is None:
+            return {}
+        return {"_durable_actual_cost_usd": round(max(0.0, after - before), 8)}
+
+    initial_spend = _provider_spent()
 
     def usage_receipt() -> dict[str, Any]:
         if not hasattr(provider, "budget_report"):
             return {"cycle_spent_usd": None}
         usage = provider.budget_report()
-        spent = usage.get("spent_usd")
+        spent = _provider_spent()
         delta = None
-        if type(initial_spend) in (int, float) and type(spent) in (int, float) and spent >= initial_spend:
+        if initial_spend is not None and spent is not None and spent >= initial_spend:
             delta = round(spent - initial_spend, 10)
         return {"claude_api_usage": usage, "cycle_spent_usd": delta}
 
@@ -830,10 +857,12 @@ def prepare_validated_durable(
         )
 
     def _step_select(_ctx: dict[str, Any]) -> dict[str, Any]:
+        before_spend = _provider_spent()
         files, rationale = select_files(provider, target, model, catalog)
-        return {"files": files, "rationale": rationale}
+        return {"files": files, "rationale": rationale, **_step_spend_delta(before_spend)}
 
     def _step_attempt_1(ctx: dict[str, Any]) -> dict[str, Any]:
+        before_spend = _provider_spent()
         sel = ctx["select_files"]
         snapshot, archive_sha = build_source_archive(root)
         patch = draft_patch(provider, target, model, sel["files"], sel["rationale"], root)
@@ -848,9 +877,11 @@ def prepare_validated_durable(
             "patch": patch,
             "validation": validation,
             "normalized": norm,
+            **_step_spend_delta(before_spend),
         }
 
     def _step_finalize(ctx: dict[str, Any]) -> dict[str, Any]:
+        before_spend = _provider_spent()
         sel = ctx["select_files"]
         first = ctx["draft_and_validate_1"]
         attempts = [{
@@ -917,6 +948,7 @@ def prepare_validated_durable(
                 "attempts": attempts,
                 "approval_required_to_apply": True,
                 **usage_receipt(),
+                **_step_spend_delta(before_spend),
             }
 
         return {
@@ -930,6 +962,7 @@ def prepare_validated_durable(
             "approval_required_to_apply": False,
             "message": "The candidate failed validation; no apply-approval package was created.",
             **usage_receipt(),
+            **_step_spend_delta(before_spend),
         }
 
     steps = [
@@ -937,7 +970,16 @@ def prepare_validated_durable(
         durable_runtime.DurableStep("draft_and_validate_1", _step_attempt_1, idempotency_key=f"{tid}-draft1", idempotent=False, max_retries=0),
         durable_runtime.DurableStep("finalize_or_retry", _step_finalize, idempotency_key=f"{tid}-final", idempotent=False, max_retries=0),
     ]
-    final_state = durable_runtime.run_durable_plan(tid, steps, state_dir=state_dir)
+    final_state = durable_runtime.run_durable_plan(
+        tid, steps, state_dir=state_dir, stop_after_steps=stop_after_steps
+    )
+    if final_state["status"] == "interrupted":
+        return {
+            "status": "interrupted",
+            "durable_task_id": tid,
+            "next_action": final_state.get("next_action"),
+            **usage_receipt(),
+        }
     if final_state["status"] != "completed":
         raise SelfRepairError(final_state.get("last_error") or "Durable self-repair cycle failed.")
     return final_state["context"]["finalize_or_retry"]
