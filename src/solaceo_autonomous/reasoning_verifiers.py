@@ -247,3 +247,141 @@ def verify_posterior(
         return Verdict(REFUTED, "posterior outside tolerance", {
             "exact": {h: str(v) for h, v in truth.items()}, "off_by": bad})
     return Verdict(VERIFIED, "posterior within tolerance", {h: str(v) for h, v in truth.items()})
+
+
+# ------------------------------------------------------------- Bayesian network
+
+MAX_NETWORK_NODES = 16
+MAX_JOINT_STATES = 200_000
+
+
+def _prob(value: Any) -> Fraction:
+    """Like `_fraction`, but a JSON float such as 0.295 is read as its decimal text (exactly 59/200)."""
+    if isinstance(value, float):
+        value = repr(value)
+    return _fraction(value)
+
+
+def _network(nodes: Mapping[str, Any], parents: Mapping[str, Any], cpt: Mapping[str, Any]):
+    """Validate a discrete Bayesian network; return (states, parents, tables, topo order).
+
+    Every node lists its states; every row of a node's table gives one assignment of all its
+    parents and a full distribution over its states that sums to exactly 1. Every parent
+    assignment must appear exactly once. Cycles, unknown names and gaps are malformed.
+    """
+    if not isinstance(nodes, Mapping) or not 1 <= len(nodes) <= MAX_NETWORK_NODES:
+        raise _Malformed(f"need 1 to {MAX_NETWORK_NODES} nodes")
+    states: dict[str, tuple[str, ...]] = {}
+    for name, values in nodes.items():
+        if not isinstance(name, str) or not isinstance(values, Sequence) or isinstance(values, str):
+            raise _Malformed("nodes must map a name to a list of states")
+        vals = tuple(str(v) for v in values)
+        if len(vals) < 2 or len(set(vals)) != len(vals):
+            raise _Malformed(f"node {name!r} needs at least two distinct states")
+        states[name] = vals
+    if set(parents) != set(states) or set(cpt) != set(states):
+        raise _Malformed("parents and cpt must name exactly the nodes")
+    pars = {}
+    for n, ps in parents.items():
+        if not isinstance(ps, Sequence) or isinstance(ps, str) or any(p not in states or p == n for p in ps):
+            raise _Malformed(f"bad parents for {n!r}")
+        pars[n] = tuple(ps)
+    order: list[str] = []
+    placed: set[str] = set()
+    while len(order) < len(states):
+        ready = [n for n in states if n not in placed and all(p in placed for p in pars[n])]
+        if not ready:
+            raise _Malformed("network has a cycle")
+        for n in sorted(ready):
+            order.append(n)
+            placed.add(n)
+    tables: dict[str, dict[tuple[str, ...], dict[str, Fraction]]] = {}
+    for n in states:
+        rows = cpt[n]
+        if not isinstance(rows, Sequence) or isinstance(rows, str):
+            raise _Malformed(f"cpt for {n!r} must be a list of rows")
+        table: dict[tuple[str, ...], dict[str, Fraction]] = {}
+        for row in rows:
+            if not isinstance(row, Mapping) or set(row) - {"given", "dist"} or "dist" not in row:
+                raise _Malformed(f"cpt rows for {n!r} need 'dist' (and 'given' when it has parents)")
+            given = row.get("given", {})
+            if not isinstance(given, Mapping) or set(given) != set(pars[n]):
+                raise _Malformed(f"cpt row for {n!r} must give exactly its parents {list(pars[n])}")
+            key = tuple(str(given[p]) for p in pars[n])
+            if any(k not in states[p] for k, p in zip(key, pars[n])):
+                raise _Malformed(f"unknown parent state in cpt for {n!r}")
+            dist = row["dist"]
+            if not isinstance(dist, Mapping) or set(map(str, dist)) != set(states[n]):
+                raise _Malformed(f"each dist for {n!r} must cover exactly its states")
+            probs = {str(s): _prob(p) for s, p in dist.items()}
+            if sum(probs.values()) != 1:
+                raise _Malformed(f"a dist for {n!r} does not sum to 1")
+            if key in table:
+                raise _Malformed(f"duplicate parent assignment for {n!r}")
+            table[key] = probs
+        expected = 1
+        for p in pars[n]:
+            expected *= len(states[p])
+        if len(table) != expected:
+            raise _Malformed(f"cpt for {n!r} covers {len(table)} of {expected} parent assignments")
+        tables[n] = table
+    return states, pars, tables, order
+
+
+def network_probability(nodes: Mapping[str, Any], parents: Mapping[str, Any], cpt: Mapping[str, Any],
+                        evidence: Mapping[str, Any], query: Mapping[str, Any]) -> Fraction:
+    """Exact P(query | evidence) by enumeration over the query's and evidence's ancestors."""
+    states, pars, tables, order = _network(nodes, parents, cpt)
+    for part in (evidence, query):
+        if not isinstance(part, Mapping) or any(k not in states or str(v) not in states[k] for k, v in part.items()):
+            raise _Malformed("evidence and query must map known nodes to known states")
+    if not query:
+        raise _Malformed("query must name at least one node")
+    for k in set(evidence) & set(query):
+        if str(evidence[k]) != str(query[k]):
+            return Fraction(0)
+    relevant: set[str] = set()
+    stack = [*evidence, *query]
+    while stack:
+        n = stack.pop()
+        if n not in relevant:
+            relevant.add(n)
+            stack.extend(pars[n])
+    names = [n for n in order if n in relevant]
+    size = 1
+    for n in names:
+        size *= len(states[n])
+    if size > MAX_JOINT_STATES:
+        raise _Malformed("network too large to enumerate")
+    fixed = {k: str(v) for k, v in evidence.items()}
+    want = {k: str(v) for k, v in query.items()}
+    num = den = Fraction(0)
+    free = [n for n in names if n not in fixed]
+    for combo in product(*(states[n] for n in free)):
+        world = {**fixed, **dict(zip(free, combo))}
+        p = Fraction(1)
+        for n in names:
+            p *= tables[n][tuple(world[q] for q in pars[n])][world[n]]
+            if not p:
+                break
+        den += p
+        if all(world[k] == v for k, v in want.items()):
+            num += p
+    if den == 0:
+        raise _Malformed("evidence has probability 0 under the network")
+    return num / den
+
+
+def verify_network(nodes: Mapping[str, Any], parents: Mapping[str, Any], cpt: Mapping[str, Any],
+                   evidence: Mapping[str, Any], query: Mapping[str, Any], answer: Any,
+                   tolerance: Any = "1/1000") -> Verdict:
+    """Check a claimed P(query | evidence) against exact inference in the stated network."""
+    try:
+        truth = network_probability(nodes, parents, cpt, evidence, query)
+        error = abs(_prob(answer) - truth)
+        tol = Fraction(tolerance)
+    except (_Malformed, ValueError, ZeroDivisionError, TypeError, KeyError) as err:
+        return _unverifiable(str(err))
+    if error > tol:
+        return Verdict(REFUTED, "answer outside tolerance", {"exact": str(truth), "approx": float(truth)})
+    return Verdict(VERIFIED, "answer within tolerance", {"exact": str(truth), "approx": float(truth)})
