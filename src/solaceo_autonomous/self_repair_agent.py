@@ -452,6 +452,67 @@ def _has_reachable_code_change(before: str, after: str) -> bool:
     return any(after_defs.get(name) != dump for name, dump in before_defs.items())
 
 
+def _match_hunk_with_blank_flex(
+    file_lines: list[str], body: list[str], cursor: int
+) -> tuple[int, int, list[str]] | None:
+    """Match ``body`` uniquely in ``file_lines[cursor:]``, tolerating 1-vs-2 blank context lines."""
+    old_block = [b[1:] for b in body if b.startswith((" ", "-"))]
+    if not old_block:
+        return None
+    n_old = len(old_block)
+    exact = [
+        pos for pos in range(cursor, len(file_lines) - n_old + 1)
+        if file_lines[pos:pos + n_old] == old_block
+    ]
+    if len(exact) == 1:
+        return exact[0], n_old, body
+    if exact:
+        return None
+
+    # Allow blank context lines (" ") to absorb collapsed PEP 8 blank lines in file_lines.
+    nonblank_old = [line for line in old_block if line != ""]
+    if not nonblank_old:
+        return None
+    candidates: list[tuple[int, int, list[str]]] = []
+    for start in range(cursor, len(file_lines)):
+        if file_lines[start] != old_block[0]:
+            continue
+        fi = start
+        rebuilt: list[str] = []
+        ok = True
+        for b in body:
+            if b.startswith(("+", "\\")):
+                rebuilt.append(b)
+                continue
+            text = b[1:]
+            if b.startswith("-") or text != "":
+                while b.startswith(" ") and fi < len(file_lines) and file_lines[fi] == "":
+                    rebuilt.append(" ")
+                    fi += 1
+                if fi >= len(file_lines) or file_lines[fi] != text:
+                    ok = False
+                    break
+                rebuilt.append(b)
+                fi += 1
+            else:
+                if fi < len(file_lines) and file_lines[fi] == "":
+                    while fi < len(file_lines) and file_lines[fi] == "":
+                        rebuilt.append(" ")
+                        fi += 1
+                else:
+                    ok = False
+                    break
+        if ok:
+            candidates.append((start, fi - start, rebuilt))
+    if not candidates:
+        return None
+    if len(candidates) == 1:
+        return candidates[0]
+    if len({start + span for start, span, _ in candidates}) == 1:
+        return min(candidates, key=lambda item: item[1])
+    return None
+
+
 def _realign_hunk_headers(root: Path, patch_text: str) -> str | None:
     """Recompute ``@@`` hunk line numbers/counts when every hunk's old lines match uniquely."""
     lines = patch_text.splitlines()
@@ -488,32 +549,30 @@ def _realign_hunk_headers(root: Path, patch_text: str) -> str | None:
                 i += 1
                 body: list[str] = []
                 while i < len(lines) and not lines[i].startswith(("@@ ", "diff --git ")):
-                    if lines[i].startswith((" ", "-", "+", "\\")):
+                    if lines[i] == "":
+                        body.append(" ")
+                        changed_any = True
+                    elif lines[i].startswith((" ", "-", "+", "\\")):
                         body.append(lines[i])
                     else:
                         return None
                     i += 1
-                old_block = [b[1:] for b in body if b.startswith((" ", "-"))]
-                new_block = [b[1:] for b in body if b.startswith((" ", "+"))]
-                if not old_block:
+                matched = _match_hunk_with_blank_flex(file_lines, body, cursor)
+                if matched is None:
                     return None
-                n_old = len(old_block)
-                matches = [
-                    pos for pos in range(cursor, len(file_lines) - n_old + 1)
-                    if file_lines[pos:pos + n_old] == old_block
-                ]
-                if len(matches) != 1:
-                    return None
-                pos = matches[0]
+                pos, n_old, rebuilt_body = matched
+                if rebuilt_body != body:
+                    changed_any = True
+                n_new = sum(1 for b in rebuilt_body if b.startswith((" ", "+")))
                 cursor = pos + n_old
                 old_start = pos + 1
                 new_start = pos + 1 + delta
-                new_hdr = f"@@ -{old_start},{n_old} +{new_start},{len(new_block)} @@"
+                new_hdr = f"@@ -{old_start},{n_old} +{new_start},{n_new} @@"
                 if new_hdr != hunk_hdr:
                     changed_any = True
-                delta += len(new_block) - n_old
+                delta += n_new - n_old
                 out.append(new_hdr)
-                out.extend(body)
+                out.extend(rebuilt_body)
             continue
         out.append(line)
         i += 1

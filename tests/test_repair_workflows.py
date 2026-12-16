@@ -551,3 +551,32 @@ def test_draft_patch_realigns_unique_miscounted_hunk_headers(tmp_path, monkeypat
     out = repair.draft_patch(object(), "Change d to 40", {}, [target], "Sample only.", root=tmp_path, effect_target=target)
     assert "@@ -3,3 +3,3 @@" in out["patch"]
     assert out["changed_paths"] == [target]
+
+
+def test_draft_patch_realigns_collapsed_pep8_blank_lines(tmp_path, monkeypatch):
+    target = "src/solaceo_autonomous/sample.py"
+    path = tmp_path / target
+    path.parent.mkdir(parents=True)
+    path.write_text("CONST = 1\n\n\ndef fn():\n    return CONST\n", encoding="utf-8")
+    monkeypatch.setattr(repair, "planner_context", lambda _m: {})
+
+    collapsed = (
+        f"diff --git a/{target} b/{target}\n"
+        f"--- a/{target}\n"
+        f"+++ b/{target}\n"
+        "@@ -2,3 +2,4 @@\n"
+        " \n"
+        " def fn():\n"
+        "-    return CONST\n"
+        "+    return CONST + 1\n"
+    )
+    monkeypatch.setattr(repair, "_json", lambda *a, **kw: {
+        "patch": collapsed,
+        "summary": "Increment fn return value in sample.",
+        "rationale": "Return CONST + 1 from fn.",
+        "risks": "Minimal isolated return change.",
+        "rollback": "Restore return CONST.",
+    })
+    out = repair.draft_patch(object(), "Increment fn return", {}, [target], "Sample only.", root=tmp_path, effect_target=target)
+    assert "@@ -3,3 +3,3 @@" in out["patch"] or "@@ -2,4 +2,4 @@" in out["patch"]
+    assert repair._local_patch_preflight(tmp_path, out, effect_target=target) is None
