@@ -176,3 +176,161 @@ test('expired confirmation tokens cannot be consumed', () => {
   now = 110
   assert.equal(store.consume(token, 'improvement-test', 'b'.repeat(64)), false)
 })
+
+test('pause, resume, and memory control routes require exact configured origin (403 otherwise)', async () => {
+  const routes = [
+    { path: '/brain/tasks/pause', method: 'POST', body: { task_id: 'brain-20261216T000000Z-abc123' } },
+    { path: '/brain/tasks/resume', method: 'POST', body: { task_id: 'brain-20261216T000000Z-abc123' } },
+    { path: '/brain/memory/inspect?query=test&scope=research_public', method: 'GET' },
+    {
+      path: '/brain/memory/correct',
+      method: 'POST',
+      body: {
+        memory_id: 'mem-0123456789abcdef',
+        scope: 'research_public',
+        claim: 'Corrected claim text',
+        provenance: 'owner:review',
+      },
+    },
+    {
+      path: '/brain/memory/forget',
+      method: 'POST',
+      body: { memory_id: 'mem-0123456789abcdef', scope: 'research_public' },
+    },
+  ]
+
+  for (const route of routes) {
+    const missing = await call(bridge.port, route.path, { method: route.method, body: route.body })
+    const foreign = await call(bridge.port, route.path, {
+      method: route.method,
+      origin: 'http://localhost:5174',
+      body: route.body,
+    })
+    assert.equal(missing.status, 403, `missing Origin on ${route.method} ${route.path}`)
+    assert.equal(foreign.status, 403, `foreign Origin on ${route.method} ${route.path}`)
+  }
+})
+
+test('pause, resume, and memory controls route cleanly, validate inputs, and broadcast telemetry', {
+  skip: process.platform === 'win32',
+  timeout: 15000,
+}, async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'solaceo-controls-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const fakePython = join(dir, 'fake-brain.cjs')
+  writeFileSync(
+    fakePython,
+    `#!/usr/bin/env node
+const args = process.argv.slice(2)
+if (args[0] === '-c' && args[1]?.includes('brain_telemetry')) {
+  console.log(JSON.stringify({ approvals: [], tasks: [{ task_id: 'brain-20261216T000000Z-abc123', status: 'interrupted', can_resume: true }], memory: { count: 1, stale_rejected: 0, has_conflicts: false, conflicts: [], skills_count: 0, recent: [] } }))
+} else if (args[0] === '-m' && args[1] === 'solaceo_autonomous.memory_controls' && args[2] === 'inspect') {
+  console.log(JSON.stringify({ count: 1, scope: 'research_internal', entries: [{ memory_id: 'mem-0123456789abcdef', kind: 'fact', topic_key: 'note/demo', claim: 'Alpha entry', provenance: 'manual', scope: 'research_internal', status: 'active', effective_status: 'active' }], argv: args }))
+} else {
+  console.log(JSON.stringify({ ok: true, argv: args }))
+}
+`,
+    { mode: 0o700 },
+  )
+
+  const server = await startBridge({ SOLACEO_PYTHON: fakePython, JARVIS_WORKSPACE: dir })
+  t.after(() => server.child.kill())
+  const origin = 'http://localhost:5173'
+
+  const ws = new WebSocket(`ws://127.0.0.1:${server.port}`, { origin })
+  t.after(() => ws.terminate())
+  const waitForTelemetry = () => new Promise((resolve, reject) => {
+    const onMsg = (raw) => {
+      const frame = JSON.parse(raw)
+      if (frame.type === 'telemetry') {
+        ws.off('message', onMsg)
+        resolve(frame)
+      }
+    }
+    ws.on('message', onMsg)
+    ws.once('error', reject)
+  })
+  await waitForTelemetry()
+
+  const inspected = await call(
+    server.port,
+    '/brain/memory/inspect?query=alpha&scope=research_internal&limit=5&include_stale=true',
+    { method: 'GET', origin },
+  )
+  assert.equal(inspected.status, 200)
+  const inspectedJson = JSON.parse(inspected.body)
+  assert.equal(inspectedJson.ok, true)
+  assert.equal(inspectedJson.memory.scope, 'research_internal')
+  assert.ok(inspectedJson.memory.argv.includes('--include-stale'))
+
+  const badInspect = await call(server.port, '/brain/memory/inspect?scope=bad_scope', { method: 'GET', origin })
+  assert.equal(badInspect.status, 400)
+
+  const badPause = await call(server.port, '/brain/tasks/pause', {
+    method: 'POST', origin, body: { task_id: 'not-brain-123' },
+  })
+  assert.equal(badPause.status, 400)
+
+  const badResume = await call(server.port, '/brain/tasks/resume', {
+    method: 'POST', origin, body: { task_id: 'not-brain-123' },
+  })
+  assert.equal(badResume.status, 400)
+
+  const nonObjectBody = await call(server.port, '/brain/tasks/pause', {
+    method: 'POST', origin, body: ['not-an-object'],
+  })
+  assert.equal(nonObjectBody.status, 400)
+
+  const badCorrect = await call(server.port, '/brain/memory/correct', {
+    method: 'POST',
+    origin,
+    body: { memory_id: 'bad-id', scope: 'research_public', claim: 'Valid claim', provenance: 'owner' },
+  })
+  assert.equal(badCorrect.status, 400)
+
+  const badForget = await call(server.port, '/brain/memory/forget', {
+    method: 'POST',
+    origin,
+    body: { memory_id: 'mem-0123456789abcdef', scope: 'invalid_scope' },
+  })
+  assert.equal(badForget.status, 400)
+
+  const nextTel1 = waitForTelemetry()
+  const paused = await call(server.port, '/brain/tasks/pause', {
+    method: 'POST', origin, body: { task_id: 'brain-20261216T000000Z-abc123' },
+  })
+  assert.equal(paused.status, 200)
+  await nextTel1
+
+  const nextTel2 = waitForTelemetry()
+  const resumed = await call(server.port, '/brain/tasks/resume', {
+    method: 'POST', origin, body: { task_id: 'brain-20261216T000000Z-abc123' },
+  })
+  assert.equal(resumed.status, 200)
+  const resumedJson = JSON.parse(resumed.body)
+  assert.equal(resumedJson.result.argv[3], 'local')
+  await nextTel2
+
+  const nextTel3 = waitForTelemetry()
+  const corrected = await call(server.port, '/brain/memory/correct', {
+    method: 'POST',
+    origin,
+    body: {
+      memory_id: 'mem-0123456789abcdef',
+      scope: 'research_public',
+      claim: 'Updated verified claim',
+      provenance: 'owner:jarvis',
+    },
+  })
+  assert.equal(corrected.status, 200)
+  await nextTel3
+
+  const nextTel4 = waitForTelemetry()
+  const forgotten = await call(server.port, '/brain/memory/forget', {
+    method: 'POST',
+    origin,
+    body: { memory_id: 'mem-0123456789abcdef', scope: 'research_public' },
+  })
+  assert.equal(forgotten.status, 200)
+  await nextTel4
+})

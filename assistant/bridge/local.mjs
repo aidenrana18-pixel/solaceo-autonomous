@@ -1,6 +1,6 @@
-import { runBrainAction } from './brain.mjs'
+import { runBrainAction, runBrainLoop } from './brain.mjs'
 
-const toolDefs = [
+export const localToolDefs = [
   {
     type: 'function',
     function: {
@@ -33,7 +33,24 @@ const toolDefs = [
       },
     },
   },
+  {
+    type: 'function',
+    function: {
+      name: 'brain_loop',
+      description: 'Run up to two bounded local-model improvement cycles (observe, research, candidate validation, read-only learn) and stop for owner approval. Shares the per-query run limit with brain_work.',
+      parameters: {
+        type: 'object',
+        properties: {
+          goal: { type: 'string', minLength: 12, maxLength: 1000 },
+          max_cycles: { type: 'integer', minimum: 1, maximum: 2 },
+        },
+        additionalProperties: false,
+      },
+    },
+  },
 ]
+
+const LOCAL_TOOLS = new Set(['brain_status', 'brain_plan', 'brain_work', 'brain_loop'])
 
 function localEndpoint(raw) {
   const url = new URL(raw)
@@ -61,7 +78,7 @@ export function attachLocalChat({ socket, send, repoRoot, systemPrompt, model, b
       body: JSON.stringify({
         model,
         messages: history,
-        tools: toolDefs,
+        tools: localToolDefs,
         stream: true,
         options: { num_ctx: 8192, temperature: 0.6 },
       }),
@@ -111,6 +128,7 @@ export function attachLocalChat({ socket, send, repoRoot, systemPrompt, model, b
   async function answer(text, askId) {
     const controller = new AbortController()
     active = { controller, askId }
+    let brainWorkUsed = false
     history.push({ role: 'user', content: text.slice(0, 12_000) })
     try {
       for (let step = 0; step < 5; step += 1) {
@@ -125,17 +143,52 @@ export function attachLocalChat({ socket, send, repoRoot, systemPrompt, model, b
         }
         for (const call of calls) {
           const name = call.function?.name
-          if (!['brain_status', 'brain_plan', 'brain_work'].includes(name)) {
+          if (!LOCAL_TOOLS.has(name)) {
             history.push({ role: 'tool', tool_name: name || 'unknown', content: 'This tool is unavailable.' })
             continue
           }
           send({ type: 'tool', name: `solaceo brain · ${name.replace('brain_', '')}`, ask: askId })
           try {
-            const input = typeof call.function.arguments === 'string'
+            const rawInput = typeof call.function.arguments === 'string'
               ? JSON.parse(call.function.arguments || '{}')
               : (call.function.arguments ?? {})
-            const result = await runBrainAction(repoRoot, name, input, 'local', { signal: controller.signal })
-            if (name === 'brain_work' || result?.packages?.length || result?.decision?.packages?.length) {
+            const input = rawInput && typeof rawInput === 'object' && !Array.isArray(rawInput) ? rawInput : {}
+            let result
+            if (name === 'brain_work' || name === 'brain_loop') {
+              if (brainWorkUsed) {
+                history.push({
+                  role: 'tool',
+                  tool_name: name,
+                  content: 'This JARVIS query has already used its one bounded brain-work run.',
+                })
+                continue
+              }
+              brainWorkUsed = true
+              if (name === 'brain_loop') {
+                for (const key of Object.keys(input)) {
+                  if (key !== 'goal' && key !== 'max_cycles') {
+                    throw new Error(`Unsupported argument "${key}" for brain_loop.`)
+                  }
+                }
+                result = await runBrainLoop(
+                  repoRoot,
+                  { goal: input.goal, maxCycles: input.max_cycles ?? 2 },
+                  'local',
+                  { signal: controller.signal },
+                )
+              } else {
+                result = await runBrainAction(repoRoot, name, input, 'local', { signal: controller.signal })
+              }
+            } else {
+              result = await runBrainAction(repoRoot, name, input, 'local', { signal: controller.signal })
+            }
+            if (
+              name === 'brain_work'
+              || name === 'brain_loop'
+              || result?.packages?.length
+              || result?.decision?.packages?.length
+              || result?.package
+            ) {
               void onApprovalsChanged?.()
             }
             const rendered = JSON.stringify(result)

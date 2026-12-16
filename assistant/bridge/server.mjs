@@ -17,10 +17,15 @@ import {
   applyApprovedPackage,
   brainServer,
   cancelBrainTask,
+  correctBrainMemory,
+  forgetBrainMemory,
   getBrainTelemetry,
+  inspectBrainMemory,
   listPendingApprovals,
   loadSessionHistory,
+  pauseBrainTask,
   rejectPendingPackage,
+  resumeBrainTask,
   syncBrainMemory,
 } from './brain.mjs'
 import { attachLocalChat } from './local.mjs'
@@ -357,11 +362,13 @@ const PROMPT_TOOLS = LLM_PROVIDER === 'ollama'
 - brain_status refreshes the self-model and current coordinator decision.
 - brain_plan asks the coordinator to choose a next step, without starting work.
 - brain_work starts one bounded local-model candidate cycle. Use it when the user asks Solaceo to work on a research or improvement goal. It may produce a validated exact-digest package; it cannot apply the package. Candidate validation uses the configured isolated Modal runner.
+- brain_loop runs up to two bounded local-model improvement cycles (observe, research, candidate validation, read-only learn) and stops for owner approval if a package passes. Shares the single per-query bounded-run slot with brain_work.
 - No shell, arbitrary file, web, phone, deployment, or visual-control tool is connected. Do not claim to have used one.`
   : `Available tools:
 - solaceo_brain.brain_status refreshes the self-model and current coordinator decision.
 - solaceo_brain.brain_plan asks the coordinator to choose a next step, without starting work.
 - solaceo_brain.brain_work starts one bounded Claude API candidate cycle. It may produce a validated exact-digest package; it cannot apply the package. Candidate validation uses the configured isolated Modal runner.
+- solaceo_brain.brain_loop runs up to two bounded Claude API improvement cycles (observe, research, candidate validation, read-only learn) and stops for owner approval if a package passes. Shares the single per-query bounded-run slot with brain_work.
 - The display and appearance controls present useful information in this interface. Those temporary visual changes do not modify the Solaceo project.
 - Do not claim to have used any unavailable tool or capability.`
 
@@ -581,6 +588,51 @@ function corsFor(req) {
   return headers
 }
 
+const BRAIN_POST_ROUTES = new Set([
+  '/brain/approval-token',
+  '/brain/approve',
+  '/brain/reject',
+  '/brain/tasks/cancel',
+  '/brain/tasks/pause',
+  '/brain/tasks/resume',
+  '/brain/memory/correct',
+  '/brain/memory/forget',
+])
+
+async function readJsonObject(req, res, cors, maxBytes = 32 * 1024) {
+  const chunks = []
+  let size = 0
+  let overflowed = false
+  for await (const chunk of req) {
+    size += chunk.length
+    if (size > maxBytes) {
+      overflowed = true
+      break
+    }
+    chunks.push(chunk)
+  }
+  if (overflowed) {
+    res.writeHead(413, { ...cors, 'content-type': 'application/json' })
+    res.end(JSON.stringify({ error: 'request body too large' }))
+    req.destroy()
+    return null
+  }
+  let body
+  try {
+    body = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+  } catch {
+    res.writeHead(400, { ...cors, 'content-type': 'application/json' })
+    res.end(JSON.stringify({ error: 'invalid JSON body' }))
+    return null
+  }
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+    res.writeHead(400, { ...cors, 'content-type': 'application/json' })
+    res.end(JSON.stringify({ error: 'JSON body must be an object' }))
+    return null
+  }
+  return body
+}
+
 // One HTTP server for both the speech proxy and the WebSocket upgrade.
 const http = await import('node:http')
 
@@ -597,13 +649,21 @@ const handleRequest = async (req, res) => {
     return res.end('forbidden')
   }
   const cors = corsFor(req)
+  let reqUrl
+  try {
+    reqUrl = new URL(req.url || '/', 'http://x')
+  } catch {
+    res.writeHead(400, cors)
+    return res.end('bad request url')
+  }
+  const pathname = reqUrl.pathname
 
   if (req.method === 'OPTIONS') {
     res.writeHead(204, cors)
     return res.end()
   }
 
-  if (req.method === 'GET' && req.url === '/health') {
+  if (req.method === 'GET' && pathname === '/health') {
     // The browser reads this once at boot to decide which voice engine to use.
     // Both premium paths ride the same ElevenLabs key, so both flags track it:
     // with a key the app transcribes with Scribe and speaks with ElevenLabs;
@@ -614,7 +674,7 @@ const handleRequest = async (req, res) => {
     return res.end(JSON.stringify({ ok: true, tts: eleven, stt: eleven }))
   }
 
-  if (req.method === 'GET' && req.url === '/brain/approvals') {
+  if (req.method === 'GET' && pathname === '/brain/approvals') {
     if (!configuredOriginAllowed(origin)) {
       res.writeHead(403, { ...cors, 'content-type': 'application/json' })
       return res.end(JSON.stringify({ error: 'approval details require an exact configured JARVIS origin' }))
@@ -629,7 +689,7 @@ const handleRequest = async (req, res) => {
     }
   }
 
-  if (req.method === 'GET' && req.url === '/brain/telemetry') {
+  if (req.method === 'GET' && pathname === '/brain/telemetry') {
     if (!configuredOriginAllowed(origin)) {
       res.writeHead(403, { ...cors, 'content-type': 'application/json' })
       return res.end(JSON.stringify({ error: 'brain telemetry requires an exact configured JARVIS origin' }))
@@ -644,36 +704,43 @@ const handleRequest = async (req, res) => {
     }
   }
 
-  if (req.method === 'POST' && (req.url === '/brain/approval-token' || req.url === '/brain/approve' || req.url === '/brain/reject' || req.url === '/brain/tasks/cancel')) {
+  if (req.method === 'GET' && pathname === '/brain/memory/inspect') {
+    if (!configuredOriginAllowed(origin)) {
+      res.writeHead(403, { ...cors, 'content-type': 'application/json' })
+      return res.end(JSON.stringify({ error: 'memory inspection requires an exact configured JARVIS origin' }))
+    }
+    try {
+      const sp = reqUrl.searchParams
+      const query = sp.get('query') ?? ''
+      const scope = sp.get('scope') ?? 'research_public'
+      const rawLimit = sp.get('limit')
+      const limit = rawLimit === null || rawLimit === '' ? 20 : Number(rawLimit)
+      const rawStale = (sp.get('include_stale') ?? '').toLowerCase()
+      const includeStale = rawStale === '1' || rawStale === 'true'
+      const memory = await inspectBrainMemory(REPO_ROOT, { query, scope, limit, includeStale })
+      res.writeHead(200, { ...cors, 'content-type': 'application/json' })
+      return res.end(JSON.stringify({ ok: true, memory }))
+    } catch (err) {
+      const status = /Invalid memory/i.test(String(err?.message ?? err)) ? 400 : 500
+      res.writeHead(status, { ...cors, 'content-type': 'application/json' })
+      return res.end(JSON.stringify({ error: String(err?.message ?? err) }))
+    }
+  }
+
+  if (req.method === 'POST' && BRAIN_POST_ROUTES.has(pathname)) {
     if (!configuredOriginAllowed(origin)) {
       res.writeHead(403, { ...cors, 'content-type': 'application/json' })
       return res.end(JSON.stringify({ error: 'approval action requires an exact configured JARVIS origin' }))
     }
-    const chunks = []
-    let size = 0
-    for await (const chunk of req) {
-      size += chunk.length
-      if (size > 32 * 1024) {
-        req.destroy()
-        res.writeHead(413, { ...cors, 'content-type': 'application/json' })
-        return res.end(JSON.stringify({ error: 'request body too large' }))
-      }
-      chunks.push(chunk)
-    }
-    let body
-    try {
-      body = JSON.parse(Buffer.concat(chunks).toString('utf8'))
-    } catch {
-      res.writeHead(400, { ...cors, 'content-type': 'application/json' })
-      return res.end(JSON.stringify({ error: 'invalid JSON body' }))
-    }
+    const body = await readJsonObject(req, res, cors)
+    if (!body) return
     try {
       let result
-      if (req.url === '/brain/approval-token') {
+      if (pathname === '/brain/approval-token') {
         const packages = await listPendingApprovals(REPO_ROOT)
         const pending = packages.find((item) =>
-          item?.package_id === body?.package_id
-          && item?.patch_sha256 === body?.approve_sha256
+          item?.package_id === body.package_id
+          && item?.patch_sha256 === body.approve_sha256
           && item?.applicable === true)
         if (!pending) {
           res.writeHead(404, { ...cors, 'content-type': 'application/json' })
@@ -682,18 +749,38 @@ const handleRequest = async (req, res) => {
         const confirmationToken = approvalTokens.issue(body.package_id, body.approve_sha256)
         res.writeHead(200, { ...cors, 'content-type': 'application/json' })
         return res.end(JSON.stringify({ ok: true, confirmation_token: confirmationToken, expires_in_seconds: 60 }))
-      } else if (req.url === '/brain/approve') {
-        if (!approvalTokens.consume(body?.confirmation_token, body?.package_id, body?.approve_sha256)) {
+      } else if (pathname === '/brain/approve') {
+        if (!approvalTokens.consume(body.confirmation_token, body.package_id, body.approve_sha256)) {
           res.writeHead(403, { ...cors, 'content-type': 'application/json' })
           return res.end(JSON.stringify({ error: 'Approval confirmation is missing, expired, or does not match this package. Click Approve & Apply again.' }))
         }
-        result = await applyApprovedPackage(REPO_ROOT, body?.package_id, body?.approve_sha256)
+        result = await applyApprovedPackage(REPO_ROOT, body.package_id, body.approve_sha256)
         await syncBrainMemory(REPO_ROOT).catch(() => {})
-      } else if (req.url === '/brain/reject') {
-        result = rejectPendingPackage(REPO_ROOT, body?.package_id, body?.reason)
+      } else if (pathname === '/brain/reject') {
+        result = rejectPendingPackage(REPO_ROOT, body.package_id, body.reason)
+        await syncBrainMemory(REPO_ROOT).catch(() => {})
+      } else if (pathname === '/brain/tasks/cancel') {
+        result = await cancelBrainTask(REPO_ROOT, body.task_id)
+      } else if (pathname === '/brain/tasks/pause') {
+        result = await pauseBrainTask(REPO_ROOT, body.task_id)
+      } else if (pathname === '/brain/tasks/resume') {
+        res.setTimeout?.(16 * 60_000)
+        const activeProvider = LLM_PROVIDER === 'ollama' ? 'local' : 'claude'
+        result = await resumeBrainTask(REPO_ROOT, body.task_id, activeProvider)
+      } else if (pathname === '/brain/memory/correct') {
+        result = await correctBrainMemory(REPO_ROOT, {
+          memoryId: body.memory_id,
+          scope: body.scope === undefined ? 'research_public' : body.scope,
+          claim: body.claim,
+          provenance: body.provenance,
+        })
         await syncBrainMemory(REPO_ROOT).catch(() => {})
       } else {
-        result = await cancelBrainTask(REPO_ROOT, body?.task_id)
+        result = await forgetBrainMemory(REPO_ROOT, {
+          memoryId: body.memory_id,
+          scope: body.scope === undefined ? 'research_public' : body.scope,
+        })
+        await syncBrainMemory(REPO_ROOT).catch(() => {})
       }
       const packages = await broadcastApprovals()
       res.writeHead(200, { ...cors, 'content-type': 'application/json' })

@@ -70,6 +70,47 @@ export type ApprovalPackage = {
   validation_checks?: Array<{ name?: string; status?: string }>
 }
 
+export type BrainTaskBudget = {
+  max_steps?: number
+  steps_taken?: number
+  max_cost_usd?: number
+  spent_usd?: number
+}
+
+export type BrainTaskCard = {
+  task_id: string
+  goal?: string
+  status?: string
+  cursor?: number
+  plan_length?: number
+  updated_utc?: string
+  assumptions?: string[]
+  plan?: string[]
+  current_step?: string | null
+  next_action?: string | null
+  stop_conditions?: string[]
+  budget?: BrainTaskBudget
+  evidence?: string[]
+  last_error?: string | null
+  can_resume?: boolean
+}
+
+export type GroundedMemoryEntry = {
+  memory_id: string
+  kind: string
+  topic_key: string
+  claim: string
+  provenance: string
+  scope: string
+  status: string
+  effective_status?: string
+  confidence?: number
+  created_utc?: string
+  expires_utc?: string | null
+  supersedes?: string | null
+  conflicts_with?: string[]
+}
+
 export type BrainTelemetry = {
   approvals: ApprovalPackage[]
   improvement_history?: Array<{
@@ -80,14 +121,7 @@ export type BrainTelemetry = {
     spent_usd: number | null
     failed_checks: string[]
   }>
-  tasks: Array<{
-    task_id: string
-    goal?: string
-    status?: string
-    cursor?: number
-    plan_length?: number
-    updated_utc?: string
-  }>
+  tasks: BrainTaskCard[]
   memory: {
     count: number
     stale_rejected: number
@@ -96,15 +130,7 @@ export type BrainTelemetry = {
     skills_count: number
     pruned_skills_count?: number
     active_skills?: string[]
-    recent: Array<{
-      memory_id: string
-      kind: string
-      topic_key: string
-      claim: string
-      provenance: string
-      scope: string
-      status: string
-    }>
+    recent: GroundedMemoryEntry[]
   }
 }
 

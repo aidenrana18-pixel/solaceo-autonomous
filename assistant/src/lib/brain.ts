@@ -3,7 +3,12 @@ import type { AskHandlers, Msg } from './anthropic'
 import type { ApprovalPackage, Blade, BrainTelemetry, Panel } from '../store'
 
 export type { AskHandlers, Msg }
-export type { ConnectionState } from './bridge'
+export type {
+  ConnectionState,
+  InspectMemoryParams,
+  InspectMemoryResult,
+  MemoryScope,
+} from './bridge'
 
 /** Solaceo conversations always use the local, loopback-only Claude bridge. */
 export const usingBridge = true
@@ -62,6 +67,34 @@ export function rejectPackage(packageId: string, reason?: string) {
 
 export function cancelTask(taskId: string) {
   return bridge.cancelTask(taskId)
+}
+
+export function pauseTask(taskId: string) {
+  return bridge.pauseTask(taskId)
+}
+
+export function resumeTask(taskId: string) {
+  return bridge.resumeTask(taskId)
+}
+
+export function inspectMemory(params?: bridge.InspectMemoryParams) {
+  return bridge.inspectMemory(params)
+}
+
+export function correctMemory(params: {
+  memoryId: string
+  scope?: bridge.MemoryScope
+  claim: string
+  provenance: string
+}) {
+  return bridge.correctMemory(params)
+}
+
+export function forgetMemory(params: {
+  memoryId: string
+  scope?: bridge.MemoryScope
+}) {
+  return bridge.forgetMemory(params)
 }
 
 export function watchCapture(

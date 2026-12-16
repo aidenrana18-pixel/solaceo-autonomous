@@ -1,5 +1,5 @@
 import type { AskHandlers } from './anthropic'
-import type { ApprovalPackage, Blade, BrainTelemetry, Panel } from '../store'
+import type { ApprovalPackage, Blade, BrainTelemetry, GroundedMemoryEntry, Panel } from '../store'
 import { BRIDGE_HTTP_URL, BRIDGE_WS_URL } from '../config'
 
 /**
@@ -175,34 +175,122 @@ export async function approvePackage(
   return { result: data.result ?? {}, packages }
 }
 
+export type MemoryScope = 'research_public' | 'research_internal'
+
+export type InspectMemoryParams = {
+  query?: string
+  scope?: MemoryScope
+  limit?: number
+  includeStale?: boolean
+}
+
+export type InspectMemoryResult = {
+  count: number
+  scope: MemoryScope
+  entries: GroundedMemoryEntry[]
+}
+
+async function postBrainAction(
+  path: string,
+  body: Record<string, unknown>,
+  fallbackError: string,
+): Promise<{ result: Record<string, unknown>; packages: ApprovalPackage[] }> {
+  const res = await fetch(`${BRIDGE_HTTP_URL}${path}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  const data = (await res.json()) as {
+    ok?: boolean
+    error?: string
+    result?: Record<string, unknown>
+    packages?: ApprovalPackage[]
+  }
+  if (!res.ok || !data.ok) {
+    throw new Error(data.error || `${fallbackError} (${res.status}).`)
+  }
+  const packages = Array.isArray(data.packages) ? data.packages : []
+  onApprovals?.(packages)
+  return { result: data.result ?? {}, packages }
+}
+
 export async function rejectPackage(
   packageId: string,
   reason = 'Rejected by owner in JARVIS interface',
 ): Promise<ApprovalPackage[]> {
-  const res = await fetch(`${BRIDGE_HTTP_URL}/brain/reject`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ package_id: packageId, reason }),
-  })
-  const data = (await res.json()) as { ok?: boolean; error?: string; packages?: ApprovalPackage[] }
-  if (!res.ok || !data.ok) {
-    throw new Error(data.error || `Reject failed (${res.status}).`)
-  }
-  const packages = Array.isArray(data.packages) ? data.packages : []
-  onApprovals?.(packages)
+  const { packages } = await postBrainAction(
+    '/brain/reject',
+    { package_id: packageId, reason },
+    'Reject failed',
+  )
   return packages
 }
 
 export async function cancelTask(taskId: string): Promise<void> {
-  const res = await fetch(`${BRIDGE_HTTP_URL}/brain/tasks/cancel`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ task_id: taskId }),
+  await postBrainAction('/brain/tasks/cancel', { task_id: taskId }, 'Task cancel failed')
+}
+
+export async function pauseTask(taskId: string): Promise<Record<string, unknown>> {
+  const { result } = await postBrainAction('/brain/tasks/pause', { task_id: taskId }, 'Task pause failed')
+  return result
+}
+
+export async function resumeTask(taskId: string): Promise<Record<string, unknown>> {
+  const { result } = await postBrainAction('/brain/tasks/resume', { task_id: taskId }, 'Task resume failed')
+  return result
+}
+
+export async function inspectMemory(params: InspectMemoryParams = {}): Promise<InspectMemoryResult> {
+  const qs = new URLSearchParams({
+    query: params.query ?? '',
+    scope: params.scope ?? 'research_public',
+    limit: String(params.limit ?? 20),
+    include_stale: params.includeStale ? 'true' : 'false',
   })
-  const data = (await res.json()) as { ok?: boolean; error?: string }
-  if (!res.ok || !data.ok) {
-    throw new Error(data.error || `Task cancel failed (${res.status}).`)
+  const res = await fetch(`${BRIDGE_HTTP_URL}/brain/memory/inspect?${qs.toString()}`)
+  const data = (await res.json()) as {
+    ok?: boolean
+    error?: string
+    memory?: InspectMemoryResult
   }
+  if (!res.ok || !data.ok || !data.memory) {
+    throw new Error(data.error || `Memory inspect failed (${res.status}).`)
+  }
+  return data.memory
+}
+
+export async function correctMemory(params: {
+  memoryId: string
+  scope?: MemoryScope
+  claim: string
+  provenance: string
+}): Promise<Record<string, unknown>> {
+  const { result } = await postBrainAction(
+    '/brain/memory/correct',
+    {
+      memory_id: params.memoryId,
+      scope: params.scope ?? 'research_public',
+      claim: params.claim,
+      provenance: params.provenance,
+    },
+    'Memory correction failed',
+  )
+  return result
+}
+
+export async function forgetMemory(params: {
+  memoryId: string
+  scope?: MemoryScope
+}): Promise<Record<string, unknown>> {
+  const { result } = await postBrainAction(
+    '/brain/memory/forget',
+    {
+      memory_id: params.memoryId,
+      scope: params.scope ?? 'research_public',
+    },
+    'Memory forget failed',
+  )
+  return result
 }
 
 /**
