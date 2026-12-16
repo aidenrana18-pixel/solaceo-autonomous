@@ -487,11 +487,11 @@ def test_source_context_renders_line_anchors_on_small_files(tmp_path):
     target = "src/solaceo_autonomous/small.py"
     path = tmp_path / target
     path.parent.mkdir(parents=True)
-    path.write_text("\n".join(f"line_{i} = {i}" for i in range(1, 45)) + "\n")
+    path.write_text("\n".join(f"line_{i} = {i}" for i in range(1, 65)) + "\n")
     rendered = repair.source_context(tmp_path, [target], goal="Check small.py")
-    assert "(total_lines=44;" in rendered
-    assert "--- LINES 1-30 ---" in rendered
-    assert "--- LINES 31-44 ---" in rendered
+    assert "(total_lines=64;" in rendered
+    assert "--- LINES 1-60 ---" in rendered
+    assert "--- LINES 61-64 ---" in rendered
 
 
 def test_prepare_validated_durable_enforces_effect_target_before_modal(tmp_path, monkeypatch):

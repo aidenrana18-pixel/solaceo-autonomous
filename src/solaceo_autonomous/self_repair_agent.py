@@ -300,7 +300,9 @@ def _extract_relevant_slices(rel: str, content: str, goal: str, max_bytes: int) 
 
     chunks: list[str] = []
     for start, end in merged:
-        body = "".join(lines[start - 1:end]).rstrip("\n")
+        body = "".join(lines[start - 1:end])
+        if body.endswith("\n"):
+            body = body[:-1]
         chunks.append(f"--- LINES {start}-{end} ---\n{body}")
     rendered = header + "\n".join(chunks) + footer
     while len(rendered.encode("utf-8")) > max_bytes and len(chunks) > 1:
@@ -311,7 +313,7 @@ def _extract_relevant_slices(rel: str, content: str, goal: str, max_bytes: int) 
     return rendered
 
 
-def _numbered_chunks(rel: str, content: str, chunk_lines: int = 30) -> str:
+def _numbered_chunks(rel: str, content: str, chunk_lines: int = 60) -> str:
     """Render an unsliced file with exact ``--- LINES a-b ---`` anchors for diff hunks."""
     lines = content.splitlines(keepends=True)
     total_lines = len(lines)
@@ -320,7 +322,9 @@ def _numbered_chunks(rel: str, content: str, chunk_lines: int = 30) -> str:
     chunks: list[str] = []
     for start in range(1, total_lines + 1, chunk_lines):
         end = min(total_lines, start + chunk_lines - 1)
-        body = "".join(lines[start - 1:end]).rstrip("\n")
+        body = "".join(lines[start - 1:end])
+        if body.endswith("\n"):
+            body = body[:-1]
         chunks.append(f"--- LINES {start}-{end} ---\n{body}")
     return (
         f"=== FILE {rel} (total_lines={total_lines}; use exact line numbers below for @@ hunks) ===\n"
