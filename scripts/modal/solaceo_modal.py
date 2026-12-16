@@ -29,7 +29,12 @@ import modal
 HERE = Path(__file__).resolve()
 REPO = HERE.parents[2] if modal.is_local() else Path("/src-repo")
 ROUTER = Path(os.environ.get("SOLACEO_MODAL_ROUTER_DIR", Path.home() / "solaceo-candidate-eval" / "solaceo-ai"))
-IGNORE = [".git", ".venv", "**/__pycache__", "**/*.egg-info", ".pytest_cache", ".coverage*", "node_modules"]
+IGNORE = [
+    ".git", ".venv", "**/__pycache__", "**/*.egg-info", ".pytest_cache", ".coverage*",
+    "**/node_modules", "**/.env", "**/.env.*", "**/*.key", "**/solaceo.toml",
+    "**/runtime_state", "**/.solaceo-approvals", "assistant/dist", "benchmarks/results",
+    "benchmarks/**/*held_back*", "benchmarks/**/*holdout*",
+]
 
 image = (
     modal.Image.debian_slim(python_version="3.12")

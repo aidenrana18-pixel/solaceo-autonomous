@@ -317,6 +317,8 @@ def main(argv: list[str] | None = None) -> int:
                       help="Compare grounded-memory Claude Haiku against raw Claude Haiku")
     mode.add_argument("--run-specialist-ablation", action="store_true",
                       help="Compare sequential SpecialistBenchmarkAgent against MemoryPlanClaudeAgent and raw Claude Haiku")
+    parser.add_argument("--no-distill", action="store_true",
+                        help="Leave stored skills unchanged after a development specialist ablation")
     parser.add_argument("--allow-validation", action="store_true", help="Permit evaluating validation split")
     parser.add_argument("--evaluator-mode", action="store_true", help="Independent evaluator mode for held-back split")
     parser.add_argument("--max-budget-usd", type=float, default=0.25, help="Budget cap for --run-claude")
@@ -385,7 +387,7 @@ def main(argv: list[str] | None = None) -> int:
                 allow_validation=args.allow_validation,
                 evaluator_mode=args.evaluator_mode,
             )
-            if not args.evaluator_mode and raw_claude.get("split") == "development":
+            if not args.no_distill and not args.evaluator_mode and raw_claude.get("split") == "development":
                 try:
                     from .grounded_memory import distill_and_prune_skills
 

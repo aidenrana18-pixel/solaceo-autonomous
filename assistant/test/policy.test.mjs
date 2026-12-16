@@ -10,6 +10,17 @@ const roots = fileRoots({ workspace })
 const ctx = (allowWrites = false) => ({ allowWrites, cwd: workspace, roots })
 const allowed = (name, input, w) => checkToolUse(name, input, ctx(w)).allow
 
+test('only the four bounded brain actions are available on the exact server', () => {
+  for (const action of ['brain_status', 'brain_plan', 'brain_work', 'brain_loop']) {
+    assert.equal(allowed('mcp__solaceo_brain__' + action, {}, false), true)
+    assert.equal(decideTool('mcp__solaceo_brain_other__' + action), false)
+  }
+  for (const action of ['get_secret', 'brain_apply', 'brain_work__other', 'brain_loop_extra', '']) {
+    assert.equal(decideTool('mcp__solaceo_brain__' + action), false)
+    assert.equal(decideTool('mcp__solaceo_brain__' + action, true), false)
+  }
+})
+
 test('decideTool keeps its existing verdicts', () => {
   assert.equal(decideTool('Read'), true)
   assert.equal(decideTool('Bash'), false)

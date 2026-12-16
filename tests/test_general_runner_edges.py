@@ -135,14 +135,16 @@ def _fake_report(agent: _NamedAgent, split: str = "development") -> dict[str, An
 
 
 @pytest.mark.parametrize(
-    ("evaluator_mode", "split", "should_distill"),
-    [(False, "development", True), (True, "held_back", False)],
+    ("evaluator_mode", "split", "no_distill", "should_distill"),
+    [(False, "development", False, True), (True, "held_back", False, False),
+     (False, "development", True, False)],
 )
 def test_specialist_ablation_distills_only_visible_development_memory_report(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     evaluator_mode: bool,
     split: str,
+    no_distill: bool,
     should_distill: bool,
 ) -> None:
     from solaceo_autonomous import grounded_memory, specialist_team
@@ -200,6 +202,8 @@ def test_specialist_ablation_distills_only_visible_development_memory_report(
         lambda candidate, *, baseline_report: distill_calls.append((candidate, baseline_report)),
     )
     args = ["--run-specialist-ablation"]
+    if no_distill:
+        args.append("--no-distill")
     if evaluator_mode:
         args.append("--evaluator-mode")
 

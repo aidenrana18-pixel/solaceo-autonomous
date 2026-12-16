@@ -503,6 +503,7 @@ def test_improvement_loop_runs_research_evaluate_learn_and_stops_for_approval(
         },
     )
 
+    requested = "benchmarks/general_capability/general_suite_evidence_dev_v2.json"
     modal_commands: list[list[str]] = []
 
     def fake_modal_run(command: list[str], *, cwd: Path, **_kw: Any) -> subprocess.CompletedProcess[str]:
@@ -520,7 +521,7 @@ def test_improvement_loop_runs_research_evaluate_learn_and_stops_for_approval(
                 "dev_evaluation": {
                     "ok": True,
                     "returncode": 0,
-                    "suite": loop.DEV_EVAL_SUITE,
+                    "suite": requested,
                 },
             }),
             encoding="utf-8",
@@ -539,7 +540,7 @@ def test_improvement_loop_runs_research_evaluate_learn_and_stops_for_approval(
 
     monkeypatch.setattr(loop.skill_review, "review_evidence_skill", spy_review)
 
-    result = loop.run_loop(provider_choice="local", max_cycles=2, evaluate_dev=True)
+    result = loop.run_loop(provider_choice="local", max_cycles=2, evaluate_dev=True, evaluate_suite=requested)
 
     # 1. Observe/Identify used signed evidence
     assert seen_decision_kwargs == [{
@@ -556,6 +557,7 @@ def test_improvement_loop_runs_research_evaluate_learn_and_stops_for_approval(
     # 3. Modal --evaluate-dev ran deterministically (never host, never held_back)
     assert len(modal_commands) == 1
     assert "--evaluate-dev" in modal_commands[0]
+    assert modal_commands[0][modal_commands[0].index("--evaluate-suite") + 1] == requested
     assert all("held_back" not in arg for arg in modal_commands[0])
     assert result["evaluation"]["status"] == "passed"
     assert result["evaluation"]["ok"] is True
@@ -651,10 +653,14 @@ def test_modal_self_repair_runner_evaluate_dev_contract(
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as zf:
         zf.writestr("src/solaceo_autonomous/sample.py", "VALUE = 1\n")
-        zf.writestr(
-            "benchmarks/general_capability/general_suite_dev_v1.json",
-            json.dumps({"suite_id": "solaceo-general-capability-dev", "split": "development"}),
-        )
+        other = "benchmarks/general_capability/general_suite_evidence_dev_v2.json"
+        entries = []
+        for name in (runner.DEV_EVAL_SUITE, other):
+            raw = json.dumps({"suite_id": Path(name).stem, "split": "development"}).encode()
+            zf.writestr(name, raw)
+            entries.append({**json.loads(raw), "path": name, "sha256": hashlib.sha256(raw).hexdigest()})
+        zf.writestr("benchmarks/general_capability/manifest.json", json.dumps({"suites": entries}))
+        zf.writestr("benchmarks/general_capability/unregistered.json", raw)
     snapshot = buf.getvalue()
     patch = (
         "diff --git a/src/solaceo_autonomous/sample.py b/src/solaceo_autonomous/sample.py\n"
@@ -712,10 +718,19 @@ def test_modal_self_repair_runner_evaluate_dev_contract(
     out_file = tmp_path / "out.json"
     src_file.write_bytes(snapshot)
     patch_file.write_text(patch, encoding="utf-8")
-    runner.main(str(src_file), str(patch_file), str(out_file), evaluate_dev=True)
+    runner.main(str(src_file), str(patch_file), str(out_file), evaluate_dev=True, evaluate_suite=other)
     written = json.loads(out_file.read_text(encoding="utf-8"))
     assert written["ok"] is True
     assert written["dev_evaluation"]["ok"] is True
+    assert written["dev_evaluation"]["suite"] == other
+    assert seen_calls[-1][0][-2:] == ("--suite", other)
+    for invalid in ("../bad.json", "benchmarks/general_capability/../bad.json",
+                    "benchmarks/general_capability/held_back.json",
+                    "benchmarks/general_capability/unregistered.json"):
+        seen_calls.clear()
+        rejected = runner.validate_candidate(snapshot, patch, evaluate_dev=True, evaluate_suite=invalid)
+        assert rejected["ok"] is False
+        assert not seen_calls
 
     # When pytest fails, evaluate_dev skips running general_benchmark
     def fail_pytest(argv: tuple[str, ...], _cwd: Path, env: dict[str, str], timeout: int = 600) -> dict[str, Any]:
@@ -813,6 +828,20 @@ def test_improvement_loop_cli_and_package_path_evaluation_guards(
     mismatch_res = loop._evaluate_candidate_dev({"package_path": str(pkg_file)}, root=tmp_path)
     assert mismatch_res["status"] == "failed"
     assert "does not match" in mismatch_res["reason"]
+
+    def wrong_suite(command: list[str], **_kw: Any) -> subprocess.CompletedProcess[str]:
+        snapshot = Path(command[command.index("--source-archive") + 1]).read_bytes()
+        Path(command[command.index("--out") + 1]).write_text(json.dumps({
+            "ok": True, "archive_sha256": hashlib.sha256(snapshot).hexdigest(),
+            "base_sha256": loop._archive_tree_sha256(snapshot),
+            "patch_sha256": hashlib.sha256(patch_text.encode()).hexdigest(),
+            "dev_evaluation": {"ok": True, "suite": "other.json"},
+        }))
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(loop.subprocess, "run", wrong_suite)
+    rejected = loop._evaluate_candidate_dev({"package_path": str(pkg_file)}, root=tmp_path)
+    assert rejected["ok"] is False and "suite" in rejected["reason"]
 
     # Main --execute --evaluate-dev passes evaluate_dev=True to run_loop
     seen_args: dict[str, Any] = {}

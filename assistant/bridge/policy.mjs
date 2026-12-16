@@ -166,6 +166,10 @@ export function decideTool(name, allowWrites = false) {
     if (server === 'jarvis_eyes') return true
 
     const tool = mcpToolOf(name)
+    // Bounded work can stage a candidate. Applying it still requires owner approval.
+    if (server === 'solaceo_brain') {
+      return ['brain_status', 'brain_plan', 'brain_work', 'brain_loop'].includes(tool)
+    }
     if (EFFECTFUL_VERB.test(tool) && !VETO_EXEMPT.has(`${server}__${tool}`)) {
       return allowWrites
     }

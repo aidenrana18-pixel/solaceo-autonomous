@@ -153,6 +153,8 @@ def _evaluate_candidate_dev(
                 "--out",
                 str(report_path),
                 "--evaluate-dev",
+                "--evaluate-suite",
+                validated_suite,
             ]
             completed = subprocess.run(
                 command,
@@ -197,12 +199,17 @@ def _evaluate_candidate_dev(
             "reason": "Modal dev evaluation report does not match the submitted candidate snapshot.",
         }
     dev_eval = report.get("dev_evaluation") if isinstance(report.get("dev_evaluation"), dict) else {}
+    if dev_eval.get("suite") != validated_suite:
+        return {
+            "status": "failed", "ok": False, "suite": validated_suite,
+            "reason": "Modal returned a different or missing development suite.",
+        }
     cli_ok = completed.returncode == 0
     passed = bool(cli_ok and report.get("ok") is True and dev_eval.get("ok") is True)
     return {
         "status": "passed" if passed else "failed",
         "ok": passed,
-        "suite": str(dev_eval.get("suite") or validated_suite),
+        "suite": validated_suite,
         "runner": "Modal restricted function, outbound network blocked",
         "returncode": dev_eval.get("returncode"),
         "archive_sha256": archive_sha,

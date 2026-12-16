@@ -21,7 +21,7 @@ import sys
 import tempfile
 import threading
 import zipfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any, BinaryIO
 
 import modal
@@ -276,7 +276,39 @@ def _command_ok(result: dict[str, Any]) -> bool:
     return result.get("returncode") == 0 and not result.get("timed_out", False)
 
 
-def _run_candidate(snapshot_zip: bytes, patch: str, *, evaluate_dev: bool = False) -> dict[str, Any]:
+def _dev_suite_digest(workspace: Path, suite: str) -> str:
+    """Bind the selected dev suite to its registration before running candidate code."""
+    if not isinstance(suite, str) or "\\" in suite or "\x00" in suite:
+        raise ValueError("invalid development suite")
+    rel = PurePosixPath(suite)
+    if (rel.as_posix() != suite or ".." in rel.parts or rel.suffix != ".json"
+            or rel.parts[:2] != ("benchmarks", "general_capability")
+            or any(tag in suite.casefold() for tag in ("held_back", "held-back", "holdout", "validation"))):
+        raise ValueError("unsafe development suite path")
+    path = workspace / suite
+    registry = workspace / "benchmarks/general_capability/manifest.json"
+    for source in (path, registry):
+        if source.resolve() != workspace.resolve() / source.relative_to(workspace) or not source.is_file() or source.stat().st_size > MAX_MEMBER_BYTES:
+            raise ValueError("missing or unsafe development suite or manifest")
+    raw = path.read_bytes()
+    meta = json.loads(raw)
+    manifest = json.loads(registry.read_bytes())
+    entries = manifest.get("suites") if isinstance(manifest, dict) else None
+    if not isinstance(meta, dict) or meta.get("split") != "development" or not isinstance(entries, list):
+        raise ValueError("evaluate_dev requires registered development data")
+    digest = _hash_bytes(raw)
+    if not any(
+        isinstance(entry, dict) and entry.get("path") == suite and entry.get("split") == "development"
+        and entry.get("suite_id") == meta.get("suite_id") and entry.get("sha256") == digest
+        for entry in entries
+    ):
+        raise ValueError("development suite does not match manifest")
+    return digest
+
+
+def _run_candidate(
+    snapshot_zip: bytes, patch: str, *, evaluate_dev: bool = False, evaluate_suite: str = DEV_EVAL_SUITE,
+) -> dict[str, Any]:
     if not isinstance(snapshot_zip, bytes):
         raise TypeError("snapshot_zip must be bytes")
     if not isinstance(patch, str):
@@ -319,6 +351,9 @@ def _run_candidate(snapshot_zip: bytes, patch: str, *, evaluate_dev: bool = Fals
             workspace.mkdir()
             _extract_snapshot(snapshot_zip, workspace)
             result["base_sha256"] = _base_tree_hash(workspace)
+            if evaluate_dev:
+                result["dev_evaluation"] = {"ok": False, "skipped": True, "suite": evaluate_suite}
+                suite_digest = _dev_suite_digest(workspace, evaluate_suite)
             candidate_env = _worker_env(temporary)
             candidate_env["PYTHONPATH"] = str(workspace / "src")
 
@@ -376,55 +411,24 @@ def _run_candidate(snapshot_zip: bytes, patch: str, *, evaluate_dev: bool = Fals
             if not result["ok"]:
                 result["errors"].append("one or more fixed validations failed")
             if evaluate_dev:
-                suite_lower = DEV_EVAL_SUITE.casefold()
-                if any(marker in suite_lower for marker in ("held_back", "held-back", "holdout", "validation")):
-                    raise ValueError("evaluate_dev may never run held-back or validation suites")
                 if not result["ok"]:
-                    result["dev_evaluation"] = {
-                        "ok": False,
-                        "skipped": True,
-                        "suite": DEV_EVAL_SUITE,
-                        "reason": "base validations failed",
-                    }
+                    result["dev_evaluation"]["reason"] = "base validations failed"
                 else:
-                    suite_file = workspace / DEV_EVAL_SUITE
-                    if suite_file.is_symlink() or not suite_file.is_file():
-                        result["dev_evaluation"] = {
-                            "ok": False,
-                            "suite": DEV_EVAL_SUITE,
-                            "reason": "development benchmark suite is missing or unsafe",
-                        }
-                        result["ok"] = False
+                    result["ok"] = False
+                    if _dev_suite_digest(workspace, evaluate_suite) != suite_digest:
+                        raise ValueError("development suite changed during candidate validation")
+                    dev_eval = _run_process(
+                        (python, "-m", "solaceo_autonomous.general_benchmark", "--run-baselines",
+                         "--suite", evaluate_suite),
+                        workspace,
+                        candidate_env,
+                    )
+                    dev_eval["ok"] = _command_ok(dev_eval)
+                    dev_eval["suite"] = evaluate_suite
+                    result["dev_evaluation"] = dev_eval
+                    result["ok"] = dev_eval["ok"]
+                    if not result["ok"]:
                         result["errors"].append("deterministic dev baseline evaluation failed")
-                    else:
-                        suite_meta = json.loads(suite_file.read_text(encoding="utf-8"))
-                        if not isinstance(suite_meta, dict) or suite_meta.get("split") != "development":
-                            result["dev_evaluation"] = {
-                                "ok": False,
-                                "suite": DEV_EVAL_SUITE,
-                                "reason": "evaluate_dev requires split=='development'",
-                            }
-                            result["ok"] = False
-                            result["errors"].append("deterministic dev baseline evaluation failed")
-                        else:
-                            dev_eval = _run_process(
-                                (
-                                    python,
-                                    "-m",
-                                    "solaceo_autonomous.general_benchmark",
-                                    "--run-baselines",
-                                    "--suite",
-                                    DEV_EVAL_SUITE,
-                                ),
-                                workspace,
-                                candidate_env,
-                            )
-                            dev_eval["ok"] = _command_ok(dev_eval)
-                            dev_eval["suite"] = DEV_EVAL_SUITE
-                            result["dev_evaluation"] = dev_eval
-                            if not dev_eval["ok"]:
-                                result["ok"] = False
-                                result["errors"].append("deterministic dev baseline evaluation failed")
             return result
     except (ValueError, OSError, UnicodeDecodeError, json.JSONDecodeError, zipfile.BadZipFile) as exc:
         # Keep errors bounded and avoid returning candidate path details.
@@ -446,9 +450,10 @@ def validate_candidate(
     snapshot_zip: bytes,
     patch: str,
     evaluate_dev: bool = False,
+    evaluate_suite: str = DEV_EVAL_SUITE,
 ) -> dict[str, Any]:
     """Validate one source snapshot and patch in a disposable worker."""
-    return _run_candidate(snapshot_zip, patch, evaluate_dev=evaluate_dev)
+    return _run_candidate(snapshot_zip, patch, evaluate_dev=evaluate_dev, evaluate_suite=evaluate_suite)
 
 
 def _read_bounded(path: Path, maximum: int) -> bytes:
@@ -469,6 +474,7 @@ def main(
     patch_file: str,
     out: str,
     evaluate_dev: bool = False,
+    evaluate_suite: str = DEV_EVAL_SUITE,
 ) -> None:
     """CLI bridge: upload only bounded inputs, then save the bounded result."""
     source_path = Path(source_archive)
@@ -484,7 +490,7 @@ def main(
         snapshot_zip = _read_bounded(source_path, MAX_ARCHIVE_BYTES)
         patch_bytes = _read_bounded(patch_path, MAX_PATCH_BYTES)
         patch = patch_bytes.decode("utf-8", errors="strict")
-        result = validate_candidate.remote(snapshot_zip, patch, evaluate_dev=evaluate_dev)
+        result = validate_candidate.remote(snapshot_zip, patch, evaluate_dev=evaluate_dev, evaluate_suite=evaluate_suite)
     except (OSError, UnicodeDecodeError, ValueError) as exc:
         result = {
             "ok": False,

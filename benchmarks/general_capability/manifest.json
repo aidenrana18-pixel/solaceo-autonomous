@@ -193,6 +193,21 @@
       "dimensions": [
         "reasoning"
       ]
+    },
+    {
+      "suite_id": "solaceo-general-capability-reasoning-transfer-held-back-v2",
+      "version": "2.0.0",
+      "split": "held_back",
+      "exposure_status": "unexposed_holdout",
+      "path": "benchmarks/general_capability/general_suite_reasoning_transfer_held_back_v2.json",
+      "sha256": "7520c7f762f862dee18b096cd5b8f5861e1f9f5fe6413e5f8c8d6e01e319bb22",
+      "task_count": 8,
+      "dimensions": [
+        "memory",
+        "planning",
+        "reasoning",
+        "transfer"
+      ]
     }
   ]
 }
