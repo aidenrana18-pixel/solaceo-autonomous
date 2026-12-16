@@ -447,3 +447,15 @@ passed 969, skipped 2, with 87.8% overall coverage and all safety modules at
 least 90%. The scorecard remained 5.2. No live model calls for this change.
 The test snapshot excluded reserved data. Use a restricted checkout for future
 experiments, since ledger status alone does not exclude v9 and everyday-v2.
+
+## 17 December 2026 · Phase 3 repository model
+
+Branch codex/phase3-repo-model builds on PR #124 at 039db7c. Implementation
+fda574c forecasts test dependencies before validation. See docs/PHASE3_RESULTS.md
+and docs/reports/phase3. The [Modal run](https://modal.com/apps/abhirana2402/main/ap-ftg95mtkqbvJd0CxQLVt7a)
+passed 1,074 tests, skipped 2, reached 87.8% overall coverage and at least 90%
+in every safety module. Scorecard 5.2. Transitive imports recovered six
+additional executed pairs but added 16 extra predictions on five development
+modules. No test pruning. No paid model calls. Modal CPU cost unverified.
+Patch check passed. Resolve the PR forecast only on an exact-head modal/tests
+outcome. No merges, package application, policy changes or deployment.
