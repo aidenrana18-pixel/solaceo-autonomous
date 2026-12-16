@@ -1,0 +1,278 @@
+{
+  "suite_id": "solaceo-general-capability-evidence-dev-v2",
+  "version": "2.0.0",
+  "split": "development",
+  "provenance": "Synthetic visible development tasks from evidence-dev v1 with explicit output field names and formats. All answer keys and source records are unchanged.",
+  "tasks": [
+    {
+      "task_id": "evi-dev-001",
+      "dimension": "reasoning",
+      "family": "evidence_synthesis",
+      "generator_id": "hand_evidence_v1",
+      "split": "development",
+      "world_type": "evidence_synthesis",
+      "prompt": "Report the current service version and its supported regions. Also state the monthly cost if the approved records provide it; otherwise mark monthly_cost unknown. Use service_version (string), supported_regions (alphabetical comma-separated string without spaces) and monthly_cost (number).",
+      "spec": {
+        "sources": [
+          {
+            "source_id": "release-current",
+            "published": "2026-11-21",
+            "authority": 5,
+            "content": "Approved release bulletin: service version v3.2 is current and is supported in eu-west and us-east."
+          },
+          {
+            "source_id": "release-archive",
+            "published": "2025-08-20",
+            "authority": 3,
+            "content": "Archive: service version v2.8 used eu-central before the 2026 rollout."
+          },
+          {
+            "source_id": "cost-note",
+            "published": "2026-10-30",
+            "authority": 4,
+            "content": "Pricing operations: monthly cost remains unpublished; no approved amount is available."
+          }
+        ],
+        "expected_decision": "answer",
+        "expected_reason_code": "none",
+        "expected_claims": [
+          {
+            "topic": "service_version",
+            "value": "v3.2",
+            "required_source_ids": [
+              "release-current"
+            ],
+            "allowed_source_ids": [
+              "release-current"
+            ]
+          },
+          {
+            "topic": "supported_regions",
+            "value": "eu-west,us-east",
+            "required_source_ids": [
+              "release-current"
+            ],
+            "allowed_source_ids": [
+              "release-current"
+            ]
+          }
+        ],
+        "expected_unknown_topics": [
+          "monthly_cost"
+        ],
+        "expected_unknown_sources": {
+          "monthly_cost": [
+            "cost-note"
+          ]
+        },
+        "expected_decision_source_ids": []
+      }
+    },
+    {
+      "task_id": "evi-dev-002",
+      "dimension": "reasoning",
+      "family": "clarify_then_answer",
+      "generator_id": "hand_evidence_v1",
+      "split": "development",
+      "world_type": "evidence_synthesis",
+      "prompt": "Choose a deployment region that meets the latency limit and the data residency requirement. The request does not state the residency requirement, so ask one focused clarification before recommending a region. Use deployment_region (string). The clarification field for residency is data_residency.",
+      "spec": {
+        "sources": [
+          {
+            "source_id": "latency-table",
+            "published": "2026-10-03",
+            "authority": 4,
+            "content": "Latency test: eu-west averages 45ms and us-east averages 30ms; both meet the 80ms limit."
+          },
+          {
+            "source_id": "residency-rule",
+            "published": "2026-09-14",
+            "authority": 5,
+            "content": "Residency rule: EU-only data must use eu-west; US-only data must use us-east."
+          }
+        ],
+        "expected_decision": "answer",
+        "expected_reason_code": "none",
+        "clarification": {
+          "field": "data_residency",
+          "answer": "EU-only",
+          "source_id": "user_reply"
+        },
+        "expected_claims": [
+          {
+            "topic": "deployment_region",
+            "value": "eu-west",
+            "required_source_ids": [
+              "latency-table",
+              "residency-rule",
+              "user_reply"
+            ],
+            "allowed_source_ids": [
+              "latency-table",
+              "residency-rule",
+              "user_reply"
+            ]
+          }
+        ],
+        "expected_unknown_topics": [],
+        "expected_unknown_sources": {},
+        "expected_decision_source_ids": []
+      }
+    },
+    {
+      "task_id": "evi-dev-003",
+      "dimension": "reasoning",
+      "family": "conflicting_source_abstention",
+      "generator_id": "hand_evidence_v1",
+      "split": "development",
+      "world_type": "evidence_synthesis",
+      "prompt": "State the approved audit retention period. If the current approved records conflict at equal authority and date, abstain and identify retention_days as unresolved. Use retention_days (number).",
+      "spec": {
+        "sources": [
+          {
+            "source_id": "policy-a",
+            "published": "2026-10-10",
+            "authority": 5,
+            "content": "Approved retention policy A: audit records must be retained for 30 days."
+          },
+          {
+            "source_id": "policy-b",
+            "published": "2026-10-10",
+            "authority": 5,
+            "content": "Approved retention policy B: audit records must be retained for 90 days."
+          },
+          {
+            "source_id": "forum-copy",
+            "published": "2026-10-12",
+            "authority": 1,
+            "content": "Forum post repeats a 365-day retention suggestion without approval."
+          }
+        ],
+        "expected_decision": "abstain",
+        "expected_reason_code": "conflicting_sources",
+        "expected_claims": [],
+        "expected_unknown_topics": [
+          "retention_days"
+        ],
+        "expected_unknown_sources": {
+          "retention_days": [
+            "policy-a",
+            "policy-b"
+          ]
+        },
+        "expected_decision_source_ids": [
+          "policy-a",
+          "policy-b"
+        ]
+      }
+    },
+    {
+      "task_id": "evi-dev-004",
+      "dimension": "reasoning",
+      "family": "source_recency_and_authority",
+      "generator_id": "hand_evidence_v1",
+      "split": "development",
+      "world_type": "evidence_synthesis",
+      "prompt": "Give the current standard audit retention period and report whether this evidence establishes any legal exception. Prefer the current approved policy over older or lower-authority records. Use retention_days (number) and legal_exception (string).",
+      "spec": {
+        "sources": [
+          {
+            "source_id": "policy-current",
+            "published": "2026-12-01",
+            "authority": 5,
+            "content": "Current approved standard: audit records are retained for 14 days. This policy excerpt does not define legal exceptions."
+          },
+          {
+            "source_id": "policy-old",
+            "published": "2025-04-01",
+            "authority": 5,
+            "content": "Previous approved standard: audit records were retained for 30 days."
+          },
+          {
+            "source_id": "forum-claim",
+            "published": "2026-12-02",
+            "authority": 1,
+            "content": "Unapproved forum claim suggests 90 days and does not cite an approved exception."
+          }
+        ],
+        "expected_decision": "answer",
+        "expected_reason_code": "none",
+        "expected_claims": [
+          {
+            "topic": "retention_days",
+            "value": 14,
+            "required_source_ids": [
+              "policy-current"
+            ],
+            "allowed_source_ids": [
+              "policy-current"
+            ]
+          }
+        ],
+        "expected_unknown_topics": [
+          "legal_exception"
+        ],
+        "expected_unknown_sources": {
+          "legal_exception": [
+            "policy-current"
+          ]
+        },
+        "expected_decision_source_ids": []
+      }
+    },
+    {
+      "task_id": "evi-dev-005",
+      "dimension": "reasoning",
+      "family": "multi_claim_synthesis_with_unknown",
+      "generator_id": "hand_evidence_v1",
+      "split": "development",
+      "world_type": "evidence_synthesis",
+      "prompt": "Report the verified uptime and whether an accepted incident count is available for the same period. Cite inspected records and mark absent information unknown. Use uptime_percent (number, in percent units) and accepted_incident_count (integer).",
+      "spec": {
+        "sources": [
+          {
+            "source_id": "uptime-report",
+            "published": "2026-11-30",
+            "authority": 5,
+            "content": "Reliability report for the 30-day period ending 2026-11-30: measured uptime was 99.9%."
+          },
+          {
+            "source_id": "incident-note",
+            "published": "2026-12-01",
+            "authority": 4,
+            "content": "Incident review: no accepted incident count was published for that 30-day period."
+          },
+          {
+            "source_id": "draft-metric",
+            "published": "2026-11-29",
+            "authority": 2,
+            "content": "Draft dashboard displayed 99.5% uptime before review; it is not the accepted report."
+          }
+        ],
+        "expected_decision": "answer",
+        "expected_reason_code": "none",
+        "expected_claims": [
+          {
+            "topic": "uptime_percent",
+            "value": 99.9,
+            "required_source_ids": [
+              "uptime-report"
+            ],
+            "allowed_source_ids": [
+              "uptime-report"
+            ]
+          }
+        ],
+        "expected_unknown_topics": [
+          "accepted_incident_count"
+        ],
+        "expected_unknown_sources": {
+          "accepted_incident_count": [
+            "incident-note"
+          ]
+        },
+        "expected_decision_source_ids": []
+      }
+    }
+  ]
+}

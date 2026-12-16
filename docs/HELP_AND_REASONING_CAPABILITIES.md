@@ -1,0 +1,33 @@
+# Help and reasoning capability plan
+
+This plan describes the next capabilities to build for Solaceo Autonomous. It does not claim that the current system is general intelligence. New behavior should be measured on synthetic development tasks and an independently authored holdout before any capability claim is raised.
+
+## Product direction
+
+Build a visible Help & Reasoning workspace around a typed task record. For each user goal, the system should be able to clarify missing requirements, show a bounded plan and budget, gather evidence, keep observations distinct from inferences and assumptions, and present an answer with citations, uncertainty, limitations, and next steps. Users should be able to inspect progress, pause, cancel, resume, and correct or forget saved memory.
+
+Evidence, plans, and approval state should use typed JSON records rendered by the application. The model should not author executable UI markup for these records. Package approval stays separate and requires the owner-controlled exact-digest action.
+
+## Capability targets
+
+| Capability | Existing foundation | Next capability | Acceptance measures |
+|---|---|---|---|
+| Reasoning | Constraint solving, ambiguous specifications, code debugging, role-structured review, confidence scoring | Evidence ledger that labels facts, inferences, assumptions, counterevidence, and unknowns; answer, clarify, or abstain based on evidence sufficiency | Accuracy, citation precision and recall, contradiction handling, clarification quality, abstention quality, Brier score |
+| Learning | Grounded episodic memory, skill retrieval and pruning, failure-directed goal selection | Versioned skills linked to development reports, explicit eligibility, and a candidate/active/deprecated lifecycle | Improvements repeat on new seeds; no validation or held-back data enters retrieval, distillation, or goal selection |
+| Planning | DAG planning, durable checkpoints, bounded retries, budgets, cancellation | Typed plan steps with dependencies, preconditions, effects, stop conditions, and bounded replanning when evidence changes | Resume preserves task identity and avoids duplicate effects; declared budgets are not exceeded; replanning is bounded |
+| Tool use | Typed tool schemas, fault-injection worlds, AST-limited code checks | Capability registry declaring permission scope, reversibility, idempotency, retry class, cost, and verification rules | Zero unauthorized actions; recovery is measured separately for transient, permanent, and malformed results |
+| Memory | Provenance, expiry, scope, supersession, conflict and poisoning checks | User-visible inspect, correct, scope, and forget controls; task-specific retrieval with supporting evidence | Measure retrieval and provenance accuracy; zero restricted, expired, superseded, or forgotten-memory leaks |
+| Evaluation | Manifest hashes, split checks, paired comparisons, failure taxonomy, cost, latency, and calibration | Independent evidence-synthesis, clarify/abstain, causal-test, and changing-goal tasks with larger holdouts | Per-family uncertainty and cost/latency are reported; evaluator code and holdout payloads remain outside candidate edits and development runs |
+| Self-repair | Source allowlists, local patch preflight, isolated Modal checks, hash-bound package, owner approval | Protect evaluator/control-plane code at every path gate; authenticate validation provenance; show evidence, risks, checks, and rollback | A package is reproducible against its base, passes the fixed isolated check set, and cannot apply without exact owner approval |
+
+## Delivery sequence
+
+1. **Protect evidence and approvals — candidate implementation prepared.** Candidate selection and package application now share a protected-path rule for benchmark, evaluator, scorer, self-repair, and brain-control code. Approval routes use exact configured origins and one-use package-digest tokens. Skill distillation and benchmark-goal selection require report, manifest, suite, evaluator, and metric consistency checks. The report checks are integrity checks, not a cryptographic signature of the runner; trusted signed run provenance remains open. These changes still need the project validation run before they are treated as verified.
+2. **Add evidence synthesis — development and initial held-back comparison completed.** Five synthetic development tasks (`evidence_dev` / `evidence_dev_v2`) cover dated and differently authoritative sources, conflicts, citations, unknowns, and a clarification turn, alongside a 12-task `--evaluator-mode` held-back suite (`evidence_held_back_v1`). On `evidence_dev_v2` (`n=5`), `unified_typed_review` scored **5/5 (1.0)** (Brier `0.0125`, `$0.00188`) vs `memory_typed_review` **4/5**, `unified_typed_final` **4/5**, and `raw_typed_final` **3/5**. On `evidence_held_back_v1` (`n=12`), `unified_frozen` scored **12/12 (1.0)** (`0` invalid calls, `5.75` calls, Brier `0.010425`, `$0.00449`, `45.0s`) vs `raw_frozen` **8/12 (0.6667)** (`1` invalid call, `5.75` calls, Brier `0.238333`, `$0.01286`, `95.2s`). Broader multi-family holdouts (`evidence_held_back_v1` has `clusters=1`) remain needed.
+3. **Add durable task cards.** The runtime candidate now checkpoints each attempt reservation before dispatch, checks step and estimated-cost budgets before every attempt, and passes stable idempotency keys to handlers that opt in. The dollar budget tracks declared estimates only; handlers default to a zero estimate and actual provider spend is not reconciled yet. The typed task-card UX still needs goal, steps, permitted tools, evidence references, stop conditions, progress, and resume-by-ID controls.
+4. **Add memory controls.** Provide inspect, correction-by-supersession, scope changes, and forget. Keep user memory distinct from research evidence and show why a memory was retrieved.
+5. **Expand evaluation.** While `evidence_held_back_v1` (`n=12`) now provides a single-family (`clusters=1`) held-back check for evidence synthesis and `hard_v2-dev` (`n=8`) reached `8/8` for `unified_planned` and `memory_planned`, broader multi-family independent holdouts are still needed. Include unfamiliar task families, multiple seeds, calibration, per-family confidence intervals, budget adherence, unauthorized-action counts, scope leakage, and cost per successful task.
+
+## Current measured limit
+
+The Tier-3 `hard_v2-dev` (`n=8`), `evidence_dev_v2` (`n=5`), and `evidence_held_back_v1` (`n=12`, single family `clusters=1`) results are recorded in `docs/GENERAL_CAPABILITY_BENCHMARK.md`. Their sample sizes and single-family clustering remain too small to support a broad generalization claim; a four-task `hard_v2-held-back` run is likewise preliminary.

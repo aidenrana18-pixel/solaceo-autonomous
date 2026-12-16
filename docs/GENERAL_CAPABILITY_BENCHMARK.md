@@ -2,10 +2,10 @@
 
 ## Purpose and limits
 
-This document defines a first evaluation plan for Solaceo Autonomous's general
-capabilities. The repository currently has application focused safety evaluations and a
-structural self-model; it does not yet have a validated general capability benchmark.
-This protocol is a design, not a report of measured capability. It does not establish
+This document records the design and measured results of Solaceo Autonomous's synthetic
+general-capability benchmark. The repository has manifest-registered development,
+validation, and held-back suites spanning reasoning, planning, tool use, memory, and
+transfer. The suites remain finite deterministic micro-worlds; they do not establish
 general intelligence or subjective consciousness.
 
 The benchmark should answer practical questions: what task families can the current
@@ -199,7 +199,7 @@ Recorded results on visible development suites (`general_suite_dev_v1.json` 20 t
 `--evaluator-mode`, tasks remain finite deterministic synthetic worlds rather than
 unbounded open-world repositories or multi-hour external tool environments.
 
-Open item: the hard-dev `hard-debug-001` and held-back `hheld-debug-001` tasks both fail with `constraint_violation` (`failures_recovered=1/2`) for all three agents; the fix belongs in the ConstraintLab/multi-fault debugging logic in `general_benchmark_worlds.py` and the agents in `general_benchmark_agents.py`, which are outside this change, so no improvement is claimed here.
+Historical hard-v1 issue: the hard-dev `hard-debug-001` and held-back `hheld-debug-001` tasks failed with `constraint_violation` (`failures_recovered=1/2`) for all three agents. The later hard-v2 results below include updated development outcomes; do not read this older note as the current hard-v2 status.
 
 ### Hard Non-Saturated Suites & Specialist Ablation (`claude-haiku-5-5`, paired equal budget)
 
@@ -214,6 +214,57 @@ Using `--run-specialist-ablation` across `ClaudeBenchmarkAgent`, `MemoryPlanClau
 **v2 follow-up (`distill_and_prune_skills` + specialist AST/budget discipline + `duration_seconds`):**
 - **`hard-dev` v2 (n=6):** `raw_claude_haiku` scored **5/6 (0.833333)** (`2` constraint violations, `9.5` calls, Brier `0.11625`, `\$0.0155`, `118.3s`); `memory_claude_haiku` scored **5/6 (0.833333)** (`1` violation / `test_budget_exceeded`, `9.67` calls, Brier `0.09545`, `\$0.0145`, `117.0s`); **`specialist_claude_haiku` reached 6/6 (1.0)** (`0` violations, lowest **`7.17`** mean calls / `9` max, lowest Brier **`0.031483`**, lowest cost **`\$0.0125`**, `117.8s`).
 - **`hard-held-back` v2 (n=4, `--evaluator-mode`):** `raw_claude_haiku` scored **3/4 (0.75)** (`1` constraint violation on `hheld-debug-001`, `8.0` calls, Brier `0.12875`, `\$0.0056`, `51.4s`); **`memory_claude_haiku` (after pruning 3 redundant skills down to `skill/tool_use-ast-debugging`) reached 4/4 (1.0)** (`0` violations, **`7.25`** calls, Brier `0.0633`, `\$0.0058`, `49.7s`); **`specialist_claude_haiku` reached 4/4 (1.0)** (`0` violations, **`7.25`** calls, lowest Brier **`0.042725`**, `\$0.0076`, `75.6s`).
+
+
+### Latest Tier-3 `hard_v2-dev` ablation (`claude-haiku-5-5`)
+
+The eight-task development suite spans six task families. The four agents made zero
+invalid calls and zero constraint violations, and each recovered two of three injected
+tool failures. Results are development evidence only:
+
+- `raw_claude_haiku`: **8/8**, 10.75 mean tool calls, Brier **0.050175**, $0.01694,
+  119.2 seconds.
+- `specialist_claude_haiku`: **8/8**, 10.75 mean tool calls, Brier **0.065963**, $0.02722,
+  211.0 seconds. This benchmark wrapper uses a role-structured single model call per turn;
+  it is not an independently executed researcher/planner/critic sequence.
+- `memory_claude_haiku`: **7/8**, 10.75 mean tool calls, Brier **0.096900**, $0.01909,
+  120.4 seconds.
+- `unified_claude_haiku`: **7/8**, 10.375 mean tool calls, Brier **0.138462**, $0.02953,
+  213.3 seconds.
+
+Both memory-augmented agents failed `hv2-ambig-002`, a seven-record evidence task. The
+current evaluator reports `wrong_choice_or_missing_citation`, so the run does not yet tell
+whether the failure was the selection or its citations. Raw vs specialist tied on all
+eight tasks; Unified vs Memory shared the same failure and seven passes, so also had no
+discordant tasks. Each of the other four pairings had one discordant task and
+`exact_mcnemar_p_value = 1.0`; Wilson intervals are wide at this sample size. The result
+supports a targeted evidence-reconciliation investigation, not a general capability
+claim.
+
+The previously measured `hard_v2-held-back` result was **4/4 for each agent on four
+tasks**. The final Unified prompt was tightened after that evaluation, so the result may
+have informed prompt selection and is selection-exposed. It remains too small to establish
+broad transfer.
+
+**Follow-up `hard_v2-dev` planned evaluation (`n=8`, development only):**
+- `unified_planned` (`benchmarks/results/general_suite_hard_v2_dev_v1_unified_planned.json`): **8/8 (1.0)** (`0` invalid calls, `0` constraint violations, `10.375` mean calls, Brier `0.003663`, `$0.0192`, `129.9s`).
+- `memory_planned` (`benchmarks/results/general_suite_hard_v2_dev_v1_memory_planned.json`): **8/8 (1.0)** (`0` invalid calls, `0` constraint violations, `11.125` mean calls, Brier `0.0142`, `$0.0145`, `81.6s`).
+Both agents recovered 2/3 injected faults and resolved the earlier `hv2-ambig-002` failure on the development split; this remains visible development evidence, not independent generalization proof.
+
+### Evidence-synthesis suites (`evidence_dev_v2` and `evidence_held_back_v1`, `claude-haiku-5-5`)
+
+The manifest registers `solaceo-general-capability-evidence-dev`, `solaceo-general-capability-evidence-dev-v2` (5 development tasks covering dated/authoritative sources, citations, unknowns, conflicts, and clarification), and `solaceo-general-capability-evidence-held-back` (12 unexposed held-back tasks in the `evidence_synthesis` family under `reasoning`).
+
+- **`evidence_dev_v2` (`n=5`, development):**
+  - `unified_typed_review` (`general_suite_evidence_dev_v2_unified_typed_review.json`): **5/5 (1.0)** (`0` invalid calls, `5.0` mean calls, Brier `0.0125`, `$0.00188`, `13.5s`).
+  - `memory_typed_review` (`general_suite_evidence_dev_v2_memory_typed_review.json`): **4/5 (0.8)** (`0` invalid calls, `5.0` mean calls, Brier `0.1445`, `$0.00188`).
+  - `unified_typed_final` (`general_suite_evidence_dev_v2_unified_typed_final.json`): **4/5 (0.8)** (`2` invalid calls, `5.4` mean calls, Brier `0.03`, `$0.00204`).
+  - `raw_typed_final` (`general_suite_evidence_dev_v2_raw_typed_final.json`): **3/5 (0.6)** (`0` invalid calls, `4.2` mean calls, Brier `0.29428`, `$0.00347`).
+- **`evidence_held_back_v1` (`n=12`, `--evaluator-mode`, `unexposed_holdout`):**
+  - `unified_frozen` (`general_suite_evidence_held_back_v1_unified_frozen.json`): **12/12 (1.0)** (`0` invalid calls, `0` constraint violations, `5.75` mean calls, Brier `0.010425`, `$0.00449`, `45.0s`, Wilson 95% CI `[0.757506, 1.0]`).
+  - `raw_frozen` (`general_suite_evidence_held_back_v1_raw_frozen.json`): **8/12 (0.6667)** (`1` invalid call, `0` constraint violations, `5.75` mean calls, Brier `0.238333`, `$0.01286`, `95.2s`, Wilson 95% CI `[0.390622, 0.86188]`).
+
+These held-back results are encouraging for typed evidence review vs. raw prompting on this world, but `evidence_held_back_v1` contains a single task family (`clusters=1`, so family-clustered bootstrap CIs are unavailable) and remains a finite synthetic environment rather than broad open-world verification.
 
 ## Promotion and downstream use
 

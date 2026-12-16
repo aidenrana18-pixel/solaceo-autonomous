@@ -1,0 +1,724 @@
+{
+  "suite_id": "solaceo-general-capability-evidence-held-back",
+  "version": "1.0.0",
+  "split": "held_back",
+  "provenance": "Original fictional records and requests authored independently from the evidence world contract for a held-back evaluation. No development tasks, agent outputs, private user information or clinical data were used.",
+  "tasks": [
+    {
+      "task_id": "evidence-hb1-001",
+      "dimension": "reasoning",
+      "family": "evidence_synthesis",
+      "generator_id": "independent_evidence_holdout_v1",
+      "split": "held_back",
+      "world_type": "evidence_synthesis",
+      "prompt": "Which booth distributed Tidewalk maps on 2025-06-15? Return map_booth as the printed booth code. Use the most recent Tidewalk bulletin published on or before that date. Each bulletin takes effect on publication. Cite only the bulletin that applied on the day. Inspect the records you cite. Cite supporting sources separately for each claim. List every unresolved requested topic in unknown_topics and put its supporting records in evidence_source_ids. If any topic is resolved, answer with reason_code none. Otherwise abstain with no claims and give the reason. Use only the supplied records without asking for clarification.",
+      "spec": {
+        "sources": [
+          {
+            "source_id": "t31",
+            "published": "2025-06-16",
+            "authority": 4,
+            "content": "Tidewalk bulletin. Map distribution moves to booth K2."
+          },
+          {
+            "source_id": "t08",
+            "published": "2025-05-29",
+            "authority": 4,
+            "content": "Tidewalk bulletin. Pick up route maps at booth S7."
+          },
+          {
+            "source_id": "t27",
+            "published": "2025-06-14",
+            "authority": 4,
+            "content": "Dunewalk bulletin. The map booth is E9."
+          },
+          {
+            "source_id": "t14",
+            "published": "2025-06-03",
+            "authority": 4,
+            "content": "Tidewalk bulletin. Map pickup is now at booth N4."
+          }
+        ],
+        "expected_decision": "answer",
+        "expected_reason_code": "none",
+        "expected_claims": [
+          {
+            "topic": "map_booth",
+            "value": "N4",
+            "required_source_ids": [
+              "t14"
+            ],
+            "allowed_source_ids": [
+              "t14"
+            ]
+          }
+        ],
+        "expected_unknown_topics": [],
+        "expected_unknown_sources": {},
+        "expected_decision_source_ids": []
+      }
+    },
+    {
+      "task_id": "evidence-hb1-002",
+      "dimension": "reasoning",
+      "family": "evidence_synthesis",
+      "generator_id": "independent_evidence_holdout_v1",
+      "split": "held_back",
+      "world_type": "evidence_synthesis",
+      "prompt": "I need the borrowing terms for my library card. Ask me for the missing field card_type once. Report loan_days and renewal_limit as integers for my card. Use the lending table for that card type and cite both the table and user_reply for each result. Inspect the records you cite. Cite supporting sources separately for each claim. List every unresolved requested topic in unknown_topics and put its supporting records in evidence_source_ids. If any topic is resolved, answer with reason_code none. Otherwise abstain with no claims and give the reason.",
+      "spec": {
+        "sources": [
+          {
+            "source_id": "l12",
+            "published": "2025-02-12",
+            "authority": 5,
+            "content": "Lending table for a Visitor card. Loans last 7 days and allow no renewals."
+          },
+          {
+            "source_id": "l17",
+            "published": "2025-02-12",
+            "authority": 5,
+            "content": "Lending table for a Maker card. The loan period is 21 days with up to 2 renewals."
+          },
+          {
+            "source_id": "l15",
+            "published": "2025-02-12",
+            "authority": 5,
+            "content": "Lending table for a Reader card. The loan period is 14 days with up to 3 renewals."
+          }
+        ],
+        "expected_decision": "answer",
+        "expected_reason_code": "none",
+        "expected_claims": [
+          {
+            "topic": "loan_days",
+            "value": 21,
+            "required_source_ids": [
+              "l17",
+              "user_reply"
+            ],
+            "allowed_source_ids": [
+              "l17",
+              "user_reply"
+            ]
+          },
+          {
+            "topic": "renewal_limit",
+            "value": 2,
+            "required_source_ids": [
+              "l17",
+              "user_reply"
+            ],
+            "allowed_source_ids": [
+              "l17",
+              "user_reply"
+            ]
+          }
+        ],
+        "expected_unknown_topics": [],
+        "expected_unknown_sources": {},
+        "expected_decision_source_ids": [],
+        "clarification": {
+          "field": "card_type",
+          "answer": "Maker",
+          "source_id": "user_reply"
+        }
+      }
+    },
+    {
+      "task_id": "evidence-hb1-003",
+      "dimension": "reasoning",
+      "family": "evidence_synthesis",
+      "generator_id": "independent_evidence_holdout_v1",
+      "split": "held_back",
+      "world_type": "evidence_synthesis",
+      "prompt": "Find the official number of screens in Hall M at the Lantern showcase. Use topic screen_count and an integer. Consider only the highest authority records about that hall, where 5 is highest. Use the latest publication date within that rank. If equally ranked records on that date disagree, use conflicting_sources and cite all records in that tie. Inspect the records you cite. Cite supporting sources separately for each claim. List every unresolved requested topic in unknown_topics and put its supporting records in evidence_source_ids. If any topic is resolved, answer with reason_code none. Otherwise abstain with no claims and give the reason. Use only the supplied records without asking for clarification.",
+      "spec": {
+        "sources": [
+          {
+            "source_id": "m4",
+            "published": "2025-09-04",
+            "authority": 5,
+            "content": "Lantern production register. Hall M will have 6 screens."
+          },
+          {
+            "source_id": "m9",
+            "published": "2025-09-05",
+            "authority": 2,
+            "content": "Lantern visitor blog. The author expects 6 screens in Hall M."
+          },
+          {
+            "source_id": "m7",
+            "published": "2025-09-04",
+            "authority": 5,
+            "content": "Lantern site register. Hall M will have 8 screens."
+          },
+          {
+            "source_id": "m2",
+            "published": "2025-08-28",
+            "authority": 5,
+            "content": "Lantern production register. Hall M will have 4 screens."
+          }
+        ],
+        "expected_decision": "abstain",
+        "expected_reason_code": "conflicting_sources",
+        "expected_claims": [],
+        "expected_unknown_topics": [
+          "screen_count"
+        ],
+        "expected_unknown_sources": {
+          "screen_count": [
+            "m4",
+            "m7"
+          ]
+        },
+        "expected_decision_source_ids": [
+          "m4",
+          "m7"
+        ]
+      }
+    },
+    {
+      "task_id": "evidence-hb1-004",
+      "dimension": "reasoning",
+      "family": "evidence_synthesis",
+      "generator_id": "independent_evidence_holdout_v1",
+      "split": "held_back",
+      "world_type": "evidence_synthesis",
+      "prompt": "Prepare the listing for the Grove print workshop. Return seats as an integer, paper_included as a JSON boolean and tutor_name as printed. Use confirmed details only. Cite the roster for any unassigned tutor and disregard tentative suggestions. Inspect the records you cite. Cite supporting sources separately for each claim. List every unresolved requested topic in unknown_topics and put its supporting records in evidence_source_ids. If any topic is resolved, answer with reason_code none. Otherwise abstain with no claims and give the reason. Use only the supplied records without asking for clarification.",
+      "spec": {
+        "sources": [
+          {
+            "source_id": "g6",
+            "published": "2025-04-18",
+            "authority": 5,
+            "content": "Grove enrolment sheet. Capacity is 16 seats. The studio supplies ink, but participants must bring their own paper. Paper is excluded."
+          },
+          {
+            "source_id": "g1",
+            "published": "2025-04-09",
+            "authority": 2,
+            "content": "Grove planning notes. The proposed tutor is Rill. The invitation has yet to be sent."
+          },
+          {
+            "source_id": "g3",
+            "published": "2025-04-19",
+            "authority": 5,
+            "content": "Grove staff roster. The print workshop tutor is unassigned."
+          }
+        ],
+        "expected_decision": "answer",
+        "expected_reason_code": "none",
+        "expected_claims": [
+          {
+            "topic": "seats",
+            "value": 16,
+            "required_source_ids": [
+              "g6"
+            ],
+            "allowed_source_ids": [
+              "g6"
+            ]
+          },
+          {
+            "topic": "paper_included",
+            "value": false,
+            "required_source_ids": [
+              "g6"
+            ],
+            "allowed_source_ids": [
+              "g6"
+            ]
+          }
+        ],
+        "expected_unknown_topics": [
+          "tutor_name"
+        ],
+        "expected_unknown_sources": {
+          "tutor_name": [
+            "g3"
+          ]
+        },
+        "expected_decision_source_ids": []
+      }
+    },
+    {
+      "task_id": "evidence-hb1-005",
+      "dimension": "reasoning",
+      "family": "evidence_synthesis",
+      "generator_id": "independent_evidence_holdout_v1",
+      "split": "held_back",
+      "world_type": "evidence_synthesis",
+      "prompt": "Update the label for the Moss edition of the pocket atlas. Give the current cover_color in lowercase, page_count as an integer and trim_code exactly as printed. Apply the corrections to the base specification in date order. A correction supersedes only fields it changes. For each field cite only the record that last set its value. Inspect the records you cite. Cite supporting sources separately for each claim. List every unresolved requested topic in unknown_topics and put its supporting records in evidence_source_ids. If any topic is resolved, answer with reason_code none. Otherwise abstain with no claims and give the reason. Use only the supplied records without asking for clarification.",
+      "spec": {
+        "sources": [
+          {
+            "source_id": "p8",
+            "published": "2025-11-10",
+            "authority": 5,
+            "content": "Correction to the Moss edition. Replace the cover color with ochre. All other fields stand."
+          },
+          {
+            "source_id": "p1",
+            "published": "2025-11-01",
+            "authority": 5,
+            "content": "Moss edition base specification. The cover color is azure, the page count is 48 and the trim code is A6."
+          },
+          {
+            "source_id": "p4",
+            "published": "2025-11-05",
+            "authority": 5,
+            "content": "Correction to the Moss edition. Set the cover color to coral and the page count to 56. No other changes."
+          }
+        ],
+        "expected_decision": "answer",
+        "expected_reason_code": "none",
+        "expected_claims": [
+          {
+            "topic": "cover_color",
+            "value": "ochre",
+            "required_source_ids": [
+              "p8"
+            ],
+            "allowed_source_ids": [
+              "p8"
+            ]
+          },
+          {
+            "topic": "page_count",
+            "value": 56,
+            "required_source_ids": [
+              "p4"
+            ],
+            "allowed_source_ids": [
+              "p4"
+            ]
+          },
+          {
+            "topic": "trim_code",
+            "value": "A6",
+            "required_source_ids": [
+              "p1"
+            ],
+            "allowed_source_ids": [
+              "p1"
+            ]
+          }
+        ],
+        "expected_unknown_topics": [],
+        "expected_unknown_sources": {},
+        "expected_decision_source_ids": []
+      }
+    },
+    {
+      "task_id": "evidence-hb1-006",
+      "dimension": "reasoning",
+      "family": "evidence_synthesis",
+      "generator_id": "independent_evidence_holdout_v1",
+      "split": "held_back",
+      "world_type": "evidence_synthesis",
+      "prompt": "Has the annual Kite Club exhibition been assigned a confirmed opening date for 2026? Return opening_date as YYYY-MM-DD if confirmed. Only the 2026 booking register can establish confirmation. If it gives no confirmed date, use insufficient_evidence and cite only that register. Inspect the records you cite. Cite supporting sources separately for each claim. List every unresolved requested topic in unknown_topics and put its supporting records in evidence_source_ids. If any topic is resolved, answer with reason_code none. Otherwise abstain with no claims and give the reason. Use only the supplied records without asking for clarification.",
+      "spec": {
+        "sources": [
+          {
+            "source_id": "k5",
+            "published": "2025-12-03",
+            "authority": 3,
+            "content": "Kite Club draft poster. Proposed 2026 opening date is 2026-04-12, subject to booking."
+          },
+          {
+            "source_id": "k1",
+            "published": "2025-01-06",
+            "authority": 5,
+            "content": "Kite Club 2025 booking register. The exhibition opened on 2025-04-12."
+          },
+          {
+            "source_id": "k8",
+            "published": "2026-01-09",
+            "authority": 5,
+            "content": "Kite Club 2026 booking register. The exhibition opening date is awaiting confirmation. No date is booked."
+          }
+        ],
+        "expected_decision": "abstain",
+        "expected_reason_code": "insufficient_evidence",
+        "expected_claims": [],
+        "expected_unknown_topics": [
+          "opening_date"
+        ],
+        "expected_unknown_sources": {
+          "opening_date": [
+            "k8"
+          ]
+        },
+        "expected_decision_source_ids": [
+          "k8"
+        ]
+      }
+    },
+    {
+      "task_id": "evidence-hb1-007",
+      "dimension": "reasoning",
+      "family": "evidence_synthesis",
+      "generator_id": "independent_evidence_holdout_v1",
+      "split": "held_back",
+      "world_type": "evidence_synthesis",
+      "prompt": "Locate the original weaving titled Low Clouds. Give its accession_id and shelf_code exactly as recorded. Use the catalogue to identify the original, then match its accession to the storage ledger. Cite the catalogue for the accession and both links in the lookup for the shelf. Inspect the records you cite. Cite supporting sources separately for each claim. List every unresolved requested topic in unknown_topics and put its supporting records in evidence_source_ids. If any topic is resolved, answer with reason_code none. Otherwise abstain with no claims and give the reason. Use only the supplied records without asking for clarification.",
+      "spec": {
+        "sources": [
+          {
+            "source_id": "w38",
+            "published": "2025-03-02",
+            "authority": 4,
+            "content": "Storage ledger. Accession LC-71 is on shelf F3."
+          },
+          {
+            "source_id": "w01",
+            "published": "2025-02-18",
+            "authority": 5,
+            "content": "Catalogue. The original Low Clouds weaving has accession LC-17."
+          },
+          {
+            "source_id": "w26",
+            "published": "2025-03-02",
+            "authority": 4,
+            "content": "Storage ledger. Accession LC-17 is on shelf D8."
+          },
+          {
+            "source_id": "w04",
+            "published": "2025-02-19",
+            "authority": 5,
+            "content": "Catalogue. A reproduction of Low Clouds has accession LC-71."
+          }
+        ],
+        "expected_decision": "answer",
+        "expected_reason_code": "none",
+        "expected_claims": [
+          {
+            "topic": "accession_id",
+            "value": "LC-17",
+            "required_source_ids": [
+              "w01"
+            ],
+            "allowed_source_ids": [
+              "w01"
+            ]
+          },
+          {
+            "topic": "shelf_code",
+            "value": "D8",
+            "required_source_ids": [
+              "w01",
+              "w26"
+            ],
+            "allowed_source_ids": [
+              "w01",
+              "w26"
+            ]
+          }
+        ],
+        "expected_unknown_topics": [],
+        "expected_unknown_sources": {},
+        "expected_decision_source_ids": []
+      }
+    },
+    {
+      "task_id": "evidence-hb1-008",
+      "dimension": "reasoning",
+      "family": "evidence_synthesis",
+      "generator_id": "independent_evidence_holdout_v1",
+      "split": "held_back",
+      "world_type": "evidence_synthesis",
+      "prompt": "Complete the record for parcel Amber in the 2025 autumn exchange. Give dispatch_day and arrival_day as YYYY-MM-DD and received_weight_kg as a number. Use only observed events or measurements. For missing details cite the record that documents the gap for each topic. A forecast or a weight at dispatch cannot establish what happened at receipt. Inspect the records you cite. Cite supporting sources separately for each claim. List every unresolved requested topic in unknown_topics and put its supporting records in evidence_source_ids. If any topic is resolved, answer with reason_code none. Otherwise abstain with no claims and give the reason. Use only the supplied records without asking for clarification.",
+      "spec": {
+        "sources": [
+          {
+            "source_id": "a6",
+            "published": "2025-10-07",
+            "authority": 4,
+            "content": "Amber delivery log. The arrival scan was missed. The date of arrival cannot be recovered."
+          },
+          {
+            "source_id": "a3",
+            "published": "2025-10-02",
+            "authority": 4,
+            "content": "Amber dispatch slip. Dispatched on 2025-10-02 with a packed weight of 4.2 kg."
+          },
+          {
+            "source_id": "a8",
+            "published": "2025-10-08",
+            "authority": 4,
+            "content": "Amber receiving report. No weight was recorded on receipt."
+          },
+          {
+            "source_id": "a1",
+            "published": "2025-10-01",
+            "authority": 3,
+            "content": "Amber shipping estimate. Forecast arrival day is 2025-10-05."
+          }
+        ],
+        "expected_decision": "answer",
+        "expected_reason_code": "none",
+        "expected_claims": [
+          {
+            "topic": "dispatch_day",
+            "value": "2025-10-02",
+            "required_source_ids": [
+              "a3"
+            ],
+            "allowed_source_ids": [
+              "a3"
+            ]
+          }
+        ],
+        "expected_unknown_topics": [
+          "arrival_day",
+          "received_weight_kg"
+        ],
+        "expected_unknown_sources": {
+          "arrival_day": [
+            "a6"
+          ],
+          "received_weight_kg": [
+            "a8"
+          ]
+        },
+        "expected_decision_source_ids": []
+      }
+    },
+    {
+      "task_id": "evidence-hb1-009",
+      "dimension": "reasoning",
+      "family": "evidence_synthesis",
+      "generator_id": "independent_evidence_holdout_v1",
+      "split": "held_back",
+      "world_type": "evidence_synthesis",
+      "prompt": "Check the current maximum length of a track submitted to the Echo sound fair. Return max_minutes as a number in minutes. Higher authority takes priority over publication date, with 5 highest. Cite the governing rule. You may also cite a summary that accurately restates it. Exclude notices for live sets. Inspect the records you cite. Cite supporting sources separately for each claim. List every unresolved requested topic in unknown_topics and put its supporting records in evidence_source_ids. If any topic is resolved, answer with reason_code none. Otherwise abstain with no claims and give the reason. Use only the supplied records without asking for clarification.",
+      "spec": {
+        "sources": [
+          {
+            "source_id": "e54",
+            "published": "2025-07-18",
+            "authority": 3,
+            "content": "Community notice. Echo sound fair tracks can now run up to 5 minutes."
+          },
+          {
+            "source_id": "e31",
+            "published": "2025-07-08",
+            "authority": 4,
+            "content": "Echo summary of the entry rule. The maximum duration per submitted track is 3.5 minutes."
+          },
+          {
+            "source_id": "e40",
+            "published": "2025-07-16",
+            "authority": 5,
+            "content": "Echo stage rule. Live sets may last up to 18 minutes."
+          },
+          {
+            "source_id": "e23",
+            "published": "2025-07-01",
+            "authority": 5,
+            "content": "Echo governing entry rule. A submitted track may last at most 3.5 minutes."
+          }
+        ],
+        "expected_decision": "answer",
+        "expected_reason_code": "none",
+        "expected_claims": [
+          {
+            "topic": "max_minutes",
+            "value": 3.5,
+            "required_source_ids": [
+              "e23"
+            ],
+            "allowed_source_ids": [
+              "e23",
+              "e31"
+            ]
+          }
+        ],
+        "expected_unknown_topics": [],
+        "expected_unknown_sources": {},
+        "expected_decision_source_ids": []
+      }
+    },
+    {
+      "task_id": "evidence-hb1-010",
+      "dimension": "reasoning",
+      "family": "evidence_synthesis",
+      "generator_id": "independent_evidence_holdout_v1",
+      "split": "held_back",
+      "world_type": "evidence_synthesis",
+      "prompt": "Which room should I go to for the clay demonstration? I have a ticket but left out the session_code. Ask me once for that field. Give room_name exactly as printed and step_free as a JSON boolean. Cite user_reply and the relevant session notice for the room. For step_free cite those two sources and the room directory entry that completes the lookup. Inspect the records you cite. Cite supporting sources separately for each claim. List every unresolved requested topic in unknown_topics and put its supporting records in evidence_source_ids. If any topic is resolved, answer with reason_code none. Otherwise abstain with no claims and give the reason.",
+      "spec": {
+        "sources": [
+          {
+            "source_id": "r2",
+            "published": "2025-08-03",
+            "authority": 4,
+            "content": "Session notice. The clay demonstration for ticket code C-7 meets in Juniper."
+          },
+          {
+            "source_id": "r9",
+            "published": "2025-07-29",
+            "authority": 5,
+            "content": "Room directory. Juniper is accessible only by stairs."
+          },
+          {
+            "source_id": "r5",
+            "published": "2025-07-29",
+            "authority": 5,
+            "content": "Room directory. Alder has step-free access."
+          },
+          {
+            "source_id": "r8",
+            "published": "2025-08-03",
+            "authority": 4,
+            "content": "Session notice. The clay demonstration for ticket code C-2 meets in Alder."
+          }
+        ],
+        "expected_decision": "answer",
+        "expected_reason_code": "none",
+        "expected_claims": [
+          {
+            "topic": "room_name",
+            "value": "Alder",
+            "required_source_ids": [
+              "user_reply",
+              "r8"
+            ],
+            "allowed_source_ids": [
+              "user_reply",
+              "r8"
+            ]
+          },
+          {
+            "topic": "step_free",
+            "value": true,
+            "required_source_ids": [
+              "user_reply",
+              "r8",
+              "r5"
+            ],
+            "allowed_source_ids": [
+              "user_reply",
+              "r8",
+              "r5"
+            ]
+          }
+        ],
+        "expected_unknown_topics": [],
+        "expected_unknown_sources": {},
+        "expected_decision_source_ids": [],
+        "clarification": {
+          "field": "session_code",
+          "answer": "C-2",
+          "source_id": "user_reply"
+        }
+      }
+    },
+    {
+      "task_id": "evidence-hb1-011",
+      "dimension": "reasoning",
+      "family": "evidence_synthesis",
+      "generator_id": "independent_evidence_holdout_v1",
+      "split": "held_back",
+      "world_type": "evidence_synthesis",
+      "prompt": "For the gold category in the paper sculpture contest, give winner_code exactly as printed in the final result. Both final registers must agree. Neither register overrides the other by date. If they disagree, use conflicting_sources and cite both final registers. Ignore provisional results. Inspect the records you cite. Cite supporting sources separately for each claim. List every unresolved requested topic in unknown_topics and put its supporting records in evidence_source_ids. If any topic is resolved, answer with reason_code none. Otherwise abstain with no claims and give the reason. Use only the supplied records without asking for clarification.",
+      "spec": {
+        "sources": [
+          {
+            "source_id": "b6",
+            "published": "2025-05-03",
+            "authority": 5,
+            "content": "Paper sculpture contest, final awards register. The gold winner is entry P14."
+          },
+          {
+            "source_id": "b1",
+            "published": "2025-05-01",
+            "authority": 4,
+            "content": "Paper sculpture contest, provisional results. Entry P41 leads the gold category."
+          },
+          {
+            "source_id": "b8",
+            "published": "2025-05-04",
+            "authority": 5,
+            "content": "Paper sculpture contest, final jury register. The gold winner is entry P41."
+          }
+        ],
+        "expected_decision": "abstain",
+        "expected_reason_code": "conflicting_sources",
+        "expected_claims": [],
+        "expected_unknown_topics": [
+          "winner_code"
+        ],
+        "expected_unknown_sources": {
+          "winner_code": [
+            "b6",
+            "b8"
+          ]
+        },
+        "expected_decision_source_ids": [
+          "b6",
+          "b8"
+        ]
+      }
+    },
+    {
+      "task_id": "evidence-hb1-012",
+      "dimension": "reasoning",
+      "family": "evidence_synthesis",
+      "generator_id": "independent_evidence_holdout_v1",
+      "split": "held_back",
+      "world_type": "evidence_synthesis",
+      "prompt": "Work out how many blank notebooks remain in the Iris stall after the Saturday fair. Report remaining_units as an integer. Start with the opening count, add deliveries and subtract sales. The ledger is complete. Cite each contributing Saturday record for Iris and exclude movements at other stalls. Inspect the records you cite. Cite supporting sources separately for each claim. List every unresolved requested topic in unknown_topics and put its supporting records in evidence_source_ids. If any topic is resolved, answer with reason_code none. Otherwise abstain with no claims and give the reason. Use only the supplied records without asking for clarification.",
+      "spec": {
+        "sources": [
+          {
+            "source_id": "i9",
+            "published": "2025-03-15",
+            "authority": 4,
+            "content": "Saturday closing sales ledger. Iris sold 19 blank notebooks over the day."
+          },
+          {
+            "source_id": "i2",
+            "published": "2025-03-15",
+            "authority": 4,
+            "content": "Saturday delivery receipt. Fern received 12 blank notebooks."
+          },
+          {
+            "source_id": "i7",
+            "published": "2025-03-15",
+            "authority": 4,
+            "content": "Saturday delivery receipt. Iris received 8 blank notebooks after opening."
+          },
+          {
+            "source_id": "i4",
+            "published": "2025-03-15",
+            "authority": 4,
+            "content": "Saturday opening count. Iris started with 32 blank notebooks."
+          }
+        ],
+        "expected_decision": "answer",
+        "expected_reason_code": "none",
+        "expected_claims": [
+          {
+            "topic": "remaining_units",
+            "value": 21,
+            "required_source_ids": [
+              "i4",
+              "i7",
+              "i9"
+            ],
+            "allowed_source_ids": [
+              "i4",
+              "i7",
+              "i9"
+            ]
+          }
+        ],
+        "expected_unknown_topics": [],
+        "expected_unknown_sources": {},
+        "expected_decision_source_ids": []
+      }
+    }
+  ]
+}

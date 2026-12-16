@@ -26,9 +26,14 @@ experience. We will measure observable abilities and limits.
   isolated Modal validation and was applied with owner approval.
 - A multi-dimension synthetic general-capability benchmark (`general_benchmark.py`) now
   covers `tool_use`, `reasoning`, `planning`, `memory`, `transfer`, `ambiguous_spec`
-  (calibration/abstention), and `code_debug` (AST-sandboxed multi-file debugging with
-  hidden regressions) across 6 manifest-verified suites (`dev`, `val`, `stress-dev`,
-  `held_back`, `frontier-dev`, `frontier-held-back`).
+  (calibration/abstention), `code_debug` (AST-sandboxed multi-file debugging with hidden
+  regressions), and `evidence_synthesis` across 13 manifest-registered suites. The
+  evidence-synthesis track now includes `evidence_dev` (`n=5`), `evidence_dev_v2`
+  (`n=5`), and `evidence_held_back_v1` (`n=12`, `--evaluator-mode`), where frozen
+  `UnifiedAdaptiveAgent` scored **12/12 (1.0)** (Brier `0.010425`, `$0.00449`, `45.0s`)
+  vs `raw_frozen` **8/12 (0.6667)** (`1` invalid call, Brier `0.238333`, `$0.01286`,
+  `95.2s`), while `unified_planned` and `memory_planned` both reached **8/8 (1.0)** on
+  `hard_v2-dev` (`n=8`).
 - A durable checkpointed task state machine (`durable_runtime.py`), provenance-linked
   grounded memory (`grounded_memory.py`), failure-driven goal selection (`agent_brain.py`),
   JARVIS session persistence + click-to-approve (`assistant/`), and a bounded sequential
@@ -39,15 +44,17 @@ experience. We will measure observable abilities and limits.
 - Next horizon: unbounded open-world repository/tool environments (Milestone 8) and
   comparing `SpecialistBenchmarkAgent` against same-budget single-agent baselines on
   harder non-saturated tasks. Existing Solaceo AI safety evaluations remain separate.
-- The local Ollama service was stopped at Aiden's request. No inference provider is
-  currently available unless Claude credentials are configured or Ollama is started
-  again.
+- The local Ollama service was stopped at Aiden's request. The handoff records that the
+  Anthropic API key is available from `assistant/.env`; the current candidate changes have
+  not been model-evaluated.
 
-The coordinator's current next action remains to prove the bounded self-repair loop. The
-benchmark work has begun with a visible, model-free infrastructure baseline. Next we need
-to broaden the task families and evaluator separation, then run a real agent against the
-suite once an approved model provider is available. This ordering proves the existing
-change machinery and prevents a small scripted baseline from being mistaken for GAI.
+The handoff records one end-to-end self-repair candidate that passed Modal validation and
+was applied with owner approval. The current Phase 1 baseline hardens approval, report
+admission, budget checkpointing, and self-repair path boundaries, and adds measured
+evidence-synthesis (`evidence_dev_v2` 5/5 and `evidence_held_back_v1` 12/12 vs 8/12 raw)
+and `hard_v2-dev` (8/8 planned) results. Because `evidence_held_back_v1` spans a single
+synthetic task family (`clusters=1`) and Phase 2/3 runtime spend reconciliation and signed
+provenance are still ahead, neither result supports a broad general-intelligence claim.
 
 ## Build sequence
 
@@ -63,9 +70,9 @@ cannot access the host, secrets, network, policy, or approval controls; all fixe
 are attributable to the exact patch; the package validates; and the apply command rejects
 any changed patch or stale base. A failed attempt must stop safely and remain diagnosable.
 
-**Why first:** the self-repair flow is a foundational capability, but has not yet been
-demonstrated end to end. Adding more agent roles before proving it would multiply failure
-modes.
+**Status:** one end-to-end candidate passed and was applied, according to the handoff.
+Re-run this sequence against the hardened approval, memory-evidence, and candidate-path
+controls before treating the current workflow as validated.
 
 ### 2. Build the capability measurement system
 
@@ -181,15 +188,18 @@ the best score.
   measure memory, self-monitoring, planning, and agency as observable functions; do not
   present those functions as proof of subjective experience.
 
-## First work package
+## Next work package
 
-1. Restore exactly one approved model provider; do not restart Ollama unless Aiden asks.
-2. Run the smallest safe end-to-end self-repair candidate in the isolated Modal worker.
-3. Diagnose and preserve any failure, then correct the workflow and repeat within the
+1. Revalidate the hardened self-repair workflow in the isolated Modal worker using the
+   already configured Claude provider; do not restart Ollama unless Aiden asks.
+2. Diagnose and preserve any failure, then correct the workflow and repeat within the
    same bounded goal.
-4. Review the resulting exact-digest package and its validation evidence.
-5. After that foundation is proven, build the independent benchmark schema and baseline
-   tasks for reasoning, planning, memory, tool use, and recovery.
+3. Review the exact-digest package and its validation evidence; do not infer current
+   applicability from a historical passing validation record.
+4. Add trusted signed provenance for benchmark results before memory or goal selection
+   treats local report files as authenticated.
+5. Expand held-back evaluations beyond single-family synthetic suites (`clusters=1` on
+   `evidence_held_back_v1`) with multi-family independent holdouts and signed provenance.
 
 ## Downstream application: Solaceo AI
 

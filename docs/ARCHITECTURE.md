@@ -50,7 +50,9 @@ test suite, excluding three tests that read held-back case content, with outboun
 networking blocked. Fresh/sealed data, run artifacts, reports, and data-authoring files
 are omitted from the candidate snapshot. A passing result becomes an immutable
 package with evidence, check results, risks, and rollback plan. The owner approves that
-exact package before it is applied; this path has not yet completed its first live run.
+exact package before it is applied. The current handoff records that a live candidate
+passed validation and was applied; this checkout does not include that historical package
+artifact, so current self-model output reports only passing packages it can inspect now.
 
 ## Current downstream application track
 

@@ -61,20 +61,25 @@ establish subjective consciousness. The self-model must report this difference c
   at most $0.50 for one nested self-repair call; a second nested call is rejected. A
   standalone Python self-repair invocation has a conservative $5 token budget. These are
   software limits per run, not an account-wide or monthly Anthropic billing limit. The
-  local Ollama service was stopped at Aiden's request. No Claude API key is currently
-  configured, and candidate validation still runs in the isolated Modal worker.
-- This initial self-repair implementation has not yet completed an end-to-end candidate
-  run. The repository still does not demonstrate broad general reasoning, long-horizon tool
-  use, or subjective consciousness.
+  local Ollama service was stopped at Aiden's request. The handoff records that an
+  Anthropic API key is available through `assistant/.env`; its value is never part of the
+  self-model or browser bundle. Candidate validation runs in the isolated Modal worker.
+- The handoff records that candidate `improvement-20261215T175040Z-9a204ff57192` passed
+  Modal validation and was applied with owner approval. That historical run does not
+  validate the newer approval, report-admission, budget, or path-policy changes currently
+  being prepared. The repository still does not demonstrate broad general reasoning,
+  long-horizon tool use, or subjective consciousness.
 - The scheduled Modal loop remains configured for its existing application research
   task; its safety experiments are not the program-level GAI goal.
 
 ## Next core capability to build
 
-Grow the self-model from a structural index into source-linked semantic understanding,
-track open questions and contradictions, and add independent benchmarks for reasoning,
-planning, memory, and tool use. Improve the coding loop through real use, retaining failed
-attempts as learning evidence. Keep the package/apply mechanism outside candidate control.
+Keep the self-model evidence-linked, then add the visible typed task ledger: goals, bounded
+plans, evidence references, assumptions, uncertainty, stop conditions, and user-controlled
+memory. The five-task evidence-synthesis development world is registered, but it has not
+been model-evaluated and has no independent held-back companion. Revalidate the hardened
+self-repair workflow in Modal before treating these candidate changes as demonstrated.
+Keep the package/apply mechanism outside candidate control.
 
 ## Solaceo AI transfer
 
