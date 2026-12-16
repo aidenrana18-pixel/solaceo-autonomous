@@ -11,6 +11,9 @@ Modes and payloads (formulas are a string atom or ["not"|"and"|"or"|"implies"|"i
     elimination   {"hypotheses": {name: {observable: value}}, "observations": {observable: value},
                    "survivors": [name...]}
     posterior     {"prior": {h: p}, "likelihood": {h: p}, "posterior": {h: p}, "tolerance": "1/1000"}
+    bayesnet      {"nodes": {name: {"states": [...], "parents": [...], "cpt": [{"given": {parent: state},
+                   "dist": {state: p}}, ...]}}, "evidence": {node: state}, "query": {"node": n, "state": s},
+                   "answer": p}
 
 `verify_claim` never raises on bad input: an unknown schema, mode, extra key or wrong
 type gives an `unverifiable` verdict. It runs no model and no network call.
@@ -50,12 +53,17 @@ def _posterior(p: Mapping[str, Any]) -> rv.Verdict:
     return rv.verify_posterior(p["prior"], p["likelihood"], p["posterior"], p.get("tolerance", "1/1000"))
 
 
+def _bayesnet(p: Mapping[str, Any]) -> rv.Verdict:
+    return rv.verify_bayesnet(p["nodes"], p["evidence"], p["query"], p["answer"], p.get("tolerance", "1/1000"))
+
+
 # mode -> (required payload keys, optional keys, checker)
 _MODES: dict[str, tuple[frozenset[str], frozenset[str], Callable[[Mapping[str, Any]], rv.Verdict]]] = {
     "entailment": (frozenset({"premises", "conclusion"}), frozenset({"claim"}), _entailment),
     "contradiction": (frozenset({"premises", "claim"}), frozenset(), _contradiction),
     "elimination": (frozenset({"hypotheses", "observations", "survivors"}), frozenset(), _elimination),
     "posterior": (frozenset({"prior", "likelihood", "posterior"}), frozenset({"tolerance"}), _posterior),
+    "bayesnet": (frozenset({"nodes", "evidence", "query", "answer"}), frozenset({"tolerance"}), _bayesnet),
 }
 
 

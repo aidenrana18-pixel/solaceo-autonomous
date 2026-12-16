@@ -28,6 +28,7 @@ ANSWER_KEYS = {
     "contradiction": ("claim",),
     "elimination": ("survivors",),
     "posterior": ("posterior",),
+    "bayesnet": ("answer",),
 }
 
 # The API gets a loose wrapper so formulas stay free-form; the claim is parsed locally.
@@ -46,6 +47,13 @@ contradiction: {{"premises": [F, ...], "claim": "consistent" | "contradictory"}}
 elimination: {{"hypotheses": {{name: {{observable: value}}}}, "observations": {{observable: value}},
               "survivors": [name, ...]}}
 posterior: {{"prior": {{h: p}}, "likelihood": {{h: p}}, "posterior": {{h: p}}}}
+
+bayesnet: {{"nodes": {{name: {{"states": [s, ...], "parents": [name, ...],
+          "cpt": [{{"given": {{parent: state}}, "dist": {{state: p}}}}, ...]}}}},
+          "evidence": {{node: state}}, "query": {{"node": name, "state": s}}, "answer": p}}
+          One cpt row per combination of parent states (a node with no parents has one row
+          with "given": {{}}). Each row's dist covers every state and sums to 1: fill in
+          any entry the premises leave out so that it does. Keep the claim compact.
 
 A formula F is an atom (a short lowercase string) or a list: ["not", F], ["and", F, ...],
 ["or", F, ...], ["implies", F, F], ["iff", F, F]. Probabilities are strings like "1/3".

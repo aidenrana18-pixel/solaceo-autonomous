@@ -247,3 +247,145 @@ def verify_posterior(
         return Verdict(REFUTED, "posterior outside tolerance", {
             "exact": {h: str(v) for h, v in truth.items()}, "off_by": bad})
     return Verdict(VERIFIED, "posterior within tolerance", {h: str(v) for h, v in truth.items()})
+
+
+# ----------------------------------------------------------- bayesian network
+
+MAX_NET_NODES = 24
+MAX_NET_STATES = 12
+MAX_NET_JOINT = 300_000
+
+
+def _check_network(nodes: Mapping[str, Any]) -> tuple[list[str], dict[str, dict[tuple, dict[str, Fraction]]]]:
+    """Validate a network and return (topological order, per-node conditional tables).
+
+    Each node is {"states": [...], "parents": [...], "cpt": [{"given": {parent: state},
+    "dist": {state: p}}, ...]}. Every combination of parent states needs exactly one
+    row, each row's distribution must name exactly the node's states and sum to 1, and
+    the graph must be acyclic. Anything else raises _Malformed.
+    """
+    if not isinstance(nodes, Mapping) or not 0 < len(nodes) <= MAX_NET_NODES:
+        raise _Malformed(f"nodes must be a mapping of 1 to {MAX_NET_NODES} nodes")
+    tables: dict[str, dict[tuple, dict[str, Fraction]]] = {}
+    parents_of: dict[str, list[str]] = {}
+    for name, spec in nodes.items():
+        if not isinstance(spec, Mapping) or set(spec) != {"states", "parents", "cpt"}:
+            raise _Malformed(f"node {name!r} needs exactly: states, parents, cpt")
+        states, parents, rows = spec["states"], spec["parents"], spec["cpt"]
+        if (not isinstance(states, list) or not 2 <= len(states) <= MAX_NET_STATES
+                or len(set(map(str, states))) != len(states) or not all(isinstance(s, str) for s in states)):
+            raise _Malformed(f"node {name!r}: states must be 2 to {MAX_NET_STATES} distinct strings")
+        if (not isinstance(parents, list) or len(set(parents)) != len(parents)
+                or name in parents or any(p not in nodes for p in parents)):
+            raise _Malformed(f"node {name!r}: parents must be distinct known nodes, not itself")
+        parents_of[name] = list(parents)
+        if not isinstance(rows, list):
+            raise _Malformed(f"node {name!r}: cpt must be a list of rows")
+        table: dict[tuple, dict[str, Fraction]] = {}
+        for row in rows:
+            if not isinstance(row, Mapping) or set(row) != {"given", "dist"}:
+                raise _Malformed(f"node {name!r}: each row needs exactly given and dist")
+            given, dist = row["given"], row["dist"]
+            if not isinstance(given, Mapping) or set(given) != set(parents):
+                raise _Malformed(f"node {name!r}: 'given' must name exactly the parents")
+            for p in parents:
+                if given[p] not in nodes[p]["states"]:
+                    raise _Malformed(f"node {name!r}: unknown state {given[p]!r} of parent {p!r}")
+            key = tuple(given[p] for p in parents)
+            if key in table:
+                raise _Malformed(f"node {name!r}: duplicate cpt row {key}")
+            if not isinstance(dist, Mapping) or set(dist) != set(states):
+                raise _Malformed(f"node {name!r}: dist must name exactly the states")
+            probs = {s: _fraction(dist[s]) for s in states}
+            if sum(probs.values()) != 1:
+                raise _Malformed(f"node {name!r}: row {key} sums to {float(sum(probs.values())):.6g}, not 1")
+            table[key] = probs
+        expected = 1
+        for p in parents:
+            expected *= len(nodes[p]["states"])
+        if len(table) != expected:
+            raise _Malformed(f"node {name!r}: needs {expected} cpt rows, has {len(table)}")
+        tables[name] = table
+    order: list[str] = []
+    placed: set[str] = set()
+    while len(order) < len(nodes):
+        ready = [n for n in nodes if n not in placed and all(p in placed for p in parents_of[n])]
+        if not ready:
+            raise _Malformed("the parent links contain a cycle")
+        for n in ready:
+            order.append(n)
+            placed.add(n)
+    return order, tables
+
+
+def bayesnet_probability(nodes: Mapping[str, Any], evidence: Mapping[str, str], query_node: str,
+                         query_state: str) -> Fraction:
+    """Exact P(query_node = query_state | evidence) by enumeration over the relevant ancestors."""
+    order, tables = _check_network(nodes)
+    if query_node not in nodes or query_state not in nodes[query_node]["states"]:
+        raise _Malformed("query names an unknown node or state")
+    if not isinstance(evidence, Mapping):
+        raise _Malformed("evidence must be a mapping")
+    for node, state in evidence.items():
+        if node not in nodes or state not in nodes[node]["states"]:
+            raise _Malformed(f"evidence names an unknown node or state: {node!r}={state!r}")
+    # Nodes that are neither relevant ancestors nor evidence sum out to 1, so skip them.
+    relevant: set[str] = set()
+    stack = [query_node, *evidence]
+    while stack:
+        n = stack.pop()
+        if n not in relevant:
+            relevant.add(n)
+            stack.extend(nodes[n]["parents"])
+    seq = [n for n in order if n in relevant]
+    size = 1
+    for n in seq:
+        size *= len(nodes[n]["states"])
+    if size > MAX_NET_JOINT:
+        raise _Malformed(f"{size} joint states exceeds the bound of {MAX_NET_JOINT}")
+    totals = {"evidence": Fraction(0), "both": Fraction(0)}
+
+    def walk(i: int, weight: Fraction, chosen: dict[str, str]) -> None:
+        if weight == 0:
+            return
+        if i == len(seq):
+            totals["evidence"] += weight
+            if chosen[query_node] == query_state:
+                totals["both"] += weight
+            return
+        node = seq[i]
+        dist = tables[node][tuple(chosen[p] for p in nodes[node]["parents"])]
+        for state in nodes[node]["states"]:
+            if node in evidence and evidence[node] != state:
+                continue
+            chosen[node] = state
+            walk(i + 1, weight * dist[state], chosen)
+        chosen.pop(node, None)
+
+    walk(0, Fraction(1), {})
+    if totals["evidence"] == 0:
+        raise _Malformed("the evidence has probability 0 under this network")
+    return totals["both"] / totals["evidence"]
+
+
+def verify_bayesnet(nodes: Mapping[str, Any], evidence: Mapping[str, str], query: Mapping[str, Any],
+                    answer: Any, tolerance: Any = "1/1000") -> Verdict:
+    """Check a claimed conditional probability against exact inference on the claimed network.
+
+    `tolerance` is relative to the exact value (with a floor of 1e-6), so small
+    probabilities are held to a tight absolute error too. The verifier proves the answer
+    follows from the network the model wrote down; it cannot tell whether that network
+    matches the problem text.
+    """
+    try:
+        if not isinstance(query, Mapping) or set(query) != {"node", "state"}:
+            raise _Malformed("query needs exactly node and state")
+        exact = bayesnet_probability(nodes, evidence, query["node"], query["state"])
+        claimed, tol = _fraction(answer), Fraction(tolerance)
+    except (_Malformed, ValueError, ZeroDivisionError, TypeError) as error:
+        return _unverifiable(str(error))
+    bound = max(abs(exact) * tol, Fraction(1, 1_000_000))
+    if abs(claimed - exact) <= bound:
+        return Verdict(VERIFIED, "answer matches exact inference on the stated network", float(exact))
+    return Verdict(REFUTED, "answer differs from exact inference on the stated network",
+                   {"exact": str(exact), "exact_float": float(exact), "claimed": str(claimed)})
