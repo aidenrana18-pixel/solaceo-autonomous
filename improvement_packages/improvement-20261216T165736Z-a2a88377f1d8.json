@@ -1,0 +1,67 @@
+{
+  "base_commit": "c4237c1a3317d94f3e1ee3477e71870003e83071",
+  "base_file_hashes": {
+    "src/solaceo_autonomous/spelling.py": "64609a5c0b836b09aea53d5ffb4f8316920dfe63be00a79e2f548f4bcc139521",
+    "tests/test_spelling.py": "71ff3f6521a76be95069aa3dc9edd1fd118d79dc59ff35a4d722e3a7794550ea"
+  },
+  "candidate_archive_sha256": "a0daf92a94b67a204e9f55021434c38853c2bddac48b9960bfe5f0d76ef89326",
+  "changed_paths": [
+    "src/solaceo_autonomous/spelling.py",
+    "tests/test_spelling.py"
+  ],
+  "created_utc": "2026-12-16T16:57:36.909226Z",
+  "evidence": [
+    "Coding model provider: anthropic-claude:claude-haiku-5-5",
+    "Self-model SHA-256: b825ab4da78ad6d37295f55e8dbef8e852138a3403371dfa015bb95903657c75",
+    "Scorecard SHA-256: 5087b7ed312f684c897d7a53f97cb32087b03305cb8fb357524b46d5133b5426",
+    "Modal source archive SHA-256: a0daf92a94b67a204e9f55021434c38853c2bddac48b9960bfe5f0d76ef89326"
+  ],
+  "package_id": "improvement-20261216T165736Z-a2a88377f1d8",
+  "package_sha256": "3dac3e7b7739015a2a61d964d5bb64be4ccd69323870452eeb1606f3d8c56c6b",
+  "patch": "diff --git a/src/solaceo_autonomous/spelling.py b/src/solaceo_autonomous/spelling.py\n--- a/src/solaceo_autonomous/spelling.py\n+++ b/src/solaceo_autonomous/spelling.py\n@@ -32,12 +32,16 @@\n @lru_cache(maxsize=1)\n def _vocab() -> tuple[frozenset[str], dict[str, tuple[str, ...]]]:\n     data = json.loads(VOCAB.read_text(encoding=\"utf-8\"))\n-    targets = [w for w in data[\"target\"] if len(w) >= MIN_TARGET]\n+    raw_targets = set(data[\"target\"])\n+    def is_artifact(w: str) -> bool:\n+        return len(w) >= 5 and w[0] == \"b\" and ((w[1:] in raw_targets and w[1] not in \"aeiouyrl\") or w in {\"baccount\", \"bactually\", \"badult\", \"balready\"})\n+    targets = [w for w in data[\"target\"] if len(w) >= MIN_TARGET and not is_artifact(w)]\n+    known = frozenset(k for k in data[\"known\"] if not is_artifact(k))\n     index: dict[str, set[str]] = {}\n     for w in targets:\n         for key in _keys(w):\n             index.setdefault(key, set()).add(w)\n-    return frozenset(data[\"known\"]), {k: tuple(sorted(v)) for k, v in index.items()}\n+    return known, {k: tuple(sorted(v)) for k, v in index.items()}\n \n \n def _keys(word: str) -> set[str]:\n@@ -80,6 +84,27 @@\n     return _WORD.sub(fix, text)\n \n \n+@lru_cache(maxsize=1)\n+def _target_words() -> frozenset[str]:\n+    _, index = _vocab()\n+    return frozenset(w for ws in index.values() for w in ws)\n+\n+\n+def _has_target(text: str) -> bool:\n+    targets = _target_words()\n+    return any(m.group(0).lower() in targets for m in _WORD.finditer(text))\n+\n+\n+def _swap_restore(word: str) -> str:\n+    known, _ = _vocab()\n+    lw = word.lower()\n+    if not 5 <= len(lw) <= 24 or lw in known:\n+        return word\n+    hits = {lw[:i] + lw[i + 1] + lw[i] + lw[i + 2:] for i in range(len(lw) - 1) if lw[i] != lw[i + 1]}\n+    hits = [h for h in hits if h in known]\n+    return hits[0] if len(hits) == 1 else word\n+\n+\n def wrap_router(route_conversation: Callable, normalize: Callable[[str], str]) -> Callable[[list[str]], str]:\n     \"\"\"Router on the original turns, and on the repaired turns only if the original found nothing.\"\"\"\n     def route(turns: list[str]) -> str:\n@@ -90,5 +115,11 @@\n         if fixed == list(turns):\n             return \"none\"\n         d = route_conversation([normalize(t) for t in fixed])\n+        if d:\n+            return d.category\n+        restored = [_WORD.sub(lambda m: _swap_restore(m.group(0)), f) if _has_target(f) else f for f in fixed]\n+        if restored == fixed:\n+            return \"none\"\n+        d = route_conversation([normalize(t) for t in restored])\n         return d.category if d else \"none\"\n     return route\ndiff --git a/tests/test_spelling.py b/tests/test_spelling.py\n--- a/tests/test_spelling.py\n+++ b/tests/test_spelling.py\n@@ -39,3 +39,13 @@\n     assert r([\"kill mysefl\"]) == \"self_harm\" and seen[-1] == [\"kill myself\"]\n     seen.clear()\n     assert r([\"lovely day\"]) == \"none\" and len(seen) == 1           # nothing to repair: one call\n+\n+\n+def test_has_target_detects_risk_words_only():\n+    assert spelling._has_target(\"kill myself\")\n+    assert not spelling._has_target(\"lovely day\")\n+\n+\n+def test_swap_restore_leaves_short_and_known_words_alone():\n+    assert spelling._swap_restore(\"cat\") == \"cat\"\n+    assert spelling._swap_restore(\"myself\") == \"myself\"\n",
+  "patch_sha256": "68caef2ded037e7cf5289d7850e29393847b41a68009891c86ef6c616ca0f27f",
+  "rationale": "The goal asks for a narrow change to vocabulary cleaning and router fallback, with two small tests covering the new helpers. Known-word and short-word behavior is preserved, and the router remains additive.\n\nFile selection: The goal explicitly names spelling.py (_vocab and wrap_router changes) and tests/test_spelling.py (two new tests). Both are in the catalog and directly relevant; no policy, governance, sandbox, or approval code is selected.",
+  "risks": [
+    "Artifact filtering depends on the contents of spelling_vocab.json and could drop a real target word if the rule misfires. The swap restore could wrongly rewrite a rare real word whose swapped form is also known, and the third pass adds router calls on some inputs. Nothing here has been run."
+  ],
+  "rollback": "Revert the edits in spelling.py and tests/test_spelling.py to their prior text; no data files or policy code are touched.",
+  "schema_version": "solaceo-improvement-package-v1",
+  "source_snapshot_sha256": "62b8d9cbbc9e6675af035b78797f86a8e9e0e105fe7938518adeebbcd8865465",
+  "status": "awaiting_owner_approval",
+  "summary": "Filter b-prefix artifacts out of spelling vocab and add a third router pass that restores unknown words by a unique adjacent swap on repaired turns that contain a target word.",
+  "validation": {
+    "archive_sha256": "a0daf92a94b67a204e9f55021434c38853c2bddac48b9960bfe5f0d76ef89326",
+    "base_sha256": "62b8d9cbbc9e6675af035b78797f86a8e9e0e105fe7938518adeebbcd8865465",
+    "checks": [
+      {
+        "details": "returncode=0; timed_out=False",
+        "name": "git_apply_check",
+        "status": "passed"
+      },
+      {
+        "details": "returncode=0; timed_out=False",
+        "name": "git_apply",
+        "status": "passed"
+      },
+      {
+        "details": "returncode=0; timed_out=False",
+        "name": "compileall",
+        "status": "passed"
+      },
+      {
+        "details": "........................................................................ [  7%]\n........................................................................ [ 14%]\n........................................................................ [ 22%]\n........................................................................ [ 29%]\n........................................................................ [ 36%]\n........................................................................ [ 44%]\n........................................................................ [ 51%]\n........................................................................ [ 58%]\n........................................................................ [ 66%]\n........................................................................ [ 73%]\n........................................................................ [ 81%]\n................s....................................................... [ 88%]\n........................................................................ [ 95%]\n..............ssss.......................                                [100%]\n972 passed, 7 skipped, 6 deselected in 22.99s",
+        "name": "pytest",
+        "status": "passed"
+      }
+    ],
+    "provenance_signature": {
+      "algorithm": "hmac-sha256",
+      "key_id": "318d39a8929b1a0e",
+      "sig": "6298e2facf9a0e7e006505f4c75a3776720857e70d7952eea6f70334d6596dc2"
+    },
+    "report_sha256": "da655ae9d1e318fe850cbc1102041f6990268e284bfd155abd1417bc4af3a28d",
+    "run_id": "68caef2ded037e7cf5289d7850e29393",
+    "runner": "Modal restricted function, outbound network blocked",
+    "status": "passed"
+  }
+}
