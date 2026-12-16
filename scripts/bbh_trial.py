@@ -1,134 +1,104 @@
-"""Trial of the claim verifier on BIG-Bench Hard logic items, against a no-verifier baseline.
+"""Trial of the claim checker on a seeded sample of BIG-Bench Hard logic items, with Claude Haiku.
 
-    BBH_DATA_DIR=/path/to/bbh python scripts/bbh_trial.py --per-task 10 --budget 0.25
+    python benchmarks/external/bbh/fetch.py                 # once: download and verify the data
+    python scripts/bbh_trial.py --per-task 10 --budget 0.25 # needs ANTHROPIC_API_KEY, spends cents
+    python scripts/bbh_trial.py --dry-run                   # no model: show the sample and one prompt
 
-PAID: calls claude-haiku-5-5 (about 3 calls per item). Run it only with Aiden's go-ahead.
-BBH is public and probably in the model's training data, so a good score here says little
-about generalisation. The data directory is outside the repo and must stay there (canary
-string). No sealed Solaceo sets are touched. Prints one JSON report; writes no files.
+External, public data that may be in the model's training data; report scores with that caveat.
+Prints one JSON report; writes a file only with --out.
 """
 from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 from decimal import Decimal
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
 
-from solaceo_autonomous import bbh_adapter, claim_prompt  # noqa: E402
+from solaceo_autonomous import bbh_adapter  # noqa: E402
 
-DIRECT_SCHEMA = {"type": "object", "properties": {"answer": {"type": "string"}}, "required": ["answer"]}
-
-
-MAX_CONSECUTIVE_ERRORS = 5
-_BLANK = {"verified": False, "correct": False}
-
-
-def _one(call_claim, call_direct, item, retries: int) -> dict:
-    row = {"task": item.task, "index": item.index, "direct": False, "first": _BLANK,
-           "final": _BLANK, "attempts": 0, "error": None}
-    try:
-        row["direct"] = bbh_adapter.score_direct(item, call_direct(bbh_adapter.direct_prompt(item)))
-        result = claim_prompt.solve(call_claim, bbh_adapter.problem_text(item), None, retries=retries)
-        row["first"] = bbh_adapter.score_claim(item, result["attempts"][0]["claim"])
-        row["final"] = bbh_adapter.score_claim(item, result["final"]["claim"])
-        row["attempts"] = len(result["attempts"])
-    except Exception as error:  # noqa: BLE001 - recorded per item, never fatal
-        row["error"] = f"{type(error).__name__}: {str(error)[:120]}"
-    return row
-
-
-def run_trial_parallel(make_calls, items, workers: int = 8, retries: int = 1) -> dict:
-    """Same report as run_trial, with `workers` items in flight at once.
-
-    `make_calls()` returns a fresh (call_claim, call_direct) pair; each worker thread
-    gets its own, so no client state is shared. Rows keep the order of `items`. If the
-    first `MAX_CONSECUTIVE_ERRORS` items all fail, the rest are skipped.
-    """
-    import threading
-    from concurrent.futures import ThreadPoolExecutor
-    local = threading.local()
-
-    def work(item):
-        if not hasattr(local, "calls"):
-            local.calls = make_calls()
-        return _one(*local.calls, item, retries)
-
-    rows = []
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        for start in range(0, len(items), workers):
-            batch = list(pool.map(work, items[start:start + workers]))
-            rows.extend(batch)
-            tail = rows[-MAX_CONSECUTIVE_ERRORS:]
-            if len(tail) == MAX_CONSECUTIVE_ERRORS and all(r["error"] for r in tail):
-                break
-    return {"summary": bbh_adapter.summarise(rows), "rows": rows, "stopped_early": len(rows) < len(items)}
-
-
-def run_trial(call_claim, call_direct, items, retries: int = 1) -> dict:
-    """call_claim(prompt) and call_direct(prompt) return raw model JSON text.
-
-    A failed call is recorded on that item (counted wrong, not hidden) and the run goes
-    on; five failures in a row stop it, so a systematic fault cannot burn the budget.
-    """
-    rows, streak = [], 0
-    for item in items:
-        row = {"task": item.task, "index": item.index, "direct": False, "first": _BLANK,
-               "final": _BLANK, "attempts": 0, "error": None}
-        try:
-            row["direct"] = bbh_adapter.score_direct(item, call_direct(bbh_adapter.direct_prompt(item)))
-            result = claim_prompt.solve(call_claim, bbh_adapter.problem_text(item), None, retries=retries)
-            row["first"] = bbh_adapter.score_claim(item, result["attempts"][0]["claim"])
-            row["final"] = bbh_adapter.score_claim(item, result["final"]["claim"])
-            row["attempts"] = len(result["attempts"])
-            streak = 0
-        except Exception as error:  # noqa: BLE001 - recorded per item, never fatal
-            row["error"] = f"{type(error).__name__}: {str(error)[:120]}"
-            streak += 1
-        rows.append(row)
-        if streak >= MAX_CONSECUTIVE_ERRORS:
-            break
-    return {"summary": bbh_adapter.summarise(rows), "rows": rows,
-            "stopped_early": len(rows) < len(items)}
+DATA = ROOT / "benchmarks/external/bbh/data"
+MANIFEST = json.loads((ROOT / "benchmarks/external/bbh/manifest.json").read_text(encoding="utf-8"))
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--per-task", type=int, default=10)
-    parser.add_argument("--budget", default="0.25")
-    parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--workers", type=int, default=1, help="items in flight at once (default 1)")
-    args = parser.parse_args()
-    data_dir = os.environ.get("BBH_DATA_DIR")
-    if not data_dir:
-        raise SystemExit("Set BBH_DATA_DIR to the directory holding the BBH task JSON files.")
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--per-task", type=int, default=10)
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--tasks", nargs="*", default=sorted(bbh_adapter.TASKS))
+    ap.add_argument("--budget", default="0.25")
+    ap.add_argument("--max-tokens", type=int, default=4000)
+    ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--out", type=Path)
+    args = ap.parse_args()
+    unknown = set(args.tasks) - set(bbh_adapter.TASKS)
+    if unknown:
+        raise SystemExit(f"Unknown tasks: {sorted(unknown)}")
+    items = [it for t in args.tasks for it in bbh_adapter.load_items(DATA, t, args.per_task, args.seed)]
+    if args.dry_run:
+        print(json.dumps({"items": [(i["task"], i["index"], i["target"]) for i in items],
+                          "example_prompt": bbh_adapter.build_prompt(items[0])}, indent=1))
+        return 0
+
+    from concurrent.futures import ThreadPoolExecutor
+
     from solaceo_autonomous.planner_provider import CHEAPEST_CLAUDE_MODEL, ClaudeCodingProvider, _setting
-    items = [i for task in bbh_adapter.TASKS
-             for i in bbh_adapter.load_items(data_dir, task, limit=args.per_task, seed=args.seed)]
-    workers = max(1, min(args.workers, 16))
-    providers = []
 
-    def make_calls():
-        # Each worker gets its own client and an equal share of the dollar cap.
-        provider = ClaudeCodingProvider(_setting("ANTHROPIC_API_KEY"), CHEAPEST_CLAUDE_MODEL,
-                                        run_budget_usd=max(Decimal("0.01"), Decimal(args.budget) / workers))
-        providers.append(provider)
-        return (lambda p: provider.complete_json_text(p, claim_prompt.API_SCHEMA, max_tokens=1500),
-                lambda p: provider.complete_json_text(p, DIRECT_SCHEMA, max_tokens=1500))
+    # One provider per worker, each with an equal share of the cap, so the total can never
+    # exceed --budget even though requests run in parallel (a provider is not thread-safe).
+    workers = max(1, min(args.workers, len(items)))
+    share = (Decimal(args.budget) / workers).quantize(Decimal("0.0001"))
+    if share < Decimal("0.01"):
+        raise SystemExit("Budget too small for that many workers (each needs at least $0.01).")
+    providers = [ClaudeCodingProvider(_setting("ANTHROPIC_API_KEY"), CHEAPEST_CLAUDE_MODEL, run_budget_usd=share)
+                 for _ in range(workers)]
 
-    if workers == 1:
-        report = run_trial(*make_calls(), items)
-    else:
-        report = run_trial_parallel(make_calls, items, workers)
-    spend = lambda: {"spent_usd": float(sum(p.spent_usd for p in providers)),  # noqa: E731
-                     "input_tokens": sum(p.input_tokens for p in providers),
-                     "output_tokens": sum(p.output_tokens for p in providers)}
-    report.update(model=CHEAPEST_CLAUDE_MODEL, seed=args.seed, per_task=args.per_task,
-                  spend=spend())
-    print(json.dumps(report, indent=1))
+    def run_worker(w: int) -> list[dict]:
+        provider = providers[w]
+
+        def call(prompt: str) -> str:
+            return provider.complete_json_text(prompt, bbh_adapter.API_SCHEMA, max_tokens=args.max_tokens)
+
+        out, consecutive = [], 0
+        for item in items[w::workers]:
+            if consecutive >= 5:
+                out.append({"task": item["task"], "index": item["index"], "target": item["target"],
+                            "error": "skipped: worker stopped after 5 consecutive errors"})
+                continue
+            try:
+                out.append(bbh_adapter.solve_item(call, item))
+                consecutive = 0
+            except Exception as error:  # budget cap, output limit or provider failure: record, go on
+                consecutive += 1
+                out.append({"task": item["task"], "index": item["index"], "target": item["target"],
+                            "error": f"{type(error).__name__}: {str(error)[:200]}"})
+        return out
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        records = [r for rs in pool.map(run_worker, range(workers)) for r in rs]
+    records.sort(key=lambda r: (r["task"], r["index"]))
+    results = [r for r in records if "error" not in r]
+    errors = [r for r in records if "error" in r]
+    report = {"model": CHEAPEST_CLAUDE_MODEL, "source": {"commit": MANIFEST["commit"], "status": MANIFEST["status"]},
+              "seed": args.seed, "per_task": args.per_task, "workers": workers,
+              "summary": bbh_adapter.summarise(results) if results else None,
+              "errors": errors,
+              "per_item": [{"task": r["task"], "index": r["index"], "target": r["target"],
+                            "attempts": [{k: a[k] for k in ("status", "reason", "answer", "answer_correct",
+                                                             "claim_matches")} for a in r["attempts"]]}
+                           for r in results],
+              "spend": {"spent_usd": float(sum(p.spent_usd for p in providers)),
+                        "input_tokens": sum(p.input_tokens for p in providers),
+                        "output_tokens": sum(p.output_tokens for p in providers)}}
+    text = json.dumps(report, indent=1)
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(text + "\n", encoding="utf-8")
+    print(text)
     return 0
 
 

@@ -1,0 +1,1484 @@
+{
+ "model": "claude-haiku-5-5",
+ "source": {
+  "commit": "2d5197b867452da937ab9cd44091ec962da8a0b4",
+  "status": "external, public, possibly in model training data"
+ },
+ "split": "test",
+ "seed": 0,
+ "n": 60,
+ "workers": 8,
+ "tolerance": 0.01,
+ "summary": {
+  "overall": {
+   "n": 37,
+   "claim_first_correct": 30,
+   "claim_final_correct": 30,
+   "claim_final_strict": 29,
+   "computed_correct": 30,
+   "verified": 34,
+   "refuted": 0,
+   "unverifiable": 3,
+   "verified_and_correct": 30,
+   "verified_but_wrong": 4,
+   "retries_used": 10,
+   "direct_correct": 31,
+   "direct_strict": 30
+  },
+  "by_reasoning": {
+   "causal": {
+    "n": 23,
+    "claim_first_correct": 16,
+    "claim_final_correct": 16,
+    "claim_final_strict": 15,
+    "computed_correct": 16,
+    "verified": 20,
+    "refuted": 0,
+    "unverifiable": 3,
+    "verified_and_correct": 16,
+    "verified_but_wrong": 4,
+    "retries_used": 10,
+    "direct_correct": 17,
+    "direct_strict": 16
+   },
+   "evidential": {
+    "n": 11,
+    "claim_first_correct": 11,
+    "claim_final_correct": 11,
+    "claim_final_strict": 11,
+    "computed_correct": 11,
+    "verified": 11,
+    "refuted": 0,
+    "unverifiable": 0,
+    "verified_and_correct": 11,
+    "verified_but_wrong": 0,
+    "retries_used": 1,
+    "direct_correct": 11,
+    "direct_strict": 11
+   },
+   "explaining_away": {
+    "n": 4,
+    "claim_first_correct": 4,
+    "claim_final_correct": 4,
+    "claim_final_strict": 4,
+    "computed_correct": 4,
+    "verified": 4,
+    "refuted": 0,
+    "unverifiable": 0,
+    "verified_and_correct": 4,
+    "verified_but_wrong": 0,
+    "retries_used": 0,
+    "direct_correct": 4,
+    "direct_strict": 4
+   }
+  }
+ },
+ "errors": [
+  {
+   "id": "alarm2:0",
+   "error": "PlannerError: Claude structured response hit its output limit (8000 tokens)."
+  },
+  {
+   "id": "alarm2:13",
+   "error": "PlannerError: Claude structured response hit its output limit (8000 tokens)."
+  },
+  {
+   "id": "alarm2:20",
+   "error": "PlannerError: Claude structured response hit its output limit (8000 tokens)."
+  },
+  {
+   "id": "alarm2:21",
+   "error": "PlannerError: Claude structured response hit its output limit (8000 tokens)."
+  },
+  {
+   "id": "alarm2:27",
+   "error": "PlannerError: Claude structured response hit its output limit (8000 tokens)."
+  },
+  {
+   "id": "alarm2:28",
+   "error": "PlannerError: Claude structured response hit its output limit (8000 tokens)."
+  },
+  {
+   "id": "alarm2:3",
+   "error": "PlannerError: Claude structured response hit its output limit (1500 tokens)."
+  },
+  {
+   "id": "hailfinder1:17",
+   "error": "PlannerError: Claude structured response hit its output limit (8000 tokens)."
+  },
+  {
+   "id": "hailfinder1:8",
+   "error": "PlannerError: Claude structured response hit its output limit (8000 tokens)."
+  },
+  {
+   "id": "hailfinder1:9",
+   "error": "PlannerError: Claude structured response hit its output limit (1500 tokens)."
+  },
+  {
+   "id": "hailfinder4:1",
+   "error": "PlannerError: Claude structured response hit its output limit (8000 tokens)."
+  },
+  {
+   "id": "hailfinder4:14",
+   "error": "PlannerError: Claude structured response hit its output limit (1500 tokens)."
+  },
+  {
+   "id": "hailfinder4:19",
+   "error": "PlannerError: Claude structured response hit its output limit (1500 tokens)."
+  },
+  {
+   "id": "hailfinder4:8",
+   "error": "PlannerError: Claude structured response hit its output limit (8000 tokens)."
+  },
+  {
+   "id": "phytophthora1:14",
+   "error": "PlannerError: Claude structured response hit its output limit (1500 tokens)."
+  },
+  {
+   "id": "phytophthora1:15",
+   "error": "PlannerError: Claude structured response hit its output limit (1500 tokens)."
+  },
+  {
+   "id": "phytophthora1:16",
+   "error": "PlannerError: Claude structured response hit its output limit (1500 tokens)."
+  },
+  {
+   "id": "phytophthora1:2",
+   "error": "PlannerError: Claude structured response hit its output limit (1500 tokens)."
+  },
+  {
+   "id": "phytophthora1:5",
+   "error": "PlannerError: Claude structured response hit its output limit (1500 tokens)."
+  },
+  {
+   "id": "phytophthora1:7",
+   "error": "PlannerError: Claude refused the structured coding request."
+  },
+  {
+   "id": "win95pts0:24",
+   "error": "PlannerError: Claude API run stopped before the request: its conservative cost estimate would exceed the $5.00 run limit."
+  },
+  {
+   "id": "win95pts0:26",
+   "error": "PlannerError: Claude API run stopped before the request: its conservative cost estimate would exceed the $5.00 run limit."
+  },
+  {
+   "id": "win95pts0:5",
+   "error": "PlannerError: Claude API run stopped before the request: its conservative cost estimate would exceed the $5.00 run limit."
+  }
+ ],
+ "rows": [
+  {
+   "id": "alarm1:13",
+   "network": "alarm1",
+   "reasoning": [
+    "causal"
+   ],
+   "target": 0.29,
+   "direct": {
+    "answer": 0.29,
+    "correct": true,
+    "strict": true
+   },
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "answer within tolerance",
+     "stated": 0.29,
+     "computed": 0.29,
+     "correct": true,
+     "computed_correct": true,
+     "strict": true
+    }
+   ],
+   "final": {
+    "status": "verified",
+    "reason": "answer within tolerance",
+    "stated": 0.29,
+    "computed": 0.29,
+    "correct": true,
+    "computed_correct": true,
+    "strict": true
+   }
+  },
+  {
+   "id": "alarm1:15",
+   "network": "alarm1",
+   "reasoning": [
+    "causal"
+   ],
+   "target": 0.13493019,
+   "direct": {
+    "answer": 0.1349,
+    "correct": true,
+    "strict": true
+   },
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "answer within tolerance",
+     "stated": 0.1349302,
+     "computed": 0.1349301877708233,
+     "correct": true,
+     "computed_correct": true,
+     "strict": true
+    }
+   ],
+   "final": {
+    "status": "verified",
+    "reason": "answer within tolerance",
+    "stated": 0.1349302,
+    "computed": 0.1349301877708233,
+    "correct": true,
+    "computed_correct": true,
+    "strict": true
+   }
+  },
+  {
+   "id": "alarm1:16",
+   "network": "alarm1",
+   "reasoning": [],
+   "target": 0.044381189,
+   "direct": {
+    "answer": 0.0444,
+    "correct": true,
+    "strict": true
+   },
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "answer within tolerance",
+     "stated": 0.04438148,
+     "computed": 0.04438118895759574,
+     "correct": true,
+     "computed_correct": true,
+     "strict": true
+    }
+   ],
+   "final": {
+    "status": "verified",
+    "reason": "answer within tolerance",
+    "stated": 0.04438148,
+    "computed": 0.04438118895759574,
+    "correct": true,
+    "computed_correct": true,
+    "strict": true
+   }
+  },
+  {
+   "id": "alarm1:2",
+   "network": "alarm1",
+   "reasoning": [
+    "causal"
+   ],
+   "target": 0.95,
+   "direct": {
+    "answer": 0.95,
+    "correct": true,
+    "strict": true
+   },
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "answer within tolerance",
+     "stated": 0.95,
+     "computed": 0.95,
+     "correct": true,
+     "computed_correct": true,
+     "strict": true
+    }
+   ],
+   "final": {
+    "status": "verified",
+    "reason": "answer within tolerance",
+    "stated": 0.95,
+    "computed": 0.95,
+    "correct": true,
+    "computed_correct": true,
+    "strict": true
+   }
+  },
+  {
+   "id": "alarm1:23",
+   "network": "alarm1",
+   "reasoning": [
+    "causal"
+   ],
+   "target": 0.49,
+   "direct": {
+    "answer": 0.49,
+    "correct": true,
+    "strict": true
+   },
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "answer within tolerance",
+     "stated": 0.49,
+     "computed": 0.49,
+     "correct": true,
+     "computed_correct": true,
+     "strict": true
+    }
+   ],
+   "final": {
+    "status": "verified",
+    "reason": "answer within tolerance",
+    "stated": 0.49,
+    "computed": 0.49,
+    "correct": true,
+    "computed_correct": true,
+    "strict": true
+   }
+  },
+  {
+   "id": "alarm1:3",
+   "network": "alarm1",
+   "reasoning": [],
+   "target": 0.8,
+   "direct": {
+    "answer": 0.8,
+    "correct": true,
+    "strict": true
+   },
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "answer within tolerance",
+     "stated": 0.8,
+     "computed": 0.8,
+     "correct": true,
+     "computed_correct": true,
+     "strict": true
+    }
+   ],
+   "final": {
+    "status": "verified",
+    "reason": "answer within tolerance",
+    "stated": 0.8,
+    "computed": 0.8,
+    "correct": true,
+    "computed_correct": true,
+    "strict": true
+   }
+  },
+  {
+   "id": "alarm2:11",
+   "network": "alarm2",
+   "reasoning": [
+    "causal"
+   ],
+   "target": 0.4,
+   "direct": {
+    "answer": 0.4,
+    "correct": true,
+    "strict": true
+   },
+   "attempts": [
+    {
+     "status": "unverifiable",
+     "reason": "parents and cpt must name exactly the nodes",
+     "stated": 0.4,
+     "computed": null,
+     "correct": true,
+     "computed_correct": false,
+     "strict": true
+    },
+    {
+     "status": "verified",
+     "reason": "answer within tolerance",
+     "stated": 0.4,
+     "computed": 0.4,
+     "correct": true,
+     "computed_correct": true,
+     "strict": true
+    }
+   ],
+   "final": {
+    "status": "verified",
+    "reason": "answer within tolerance",
+    "stated": 0.4,
+    "computed": 0.4,
+    "correct": true,
+    "computed_correct": true,
+    "strict": true
+   }
+  },
+  {
+   "id": "alarm2:22",
+   "network": "alarm2",
+   "reasoning": [
+    "evidential",
+    "explaining_away"
+   ],
+   "target": 0.3877551,
+   "direct": {
+    "answer": 0.3878,
+    "correct": true,
+    "strict": true
+   },
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "answer within tolerance",
+     "stated": 0.387755,
+     "computed": 0.3877551020408163,
+     "correct": true,
+     "computed_correct": true,
+     "strict": true
+    }
+   ],
+   "final": {
+    "status": "verified",
+    "reason": "answer within tolerance",
+    "stated": 0.387755,
+    "computed": 0.3877551020408163,
+    "correct": true,
+    "computed_correct": true,
+    "strict": true
+   }
+  },
+  {
+   "id": "cancer0:1",
+   "network": "cancer0",
+   "reasoning": [
+    "causal",
+    "evidential"
+   ],
+   "target": 0.020781489,
+   "direct": {
+    "answer": 0.0208,
+    "correct": true,
+    "strict": true
+   },
+   "attempts": [
+    {
+     "status": "unverifiable",
+     "reason": "parents and cpt must name exactly the nodes",
+     "stated": 0.0207815,
+     "computed": null,
+     "correct": true,
+     "computed_correct": false,
+     "strict": true
+    },
+    {
+     "status": "verified",
+     "reason": "answer within tolerance",
+     "stated": 0.0207815,
+     "computed": 0.02078148947741393,
+     "correct": true,
+     "computed_correct": true,
+     "strict": true
+    }
+   ],
+   "final": {
+    "status": "verified",
+    "reason": "answer within tolerance",
+    "stated": 0.0207815,
+    "computed": 0.02078148947741393,
+    "correct": true,
+    "computed_correct": true,
+    "strict": true
+   }
+  },
+  {
+   "id": "cancer0:13",
+   "network": "cancer0",
+   "reasoning": [],
+   "target": 0.20409431,
+   "direct": {
+    "answer": 0.2041,
+    "correct": true,
+    "strict": true
+   },
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "answer within tolerance",
+     "stated": 0.204094,
+     "computed": 0.20409430840336557,
+     "correct": true,
+     "computed_correct": true,
+     "strict": true
+    }
+   ],
+   "final": {
+    "status": "verified",
+    "reason": "answer within tolerance",
+    "stated": 0.204094,
+    "computed": 0.20409430840336557,
+    "correct": true,
+    "computed_correct": true,
+    "strict": true
+   }
+  },
+  {
+   "id": "cancer0:15",
+   "network": "cancer0",
+   "reasoning": [
+    "causal"
+   ],
+   "target": 0.2,
+   "direct": {
+    "answer": 0.2,
+    "correct": true,
+    "strict": true
+   },
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "answer within tolerance",
+     "stated": 0.2,
+     "computed": 0.2,
+     "correct": true,
+     "computed_correct": true,
+     "strict": true
+    }
+   ],
+   "final": {
+    "status": "verified",
+    "reason": "answer within tolerance",
+    "stated": 0.2,
+    "computed": 0.2,
+    "correct": true,
+    "computed_correct": true,
+    "strict": true
+   }
+  },
+  {
+   "id": "cancer0:24",
+   "network": "cancer0",
+   "reasoning": [],
+   "target": 0.208141,
+   "direct": {
+    "answer": 0.2081,
+    "correct": true,
+    "strict": true
+   },
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "answer within tolerance",
+     "stated": 0.208141,
+     "computed": 0.208141,
+     "correct": true,
+     "computed_correct": true,
+     "strict": true
+    }
+   ],
+   "final": {
+    "status": "verified",
+    "reason": "answer within tolerance",
+    "stated": 0.208141,
+    "computed": 0.208141,
+    "correct": true,
+    "computed_correct": true,
+    "strict": true
+   }
+  },
+  {
+   "id": "child3:11",
+   "network": "child3",
+   "reasoning": [
+    "causal"
+   ],
+   "target": 0.815,
+   "direct": {
+    "answer": 0.815,
+    "correct": true,
+    "strict": true
+   },
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "answer within tolerance",
+     "stated": 0.905,
+     "computed": 0.905,
+     "correct": false,
+     "computed_correct": false,
+     "strict": false
+    }
+   ],
+   "final": {
+    "status": "verified",
+    "reason": "answer within tolerance",
+    "stated": 0.905,
+    "computed": 0.905,
+    "correct": false,
+    "computed_correct": false,
+    "strict": false
+   }
+  },
+  {
+   "id": "child3:14",
+   "network": "child3",
+   "reasoning": [
+    "causal"
+   ],
+   "target": 0.9,
+   "direct": {
+    "answer": 0.9,
+    "correct": true,
+    "strict": true
+   },
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "answer within tolerance",
+     "stated": 0.9,
+     "computed": 0.9,
+     "correct": true,
+     "computed_correct": true,
+     "strict": true
+    }
+   ],
+   "final": {
+    "status": "verified",
+    "reason": "answer within tolerance",
+    "stated": 0.9,
+    "computed": 0.9,
+    "correct": true,
+    "computed_correct": true,
+    "strict": true
+   }
+  },
+  {
+   "id": "child3:16",
+   "network": "child3",
+   "reasoning": [
+    "causal"
+   ],
+   "target": 0.1,
+   "direct": {
+    "answer": 0.1,
+    "correct": true,
+    "strict": true
+   },
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "answer within tolerance",
+     "stated": 0.1,
+     "computed": 0.1,
+     "correct": true,
+     "computed_correct": true,
+     "strict": true
+    }
+   ],
+   "final": {
+    "status": "verified",
+    "reason": "answer within tolerance",
+    "stated": 0.1,
+    "computed": 0.1,
+    "correct": true,
+    "computed_correct": true,
+    "strict": true
+   }
+  },
+  {
+   "id": "child3:2",
+   "network": "child3",
+   "reasoning": [
+    "evidential"
+   ],
+   "target": 0.72628135,
+   "direct": {
+    "answer": 0.7263,
+    "correct": true,
+    "strict": true
+   },
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "answer within tolerance",
+     "stated": 0.726281,
+     "computed": 0.7262813522355507,
+     "correct": true,
+     "computed_correct": true,
+     "strict": true
+    }
+   ],
+   "final": {
+    "status": "verified",
+    "reason": "answer within tolerance",
+    "stated": 0.726281,
+    "computed": 0.7262813522355507,
+    "correct": true,
+    "computed_correct": true,
+    "strict": true
+   }
+  },
+  {
+   "id": "child3:7",
+   "network": "child3",
+   "reasoning": [
+    "evidential"
+   ],
+   "target": 0.058352876,
+   "direct": {
+    "answer": 0.0584,
+    "correct": true,
+    "strict": true
+   },
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "answer within tolerance",
+     "stated": 0.05835,
+     "computed": 0.05835287625879432,
+     "correct": true,
+     "computed_correct": true,
+     "strict": true
+    }
+   ],
+   "final": {
+    "status": "verified",
+    "reason": "answer within tolerance",
+    "stated": 0.05835,
+    "computed": 0.05835287625879432,
+    "correct": true,
+    "computed_correct": true,
+    "strict": true
+   }
+  },
+  {
+   "id": "hailfinder1:14",
+   "network": "hailfinder1",
+   "reasoning": [
+    "causal"
+   ],
+   "target": 0.99989429,
+   "direct": {
+    "answer": 0.3,
+    "correct": false,
+    "strict": false
+   },
+   "attempts": [
+    {
+     "status": "unverifiable",
+     "reason": "a dist for 'humidity' does not sum to 1",
+     "stated": 0.3,
+     "computed": null,
+     "correct": false,
+     "computed_correct": false,
+     "strict": false
+    },
+    {
+     "status": "unverifiable",
+     "reason": "a dist for 'humidity' does not sum to 1",
+     "stated": 0.3,
+     "computed": null,
+     "correct": false,
+     "computed_correct": false,
+     "strict": false
+    }
+   ],
+   "final": {
+    "status": "unverifiable",
+    "reason": "a dist for 'humidity' does not sum to 1",
+    "stated": 0.3,
+    "computed": null,
+    "correct": false,
+    "computed_correct": false,
+    "strict": false
+   }
+  },
+  {
+   "id": "hailfinder1:15",
+   "network": "hailfinder1",
+   "reasoning": [
+    "causal"
+   ],
+   "target": 0.97188547,
+   "direct": {
+    "answer": 0.38,
+    "correct": false,
+    "strict": false
+   },
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "answer within tolerance",
+     "stated": 0.38,
+     "computed": 0.38,
+     "correct": false,
+     "computed_correct": false,
+     "strict": false
+    }
+   ],
+   "final": {
+    "status": "verified",
+    "reason": "answer within tolerance",
+    "stated": 0.38,
+    "computed": 0.38,
+    "correct": false,
+    "computed_correct": false,
+    "strict": false
+   }
+  },
+  {
+   "id": "hailfinder1:21",
+   "network": "hailfinder1",
+   "reasoning": [
+    "causal"
+   ],
+   "target": 0.83081391,
+   "direct": {
+    "answer": 0.04,
+    "correct": false,
+    "strict": false
+   },
+   "attempts": [
+    {
+     "status": "unverifiable",
+     "reason": "a dist for 'humidity' does not sum to 1",
+     "stated": 0.04,
+     "computed": null,
+     "correct": false,
+     "computed_correct": false,
+     "strict": false
+    },
+    {
+     "status": "unverifiable",
+     "reason": "a dist for 'humidity' does not sum to 1",
+     "stated": 0.04,
+     "computed": null,
+     "correct": false,
+     "computed_correct": false,
+     "strict": false
+    }
+   ],
+   "final": {
+    "status": "unverifiable",
+    "reason": "a dist for 'humidity' does not sum to 1",
+    "stated": 0.04,
+    "computed": null,
+    "correct": false,
+    "computed_correct": false,
+    "strict": false
+   }
+  },
+  {
+   "id": "hailfinder1:23",
+   "network": "hailfinder1",
+   "reasoning": [
+    "causal"
+   ],
+   "target": 0.99989429,
+   "direct": {
+    "answer": 0.83,
+    "correct": false,
+    "strict": false
+   },
+   "attempts": [
+    {
+     "status": "unverifiable",
+     "reason": "a dist for 'humidity' does not sum to 1",
+     "stated": 0.83,
+     "computed": null,
+     "correct": false,
+     "computed_correct": false,
+     "strict": false
+    },
+    {
+     "status": "unverifiable",
+     "reason": "a dist for 'humidity' does not sum to 1",
+     "stated": 0.83,
+     "computed": null,
+     "correct": false,
+     "computed_correct": false,
+     "strict": false
+    }
+   ],
+   "final": {
+    "status": "unverifiable",
+    "reason": "a dist for 'humidity' does not sum to 1",
+    "stated": 0.83,
+    "computed": null,
+    "correct": false,
+    "computed_correct": false,
+    "strict": false
+   }
+  },
+  {
+   "id": "hailfinder1:25",
+   "network": "hailfinder1",
+   "reasoning": [
+    "causal"
+   ],
+   "target": 0.5,
+   "direct": {
+    "answer": 0.5,
+    "correct": true,
+    "strict": true
+   },
+   "attempts": [
+    {
+     "status": "unverifiable",
+     "reason": "a dist for 'humidity' does not sum to 1",
+     "stated": 0.5,
+     "computed": null,
+     "correct": true,
+     "computed_correct": false,
+     "strict": true
+    },
+    {
+     "status": "verified",
+     "reason": "answer within tolerance",
+     "stated": 0.5,
+     "computed": 0.5,
+     "correct": true,
+     "computed_correct": true,
+     "strict": true
+    }
+   ],
+   "final": {
+    "status": "verified",
+    "reason": "answer within tolerance",
+    "stated": 0.5,
+    "computed": 0.5,
+    "correct": true,
+    "computed_correct": true,
+    "strict": true
+   }
+  },
+  {
+   "id": "hailfinder1:26",
+   "network": "hailfinder1",
+   "reasoning": [
+    "causal"
+   ],
+   "target": 0.87497587,
+   "direct": {
+    "answer": 0.1,
+    "correct": false,
+    "strict": false
+   },
+   "attempts": [
+    {
+     "status": "unverifiable",
+     "reason": "a dist for 'humidity' does not sum to 1",
+     "stated": 0.1,
+     "computed": null,
+     "correct": false,
+     "computed_correct": false,
+     "strict": false
+    },
+    {
+     "status": "verified",
+     "reason": "answer within tolerance",
+     "stated": 0.1,
+     "computed": 0.1,
+     "correct": false,
+     "computed_correct": false,
+     "strict": false
+    }
+   ],
+   "final": {
+    "status": "verified",
+    "reason": "answer within tolerance",
+    "stated": 0.1,
+    "computed": 0.1,
+    "correct": false,
+    "computed_correct": false,
+    "strict": false
+   }
+  },
+  {
+   "id": "hailfinder1:28",
+   "network": "hailfinder1",
+   "reasoning": [
+    "causal"
+   ],
+   "target": 0.83081391,
+   "direct": {
+    "answer": 0.1,
+    "correct": false,
+    "strict": false
+   },
+   "attempts": [
+    {
+     "status": "unverifiable",
+     "reason": "a dist for 'humidity' does not sum to 1",
+     "stated": 0.1,
+     "computed": null,
+     "correct": false,
+     "computed_correct": false,
+     "strict": false
+    },
+    {
+     "status": "verified",
+     "reason": "answer within tolerance",
+     "stated": 0.1,
+     "computed": 0.1,
+     "correct": false,
+     "computed_correct": false,
+     "strict": false
+    }
+   ],
+   "final": {
+    "status": "verified",
+    "reason": "answer within tolerance",
+    "stated": 0.1,
+    "computed": 0.1,
+    "correct": false,
+    "computed_correct": false,
+    "strict": false
+   }
+  },
+  {
+   "id": "sachs0:12",
+   "network": "sachs0",
+   "reasoning": [
+    "causal"
+   ],
+   "target": 0.005,
+   "direct": {
+    "answer": 0.005,
+    "correct": true,
+    "strict": true
+   },
+   "attempts": [
+    {
+     "status": "unverifiable",
+     "reason": "a dist for 'PIP2' does not sum to 1",
+     "stated": 0.005,
+     "computed": null,
+     "correct": true,
+     "computed_correct": false,
+     "strict": true
+    },
+    {
+     "status": "verified",
+     "reason": "answer within tolerance",
+     "stated": 0.005,
+     "computed": 0.005,
+     "correct": true,
+     "computed_correct": true,
+     "strict": true
+    }
+   ],
+   "final": {
+    "status": "verified",
+    "reason": "answer within tolerance",
+    "stated": 0.005,
+    "computed": 0.005,
+    "correct": true,
+    "computed_correct": true,
+    "strict": true
+   }
+  },
+  {
+   "id": "sachs0:17",
+   "network": "sachs0",
+   "reasoning": [
+    "causal"
+   ],
+   "target": 0.018795,
+   "direct": {
+    "answer": 0.015645,
+    "correct": true,
+    "strict": false
+   },
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "answer within tolerance",
+     "stated": 0.021945,
+     "computed": 0.021945,
+     "correct": true,
+     "computed_correct": true,
+     "strict": false
+    }
+   ],
+   "final": {
+    "status": "verified",
+    "reason": "answer within tolerance",
+    "stated": 0.021945,
+    "computed": 0.021945,
+    "correct": true,
+    "computed_correct": true,
+    "strict": false
+   }
+  },
+  {
+   "id": "sachs0:19",
+   "network": "sachs0",
+   "reasoning": [
+    "evidential",
+    "explaining_away"
+   ],
+   "target": 0.037857865,
+   "direct": {
+    "answer": 0.0379,
+    "correct": true,
+    "strict": true
+   },
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "answer within tolerance",
+     "stated": 0.037858,
+     "computed": 0.03785786517331339,
+     "correct": true,
+     "computed_correct": true,
+     "strict": true
+    }
+   ],
+   "final": {
+    "status": "verified",
+    "reason": "answer within tolerance",
+    "stated": 0.037858,
+    "computed": 0.03785786517331339,
+    "correct": true,
+    "computed_correct": true,
+    "strict": true
+   }
+  },
+  {
+   "id": "sachs0:2",
+   "network": "sachs0",
+   "reasoning": [
+    "causal"
+   ],
+   "target": 0.005,
+   "direct": {
+    "answer": 0.005,
+    "correct": true,
+    "strict": true
+   },
+   "attempts": [
+    {
+     "status": "unverifiable",
+     "reason": "a dist for 'pip2' does not sum to 1",
+     "stated": 0.005,
+     "computed": null,
+     "correct": true,
+     "computed_correct": false,
+     "strict": true
+    },
+    {
+     "status": "verified",
+     "reason": "answer within tolerance",
+     "stated": 0.005,
+     "computed": 0.005,
+     "correct": true,
+     "computed_correct": true,
+     "strict": true
+    }
+   ],
+   "final": {
+    "status": "verified",
+    "reason": "answer within tolerance",
+    "stated": 0.005,
+    "computed": 0.005,
+    "correct": true,
+    "computed_correct": true,
+    "strict": true
+   }
+  },
+  {
+   "id": "sachs0:3",
+   "network": "sachs0",
+   "reasoning": [
+    "evidential"
+   ],
+   "target": 0.045360825,
+   "direct": {
+    "answer": 0.0454,
+    "correct": true,
+    "strict": true
+   },
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "answer within tolerance",
+     "stated": 0.04536,
+     "computed": 0.04536082474226804,
+     "correct": true,
+     "computed_correct": true,
+     "strict": true
+    }
+   ],
+   "final": {
+    "status": "verified",
+    "reason": "answer within tolerance",
+    "stated": 0.04536,
+    "computed": 0.04536082474226804,
+    "correct": true,
+    "computed_correct": true,
+    "strict": true
+   }
+  },
+  {
+   "id": "sachs0:4",
+   "network": "sachs0",
+   "reasoning": [
+    "causal",
+    "evidential",
+    "explaining_away"
+   ],
+   "target": 0.15017065,
+   "direct": {
+    "answer": 0.1502,
+    "correct": true,
+    "strict": true
+   },
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "answer within tolerance",
+     "stated": 0.15017,
+     "computed": 0.15017064846416384,
+     "correct": true,
+     "computed_correct": true,
+     "strict": true
+    }
+   ],
+   "final": {
+    "status": "verified",
+    "reason": "answer within tolerance",
+    "stated": 0.15017,
+    "computed": 0.15017064846416384,
+    "correct": true,
+    "computed_correct": true,
+    "strict": true
+   }
+  },
+  {
+   "id": "sachs0:7",
+   "network": "sachs0",
+   "reasoning": [
+    "evidential"
+   ],
+   "target": 0.45461899,
+   "direct": {
+    "answer": 0.4546,
+    "correct": true,
+    "strict": true
+   },
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "answer within tolerance",
+     "stated": 0.45462,
+     "computed": 0.4546189890608483,
+     "correct": true,
+     "computed_correct": true,
+     "strict": true
+    }
+   ],
+   "final": {
+    "status": "verified",
+    "reason": "answer within tolerance",
+    "stated": 0.45462,
+    "computed": 0.4546189890608483,
+    "correct": true,
+    "computed_correct": true,
+    "strict": true
+   }
+  },
+  {
+   "id": "sachs0:8",
+   "network": "sachs0",
+   "reasoning": [
+    "evidential"
+   ],
+   "target": 0.16730486,
+   "direct": {
+    "answer": 0.1673,
+    "correct": true,
+    "strict": true
+   },
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "answer within tolerance",
+     "stated": 0.1673049,
+     "computed": 0.16730486008836523,
+     "correct": true,
+     "computed_correct": true,
+     "strict": true
+    }
+   ],
+   "final": {
+    "status": "verified",
+    "reason": "answer within tolerance",
+    "stated": 0.1673049,
+    "computed": 0.16730486008836523,
+    "correct": true,
+    "computed_correct": true,
+    "strict": true
+   }
+  },
+  {
+   "id": "win95pts0:0",
+   "network": "win95pts0",
+   "reasoning": [
+    "causal"
+   ],
+   "target": 0.99995,
+   "direct": {
+    "answer": 0.99995,
+    "correct": true,
+    "strict": true
+   },
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "answer within tolerance",
+     "stated": 0.99995,
+     "computed": 0.99995,
+     "correct": true,
+     "computed_correct": true,
+     "strict": true
+    }
+   ],
+   "final": {
+    "status": "verified",
+    "reason": "answer within tolerance",
+    "stated": 0.99995,
+    "computed": 0.99995,
+    "correct": true,
+    "computed_correct": true,
+    "strict": true
+   }
+  },
+  {
+   "id": "win95pts0:17",
+   "network": "win95pts0",
+   "reasoning": [
+    "evidential",
+    "explaining_away"
+   ],
+   "target": 1.0,
+   "direct": {
+    "answer": 1.0,
+    "correct": true,
+    "strict": true
+   },
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "answer within tolerance",
+     "stated": 1.0,
+     "computed": 1.0,
+     "correct": true,
+     "computed_correct": true,
+     "strict": true
+    }
+   ],
+   "final": {
+    "status": "verified",
+    "reason": "answer within tolerance",
+    "stated": 1.0,
+    "computed": 1.0,
+    "correct": true,
+    "computed_correct": true,
+    "strict": true
+   }
+  },
+  {
+   "id": "win95pts0:2",
+   "network": "win95pts0",
+   "reasoning": [
+    "causal"
+   ],
+   "target": 0.75,
+   "direct": {
+    "answer": 0.75,
+    "correct": true,
+    "strict": true
+   },
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "answer within tolerance",
+     "stated": 0.75,
+     "computed": 0.75,
+     "correct": true,
+     "computed_correct": true,
+     "strict": true
+    }
+   ],
+   "final": {
+    "status": "verified",
+    "reason": "answer within tolerance",
+    "stated": 0.75,
+    "computed": 0.75,
+    "correct": true,
+    "computed_correct": true,
+    "strict": true
+   }
+  },
+  {
+   "id": "win95pts0:3",
+   "network": "win95pts0",
+   "reasoning": [
+    "evidential"
+   ],
+   "target": 0.8151166,
+   "direct": {
+    "answer": 0.815,
+    "correct": true,
+    "strict": true
+   },
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "answer within tolerance",
+     "stated": 0.8151,
+     "computed": 0.8151166044484391,
+     "correct": true,
+     "computed_correct": true,
+     "strict": true
+    }
+   ],
+   "final": {
+    "status": "verified",
+    "reason": "answer within tolerance",
+    "stated": 0.8151,
+    "computed": 0.8151166044484391,
+    "correct": true,
+    "computed_correct": true,
+    "strict": true
+   }
+  },
+  {
+   "id": "win95pts0:7",
+   "network": "win95pts0",
+   "reasoning": [],
+   "target": 0.97,
+   "direct": {
+    "answer": 0.97,
+    "correct": true,
+    "strict": true
+   },
+   "attempts": [
+    {
+     "status": "verified",
+     "reason": "answer within tolerance",
+     "stated": 0.97,
+     "computed": 0.97,
+     "correct": true,
+     "computed_correct": true,
+     "strict": true
+    }
+   ],
+   "final": {
+    "status": "verified",
+    "reason": "answer within tolerance",
+    "stated": 0.97,
+    "computed": 0.97,
+    "correct": true,
+    "computed_correct": true,
+    "strict": true
+   }
+  }
+ ],
+ "spend": {
+  "spent_usd": 0.1959047,
+  "input_tokens": 311457,
+  "output_tokens": 329518
+ }
+}

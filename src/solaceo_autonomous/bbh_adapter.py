@@ -1,25 +1,18 @@
-"""Adapter from BIG-Bench Hard logic tasks to reasoning claims (Phase 2, external test set).
+"""Adapter from BIG-Bench Hard logic tasks to the reasoning-claim checker (Phase 2).
 
-BBH is public, MIT licensed, probably seen by the models we test, and its files carry a
-canary string: the data must never be committed or used for training. This module holds
-no data. It reads task files from a directory the caller names.
+For each BBH item the model states its answer in BBH's own format AND returns a claim in
+`claim_schema` form that should justify it. We then score three separate things:
 
-Tasks covered, and how each BBH answer maps to a claim in `claim_schema`:
-  boolean_expressions  True -> "entails", False -> "not_entails"
-  web_of_lies          Yes  -> "entails", No    -> "not_entails"
-  formal_fallacies     valid -> "entails", invalid -> "not_entails"
+  answer_correct     the stated answer equals BBH's target (the external measure)
+  verified           the claim passes the deterministic checker
+  claim_matches      the answer implied by the claim equals the stated answer
 
-All three use the entailment mode: the model writes premises and a conclusion, and says
-whether the premises entail it. For the first two the premises fix every truth value, so
-"entails" means the conclusion is true and "not_entails" means it is false.
+`verified and not answer_correct` is the important failure: the checker accepted a claim
+whose formalisation was wrong. It is reported, never hidden.
 
-formal_fallacies items are first-order. The checker is propositional, so an item is
-in scope only if its premises and conclusion are purely universal ("whoever is X is Y",
-"no X is Y"), where treating one arbitrary individual as a proposition is sound. Items
-with "some", "there is" and similar existential wording are out of scope and counted,
-not hidden. This is a text filter, not a parser, so a few in-scope items may still use
-a relation the checker cannot express; they will show up as unverifiable.
-Not covered: logical_deduction (needs a constraint mode), causal_judgement.
+BBH data is external and public (see benchmarks/external/bbh/README.md); it may be in the
+model's training data. No model, network or file write happens here: the model client is
+injected, and the data directory is passed in.
 """
 
 from __future__ import annotations
@@ -27,127 +20,152 @@ from __future__ import annotations
 import json
 import random
 import re
-from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Any, Callable, Mapping, Sequence
 
-from . import claim_schema
+from . import claim_prompt, claim_schema
+from . import reasoning_verifiers as rv
 
-TASKS = ("boolean_expressions", "web_of_lies", "formal_fallacies")
-_ANSWER = {
-    "boolean_expressions": {"True": "entails", "False": "not_entails"},
-    "web_of_lies": {"Yes": "entails", "No": "not_entails"},
-    "formal_fallacies": {"valid": "entails", "invalid": "not_entails"},
+# task -> (answer labels, how the claim encodes the answer, task hint for the prompt)
+TASKS: dict[str, dict[str, Any]] = {
+    "formal_fallacies": {
+        "labels": ("valid", "invalid"),
+        "kind": "binary",
+        "from_claim": {"entails": "valid", "not_entails": "invalid"},
+        "hint": ("Use mode entailment. Formalise the argument propositionally for one arbitrary "
+                 "individual: each predicate applied to that individual is an atom. Premises are the "
+                 "stated premises, conclusion is the stated conclusion. claim \"entails\" means valid, "
+                 "\"not_entails\" means invalid. answer is \"valid\" or \"invalid\"."),
+    },
+    "web_of_lies": {
+        "labels": ("Yes", "No"),
+        "kind": "binary",
+        "from_claim": {"entails": "Yes", "not_entails": "No"},
+        "hint": ("Use mode entailment. One atom per person meaning that person tells the truth. "
+                 "\"X says Y tells the truth\" is [\"iff\", x, y]; \"X says Y lies\" is "
+                 "[\"iff\", x, [\"not\", y]]. Conclusion is the atom of the person asked about. "
+                 "claim \"entails\" means Yes, \"not_entails\" means No. answer is \"Yes\" or \"No\"."),
+    },
+    "boolean_expressions": {
+        "labels": ("True", "False"),
+        "kind": "binary",
+        "from_claim": {"entails": "True", "not_entails": "False"},
+        "hint": ("Use mode entailment. Premises are [\"t\", [\"not\", \"f\"]]; write the expression as "
+                 "the conclusion using atom t for True and f for False. claim \"entails\" means the "
+                 "expression is True, \"not_entails\" means False. answer is \"True\" or \"False\"."),
+    },
 }
-_HINT = {
-    "boolean_expressions": (
-        "Formalise with entailment. Use the atoms \"true\" and \"false\" with premises "
-        "\"true\" and [\"not\", \"false\"], and write the expression as the conclusion. "
-        "claim = \"entails\" if the expression is True, otherwise \"not_entails\"."),
-    "web_of_lies": (
-        "Formalise with entailment. Give each person an atom meaning \"tells the truth\". "
-        "A person who says X is truthful iff X holds. Conclusion: the person asked about "
-        "tells the truth. claim = \"entails\" if the answer is Yes, otherwise \"not_entails\"."),
-    "formal_fallacies": (
-        "Formalise with entailment. Treat each property of one arbitrary individual as an "
-        "atom, and each \"whoever/everyone who ... is ...\" statement as an implication. "
-        "claim = \"entails\" if the argument is deductively valid, otherwise \"not_entails\"."),
+for _n in ("three", "five", "seven"):
+    TASKS[f"logical_deduction_{_n}_objects"] = {
+        "labels": None,
+        "kind": "option",
+        "from_claim": None,
+        "hint": ("Use mode entailment. Atoms are short \"<object><position>\" names such as \"jay1\" "
+                 "(position 1 = leftmost/first/oldest/cheapest as the paragraph orders it). Keep the claim "
+                 "compact: at most 8 premises. Put every 'each object in exactly one position and each "
+                 "position holds exactly one object' constraint into ONE [\"and\", ...] premise, and "
+                 "state each fact from the paragraph as one premise. The conclusion is the statement "
+                 "of the option you choose, and claim is \"entails\". answer is the option letter in "
+                 "parentheses, e.g. \"(B)\"."),
+    }
+
+API_SCHEMA = {
+    "type": "object",
+    "properties": {"answer": {"type": "string"}, "claim_json": {"type": "string"}},
+    "required": ["answer", "claim_json"],
 }
-_NOT_UNIVERSAL = re.compile(r"\b(some|there is|there exists|at least one|exactly one|nobody except|no one except)\b", re.I)
+
+_OPTION = re.compile(r"\(([A-G])\)")
 
 
-@dataclass(frozen=True)
-class Item:
-    task: str
-    index: int
-    text: str
-    target: str
-    in_scope: bool
-
-    @property
-    def expected_claim(self) -> str:
-        return _ANSWER[self.task][self.target]
+def load_items(data_dir: Path, task: str, n: int, seed: int = 0) -> list[dict[str, Any]]:
+    """A fixed, seeded sample of n items from one task file, each tagged with task and index."""
+    examples = json.loads((Path(data_dir) / f"{task}.json").read_text(encoding="utf-8"))["examples"]
+    order = list(range(len(examples)))
+    random.Random(f"{task}:{seed}").shuffle(order)
+    return [{"task": task, "index": i, "input": examples[i]["input"], "target": examples[i]["target"].strip()}
+            for i in sorted(order[:n])]
 
 
-def _in_scope(task: str, text: str) -> bool:
-    if task != "formal_fallacies":
-        return True
-    premises = text.split("Is the argument", 1)[0]
-    return not _NOT_UNIVERSAL.search(premises)
+def build_prompt(item: Mapping[str, Any], feedback: str | None = None) -> str:
+    task = TASKS[item["task"]]
+    text = (f"{claim_prompt.INSTRUCTIONS}\n\nAlso return `answer`, your final answer in the problem's own "
+            f"format.\nFor this task: {task['hint']}\n\nProblem:\n{item['input'].strip()}\n")
+    if feedback:
+        text += f"\nYour previous claim was checked and found wrong:\n{feedback}\nReturn a corrected answer and claim.\n"
+    return text
 
 
-def load_items(data_dir: str | Path, task: str, *, limit: int | None = None, seed: int = 0,
-               in_scope_only: bool = True) -> list[Item]:
-    """Load one task, deterministically shuffled by `seed`, optionally capped at `limit`."""
-    if task not in TASKS:
-        raise ValueError(f"unsupported task {task!r}")
-    raw = json.loads((Path(data_dir) / f"{task}.json").read_text(encoding="utf-8"))
-    items = []
-    for i, example in enumerate(raw["examples"]):
-        if example["target"] not in _ANSWER[task]:
-            raise ValueError(f"unexpected target {example['target']!r} in {task}")
-        items.append(Item(task, i, example["input"].strip(), example["target"], _in_scope(task, example["input"])))
-    random.Random(f"{seed}:{task}").shuffle(items)
-    if in_scope_only:
-        items = [i for i in items if i.in_scope]
-    return items[:limit] if limit is not None else items
+def normalise_answer(task: str, answer: Any) -> str | None:
+    if not isinstance(answer, str):
+        return None
+    spec = TASKS[task]
+    if spec["kind"] == "option":
+        m = _OPTION.search(answer) or re.fullmatch(r"\s*([A-G])\s*", answer)
+        return f"({m.group(1)})" if m else None
+    for label in spec["labels"]:
+        if answer.strip().strip(".").lower() == label.lower():
+            return label
+    return None
 
 
-def problem_text(item: Item) -> str:
-    """The text given to the claim prompt: the BBH item plus a task-specific hint."""
-    return f"{item.text}\n\n{_HINT[item.task]}"
+def claim_answer(task: str, claim: Mapping[str, Any] | None) -> str | None:
+    """The answer the claim itself commits to, where the task makes that well defined."""
+    spec = TASKS[task]
+    if not claim or spec["from_claim"] is None or claim.get("mode") != "entailment":
+        return None
+    payload = claim.get("payload")
+    return spec["from_claim"].get(payload.get("claim")) if isinstance(payload, Mapping) else None
 
 
-def direct_prompt(item: Item) -> str:
-    """Baseline prompt with no formalisation and no verifier, for the same model."""
-    options = " or ".join(_ANSWER[item.task])
-    return (f"{item.text}\n\nAnswer with exactly one of: {options}. "
-            'Return JSON: {"answer": "<one option>"}')
-
-
-def score_direct(item: Item, text: Any) -> bool:
+def _parse(raw: Any) -> tuple[Any, dict[str, Any] | None, str]:
     try:
-        answer = json.loads(text).get("answer") if isinstance(text, str) else None
-    except (ValueError, AttributeError):
-        return False
-    return isinstance(answer, str) and answer.strip().lower() == item.target.lower()
+        outer = json.loads(raw) if isinstance(raw, str) else None
+    except ValueError:
+        return None, None, "output was not valid JSON"
+    if not isinstance(outer, dict):
+        return None, None, "output was not a JSON object"
+    claim, error = claim_prompt.parse_claim_text(json.dumps({"claim_json": outer.get("claim_json")}))
+    return outer.get("answer"), claim, error
 
 
-def score_claim(item: Item, claim: Mapping[str, Any] | None) -> dict[str, bool]:
-    """Score one claim against BBH's own answer.
+def solve_item(call: Callable[[str], str], item: Mapping[str, Any], retries: int = 1) -> dict[str, Any]:
+    """Ask, verify, retry once with the witness on a non-verified claim. One record per attempt."""
+    task = item["task"]
+    attempts: list[dict[str, Any]] = []
+    feedback = None
+    for _ in range(retries + 1):
+        answer_raw, claim, error = _parse(call(build_prompt(item, feedback)))
+        verdict = claim_schema.verify_claim(claim) if claim is not None else rv.Verdict(rv.UNVERIFIABLE, error)
+        answer = normalise_answer(task, answer_raw)
+        implied = claim_answer(task, claim)
+        attempts.append({"status": verdict.status, "reason": verdict.reason, "answer": answer,
+                         "answer_correct": answer == item["target"],
+                         "claim_matches": None if implied is None else implied == answer,
+                         "claim": claim})
+        if verdict.ok:
+            break
+        feedback = claim_prompt.describe(verdict)
+    return {"task": task, "index": item["index"], "target": item["target"], "attempts": attempts,
+            "final": attempts[-1]}
 
-    `verified` says the checker accepted the model's formalisation; `correct` says the
-    model's answer matches BBH. A claim that is verified but incorrect is a faithful-
-    looking but wrong formalisation, the failure the checker cannot see by itself.
-    """
-    if not claim:
-        return {"verified": False, "correct": False}
-    verified = claim_schema.verify_claim(claim).ok
-    payload = claim.get("payload") if isinstance(claim.get("payload"), Mapping) else {}
-    correct = claim.get("mode") == "entailment" and payload.get("claim") == item.expected_claim
-    return {"verified": verified, "correct": bool(correct)}
 
-
-def summarise(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
-    """Aggregate per-item records with keys task, verified_correct counts etc.
-
-    Each row: {"task", "direct": bool, "first": {"verified","correct"}, "final": {...}}.
-    "Accepted" means verified; accuracy among accepted items is the number that matters
-    if the verifier is used as a gate.
-    """
-    out: dict[str, Any] = {"n": len(rows), "by_task": {}}
-    for task in sorted({r["task"] for r in rows}):
-        group = [r for r in rows if r["task"] == task]
-        n = len(group)
-        accepted = [r for r in group if r["final"]["verified"]]
-        out["by_task"][task] = {
-            "n": n,
-            "direct_correct": sum(r["direct"] for r in group),
-            "claim_first_correct": sum(r["first"]["correct"] for r in group),
-            "claim_final_correct": sum(r["final"]["correct"] for r in group),
-            "accepted": len(accepted),
-            "accepted_and_correct": sum(r["final"]["correct"] for r in accepted),
-            "unverified": n - len(accepted),
-            "errors": sum(bool(r.get("error")) for r in group),
+def summarise(results: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Per task and overall: accuracy, verification, and the verified-but-wrong count."""
+    def counts(rs: Sequence[Mapping[str, Any]]) -> dict[str, int]:
+        first = [r["attempts"][0] for r in rs]
+        final = [r["final"] for r in rs]
+        return {
+            "n": len(rs),
+            "first_answer_correct": sum(a["answer_correct"] for a in first),
+            "final_answer_correct": sum(a["answer_correct"] for a in final),
+            "final_verified": sum(a["status"] == rv.VERIFIED for a in final),
+            "final_unverifiable": sum(a["status"] == rv.UNVERIFIABLE for a in final),
+            "final_refuted": sum(a["status"] == rv.REFUTED for a in final),
+            "verified_and_correct": sum(a["status"] == rv.VERIFIED and a["answer_correct"] for a in final),
+            "verified_but_wrong": sum(a["status"] == rv.VERIFIED and not a["answer_correct"] for a in final),
+            "claim_answer_mismatch": sum(a["claim_matches"] is False for a in final),
+            "retries_used": sum(len(r["attempts"]) > 1 for r in rs),
         }
-    return out
+    tasks = sorted({r["task"] for r in results})
+    return {"overall": counts(results), "by_task": {t: counts([r for r in results if r["task"] == t]) for t in tasks}}

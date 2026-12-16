@@ -38,24 +38,6 @@ and temporal, symbolic maths.
 - Tests: `tests/test_claim_schema.py`. Run in a container only. **A Modal run of the full
   suite is still needed before any merge.**
 
-## Trials so far (16 Dec, Haiku, hand-written, 8 problems)
-
-Run 1: 8/8 verified, 7/8 correct against hand references ($0.0028). Run 2 (after tolerant
-name matching and a second independent formalisation): 8/8 correct, second opinion agreed
-7/8, the one miss being a naming false alarm, since fixed ($0.0052). Too small to measure
-anything. Verified-but-wrong is possible: the checker validates the model's own setup.
-
-## External set: BIG-Bench Hard (adapter built, not yet run)
-
-`bbh_adapter.py` maps boolean_expressions, web_of_lies and formal_fallacies (universal-only
-items) onto entailment claims and scores against BBH's own answers; `scripts/bbh_trial.py`
-compares claim+verifier against a no-verifier baseline on the same model. Oracle
-formalisations of all 500 boolean_expressions and web_of_lies items reproduce BBH's labels
-through the verifier, so the mapping is sound. The data stays outside the repo (canary
-string). BBH is public and probably in the model's training data; no probability task.
-Formal-fallacies scope is a crude text filter (140 of 250 pass). logical_deduction needs a
-constraint mode and causal_judgement fits nothing yet.
-
 ## Next steps, in order
 
 1. Done: claim schema. Still open: a prompt and translator that get a model to emit valid
@@ -72,3 +54,14 @@ constraint mode and causal_judgement fits nothing yet.
 
 These verifiers prove nothing about general reasoning. They only make a wrong claim
 visible. A gain exists only when step 3 shows one on tasks the system did not author.
+
+
+## Merged branch and hook (17 Dec)
+
+`claude/phase2-merged` keeps one BBH adapter (6 tasks) and one network checker (`network`
+mode) from the Mac session's branch, on top of the shared verifiers, schema and claim
+prompt. The agent_brain hook (`SOLACEO_VERIFY_CLAIMS`, off by default) now passes only the
+measured logic modes (entailment, contradiction, elimination); posterior and network claims
+return `not_checked`. `agent_brain.checked_logic_answer` is the entry point (ask, verify,
+retry once, accept only a verified logic claim). No cycle step produces a reasoning problem,
+so nothing calls it yet. Full Modal suite: see PR description when opened.

@@ -1,135 +1,168 @@
-"""Adapter from QUITE (Bayesian-network word problems) to `bayesnet` claims.
+"""Adapter from QUITE (Bayesian-network word problems, CC BY 4.0) to the `network` claim mode.
 
-QUITE (Schrader et al., EMNLP 2024, Bosch Research) is public, CC BY 4.0, and its
-authors ask for citation. Cite: "QUITE: Quantifying Uncertainty in Natural Language Text
-in Bayesian Reasoning Scenarios". It is public, so models may have seen it. This module
-holds no data; the caller names a directory of QUITE `data/<file>.json` files, which
-stay outside the repository.
+Each item is one evidence/query pair from one QUITE network: the problem text is the
+network's numeric premises, the evidence and the question; the target is QUITE's answer.
+We score three things on the same item and model:
 
-A problem gives the numeric premises (probabilities in words), the network's nodes,
-states and parent links, then evidence statements and a query in plain language. The
-model must turn the premises into conditional tables, map the evidence and the query to
-nodes and states, and compute the probability. The checker then recomputes it exactly.
+  direct      the model's bare numeric answer
+  claim       the model's stated answer alongside a `network` claim
+  computed    exact inference in the model's own network (the verifier as calculator)
 
-Three separate scores are reported, because they fail separately:
-  structure_ok  the claim's nodes, states and parents match the network we gave it
-  verified      the claim's answer follows from the tables the model wrote
-  correct       the claim's answer matches QUITE's own answer
-"verified but not correct" means the model mis-read a premise, the evidence or the query.
+plus whether the claim verified, and `verified_but_wrong`: the checker accepted a claim
+whose network did not match QUITE's. QUITE is public; it may be in training data.
+No model, network or file write happens here: the model client is injected.
 """
-
 from __future__ import annotations
 
+import csv
 import json
 import random
-from dataclasses import dataclass
+import re
+from fractions import Fraction
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Any, Callable, Mapping, Sequence
 
-from . import claim_schema
+from . import claim_prompt, claim_schema
+from . import reasoning_verifiers as rv
 
-REL_TOL = 1e-3
-ABS_FLOOR = 1e-5
-# Networks with at most this many nodes keep claims short enough for a cheap trial.
-SMALL_NETWORK = 7
+TOLERANCE = 0.01          # absolute, on a probability
+STRICT_TOLERANCE = 0.001
 
+API_SCHEMA = {
+    "type": "object",
+    "properties": {"answer": {"type": "string"}, "claim_json": {"type": "string"}},
+    "required": ["answer", "claim_json"],
+}
+DIRECT_SCHEMA = {"type": "object", "properties": {"answer": {"type": "string"}}, "required": ["answer"]}
 
-@dataclass(frozen=True)
-class Item:
-    network: str
-    qe_id: int
-    text: str
-    answer: float
-    structure: Mapping[str, Any]   # {node: {"states": [...], "parents": [...]}}
-    query_text: str
-
-
-def close(a: float, b: float) -> bool:
-    return abs(a - b) <= max(abs(b) * REL_TOL, ABS_FLOOR)
-
-
-def _structure(data: Mapping[str, Any]) -> dict[str, dict[str, list[str]]]:
-    parents = {c["node"]: list(c["incoming"]) for c in data["connectivity"]}
-    return {n["name"]: {"states": list(n["states"]), "parents": parents.get(n["name"], [])}
-            for n in data["nodes"]}
+HINT = """Use mode network:
+{"nodes": {node: [state, ...]}, "parents": {node: [parent, ...]},
+ "cpt": {node: [{"given": {parent: state, ...}, "dist": {state: p, ...}}, ...]},
+ "evidence": {node: state}, "query": {node: state}, "answer": p}
+Give every node of the story with all its states, and for each node one cpt row per
+combination of its parents' states ("given" is {} for a node with no parents). Each dist
+covers all the node's states and sums to exactly 1: fill in complements the text leaves
+implicit. Probabilities are exact decimal or fraction strings such as "0.295" or "1/3".
+"evidence" holds the observed facts, "query" the state asked about, and "answer" is
+P(query | evidence). Also return `answer`: that probability as a decimal string."""
 
 
-def _text(network: str, data: Mapping[str, Any], qe: Mapping[str, Any]) -> str:
-    structure = _structure(data)
-    lines = [f"Network: {network}", "", "Nodes (name: states; parents):"]
-    for name, spec in structure.items():
-        parents = ", ".join(spec["parents"]) or "none"
-        lines.append(f"- {name}: {' | '.join(spec['states'])}; parents: {parents}")
-    lines += ["", "Probabilistic premises:"]
-    lines += [f"{i + 1}. {p['content']}" for i, p in enumerate(data["numeric_premises"])]
-    lines += ["", "Evidence:"] + [f"- {e}" for e in qe["evidences"]] + ["", f"Question: {qe['query']}"]
-    return "\n".join(lines)
+def load_items(data_dir: Path, n: int, seed: int = 0, split: str = "test") -> list[dict[str, Any]]:
+    """A seeded sample of n evidence/query pairs from the networks in one QUITE split."""
+    root = Path(data_dir)
+    meta = [r for r in csv.DictReader((root / "Metadata.csv").open(encoding="utf-8")) if r["split"] == split]
+    pool = []
+    for row in sorted(meta, key=lambda r: r["filename"]):
+        story = json.loads((root / "data" / f"{row['filename']}.json").read_text(encoding="utf-8"))
+        premises = "\n".join(p["content"] for p in story["numeric_premises"])
+        for qe in story["evidence_query_pairs"]:
+            evidence = " ".join(qe["evidences"])
+            pool.append({"id": f"{row['filename']}:{qe['id']}", "network": row["filename"],
+                         "reasoning": qe.get("reasoning_types", []), "target": float(qe["answer"]),
+                         "problem": f"{premises}\n\nEvidence: {evidence or '(none)'}\nQuestion: {qe['query']}"})
+    random.Random(f"quite:{split}:{seed}").shuffle(pool)
+    return sorted(pool[:n], key=lambda i: i["id"])
 
 
-def load_items(data_dir: str | Path, *, limit: int | None = None, seed: int = 0,
-               max_nodes: int | None = SMALL_NETWORK, networks: Sequence[str] | None = None) -> list[Item]:
-    items: list[Item] = []
-    for path in sorted(Path(data_dir).glob("*.json")):
-        if networks is not None and path.stem not in networks:
-            continue
-        data = json.loads(path.read_text(encoding="utf-8"))
-        if max_nodes is not None and len(data["nodes"]) > max_nodes:
-            continue
-        structure = _structure(data)
-        for qe in data["evidence_query_pairs"]:
-            items.append(Item(path.stem, qe["id"], _text(path.stem, data, qe), float(qe["answer"]),
-                              structure, qe["query"]))
-    random.Random(seed).shuffle(items)
-    return items[:limit] if limit is not None else items
+def claim_prompt_for(item: Mapping[str, Any], feedback: str | None = None) -> str:
+    text = (f"{claim_prompt.INSTRUCTIONS}\n\n{HINT}\n\nProblem:\n{item['problem']}\n")
+    if feedback:
+        text += f"\nYour previous claim was checked and found wrong:\n{feedback}\nReturn a corrected answer and claim.\n"
+    return text
 
 
-def direct_prompt(item: Item) -> str:
-    return (f"{item.text}\n\nAssume the premises fully define the network. Give the probability "
-            'asked for as a decimal number. Return JSON: {"answer": <number between 0 and 1>}')
+def direct_prompt(item: Mapping[str, Any]) -> str:
+    return ("Answer the probability question below. Return JSON with `answer`: the probability as a "
+            f"decimal string between 0 and 1. Give only the number, no working.\n\nProblem:\n{item['problem']}\n")
 
 
-def score_direct(item: Item, text: Any) -> bool:
+_NUM = re.compile(r"-?\d+(?:\.\d+)?(?:/\d+(?:\.\d+)?)?%?")
+
+
+def parse_probability(value: Any) -> float | None:
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        x = float(value)
+    elif isinstance(value, str) and (m := _NUM.search(value.replace(",", ""))):
+        t = m.group(0)
+        try:
+            x = float(Fraction(t.rstrip("%"))) / (100 if t.endswith("%") else 1)
+        except (ValueError, ZeroDivisionError):
+            return None
+    else:
+        return None
+    return x if 0 <= x <= 1 else None
+
+
+def _json(raw: Any) -> dict[str, Any]:
     try:
-        value = float(json.loads(text).get("answer"))
-    except (ValueError, TypeError, AttributeError):
-        return False
-    return close(value, item.answer)
+        out = json.loads(raw) if isinstance(raw, str) else None
+    except ValueError:
+        return {}
+    return out if isinstance(out, dict) else {}
 
 
-def structure_ok(item: Item, claim: Mapping[str, Any] | None) -> bool:
-    """Do the claim's nodes, states and parent links match the network given in the problem?"""
+def computed_answer(claim: Mapping[str, Any] | None) -> float | None:
+    """Exact P(query | evidence) in the model's own network, or None if it is malformed."""
+    if not claim or claim.get("mode") != "network" or not isinstance(claim.get("payload"), Mapping):
+        return None
+    p = claim["payload"]
     try:
-        nodes = claim["payload"]["nodes"]
-        return (set(nodes) == set(item.structure) and all(
-            list(nodes[n]["states"]) == item.structure[n]["states"]
-            and set(nodes[n]["parents"]) == set(item.structure[n]["parents"]) for n in nodes))
-    except (KeyError, TypeError):
-        return False
+        return float(rv.network_probability(p["nodes"], p["parents"], p["cpt"], p["evidence"], p["query"]))
+    except Exception:  # malformed claims of any shape count as "no computed answer"
+        return None
 
 
-def score_claim(item: Item, claim: Mapping[str, Any] | None) -> dict[str, bool]:
-    if not claim or claim.get("mode") != "bayesnet":
-        return {"verified": False, "correct": False, "structure_ok": False}
-    verified = claim_schema.verify_claim(claim).ok
-    try:
-        correct = verified and close(float(claim_schema.rv._fraction(claim["payload"]["answer"])), item.answer)
-    except (KeyError, TypeError, ValueError):
-        correct = False
-    return {"verified": verified, "correct": bool(correct), "structure_ok": structure_ok(item, claim)}
+def _close(x: float | None, target: float, tol: float = TOLERANCE) -> bool:
+    return x is not None and abs(x - target) <= tol
 
 
-def summarise(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
-    n = len(rows)
-    accepted = [r for r in rows if r["final"]["verified"]]
-    return {
-        "n": n,
-        "direct_correct": sum(r["direct"] for r in rows),
-        "claim_first_correct": sum(r["first"]["correct"] for r in rows),
-        "claim_final_correct": sum(r["final"]["correct"] for r in rows),
-        "accepted": len(accepted),
-        "accepted_and_correct": sum(r["final"]["correct"] for r in accepted),
-        "accepted_but_wrong": sum(not r["final"]["correct"] for r in accepted),
-        "structure_ok": sum(r["final"]["structure_ok"] for r in rows),
-        "unverified": n - len(accepted),
-        "errors": sum(bool(r.get("error")) for r in rows),
-    }
+def solve_item(call_claim: Callable[[str], str], call_direct: Callable[[str], str] | None,
+               item: Mapping[str, Any], retries: int = 1) -> dict[str, Any]:
+    target = item["target"]
+    out: dict[str, Any] = {"id": item["id"], "network": item["network"], "reasoning": item["reasoning"],
+                           "target": target}
+    if call_direct is not None:
+        direct = parse_probability(_json(call_direct(direct_prompt(item))).get("answer"))
+        out["direct"] = {"answer": direct, "correct": _close(direct, target),
+                         "strict": _close(direct, target, STRICT_TOLERANCE)}
+    attempts = []
+    feedback = None
+    for _ in range(retries + 1):
+        outer = _json(call_claim(claim_prompt_for(item, feedback)))
+        claim, error = claim_prompt.parse_claim_text(json.dumps({"claim_json": outer.get("claim_json")}))
+        verdict = claim_schema.verify_claim(claim) if claim is not None else rv.Verdict(rv.UNVERIFIABLE, error)
+        stated = parse_probability(outer.get("answer"))
+        computed = computed_answer(claim)
+        attempts.append({"status": verdict.status, "reason": verdict.reason[:120], "stated": stated,
+                         "computed": computed, "correct": _close(stated, target),
+                         "computed_correct": _close(computed, target),
+                         "strict": _close(stated, target, STRICT_TOLERANCE)})
+        if verdict.ok:
+            break
+        feedback = claim_prompt.describe(verdict)
+    out["attempts"] = attempts
+    out["final"] = attempts[-1]
+    return out
+
+
+def summarise(results: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    def counts(rs: Sequence[Mapping[str, Any]]) -> dict[str, int]:
+        fin = [r["final"] for r in rs]
+        c = {"n": len(rs),
+             "claim_first_correct": sum(r["attempts"][0]["correct"] for r in rs),
+             "claim_final_correct": sum(a["correct"] for a in fin),
+             "claim_final_strict": sum(a["strict"] for a in fin),
+             "computed_correct": sum(a["computed_correct"] for a in fin),
+             "verified": sum(a["status"] == rv.VERIFIED for a in fin),
+             "refuted": sum(a["status"] == rv.REFUTED for a in fin),
+             "unverifiable": sum(a["status"] == rv.UNVERIFIABLE for a in fin),
+             "verified_and_correct": sum(a["status"] == rv.VERIFIED and a["correct"] for a in fin),
+             "verified_but_wrong": sum(a["status"] == rv.VERIFIED and not a["correct"] for a in fin),
+             "retries_used": sum(len(r["attempts"]) > 1 for r in rs)}
+        if rs and all("direct" in r for r in rs):
+            c["direct_correct"] = sum(r["direct"]["correct"] for r in rs)
+            c["direct_strict"] = sum(r["direct"]["strict"] for r in rs)
+        return c
+    kinds = sorted({k for r in results for k in r["reasoning"]})
+    return {"overall": counts(results),
+            "by_reasoning": {k: counts([r for r in results if k in r["reasoning"]]) for k in kinds}}

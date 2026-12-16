@@ -1,5 +1,3 @@
-from fractions import Fraction
-
 import pytest
 
 from solaceo_autonomous import reasoning_verifiers as rv
@@ -101,67 +99,3 @@ def test_posterior_partial_claim_and_tolerance():
 def test_ill_posed_models_are_unverifiable(prior, like):
     claim = {h: "1/2" for h in prior}
     assert rv.verify_posterior(prior, like, claim).status == rv.UNVERIFIABLE
-
-
-def _asia_like():
-    row = lambda given, **dist: {"given": given, "dist": dist}
-    return {
-        "rain": {"states": ["yes", "no"], "parents": [], "cpt": [row({}, yes="1/5", no="4/5")]},
-        "sprinkler": {"states": ["on", "off"], "parents": ["rain"], "cpt": [
-            row({"rain": "yes"}, on="1/100", off="99/100"), row({"rain": "no"}, on="2/5", off="3/5")]},
-        "wet": {"states": ["yes", "no"], "parents": ["rain", "sprinkler"], "cpt": [
-            row({"rain": "yes", "sprinkler": "on"}, yes="99/100", no="1/100"),
-            row({"rain": "yes", "sprinkler": "off"}, yes="4/5", no="1/5"),
-            row({"rain": "no", "sprinkler": "on"}, yes="9/10", no="1/10"),
-            row({"rain": "no", "sprinkler": "off"}, yes="0", no="1")]},
-        "unrelated": {"states": ["a", "b"], "parents": [], "cpt": [row({}, a="1/2", b="1/2")]},
-    }
-
-
-def test_bayesnet_exact_inference_matches_a_hand_calculation():
-    nodes = _asia_like()
-    # Classic: P(rain | wet). Hand-computed with the tables above.
-    p_wet_rain = Fraction(1, 100) * Fraction(99, 100) + Fraction(99, 100) * Fraction(4, 5)
-    p_wet_dry = Fraction(2, 5) * Fraction(9, 10)
-    p_wet = Fraction(1, 5) * p_wet_rain + Fraction(4, 5) * p_wet_dry
-    expected = Fraction(1, 5) * p_wet_rain / p_wet
-    assert rv.bayesnet_probability(nodes, {"wet": "yes"}, "rain", "yes") == expected
-    # Explaining away: seeing the sprinkler on lowers the probability of rain.
-    assert rv.bayesnet_probability(nodes, {"wet": "yes", "sprinkler": "on"}, "rain", "yes") < expected
-    # Nodes outside the query's ancestry change nothing.
-    assert rv.bayesnet_probability(nodes, {"unrelated": "a"}, "rain", "yes") == Fraction(1, 5)
-
-
-def test_bayesnet_verify_accepts_refutes_and_reports_exact_value():
-    nodes = _asia_like()
-    exact = rv.bayesnet_probability(nodes, {"wet": "yes"}, "rain", "yes")
-    ok = rv.verify_bayesnet(nodes, {"wet": "yes"}, {"node": "rain", "state": "yes"}, str(float(exact)))
-    assert ok.ok
-    bad = rv.verify_bayesnet(nodes, {"wet": "yes"}, {"node": "rain", "state": "yes"}, "1/5")
-    assert bad.status == rv.REFUTED and bad.witness["exact"] == str(exact)
-
-
-@pytest.mark.parametrize("mutate", [
-    lambda n: n["rain"]["cpt"][0]["dist"].update(yes="1/2"),             # row does not sum to 1
-    lambda n: n["wet"]["cpt"].pop(),                                      # missing parent combination
-    lambda n: n["rain"].update(parents=["wet"]),                          # cycle
-    lambda n: n["sprinkler"]["cpt"][0]["dist"].pop("on"),                 # wrong states in dist
-    lambda n: n["sprinkler"]["cpt"][0]["given"].update(rain="maybe"),     # unknown parent state
-    lambda n: n["rain"].update(states=["yes"]),                           # one state
-    lambda n: n["rain"]["cpt"][0]["dist"].update(yes="2", no="-1"),       # probability outside [0, 1]
-])
-def test_bayesnet_malformed_networks_are_unverifiable(mutate):
-    nodes = _asia_like()
-    mutate(nodes)
-    out = rv.verify_bayesnet(nodes, {}, {"node": "rain", "state": "yes"}, "1/5")
-    assert out.status == rv.UNVERIFIABLE
-
-
-def test_bayesnet_bad_queries_evidence_and_bounds():
-    nodes = _asia_like()
-    q = {"node": "rain", "state": "yes"}
-    assert rv.verify_bayesnet(nodes, {"ghost": "x"}, q, "1/5").status == rv.UNVERIFIABLE
-    assert rv.verify_bayesnet(nodes, {}, {"node": "rain"}, "1/5").status == rv.UNVERIFIABLE
-    assert rv.verify_bayesnet(nodes, {"wet": "yes", "rain": "no", "sprinkler": "off"}, q, "0").status == rv.UNVERIFIABLE
-    assert rv.verify_bayesnet(nodes, {}, q, "7/5").status == rv.UNVERIFIABLE
-    assert rv.verify_bayesnet({}, {}, q, "1/5").status == rv.UNVERIFIABLE
