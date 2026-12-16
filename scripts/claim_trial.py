@@ -74,9 +74,10 @@ def main() -> int:
     def call(prompt: str) -> str:
         return provider.complete_json_text(prompt, claim_prompt.API_SCHEMA, max_tokens=1500)
 
-    results = [claim_prompt.solve(call, problem, reference) for problem, reference in PROBLEMS]
+    results = [claim_prompt.solve(call, problem, reference, second_opinion=True) for problem, reference in PROBLEMS]
     report = {"model": CHEAPEST_CLAUDE_MODEL, "summary": claim_prompt.summarise(results),
-              "per_problem": [r["attempts"] for r in results],
+              "per_problem": [{"attempts": r["attempts"], "second_claim": r["second_claim"],
+                               "agrees": r["agrees"]} for r in results],
               "spend": provider.budget_snapshot() if hasattr(provider, "budget_snapshot") else
               {"spent_usd": float(provider.spent_usd), "input_tokens": provider.input_tokens,
                "output_tokens": provider.output_tokens}}

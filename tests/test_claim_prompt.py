@@ -90,3 +90,58 @@ def test_trial_references_are_all_valid_and_pass_themselves():
     for text, reference in problems:
         assert text and claim_schema.verify_claim(reference).ok, text
         assert cp.answer_correct(reference, reference)
+
+
+def _post(names, post):
+    return {"schema": V, "mode": "posterior", "payload": {
+        "prior": {n: "1/2" for n in names}, "likelihood": {n: "1/2" for n in names}, "posterior": post}}
+
+
+POST_REF = {"schema": V, "mode": "posterior", "payload": {
+    "prior": {"A": "1/2", "B": "1/2"}, "likelihood": {"A": "3/4", "B": "1/4"},
+    "posterior": {"A": "3/4", "B": "1/4"}}}
+
+
+def test_alignment_accepts_prefixed_names_and_rejects_ambiguity():
+    assert cp.align_names(["urn_A", "Urn B"], ["A", "B"]) == {"urn_A": "A", "Urn B": "B"}
+    assert cp.align_names(["x"], ["A", "B"]) is None            # no match
+    assert cp.align_names(["a1", "a2"], ["a", "b"]) is None     # both hit the same name
+    assert cp.align_names(["ab"], ["a", "b"]) is None           # ambiguous
+
+
+def test_answer_correct_survives_renamed_hypotheses_but_not_wrong_numbers():
+    renamed = _post(["urn_A", "urn_B"], {"urn_A": "3/4", "urn_B": "1/4"})
+    assert cp.answer_correct(renamed, POST_REF)
+    wrong = _post(["urn_A", "urn_B"], {"urn_A": "1/4", "urn_B": "3/4"})
+    assert not cp.answer_correct(wrong, POST_REF)
+    elim_ref = {"schema": V, "mode": "elimination", "payload": {
+        "hypotheses": {"cook": {"x": 1}, "maid": {"x": 2}}, "observations": {"x": 1}, "survivors": ["cook"]}}
+    ok = {**elim_ref, "payload": {**elim_ref["payload"], "survivors": ["The Cook"]}}
+    assert cp.answer_correct(ok, elim_ref)
+    bad = {**elim_ref, "payload": {**elim_ref["payload"], "survivors": ["maid"]}}
+    assert not cp.answer_correct(bad, elim_ref)
+
+
+def test_answers_agree_across_modes():
+    a = _post(["A", "B"], {"A": "3/4", "B": "1/4"})
+    assert cp.answers_agree(a, _post(["urn_A", "urn_B"], {"urn_A": "0.75", "urn_B": "0.25"}))
+    assert not cp.answers_agree(a, _post(["A", "B"], {"A": "1/4", "B": "3/4"}))
+    assert not cp.answers_agree(a, None) and not cp.answers_agree(a, GOOD)
+    flipped = {**GOOD, "payload": {**GOOD["payload"], "claim": "not_entails"}}
+    assert cp.answers_agree(GOOD, GOOD) and not cp.answers_agree(GOOD, flipped)
+    e1 = {"mode": "elimination", "payload": {"survivors": ["cook", "driver"]}}
+    assert cp.answers_agree(e1, {"mode": "elimination", "payload": {"survivors": ["Driver", "Cook"]}})
+    assert not cp.answers_agree(e1, {"mode": "elimination", "payload": {"survivors": ["cook"]}})
+    assert not cp.answers_agree({"mode": "posterior", "payload": {"posterior": {"A": "x"}}}, a)
+
+
+def test_second_opinion_is_recorded_and_summarised():
+    flipped = {**GOOD, "payload": {**GOOD["payload"], "claim": "not_entails"}}
+    seq = iter([wrap(GOOD), wrap(GOOD), wrap(GOOD), wrap(flipped)])
+    r1 = cp.solve(lambda p: next(seq), "x", REF, second_opinion=True)
+    r2 = cp.solve(lambda p: next(seq), "x", REF, second_opinion=True)
+    assert r1["agrees"] is True and r2["agrees"] is False
+    assert r1["attempts"][0]["claim"] == GOOD
+    s = cp.summarise([r1, r2])["second_opinion"]
+    assert s == {"checked": 2, "agree": 1, "agree_and_correct": 1, "disagree": 1, "disagree_but_correct": 1}
+    assert cp.summarise([cp.solve(lambda p: wrap(GOOD), "x", REF)])["second_opinion"] is None

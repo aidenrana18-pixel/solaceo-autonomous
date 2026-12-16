@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import re
+from fractions import Fraction
 from typing import Any, Callable, Mapping, Sequence
 
 from . import claim_schema
@@ -83,20 +84,97 @@ def describe(verdict: rv.Verdict) -> str:
     return f"status={verdict.status}; reason={verdict.reason}; witness={witness}"
 
 
+def _norm(name: Any) -> str:
+    return re.sub(r"[^a-z0-9]", "", str(name).lower())
+
+
+def align_names(names: Sequence[Any], reference: Sequence[str]) -> dict[Any, str] | None:
+    """Map a model's hypothesis names onto the reference's, or None if it is not unambiguous.
+
+    Names match when equal after lower-casing and dropping punctuation, or when one
+    contains the other ("urn_A" and "A"). Each name must match exactly one reference name
+    and no two may match the same one, so a bad guess fails instead of passing by luck.
+    """
+    ref_norm = {r: _norm(r) for r in reference}
+    mapping: dict[Any, str] = {}
+    for name in names:
+        n = _norm(name)
+        exact = [r for r, rn in ref_norm.items() if rn == n]
+        hits = exact or [r for r, rn in ref_norm.items() if n and rn and (rn in n or n in rn)]
+        if len(hits) != 1:
+            return None
+        mapping[name] = hits[0]
+    return mapping if len(set(mapping.values())) == len(mapping) else None
+
+
+def _rename(claim: Mapping[str, Any], reference: Mapping[str, Any]) -> dict[str, Any] | None:
+    """The model's answer fields, with hypothesis names translated to the reference's."""
+    mode, payload = claim.get("mode"), claim.get("payload")
+    if mode != reference.get("mode") or not isinstance(payload, Mapping):
+        return None
+    keys = ANSWER_KEYS.get(mode, ())
+    if not all(k in payload for k in keys):
+        return None
+    answer = {k: payload[k] for k in keys}
+    ref_names = list(reference["payload"].get("hypotheses", reference["payload"].get("prior", {})))
+    try:
+        if mode == "elimination":
+            mapping = align_names(list(answer["survivors"]), ref_names)
+            if mapping is None:
+                return None
+            answer["survivors"] = [mapping[n] for n in answer["survivors"]]
+        elif mode == "posterior":
+            mapping = align_names(list(answer["posterior"]), ref_names)
+            if mapping is None:
+                return None
+            answer["posterior"] = {mapping[n]: v for n, v in answer["posterior"].items()}
+    except (TypeError, AttributeError):
+        return None
+    return answer
+
+
 def answer_correct(claim: Mapping[str, Any], reference: Mapping[str, Any]) -> bool:
     """Keep the model's answer, swap in the reference formalisation, and verify."""
-    mode = claim.get("mode")
-    if mode != reference.get("mode") or not isinstance(claim.get("payload"), Mapping):
+    answer = _rename(claim, reference)
+    if answer is None:
         return False
-    keys = ANSWER_KEYS.get(mode, ())
-    if not all(k in claim["payload"] for k in keys):
-        return False
-    merged = {**reference["payload"], **{k: claim["payload"][k] for k in keys}}
+    merged = {**reference["payload"], **answer}
     return claim_schema.verify_claim({**reference, "payload": merged}).ok
 
 
+def answers_agree(a: Mapping[str, Any] | None, b: Mapping[str, Any] | None, tolerance: str = "1/100") -> bool:
+    """Do two independent claims give the same answer to the same problem?
+
+    Used as a fidelity check that needs no reference: if two separate formalisations
+    reach different answers, at least one is wrong, and the pair should not be trusted.
+    """
+    if not a or not b or a.get("mode") != b.get("mode"):
+        return False
+    pa, pb = a.get("payload"), b.get("payload")
+    if not isinstance(pa, Mapping) or not isinstance(pb, Mapping):
+        return False
+    mode = a["mode"]
+    try:
+        if mode in ("entailment", "contradiction"):
+            return pa.get("claim") == pb.get("claim") and pa.get("claim") is not None
+        if mode == "elimination":
+            names_b = list(pb["survivors"])
+            mapping = align_names(list(pa["survivors"]), names_b) if pa["survivors"] else {}
+            return mapping is not None and len(pa["survivors"]) == len(names_b) and set(mapping.values()) == set(names_b)
+        if mode == "posterior":
+            mapping = align_names(list(pa["posterior"]), list(pb["posterior"]))
+            if mapping is None or len(pa["posterior"]) != len(pb["posterior"]):
+                return False
+            tol = Fraction(tolerance)
+            return all(abs(Fraction(pa["posterior"][n]) - Fraction(pb["posterior"][m])) <= tol
+                       for n, m in mapping.items())
+    except (TypeError, ValueError, KeyError, AttributeError, ZeroDivisionError):
+        return False
+    return False
+
+
 def solve(call: Callable[[str], str], problem: str, reference: Mapping[str, Any] | None = None,
-          retries: int = 1) -> dict[str, Any]:
+          retries: int = 1, second_opinion: bool = False) -> dict[str, Any]:
     """Ask, verify, and on a refutation or unverifiable claim retry with the witness.
 
     `call(prompt)` returns the model's raw JSON text. Returns one record per attempt.
@@ -110,13 +188,19 @@ def solve(call: Callable[[str], str], problem: str, reference: Mapping[str, Any]
             verdict = rv.Verdict(rv.UNVERIFIABLE, error)
         else:
             verdict = claim_schema.verify_claim(claim)
-        record = {"status": verdict.status, "reason": verdict.reason,
+        record = {"status": verdict.status, "reason": verdict.reason, "claim": claim,
                   "answer_correct": bool(claim and reference and answer_correct(claim, reference))}
         attempts.append(record)
         if verdict.ok:
             break
         feedback = describe(verdict)
-    return {"attempts": attempts, "final": attempts[-1]}
+    result: dict[str, Any] = {"attempts": attempts, "final": attempts[-1]}
+    if second_opinion:
+        # One more fresh, feedback-free formalisation; it must reach the same answer.
+        other, _ = parse_claim_text(call(build_prompt(problem)))
+        result["second_claim"] = other
+        result["agrees"] = answers_agree(attempts[-1]["claim"], other)
+    return result
 
 
 def summarise(results: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
@@ -133,4 +217,17 @@ def summarise(results: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
                         "unverifiable": sum(a["status"] == rv.UNVERIFIABLE for a in last),
                         "answer_correct": sum(a["answer_correct"] for a in last)},
         "retries_used": sum(len(r["attempts"]) > 1 for r in results),
+        "second_opinion": _second_opinion_counts(results),
     }
+
+
+def _second_opinion_counts(results: Sequence[Mapping[str, Any]]) -> dict[str, int] | None:
+    """How well "two formalisations agree" predicts a correct answer. None if not used."""
+    checked = [r for r in results if "agrees" in r]
+    if not checked:
+        return None
+    agree = [r for r in checked if r["agrees"]]
+    disagree = [r for r in checked if not r["agrees"]]
+    return {"checked": len(checked),
+            "agree": len(agree), "agree_and_correct": sum(r["final"]["answer_correct"] for r in agree),
+            "disagree": len(disagree), "disagree_but_correct": sum(r["final"]["answer_correct"] for r in disagree)}
