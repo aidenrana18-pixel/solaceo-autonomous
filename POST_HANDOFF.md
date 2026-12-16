@@ -301,3 +301,44 @@ Work since committed checkpoint `8820477` (currently uncommitted on `main` while
   - `assistant/` Node tests passed (**31/31** across `brain-approval`, `bridge-approval-security`, `bridge-network`, `policy`, and `mcp-allowlist`) and `npm run build` (`tsc -b && vite build`) succeeded.
   - Modal isolated test + coverage + scorecard gate (`scripts/run_on_modal.sh tests`, run `ap-3089rvMGKSXJjcWI21txTk`) exited `0`: **922 passed, 2 skipped in 47.17s**, **87.6% overall coverage**, all safety modules `>= 90.0%`, and `scorecard: up to date, total 5.2`.
   - Synced `docs/GENERAL_CAPABILITY_BENCHMARK.md`, `docs/ROADMAP.md`, `docs/HELP_AND_REASONING_CAPABILITIES.md`, and `POST_HANDOFF.md`, and partitioned Phase 1 onto `main` in four commits separating benchmarks/docs, protected security/policy/runtime/world changes, eligible workflow/specialist capabilities & tests, and JARVIS `assistant/` updates.
+
+### 2026-12-16/17 — Waves 1–3 Swarm Execution Complete (`f675e9f`..`b58b467`); Wave 4 Pending
+
+- **Design Spec & Implementation Plan (approved with Option B):**
+  - Design Spec: `docs/superpowers/specs/2026-12-16-solaceo-autonomous-phase1-3-design.md`
+  - Implementation Plan: `docs/superpowers/plans/2026-12-16-solaceo-autonomous-phase1-3.md`
+- **Wave 1 — Phase 1 Clean Integration & Modal Verification (Commits `f675e9f`, `b534c8f`, `57d9658`, `94ad347`, reviewed clean):**
+  - `f675e9f`: `chore(benchmarks): register Tier-3 hard_v2 and evidence-synthesis suites with latest results` (29 files: `benchmarks/`, `docs/`, `POST_HANDOFF.md`).
+  - `b534c8f`: `feat(security): separate protected boundary policy, provenance gates, durable budget reservations, and evidence worlds` (41 protected `src/` and `tests/` files).
+  - `57d9658`: `feat(capabilities): add dynamic workflow replanning and specialist role contracts` (4 eligible files: `specialist_team.py`, `workflow_planning.py`, `tests/test_cycle_cli_edges.py`, `tests/test_coverage_gaps.py`).
+  - `94ad347`: `feat(jarvis): enforce single-use approval tokens, exact origins, and telemetry updates` (14 `assistant/` files).
+  - Modal gate (`ap-3089rvMGKSXJjcWI21txTk`): exited `0` (`922 passed, 2 skipped`, `87.6%` overall coverage, safety modules `>= 90.0%`, `scorecard: up to date, total 5.2`).
+- **Wave 2 — Provenance Signing & Durable Spend/Pause (Commits `fa3d714`, `c43531e`, reviewed clean):**
+  - `fa3d714` (`feat(provenance): add HMAC-SHA256 run provenance signing and verification gates`):
+    - Created `src/solaceo_autonomous/run_provenance.py` (`sign_payload`, `verify_payload`, `ProvenanceError`, `0o600` + `os.O_NOFOLLOW` symlink refusal on `runtime_state/.provenance.key`, `SOLACEO_PROVENANCE_KEY` support) and `tests/test_run_provenance.py`.
+    - Protected `run_provenance.py` and `test_run_provenance` in `candidate_path_policy.py` and excluded `.provenance.key` / `runtime_state` in `improvement_package.py` + `improvement_package.schema.json` (optional `validation.provenance_signature`).
+    - Wired per-report + bundle signing in `general_benchmark.py` and `require_signature` verification in `grounded_memory.py` (`_validate_development_report`, `distill_and_prune_skills`) and `skill_review.py` (`--require-signed`); tampered signatures fail always while unsigned legacy files remain `"unsigned_legacy"`.
+  - `c43531e` (`feat(runtime): reconcile actual step spend, add task pause/card telemetry, and sign Modal records`):
+    - Updated `durable_runtime.py` (`request_pause`, `pause_requested` -> `interrupted` transition at step boundary while preserving `attempt_reserved` non-idempotent reconciliation, `"_durable_actual_cost_usd"` spend reconciliation + budget enforcement, additive typed-card fields + `can_resume` in `list_tasks()`).
+    - Updated `self_repair_agent.py` (excluded `.provenance.key`/`runtime_state` in `build_source_archive`, host-side `run_provenance.sign_payload` on `_validation_record`, `stop_after_steps` and per-step provider spend deltas in `prepare_validated_durable`), plus `tests/test_durable_spend_and_pause.py`.
+  - Wave 2 local verification: **933 passed, 3 skipped**.
+- **Wave 3 — Central Coordinator Pause/Resume, 9-Stage Loop & JARVIS HUD Controls (Commits `01c6387`, `b58b467`, reviewed clean):**
+  - `01c6387` (`feat(loop): add brain task pause/resume, signed evidence selection, and 9-stage improvement loop`):
+    - Updated `agent_brain.py`: preserved exact `set(brain_telemetry()) == {"approvals", "tasks", "memory", "improvement_history"}`, extracted `_run_cycle_lifecycle`, added `pause_brain_task` / `resume_brain_task`, added `require_signature` + `<base>-v<N>` supersession in `_goal_from_benchmark_evidence`, and updated `build_decision(..., require_signature=..., use_benchmark_evidence=...)`.
+    - Updated `improvement_loop.py` to execute the 9-stage loop (Observe/Identify via signed reports -> Research `research_public` memories/skills -> Plan/Implement/Test -> Evaluate via Modal `--evaluate-dev` deterministic baseline mode -> Learn via read-only `skill_review.review_evidence_skill(..., activate=False)` -> Request Approval stop).
+    - Updated `scripts/modal/solaceo_self_repair_runner.py` with `--evaluate-dev` (`block_network=True`, zero secrets, development-only) and added `tests/test_operating_loop_and_resume.py`.
+  - `b58b467` (`feat(jarvis): add typed task cards, pause/resume, memory controls, and brain_loop tool`):
+    - Updated `assistant/bridge/brain.mjs`, `local.mjs`, `server.mjs`: added origin-checked (`403` on missing/foreign Origin) `POST /brain/tasks/pause`, `POST /brain/tasks/resume`, `GET /brain/memory/inspect`, `POST /brain/memory/correct`, `POST /brain/memory/forget`, and added `brain_loop` MCP/local tool sharing `brainWorkUsed` + `activeWork` (`$0.50` cap, blocking `--evaluate-dev`).
+    - Updated `assistant/src/store.ts`, `lib/bridge.ts`, `lib/brain.ts`, `ui/ApprovalCard.tsx`, `index.css` with collapsible Typed Task Cards (`PAUSE`/`RESUME`/`CANCEL`) and interactive Grounded Memory controls (search/scope filter, inline Correct, Forget omitted on `_MANAGED` topics & skills).
+    - Updated `assistant/test/{brain-approval,bridge-approval-security,mcp-allowlist}.test.mjs`.
+  - Wave 3 verified checks at `b58b467`:
+    - Local Python: **938 passed, 3 skipped in 11.39s** (`test_live_judge_endpoint.py:7`, `test_modal_ci.py:8`, `test_reply_tracks.py:243` pre-existing skips).
+    - `assistant/` Node tests: **37 passed, 0 failed** + `npm run build` (`tsc -b && vite build`) exited `0`.
+- **Wave 4 — Remaining Work (Stopped before starting due to Dec 16 429 quota limit; `main` at `b58b467`, 13 commits ahead of `origin/main`, nothing pushed):**
+  1. **Wave 3 reviewer polish fixes (two small items):**
+     - `assistant/bridge/policy.mjs` (`decideTool`) + `assistant/test/policy.test.mjs`: allow `server === 'solaceo_brain'` for exact `['brain_status', 'brain_plan', 'brain_work', 'brain_loop']` when `allowWrites === false` (currently `decideTool` returns `false` in Claude mode, whereas Ollama `local.mjs` allows them).
+     - `scripts/modal/solaceo_self_repair_runner.py` + `src/solaceo_autonomous/improvement_loop.py` + `tests/test_operating_loop_and_resume.py`: forward `--evaluate-suite` from `improvement_loop` into `validate_candidate` / Modal runner (currently hardcoded to `general_suite_dev_v1.json`).
+  2. **Fresh post-freeze unseen holdout (`Task 6`):** author `benchmarks/general_capability/general_suite_reasoning_transfer_held_back_v2.json` (`split: "held_back"`, 8 tasks), register in `manifest.json`, and validate via `general_benchmark --validate-only` before touching any prompts/skills.
+  3. **Verification gates:** run local `pytest`, `assistant/` Node tests + `npm run build`, and `MODAL="modal" bash scripts/run_on_modal.sh tests` (`>= 85%` coverage / `>= 90%` safety floors).
+  4. **Option B signed `claude-haiku-5-5` bootstrap:** source `assistant/.env` and run `general_benchmark --run-specialist-ablation` on `general_suite_evidence_dev_v2.json`, `general_suite_hard_v2_dev_v1.json`, and `--evaluator-mode` on `general_suite_reasoning_transfer_held_back_v2.json` into `*_signed.json`; verify `run_provenance.verify_payload == "verified"` on outer + inner reports, run read-only `improvement_loop` and `skill_review --require-signed`.
+  5. **Docs & Final Review:** update `docs/GENERAL_CAPABILITY_BENCHMARK.md`, `docs/ROADMAP.md`, `docs/HELP_AND_REASONING_CAPABILITIES.md`, and `POST_HANDOFF.md`, commit cleanly on `main`, and run an independent final review across `94ad347..HEAD`.
