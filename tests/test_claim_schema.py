@@ -63,6 +63,8 @@ def test_hook_only_passes_measured_logic_modes(monkeypatch):
     out = agent_brain.verify_claim(claim("posterior", post))
     assert out["status"] == "not_checked" and "outside" in out["reason"]
     assert agent_brain.verify_claim({"mode": "network"})["status"] == "not_checked"
+    elim = claim("elimination", {"hypotheses": {"a": {"x": 1}}, "observations": {"x": 1}, "survivors": ["a"]})
+    assert agent_brain.verify_claim(elim)["status"] == "not_checked"       # not externally measured
     assert agent_brain.verify_claim(None)["status"] == "not_checked"
     assert agent_brain.verify_claim(claim("entailment", {"premises": ["p"], "conclusion": "p"}))["status"] == "verified"
 
