@@ -201,6 +201,40 @@ def test_goal_selection_ignores_unsigned_when_required_and_prefers_v2_over_v1(
     assert "legacy_v1_bug" not in targeted_decision["goal"]
 
 
+def test_receipts_follow_exact_owner_decisions(tmp_path, monkeypatch):
+    package = {"package_id": "improvement-20261217T120000Z-0123456789ab",
+               "patch_sha256": "a" * 64, "package_sha256": "b" * 64}
+    state = {"updated_utc": "2026-12-17T12:00:00Z", "status": "completed",
+             "context": {"finalize_or_retry": {"status": "awaiting_owner_approval", "package": package}}}
+    monkeypatch.setattr(brain, "APPROVAL_DIR", tmp_path)
+    monkeypatch.setattr(brain.durable_runtime, "load_task", lambda _: state)
+
+    def status():
+        rows = brain.improvement_history([{"task_id": "brain-test"}])
+        assert "private reason" not in str(rows)
+        return rows[0]["status"]
+
+    assert status() == "awaiting_owner_approval"
+    applied = tmp_path / (package["package_id"] + ".json")
+    rejected = tmp_path / (package["package_id"] + ".rejected.json")
+    rejected.write_text(json.dumps({"package_id": package["package_id"], "status": "rejected_by_owner",
+                                    "reason": "private reason"}))
+    rejected.chmod(0o600)
+    assert status() == "rejected_by_owner"
+    record = {**package, "schema_version": "solaceo-improvement-approval-v1",
+              "approval_method": "explicit_cli_patch_sha256",
+              "apply_status": "approved_and_applied", "approved_digest": package["patch_sha256"]}
+    applied.write_text(json.dumps(record))
+    applied.chmod(0o600)
+    assert status() == "decision_unverified"
+    rejected.unlink()
+    assert status() == "approved_and_applied"
+    applied.write_text(json.dumps({**record, "approved_digest": "0" * 64}))
+    assert status() == "decision_unverified"
+    applied.write_text("corrupt")
+    assert status() == "decision_unverified"
+
+
 def test_pause_and_resume_brain_task_preserves_lifecycle(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -322,6 +356,15 @@ def test_pause_and_resume_brain_task_preserves_lifecycle(
     )
     assert paused_run["status"] == "interrupted"
     assert counts == {"select": 1, "draft": 0, "modal": 0}
+
+    # Direct and resumed work must honor the same stop switch before contacting a provider.
+    with monkeypatch.context() as stopped:
+        stopped.setattr(brain, "kill_switch_engaged", lambda: True)
+        stopped.setattr(brain, "prepare_validated_durable", lambda *a, **k: pytest.fail("ran work"))
+        decision = {"action": "prepare_and_validate_candidate", "goal": "Test stop switch"}
+        assert brain.execute_one_cycle(decision, provider=object())["reason"] == "kill_switch_engaged"
+        assert brain.resume_brain_task(tid, provider=object())["status"] == "stopped"
+        assert dr.load_task(tid, state_dir=state_dir)["status"] == "interrupted"
 
     # Ollama unavailable blocks resume without disturbing interrupted checkpoint
     class UnavailableOllama:
@@ -854,4 +897,3 @@ def test_improvement_loop_cli_and_package_path_evaluation_guards(
     assert loop.main(["--execute", "--evaluate-dev", "--goal", "Test evaluate dev CLI forwarding."]) == 0
     assert seen_args["evaluate_dev"] is True
     assert json.loads(capsys.readouterr().out)["applied"] is False
-

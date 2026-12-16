@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from . import durable_runtime, grounded_memory, improvement_package, run_provenance
+from .continuous import kill_switch_engaged
 from .planner_provider import ClaudeCodingProvider, OllamaProposalProvider, _setting
 from .self_model import REPO_ROOT, build_self_model
 from .self_repair_agent import SelfRepairError, prepare_validated, prepare_validated_durable
@@ -114,6 +115,43 @@ def pause_brain_task(task_id: str) -> dict[str, Any]:
     return durable_runtime.request_pause(task_id)
 
 
+def _receipt_status(package: Any) -> str:
+    """Resolve the checkpoint's original pending status without exposing owner notes."""
+    pending, unknown = "awaiting_owner_approval", "decision_unverified"
+    package_id = package.get("package_id") if isinstance(package, dict) else None
+    if not isinstance(package_id, str) or not re.fullmatch(r"improvement-[0-9]{8}T[0-9]{6}Z-[a-f0-9]{12}", package_id):
+        return pending  # Legacy checkpoints may lack a package reference.
+    applied = APPROVAL_DIR / f"{package_id}.json"
+    rejected = APPROVAL_DIR / f"{package_id}.rejected.json"
+    try:
+        if (APPROVAL_DIR.is_symlink() or applied.is_symlink() or rejected.is_symlink()
+                or (APPROVAL_DIR.exists() and APPROVAL_DIR.stat().st_mode & 0o077)):
+            return unknown
+        decisions = [path for path in (applied, rejected) if path.exists()]
+        if not decisions:
+            return pending
+        if len(decisions) != 1:
+            return unknown
+        path = decisions[0]
+        if not path.is_file() or path.stat().st_size > 100_000 or path.stat().st_mode & 0o077:
+            return unknown
+        record = json.loads(path.read_bytes())
+        if not isinstance(record, dict) or record.get("package_id") != package_id:
+            return unknown
+        if path == rejected:
+            return "rejected_by_owner" if record.get("status") == "rejected_by_owner" else unknown
+        if (record.get("schema_version") == "solaceo-improvement-approval-v1"
+                and record.get("approval_method") == "explicit_cli_patch_sha256"
+                and record.get("apply_status") == "approved_and_applied"
+                and record.get("approved_digest") == record.get("patch_sha256")
+                and all(isinstance(package.get(k), str) and re.fullmatch("[a-f0-9]{64}", package[k])
+                        and record.get(k) == package[k] for k in ("patch_sha256", "package_sha256"))):
+            return "approved_and_applied"
+    except (OSError, ValueError, RecursionError):
+        pass
+    return unknown
+
+
 def improvement_history(tasks: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Project the five most recent brain checkpoints onto a small receipt schema."""
     history = []
@@ -138,6 +176,8 @@ def improvement_history(tasks: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 continue
             if status == "completed" and final.get("status") in {"candidate_rejected", "awaiting_owner_approval"}:
                 status = final["status"]
+                if status == "awaiting_owner_approval":
+                    status = _receipt_status(final.get("package"))
             # New multi-cycle providers share their budget across attempts.
             # Legacy checkpoints only contain the single-cycle provider total.
             spent = (final["cycle_spent_usd"] if "cycle_spent_usd" in final
@@ -392,6 +432,11 @@ def _run_cycle_lifecycle(
     provider: Any | None = None,
     resume: bool = False,
 ) -> dict[str, Any]:
+    if kill_switch_engaged():
+        stopped = {**decision, "status": "stopped", "reason": "kill_switch_engaged"}
+        if resume:
+            stopped["durable_task_id"] = task_id
+        return stopped
     if provider is None and provider_choice not in {"auto", "claude", "local"}:
         raise ValueError("Provider choice must be auto, claude, or local.")
     try:
