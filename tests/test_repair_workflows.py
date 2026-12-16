@@ -463,3 +463,62 @@ def test_test_only_candidate_stops_before_modal(tmp_path, monkeypatch):
                                  root=tmp_path, effect_target=target)
     assert len(prompts) == 2
     assert "Missing required source" in prompts[-1]
+
+
+def test_effect_preflight_rejects_unreferenced_dead_function(tmp_path):
+    import difflib
+
+    target = "src/solaceo_autonomous/sample.py"
+    path = tmp_path / target
+    path.parent.mkdir(parents=True)
+    before = "def solve(x):\n    return x + 1\n"
+    after = "def solve(x):\n    return x + 1\n\n\ndef unused_helper():\n    return 99\n"
+    path.write_text(before)
+    diff = "".join(difflib.unified_diff(
+        before.splitlines(True), after.splitlines(True),
+        fromfile="a/" + target, tofile="b/" + target,
+    ))
+    error = repair._local_patch_preflight(tmp_path, {"changed_paths": [target], "patch": diff}, effect_target=target)
+    assert error is not None
+    assert "No reachable executable code" in error
+
+
+def test_source_context_renders_line_anchors_on_small_files(tmp_path):
+    target = "src/solaceo_autonomous/small.py"
+    path = tmp_path / target
+    path.parent.mkdir(parents=True)
+    path.write_text("\n".join(f"line_{i} = {i}" for i in range(1, 45)) + "\n")
+    rendered = repair.source_context(tmp_path, [target], goal="Check small.py")
+    assert "(total_lines=44;" in rendered
+    assert "--- LINES 1-30 ---" in rendered
+    assert "--- LINES 31-44 ---" in rendered
+
+
+def test_prepare_validated_durable_enforces_effect_target_before_modal(tmp_path, monkeypatch):
+    target = "src/solaceo_autonomous/sample.py"
+    (tmp_path / "src/solaceo_autonomous").mkdir(parents=True)
+    (tmp_path / target).write_text("value = 1\n")
+    test = "tests/test_example.py"
+    (tmp_path / "tests").mkdir()
+    (tmp_path / test).write_text("assert True\n")
+    patch = (f"diff --git a/{test} b/{test}\n--- a/{test}\n+++ b/{test}\n"
+             "@@ -1 +1 @@\n-assert True\n+assert 1\n")
+    monkeypatch.setattr(repair, "build_self_model", lambda: {})
+    monkeypatch.setattr(repair, "candidate_catalog", lambda root: {})
+    monkeypatch.setattr(repair, "select_files", lambda *a: ([test], "Fixture selection."))
+    monkeypatch.setattr(repair, "planner_context", lambda model: {})
+    monkeypatch.setattr(repair, "build_source_archive", lambda root: (b"", "hash"))
+    monkeypatch.setattr(repair, "validate_on_modal", lambda *a, **kw: pytest.fail("sent to Modal"))
+    monkeypatch.setattr(repair, "_json", lambda *a, **kw: dict(
+        patch=patch, summary="Change one test.", rationale="Exercise fixture.",
+        rollback="Restore the fixture.", risks="No metric improvement.",
+    ))
+    with pytest.raises(repair.SelfRepairError, match="Missing required source"):
+        repair.prepare_validated_durable(
+            "Improve the fixture",
+            task_id="repair-effect-durable",
+            provider=_FakeProvider(),
+            root=tmp_path,
+            state_dir=tmp_path / "tasks",
+            effect_target=target,
+        )

@@ -442,6 +442,7 @@ def _run_cycle_lifecycle(
     provider_choice: str = "auto",
     provider: Any | None = None,
     resume: bool = False,
+    effect_target: str | None = None,
 ) -> dict[str, Any]:
     if kill_switch_engaged():
         stopped = {**decision, "status": "stopped", "reason": "kill_switch_engaged"}
@@ -467,7 +468,8 @@ def _run_cycle_lifecycle(
                 if resume:
                     blocked["durable_task_id"] = task_id
                 return blocked
-        outcome = prepare_validated_durable(decision["goal"], task_id=task_id, provider=provider)
+        extra = {"effect_target": effect_target} if effect_target is not None else {}
+        outcome = prepare_validated_durable(decision["goal"], task_id=task_id, provider=provider, **extra)
         result = {
             **decision,
             "status": outcome.get("status", "work_finished"),
@@ -517,6 +519,7 @@ def execute_one_cycle(
     *,
     provider_choice: str = "auto",
     provider: Any | None = None,
+    effect_target: str | None = None,
 ) -> dict[str, Any]:
     """Perform one bounded candidate cycle with durable checkpointing and memory logging."""
     if decision.get("action") != "prepare_and_validate_candidate":
@@ -529,6 +532,7 @@ def execute_one_cycle(
         provider_choice=provider_choice,
         provider=provider,
         resume=False,
+        effect_target=effect_target,
     )
 
 

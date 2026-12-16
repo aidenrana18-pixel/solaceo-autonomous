@@ -311,6 +311,24 @@ def _extract_relevant_slices(rel: str, content: str, goal: str, max_bytes: int) 
     return rendered
 
 
+def _numbered_chunks(rel: str, content: str, chunk_lines: int = 30) -> str:
+    """Render an unsliced file with exact ``--- LINES a-b ---`` anchors for diff hunks."""
+    lines = content.splitlines(keepends=True)
+    total_lines = len(lines)
+    if total_lines == 0:
+        return f"=== FILE {rel} ===\n\n=== END FILE ==="
+    chunks: list[str] = []
+    for start in range(1, total_lines + 1, chunk_lines):
+        end = min(total_lines, start + chunk_lines - 1)
+        body = "".join(lines[start - 1:end]).rstrip("\n")
+        chunks.append(f"--- LINES {start}-{end} ---\n{body}")
+    return (
+        f"=== FILE {rel} (total_lines={total_lines}; use exact line numbers below for @@ hunks) ===\n"
+        + "\n".join(chunks)
+        + "\n=== END FILE ==="
+    )
+
+
 def source_context(root: Path, paths: list[str], *, goal: str = "") -> str:
     parts: list[str] = []
     total = 0
@@ -328,8 +346,9 @@ def source_context(root: Path, paths: list[str], *, goal: str = "") -> str:
         remaining_files = len(paths) - idx - 1
         reserve = min(remaining_files * 2048, MAX_CONTEXT_BYTES // 2)
         available = MAX_CONTEXT_BYTES - total - reserve
-        if len(data) <= MAX_FILE_BYTES and len(data) <= available:
-            block = f"=== FILE {rel} ===\n{content}\n=== END FILE ==="
+        chunked = _numbered_chunks(rel, content) if len(data) <= MAX_FILE_BYTES else ""
+        if chunked and len(chunked.encode("utf-8")) <= available:
+            block = chunked
         else:
             slice_budget = min(MAX_SLICE_BYTES, MAX_CONTEXT_BYTES - total)
             if slice_budget < 1024:
@@ -392,14 +411,41 @@ def _effect_target(root: Path, target: str) -> str:
     return target
 
 
-def _code_fingerprint(source: str) -> str:
-    """Ignore formatting, comments and docstrings. A difference still needs measurement."""
-    tree = ast.parse(source)
+def _strip_docstrings(tree: ast.Module) -> ast.Module:
     for node in ast.walk(tree):
         if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
             if ast.get_docstring(node, clean=False) is not None:
                 node.body = node.body[1:]
-    return ast.dump(tree, include_attributes=False)
+    return tree
+
+
+def _code_fingerprint(source: str) -> str:
+    """Ignore formatting, comments and docstrings. A difference still needs measurement."""
+    return ast.dump(_strip_docstrings(ast.parse(source)), include_attributes=False)
+
+
+def _has_reachable_code_change(before: str, after: str) -> bool:
+    """Require an existing definition or top-level statement to change, not just dead code."""
+    before_tree = _strip_docstrings(ast.parse(before))
+    after_tree = _strip_docstrings(ast.parse(after))
+    if ast.dump(before_tree, include_attributes=False) == ast.dump(after_tree, include_attributes=False):
+        return False
+
+    def _split(tree: ast.Module) -> tuple[dict[str, str], list[str]]:
+        defs: dict[str, str] = {}
+        stmts: list[str] = []
+        for stmt in tree.body:
+            if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                defs[stmt.name] = ast.dump(stmt, include_attributes=False)
+            else:
+                stmts.append(ast.dump(stmt, include_attributes=False))
+        return defs, stmts
+
+    before_defs, before_stmts = _split(before_tree)
+    after_defs, after_stmts = _split(after_tree)
+    if before_stmts != after_stmts:
+        return True
+    return any(after_defs.get(name) != dump for name, dump in before_defs.items())
 
 
 def _local_patch_preflight(root: Path, patch_data: dict[str, Any], *,
@@ -450,8 +496,8 @@ def _local_patch_preflight(root: Path, patch_data: dict[str, Any], *,
                         ast.parse(after, filename=rel)
                         if rel == effect_target:
                             before = (root / rel).read_text(encoding="utf-8")
-                            if _code_fingerprint(before) == _code_fingerprint(after):
-                                return f"No executable syntax changed in {rel}. Change the implementation."
+                            if not _has_reachable_code_change(before, after):
+                                return f"No reachable executable code changed in {rel}. Change existing behavior."
                     except SyntaxError as exc:
                         return f"SyntaxError in {rel} line {exc.lineno}: {exc.msg}"
     return None
@@ -841,10 +887,13 @@ def prepare_validated_durable(
     state_dir: Path = durable_runtime.DEFAULT_STATE_DIR,
     max_attempts: int = 2,
     stop_after_steps: int | None = None,
+    effect_target: str | None = None,
 ) -> dict[str, Any]:
     """Run ``prepare_validated`` as a checkpointed, resumable durable step plan."""
     if not 1 <= max_attempts <= 2:
         raise SelfRepairError("Self-repair retries must be between one and two.")
+    if effect_target is not None:
+        _effect_target(root, effect_target)
     model = build_self_model()
     target = goal or model["program_level_priority"]["goal"]
     provider = provider or configured_provider()
@@ -901,13 +950,24 @@ def prepare_validated_durable(
     def _step_select(_ctx: dict[str, Any]) -> dict[str, Any]:
         before_spend = _provider_spent()
         files, rationale = select_files(provider, target, model, catalog)
+        if effect_target is not None and effect_target not in files:
+            files = [effect_target, *files[:MAX_SELECTED_FILES - 1]]
+            rationale += f" Operator required {effect_target}."
         return {"files": files, "rationale": rationale, **_step_spend_delta(before_spend)}
 
     def _step_attempt_1(ctx: dict[str, Any]) -> dict[str, Any]:
         before_spend = _provider_spent()
         sel = ctx["select_files"]
         snapshot, archive_sha = build_source_archive(root)
-        patch = draft_patch(provider, target, model, sel["files"], sel["rationale"], root)
+        patch = draft_patch(
+            provider,
+            target,
+            model,
+            sel["files"],
+            sel["rationale"],
+            root,
+            **({"effect_target": effect_target} if effect_target is not None else {}),
+        )
         validation = validate_on_modal(snapshot, patch["patch"], root=root)
         if validation.get("archive_sha256") != archive_sha:
             raise SelfRepairError("Modal validation result is not bound to the submitted source archive.")
@@ -944,7 +1004,16 @@ def prepare_validated_durable(
                 "address these results, and return one corrected unified diff. Failure report: "
                 + json.dumps(last_validation, ensure_ascii=False)[:6000]
             )
-            last_patch = draft_patch(provider, target, model, sel["files"], sel["rationale"], root, feedback=feedback)
+            last_patch = draft_patch(
+                provider,
+                target,
+                model,
+                sel["files"],
+                sel["rationale"],
+                root,
+                feedback=feedback,
+                **({"effect_target": effect_target} if effect_target is not None else {}),
+            )
             last_validation = validate_on_modal(snapshot, last_patch["patch"], root=root)
             if last_validation.get("archive_sha256") != archive_sha:
                 raise SelfRepairError("Modal validation result is not bound to the submitted source archive.")
