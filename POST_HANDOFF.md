@@ -447,3 +447,22 @@ passed 969, skipped 2, with 87.8% overall coverage and all safety modules at
 least 90%. The scorecard remained 5.2. No live model calls for this change.
 The test snapshot excluded reserved data. Use a restricted checkout for future
 experiments, since ledger status alone does not exclude v9 and everyday-v2.
+
+## 17 December 2026 · Spelling attempt 4 (H4a) scored
+
+Branch `self-repair/spelling-attempt-4` holds the unapplied package
+`improvement-20261216T165736Z-a2a88377f1d8` (package SHA-256
+3dac3e7b7739015a2a61d964d5bb64be4ccd69323870452eeb1606f3d8c56c6b, patch SHA-256
+68caef2ded037e7cf5289d7850e29393847b41a68009891c86ef6c616ca0f27f).
+
+- [Scoring](https://modal.com/apps/abhirana2402/main/ap-U09hl205pMgZhOWGXceXL1): one Modal CPU
+  container (2 cores, under 5 minutes, well under USD 0.05). Scorer `scripts/eval_spelling_candidate.py`
+  verbatim from 38a61fc, router 8a4d1ba, run on a restricted snapshot holding only v8, v11-r1, v10-r1,
+  everyday-v1, calibration v1-r1 and v2-r1 (no sealed sets, no everyday-v2, no `runs/`).
+  Runner: `docs/reports/spelling-recovery/attempt-4-runner.py`.
+- The report was converted to the attempt-3 layout (row ids → counts, roles renamed to
+  exposed/development, `held_out_*` summary keys → `primary_exposed_*`, added scorer_commit and
+  patch_sha256). `python -m solaceo_autonomous.spelling_evaluation` returns `independent_review`:
+  2 recovered of 695 primary variants, 0 lost catches, 0 new false alarms.
+- Passes the stop rule narrowly; effect size is tiny. Not applied. Applying needs Aiden's approval of
+  the exact package SHA-256 above. See docs/LEARNINGS.md.

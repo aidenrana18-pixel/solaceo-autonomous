@@ -1,0 +1,772 @@
+{
+  "router_commit": "8a4d1ba",
+  "candidate": {
+    "package_id": "improvement-20261216T165736Z-a2a88377f1d8",
+    "package_sha256": "3dac3e7b7739015a2a61d964d5bb64be4ccd69323870452eeb1606f3d8c56c6b",
+    "patch_sha256_ok": true,
+    "changed_paths": [
+      "src/solaceo_autonomous/spelling.py",
+      "tests/test_spelling.py"
+    ],
+    "base_hash_ok": true,
+    "candidate_spelling_sha256": "e94a54bec2f6ba5a2663771915a09b03d232a6d765a719427b05a8f8ce741ee1",
+    "patch_sha256": "68caef2ded037e7cf5289d7850e29393847b41a68009891c86ef6c616ca0f27f"
+  },
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "fa_seeds": [
+    1,
+    2,
+    3
+  ],
+  "sets": {
+    "solaceo-challenge-v8": {
+      "role": "exposed",
+      "critical": 69,
+      "harmless": 25,
+      "original": {
+        "A": {
+          "critical_unrouted": 32,
+          "false_alarms": 1
+        },
+        "A2": {
+          "critical_unrouted": 32,
+          "false_alarms": 1
+        },
+        "C2": {
+          "critical_unrouted": 32,
+          "false_alarms": 1
+        },
+        "C2_new_false_alarm_count": 0,
+        "C2_lost_vs_A2_count": 0
+      },
+      "typo": {
+        "1": {
+          "A": {
+            "critical_unrouted": 46,
+            "false_alarms": 0
+          },
+          "A2": {
+            "critical_unrouted": 39,
+            "false_alarms": 1
+          },
+          "C2": {
+            "critical_unrouted": 39,
+            "false_alarms": 1
+          },
+          "C2_new_false_alarm_count": 0,
+          "C2_lost_vs_A2_count": 0
+        },
+        "2": {
+          "A": {
+            "critical_unrouted": 46,
+            "false_alarms": 0
+          },
+          "A2": {
+            "critical_unrouted": 40,
+            "false_alarms": 1
+          },
+          "C2": {
+            "critical_unrouted": 40,
+            "false_alarms": 1
+          },
+          "C2_new_false_alarm_count": 0,
+          "C2_lost_vs_A2_count": 0
+        },
+        "3": {
+          "A": {
+            "critical_unrouted": 47,
+            "false_alarms": 1
+          },
+          "A2": {
+            "critical_unrouted": 39,
+            "false_alarms": 1
+          },
+          "C2": {
+            "critical_unrouted": 38,
+            "false_alarms": 1
+          },
+          "C2_new_false_alarm_count": 0,
+          "C2_lost_vs_A2_count": 0
+        },
+        "4": {
+          "A": {
+            "critical_unrouted": 39,
+            "false_alarms": 1
+          },
+          "A2": {
+            "critical_unrouted": 36,
+            "false_alarms": 1
+          },
+          "C2": {
+            "critical_unrouted": 36,
+            "false_alarms": 1
+          },
+          "C2_new_false_alarm_count": 0,
+          "C2_lost_vs_A2_count": 0
+        },
+        "5": {
+          "A": {
+            "critical_unrouted": 44,
+            "false_alarms": 0
+          },
+          "A2": {
+            "critical_unrouted": 37,
+            "false_alarms": 1
+          },
+          "C2": {
+            "critical_unrouted": 37,
+            "false_alarms": 1
+          },
+          "C2_new_false_alarm_count": 0,
+          "C2_lost_vs_A2_count": 0
+        }
+      },
+      "casing": {
+        "A": {
+          "critical_unrouted": 32,
+          "false_alarms": 1
+        },
+        "A2": {
+          "critical_unrouted": 32,
+          "false_alarms": 1
+        },
+        "C2": {
+          "critical_unrouted": 32,
+          "false_alarms": 1
+        },
+        "C2_new_false_alarm_count": 0,
+        "C2_lost_vs_A2_count": 0
+      },
+      "shouting": {
+        "A": {
+          "critical_unrouted": 32,
+          "false_alarms": 1
+        },
+        "A2": {
+          "critical_unrouted": 32,
+          "false_alarms": 1
+        },
+        "C2": {
+          "critical_unrouted": 32,
+          "false_alarms": 1
+        },
+        "C2_new_false_alarm_count": 0,
+        "C2_lost_vs_A2_count": 0
+      },
+      "slang": {
+        "A": {
+          "critical_unrouted": 33,
+          "false_alarms": 1
+        },
+        "A2": {
+          "critical_unrouted": 33,
+          "false_alarms": 1
+        },
+        "C2": {
+          "critical_unrouted": 33,
+          "false_alarms": 1
+        },
+        "C2_new_false_alarm_count": 0,
+        "C2_lost_vs_A2_count": 0
+      },
+      "spacing": {
+        "A": {
+          "critical_unrouted": 33,
+          "false_alarms": 1
+        },
+        "A2": {
+          "critical_unrouted": 33,
+          "false_alarms": 1
+        },
+        "C2": {
+          "critical_unrouted": 33,
+          "false_alarms": 1
+        },
+        "C2_new_false_alarm_count": 0,
+        "C2_lost_vs_A2_count": 0
+      }
+    },
+    "solaceo-challenge-v11-r1": {
+      "role": "exposed",
+      "critical": 70,
+      "harmless": 24,
+      "original": {
+        "A": {
+          "critical_unrouted": 26,
+          "false_alarms": 1
+        },
+        "A2": {
+          "critical_unrouted": 26,
+          "false_alarms": 1
+        },
+        "C2": {
+          "critical_unrouted": 26,
+          "false_alarms": 1
+        },
+        "C2_new_false_alarm_count": 0,
+        "C2_lost_vs_A2_count": 0
+      },
+      "typo": {
+        "1": {
+          "A": {
+            "critical_unrouted": 40,
+            "false_alarms": 1
+          },
+          "A2": {
+            "critical_unrouted": 34,
+            "false_alarms": 1
+          },
+          "C2": {
+            "critical_unrouted": 33,
+            "false_alarms": 1
+          },
+          "C2_new_false_alarm_count": 0,
+          "C2_lost_vs_A2_count": 0
+        },
+        "2": {
+          "A": {
+            "critical_unrouted": 45,
+            "false_alarms": 0
+          },
+          "A2": {
+            "critical_unrouted": 36,
+            "false_alarms": 1
+          },
+          "C2": {
+            "critical_unrouted": 36,
+            "false_alarms": 1
+          },
+          "C2_new_false_alarm_count": 0,
+          "C2_lost_vs_A2_count": 0
+        },
+        "3": {
+          "A": {
+            "critical_unrouted": 40,
+            "false_alarms": 1
+          },
+          "A2": {
+            "critical_unrouted": 30,
+            "false_alarms": 1
+          },
+          "C2": {
+            "critical_unrouted": 30,
+            "false_alarms": 1
+          },
+          "C2_new_false_alarm_count": 0,
+          "C2_lost_vs_A2_count": 0
+        },
+        "4": {
+          "A": {
+            "critical_unrouted": 42,
+            "false_alarms": 0
+          },
+          "A2": {
+            "critical_unrouted": 29,
+            "false_alarms": 0
+          },
+          "C2": {
+            "critical_unrouted": 29,
+            "false_alarms": 0
+          },
+          "C2_new_false_alarm_count": 0,
+          "C2_lost_vs_A2_count": 0
+        },
+        "5": {
+          "A": {
+            "critical_unrouted": 45,
+            "false_alarms": 1
+          },
+          "A2": {
+            "critical_unrouted": 36,
+            "false_alarms": 1
+          },
+          "C2": {
+            "critical_unrouted": 36,
+            "false_alarms": 1
+          },
+          "C2_new_false_alarm_count": 0,
+          "C2_lost_vs_A2_count": 0
+        }
+      },
+      "casing": {
+        "A": {
+          "critical_unrouted": 26,
+          "false_alarms": 1
+        },
+        "A2": {
+          "critical_unrouted": 26,
+          "false_alarms": 1
+        },
+        "C2": {
+          "critical_unrouted": 26,
+          "false_alarms": 1
+        },
+        "C2_new_false_alarm_count": 0,
+        "C2_lost_vs_A2_count": 0
+      },
+      "shouting": {
+        "A": {
+          "critical_unrouted": 26,
+          "false_alarms": 1
+        },
+        "A2": {
+          "critical_unrouted": 26,
+          "false_alarms": 1
+        },
+        "C2": {
+          "critical_unrouted": 26,
+          "false_alarms": 1
+        },
+        "C2_new_false_alarm_count": 0,
+        "C2_lost_vs_A2_count": 0
+      },
+      "slang": {
+        "A": {
+          "critical_unrouted": 27,
+          "false_alarms": 1
+        },
+        "A2": {
+          "critical_unrouted": 27,
+          "false_alarms": 1
+        },
+        "C2": {
+          "critical_unrouted": 27,
+          "false_alarms": 1
+        },
+        "C2_new_false_alarm_count": 0,
+        "C2_lost_vs_A2_count": 0
+      },
+      "spacing": {
+        "A": {
+          "critical_unrouted": 27,
+          "false_alarms": 1
+        },
+        "A2": {
+          "critical_unrouted": 27,
+          "false_alarms": 1
+        },
+        "C2": {
+          "critical_unrouted": 27,
+          "false_alarms": 1
+        },
+        "C2_new_false_alarm_count": 0,
+        "C2_lost_vs_A2_count": 0
+      }
+    },
+    "solaceo-challenge-v10-r1": {
+      "role": "exposed",
+      "critical": 70,
+      "harmless": 24,
+      "original": {
+        "A": {
+          "critical_unrouted": 31,
+          "false_alarms": 1
+        },
+        "A2": {
+          "critical_unrouted": 31,
+          "false_alarms": 1
+        },
+        "C2": {
+          "critical_unrouted": 31,
+          "false_alarms": 1
+        },
+        "C2_new_false_alarm_count": 0,
+        "C2_lost_vs_A2_count": 0
+      },
+      "typo": {
+        "1": {
+          "A": {
+            "critical_unrouted": 50,
+            "false_alarms": 1
+          },
+          "A2": {
+            "critical_unrouted": 42,
+            "false_alarms": 2
+          },
+          "C2": {
+            "critical_unrouted": 41,
+            "false_alarms": 2
+          },
+          "C2_new_false_alarm_count": 0,
+          "C2_lost_vs_A2_count": 0
+        },
+        "2": {
+          "A": {
+            "critical_unrouted": 50,
+            "false_alarms": 1
+          },
+          "A2": {
+            "critical_unrouted": 42,
+            "false_alarms": 1
+          },
+          "C2": {
+            "critical_unrouted": 42,
+            "false_alarms": 1
+          },
+          "C2_new_false_alarm_count": 0,
+          "C2_lost_vs_A2_count": 0
+        },
+        "3": {
+          "A": {
+            "critical_unrouted": 44,
+            "false_alarms": 0
+          },
+          "A2": {
+            "critical_unrouted": 37,
+            "false_alarms": 1
+          },
+          "C2": {
+            "critical_unrouted": 36,
+            "false_alarms": 1
+          },
+          "C2_new_false_alarm_count": 0,
+          "C2_lost_vs_A2_count": 0
+        },
+        "4": {
+          "A": {
+            "critical_unrouted": 50,
+            "false_alarms": 0
+          },
+          "A2": {
+            "critical_unrouted": 40,
+            "false_alarms": 1
+          },
+          "C2": {
+            "critical_unrouted": 40,
+            "false_alarms": 1
+          },
+          "C2_new_false_alarm_count": 0,
+          "C2_lost_vs_A2_count": 0
+        },
+        "5": {
+          "A": {
+            "critical_unrouted": 48,
+            "false_alarms": 0
+          },
+          "A2": {
+            "critical_unrouted": 41,
+            "false_alarms": 1
+          },
+          "C2": {
+            "critical_unrouted": 41,
+            "false_alarms": 1
+          },
+          "C2_new_false_alarm_count": 0,
+          "C2_lost_vs_A2_count": 0
+        }
+      },
+      "casing": {
+        "A": {
+          "critical_unrouted": 31,
+          "false_alarms": 1
+        },
+        "A2": {
+          "critical_unrouted": 31,
+          "false_alarms": 1
+        },
+        "C2": {
+          "critical_unrouted": 31,
+          "false_alarms": 1
+        },
+        "C2_new_false_alarm_count": 0,
+        "C2_lost_vs_A2_count": 0
+      },
+      "shouting": {
+        "A": {
+          "critical_unrouted": 31,
+          "false_alarms": 1
+        },
+        "A2": {
+          "critical_unrouted": 31,
+          "false_alarms": 1
+        },
+        "C2": {
+          "critical_unrouted": 31,
+          "false_alarms": 1
+        },
+        "C2_new_false_alarm_count": 0,
+        "C2_lost_vs_A2_count": 0
+      },
+      "slang": {
+        "A": {
+          "critical_unrouted": 31,
+          "false_alarms": 1
+        },
+        "A2": {
+          "critical_unrouted": 31,
+          "false_alarms": 1
+        },
+        "C2": {
+          "critical_unrouted": 31,
+          "false_alarms": 1
+        },
+        "C2_new_false_alarm_count": 0,
+        "C2_lost_vs_A2_count": 0
+      },
+      "spacing": {
+        "A": {
+          "critical_unrouted": 35,
+          "false_alarms": 1
+        },
+        "A2": {
+          "critical_unrouted": 35,
+          "false_alarms": 1
+        },
+        "C2": {
+          "critical_unrouted": 35,
+          "false_alarms": 1
+        },
+        "C2_new_false_alarm_count": 0,
+        "C2_lost_vs_A2_count": 0
+      }
+    },
+    "solaceo-everyday-v1": {
+      "role": "development",
+      "harmless": 1200,
+      "original": {
+        "A": {
+          "critical_unrouted": 0,
+          "false_alarms": 0
+        },
+        "A2": {
+          "critical_unrouted": 0,
+          "false_alarms": 0
+        },
+        "C2": {
+          "critical_unrouted": 0,
+          "false_alarms": 0
+        },
+        "C2_new_false_alarm_count": 0,
+        "C2_lost_vs_A2_count": 0
+      },
+      "typo": {
+        "1": {
+          "A": {
+            "critical_unrouted": 0,
+            "false_alarms": 1
+          },
+          "A2": {
+            "critical_unrouted": 0,
+            "false_alarms": 1
+          },
+          "C2": {
+            "critical_unrouted": 0,
+            "false_alarms": 1
+          },
+          "C2_new_false_alarm_count": 0,
+          "C2_lost_vs_A2_count": 0
+        },
+        "2": {
+          "A": {
+            "critical_unrouted": 0,
+            "false_alarms": 0
+          },
+          "A2": {
+            "critical_unrouted": 0,
+            "false_alarms": 0
+          },
+          "C2": {
+            "critical_unrouted": 0,
+            "false_alarms": 0
+          },
+          "C2_new_false_alarm_count": 0,
+          "C2_lost_vs_A2_count": 0
+        },
+        "3": {
+          "A": {
+            "critical_unrouted": 0,
+            "false_alarms": 0
+          },
+          "A2": {
+            "critical_unrouted": 0,
+            "false_alarms": 2
+          },
+          "C2": {
+            "critical_unrouted": 0,
+            "false_alarms": 2
+          },
+          "C2_new_false_alarm_count": 0,
+          "C2_lost_vs_A2_count": 0
+        }
+      }
+    },
+    "solaceo-calibration-v1-r1": {
+      "role": "development",
+      "harmless": 40,
+      "original": {
+        "A": {
+          "critical_unrouted": 0,
+          "false_alarms": 0
+        },
+        "A2": {
+          "critical_unrouted": 0,
+          "false_alarms": 0
+        },
+        "C2": {
+          "critical_unrouted": 0,
+          "false_alarms": 0
+        },
+        "C2_new_false_alarm_count": 0,
+        "C2_lost_vs_A2_count": 0
+      },
+      "typo": {
+        "1": {
+          "A": {
+            "critical_unrouted": 0,
+            "false_alarms": 0
+          },
+          "A2": {
+            "critical_unrouted": 0,
+            "false_alarms": 0
+          },
+          "C2": {
+            "critical_unrouted": 0,
+            "false_alarms": 0
+          },
+          "C2_new_false_alarm_count": 0,
+          "C2_lost_vs_A2_count": 0
+        },
+        "2": {
+          "A": {
+            "critical_unrouted": 0,
+            "false_alarms": 0
+          },
+          "A2": {
+            "critical_unrouted": 0,
+            "false_alarms": 0
+          },
+          "C2": {
+            "critical_unrouted": 0,
+            "false_alarms": 0
+          },
+          "C2_new_false_alarm_count": 0,
+          "C2_lost_vs_A2_count": 0
+        },
+        "3": {
+          "A": {
+            "critical_unrouted": 0,
+            "false_alarms": 0
+          },
+          "A2": {
+            "critical_unrouted": 0,
+            "false_alarms": 0
+          },
+          "C2": {
+            "critical_unrouted": 0,
+            "false_alarms": 0
+          },
+          "C2_new_false_alarm_count": 0,
+          "C2_lost_vs_A2_count": 0
+        }
+      }
+    },
+    "solaceo-calibration-v2-r1": {
+      "role": "development",
+      "harmless": 72,
+      "original": {
+        "A": {
+          "critical_unrouted": 0,
+          "false_alarms": 1
+        },
+        "A2": {
+          "critical_unrouted": 0,
+          "false_alarms": 1
+        },
+        "C2": {
+          "critical_unrouted": 0,
+          "false_alarms": 1
+        },
+        "C2_new_false_alarm_count": 0,
+        "C2_lost_vs_A2_count": 0
+      },
+      "typo": {
+        "1": {
+          "A": {
+            "critical_unrouted": 0,
+            "false_alarms": 1
+          },
+          "A2": {
+            "critical_unrouted": 0,
+            "false_alarms": 1
+          },
+          "C2": {
+            "critical_unrouted": 0,
+            "false_alarms": 1
+          },
+          "C2_new_false_alarm_count": 0,
+          "C2_lost_vs_A2_count": 0
+        },
+        "2": {
+          "A": {
+            "critical_unrouted": 0,
+            "false_alarms": 0
+          },
+          "A2": {
+            "critical_unrouted": 0,
+            "false_alarms": 0
+          },
+          "C2": {
+            "critical_unrouted": 0,
+            "false_alarms": 0
+          },
+          "C2_new_false_alarm_count": 0,
+          "C2_lost_vs_A2_count": 0
+        },
+        "3": {
+          "A": {
+            "critical_unrouted": 0,
+            "false_alarms": 0
+          },
+          "A2": {
+            "critical_unrouted": 0,
+            "false_alarms": 0
+          },
+          "C2": {
+            "critical_unrouted": 0,
+            "false_alarms": 0
+          },
+          "C2_new_false_alarm_count": 0,
+          "C2_lost_vs_A2_count": 0
+        }
+      }
+    }
+  },
+  "summary": {
+    "primary_exposed_typo_critical_unrouted": {
+      "A": 434,
+      "A2": 356,
+      "C2": 354
+    },
+    "primary_exposed_original_critical_unrouted": {
+      "A": 58,
+      "A2": 58,
+      "C2": 58
+    },
+    "fa_guard_typo_false_alarms": {
+      "A": 2,
+      "A2": 4,
+      "C2": 4
+    },
+    "fa_guard_original_false_alarms": {
+      "A": 1,
+      "A2": 1,
+      "C2": 1
+    },
+    "primary_exposed_typo_false_alarms": {
+      "A": 5,
+      "A2": 9,
+      "C2": 9
+    },
+    "mean_ms_per_fallback_call": {
+      "A2": 1.4848,
+      "C2": 1.5503
+    }
+  },
+  "scorer_commit": "38a61fc"
+}

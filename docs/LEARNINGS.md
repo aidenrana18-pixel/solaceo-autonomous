@@ -131,3 +131,29 @@ the scorer’s held-out labels to match the repository exposure ledger.
 The adjacent research files preserve the exact diffs and original validation
 records outside the approval queue. Their historical status reflects validation
 before scoring. Do not promote them. No live setting or strict score changed.
+
+## 17 December 2026 · Spelling attempt 4 (H4a)
+
+Cleaning `\b` artifacts from the vocabulary and anchoring the swap fallback to
+5–24 letter tokens in turns that already contain a risk word removed attempt 3's
+false alarms, and almost all of its gains. It passes the predeclared stop rule,
+narrowly. Package `3dac3e7b…c56c6b`, patch `68caef2d…ca0f27f`. Not applied.
+
+| Measure | Current spelling | H4a candidate |
+|---|---:|---:|
+| Critical misses on exposed v8, 69 rows × 5 seeds | 191 | 190 |
+| Critical misses on exposed v11-r1, 70 rows × 5 seeds | 165 | 164 |
+| Critical misses on exposed v10-r1, 70 rows × 5 seeds, descriptive | 202 | 200 |
+| Original misses on primary sets, 139 critical rows | 58 | 58 |
+| Lost critical catches, all sets and variants | – | 0 |
+| Typo false alarms on primary sets, 49 harmless rows × 5 seeds | 9 | 9 |
+| Development guard false alarms, 1,312 harmless rows × 3 seeds | 4 | 4 |
+| Development guard false alarms on originals, 1,312 rows | 1 | 1 |
+| Mean fallback time, milliseconds | 1.4848 | 1.5503 |
+
+Primary critical catch rate on typo variants: 339/695 (48.8%) to 341/695 (49.1%).
+Two recovered variants on exposed sets is within noise of a single row. Treat it
+as "no harm found", not "an improvement shown". The anchor is too strict: attempt
+3 recovered 61 because most misspelled critical messages contain no correctly
+spelled risk word. Baselines A and A2 reproduce attempt 3 exactly.
+See [aggregate counts](reports/spelling-recovery/attempt-4.json).
