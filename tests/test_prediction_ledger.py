@@ -62,3 +62,22 @@ def test_corrupt_ledger_is_reported_not_ignored(tmp_path):
     path.write_text("not json\n")
     with pytest.raises(LedgerError):
         Ledger(path).report()
+
+
+def test_prospective_baseline_does_not_use_future_or_other_kind_resolutions(tmp_path):
+    ledger = Ledger(tmp_path / "predictions.jsonl")
+    other = ledger.predict("other", "Other result", .2)
+    ledger.resolve(other, False)
+    a = ledger.predict("test", "First run", .7)
+    b = ledger.predict("test", "Overlapping run", .7)
+    ledger.resolve(a, True)
+    c = ledger.predict("test", "Later run", .7)
+    ledger.resolve(b, True)
+    ledger.resolve(c, True)
+    ledger.predict("test", "Open run", .5)
+    result = ledger.prospective_report()["test"]
+    # The first two calls started with no known outcomes. The third knew one success.
+    assert abs(result["prospective_baseline_brier"] - ((.5 ** 2) * 2 + (1 / 3) ** 2) / 3) < 1e-12
+    assert result["resolved"] == 3
+    assert result["open"] == 1
+    assert result["status"] == "insufficient_observations"

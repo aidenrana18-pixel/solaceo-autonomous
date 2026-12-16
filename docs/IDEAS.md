@@ -145,3 +145,10 @@ milestone combinations including all prerequisites. Test shared costs,
 completed work and a failed prerequisite that forces a different plan.
 Report the selected steps in dependency order and preserve the distinction
 between a proposed plan and a completed step.
+
+## Phase 7 · Calibrate against a baseline available at prediction time
+
+Compare each resolved forecast against a smoothed historical rate for the
+same event kind. Compute the rate using only resolutions entered before the
+prediction. Test overlapping unresolved events and unrelated event kinds.
+Require 30 resolved events of one kind before calling the comparison ready.

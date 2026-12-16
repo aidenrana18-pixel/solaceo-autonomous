@@ -535,3 +535,13 @@ cycles, invalid receipts and the JSON CLI. See docs/PHASE6_PLANNING.md.
 [Modal](https://modal.com/apps/abhirana2402/main/ap-7GtS6jXETW2AOd9uCWVkh9)
 passed 1,089 tests with two skipped, 87.8% overall coverage, every safety
 module at least 90%, and scorecard 5.2. Multi-day execution remains unmeasured.
+
+## Phase 7 · Prospective calibration
+
+Ledger.prospective_report computes a smoothed baseline using only outcomes
+available before each forecast, separately by event kind. Overlapping events
+do not see one another's future outcomes. The existing retrospective report
+remains available. Fewer than 30 comparable resolutions are marked insufficient.
+[Modal](https://modal.com/apps/abhirana2402/main/ap-FMLzB6bVhCHMECck0PdBdz)
+passed 1,090 tests with two skipped, 87.8% coverage and all safety modules at
+least 90%. The existing ledger remains too small for model calibration.

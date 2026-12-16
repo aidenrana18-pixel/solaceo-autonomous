@@ -96,6 +96,49 @@ class Ledger:
     def open_predictions(self) -> list[dict[str, Any]]:
         return [r for r in self._state().values() if r["outcome"] is None]
 
+    def prospective_report(self) -> dict[str, Any]:
+        """Compare predictions with the rate available when each was recorded."""
+        pending: dict[str, tuple[str, float, float]] = {}
+        seen: set[str] = set()
+        history: dict[str, list[bool]] = {}
+        errors: dict[str, list[tuple[float, float]]] = {}
+        for row in self._read():
+            if not isinstance(row, dict) or not isinstance(row.get("id"), str):
+                raise LedgerError("Malformed prediction ledger row")
+            identity = row["id"]
+            if row.get("type") == "prediction":
+                kind, probability = row.get("kind"), row.get("p")
+                if (identity in seen or not isinstance(kind, str) or _KIND.fullmatch(kind) is None
+                        or type(probability) not in (int, float) or not 0 <= probability <= 1):
+                    raise LedgerError("Invalid or duplicate prediction")
+                outcomes = history.setdefault(kind, [])
+                rate = (sum(outcomes) + 1) / (len(outcomes) + 2)
+                seen.add(identity)
+                pending[identity] = kind, probability, rate
+            elif row.get("type") == "resolution":
+                outcome = row.get("outcome")
+                if identity not in pending or type(outcome) is not bool:
+                    raise LedgerError("Invalid or duplicate resolution")
+                kind, probability, rate = pending.pop(identity)
+                history[kind].append(outcome)
+                errors.setdefault(kind, []).append(((probability - outcome)**2, (rate - outcome)**2))
+            else:
+                raise LedgerError("Unknown prediction ledger row type")
+
+        report = {}
+        for kind, outcomes in sorted(history.items()):
+            resolved = len(outcomes)
+            brier, baseline = (None, None)
+            if resolved:
+                brier = sum(pair[0] for pair in errors[kind]) / resolved
+                baseline = sum(pair[1] for pair in errors[kind]) / resolved
+            report[kind] = {
+                "resolved": resolved, "open": sum(row[0] == kind for row in pending.values()),
+                "brier": brier, "prospective_baseline_brier": baseline,
+                "status": "ready_to_compare" if resolved >= 30 else "insufficient_observations",
+            }
+        return report
+
     def report(self, kind: str | None = None) -> dict[str, Any]:
         """Scores over resolved predictions (optionally one kind). Unresolved ones are listed, not scored."""
         rows = [r for r in self._state().values() if kind is None or r["kind"] == kind]
