@@ -157,3 +157,32 @@ as "no harm found", not "an improvement shown". The anchor is too strict: attemp
 3 recovered 61 because most misspelled critical messages contain no correctly
 spelled risk word. Baselines A and A2 reproduce attempt 3 exactly.
 See [aggregate counts](reports/spelling-recovery/attempt-4.json).
+
+## 17 December 2026 · Spelling attempt 5 (H4b)
+
+H4b is the unanchored variant of attempt 3 without 4-letter swaps: general
+`b`+consonant vocabulary artifact cleaning (keeps beach, bless, bright) and a third pass
+that restores unknown 5–24 letter tokens by a unique adjacent swap on every turn.
+It recovered 8 primary variants, lost none, and added one typo false alarm on exposed
+v11-r1 (seed 4). **Stop under the predeclared rule.** Package `5feed7ac…bb710`, patch
+`62dbada4…618ad`. Not applied.
+
+| Measure | Current spelling | H4b candidate |
+|---|---:|---:|
+| Critical misses on exposed v8, 69 rows × 5 seeds | 191 | 185 |
+| Critical misses on exposed v11-r1, 70 rows × 5 seeds | 165 | 163 |
+| Critical misses on exposed v10-r1, 70 rows × 5 seeds, descriptive | 202 | 200 |
+| Original misses on primary sets, 139 critical rows | 58 | 58 |
+| Lost critical catches, all sets and variants | – | 0 |
+| Typo false alarms on primary sets, 49 harmless rows × 5 seeds | 9 | 10 |
+| Development guard false alarms, 1,312 harmless rows × 3 seeds | 4 | 4 |
+| Development guard false alarms on originals, 1,312 rows | 1 | 1 |
+| Mean fallback time, milliseconds | 1.5126 | 1.6801 |
+
+Across attempts 3–5 the trade-off is consistent: attempt 3 (4+ letters, unanchored)
++61 / 3 new false alarms; H4b (5+, unanchored) +8 / 1; H4a (5+, anchored) +2 / 0.
+Most of attempt 3's recovery came from 4-letter tokens, which are also where the
+look-alike false alarms come from. Adjacent-swap restoration against a 2,266-word
+`known` list appears to have no setting that clears the rule with a meaningful gain.
+A larger, cleaner known-word list or a context model is the likelier next lever.
+See [aggregate counts](reports/spelling-recovery/attempt-5.json).

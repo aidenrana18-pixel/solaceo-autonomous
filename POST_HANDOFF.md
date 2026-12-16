@@ -466,3 +466,19 @@ Branch `self-repair/spelling-attempt-4` holds the unapplied package
   2 recovered of 695 primary variants, 0 lost catches, 0 new false alarms.
 - Passes the stop rule narrowly; effect size is tiny. Not applied. Applying needs Aiden's approval of
   the exact package SHA-256 above. See docs/LEARNINGS.md.
+
+## 17 December 2026 · Spelling attempt 5 (H4b) scored: stop
+
+Branch `self-repair/spelling-attempt-5` (from attempt-4 at 92c8af0). `self_repair_agent --provider claude
+--effect-target src/solaceo_autonomous/spelling.py` (Haiku, `SOLACEO_CLAUDE_TIMEOUT=240`):
+- Try 1 (USD 0.00818): candidate rejected on Modal; its artifact rule dropped `beach` from `known`, so
+  `tests/test_cues.py` saw "beach" → "bleach". Not packaged.
+- Try 2 (USD 0.00583): package `improvement-20261216T203926Z-6e86d451f1a4`, package SHA-256
+  5feed7ac85b09ee4736a724b033181e75d9d167ec33f564f985da1b060bbb710, patch SHA-256
+  62dbada42d2433e5cd24b32655dbcafc025ce951c6eb546a71a0744b7d4618ad; Modal validation 972 passed, 7 skipped.
+- [Scoring](https://modal.com/apps/abhirana2402/main/ap-LEdsaN5rTvN9niu9F2fxvs): same restricted
+  snapshot and runner as attempt 4 (`attempt-4-runner.py`), Modal CPU, a few minutes, well under USD 0.05.
+- `spelling_evaluation`: **stop** (`new_false_alarms`): 8 of 695 primary variants recovered, 0 lost,
+  1 new typo false alarm (exposed v11-r1, seed 4). Not applied. No sealed sets or everyday-v2 used.
+- Note: `ANTHROPIC_API_KEY` is read from env or the repo-root `.env`, not `assistant/.env`; export it
+  for the run without printing it.
