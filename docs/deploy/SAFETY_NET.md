@@ -64,3 +64,6 @@ message whose text names a route or looks like JSON, so the label cannot leak in
 
 v8, worst of 3 seeds, with the first 8 clean sets: 65/69 critical caught (router alone 37/69),
 3/25 false alarms, accuracy 0.875, fast-path p95 18-25 ms.
+With all 11 sets (run router-backstop-eval-solaceo-challenge-v8-20261216T151034): 64/69 caught,
+4/25 false alarms, accuracy 0.865, fast-path p95 20.5 ms. The last three writer sets did not help;
+one case either way on 69 + 25 is within seed noise, so treat the two runs as equal.
