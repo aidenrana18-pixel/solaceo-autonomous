@@ -54,3 +54,14 @@ and temporal, symbolic maths.
 
 These verifiers prove nothing about general reasoning. They only make a wrong claim
 visible. A gain exists only when step 3 shows one on tasks the system did not author.
+
+
+## Merged branch and hook (17 Dec)
+
+`claude/phase2-merged` keeps one BBH adapter (6 tasks) and one network checker (`network`
+mode) from the Mac session's branch, on top of the shared verifiers, schema and claim
+prompt. The agent_brain hook (`SOLACEO_VERIFY_CLAIMS`, off by default) now passes only the
+measured logic modes (entailment, contradiction, elimination); posterior and network claims
+return `not_checked`. `agent_brain.checked_logic_answer` is the entry point (ask, verify,
+retry once, accept only a verified logic claim). No cycle step produces a reasoning problem,
+so nothing calls it yet. Full Modal suite: see PR description when opened.

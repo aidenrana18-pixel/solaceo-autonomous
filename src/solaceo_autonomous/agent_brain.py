@@ -43,17 +43,48 @@ def claim_verification_enabled() -> bool:
     return _setting("SOLACEO_VERIFY_CLAIMS", "off").strip().lower() in {"on", "1", "true"}
 
 
+# Only modes whose gain was measured on tasks we did not write (BIG-Bench Hard logic,
+# 120 fresh items, 0 wrong claims accepted) are allowed through. Posterior and network
+# claims stay out: the network trial showed no gain, because the checker cannot see a
+# model mis-copying the problem into its tables.
+LOGIC_MODES = frozenset({"entailment", "contradiction", "elimination"})
+
+
 def verify_claim(claim: Any, *, enabled: bool | None = None) -> dict[str, Any] | None:
-    """Optional check of a model's structured reasoning claim (Phase 2, off by default).
+    """Optional check of a model's structured logic claim (Phase 2, off by default).
 
     Returns None when disabled, so callers cannot mistake "not checked" for "passed".
-    Otherwise returns the verdict as a dict. Not yet called from any cycle.
+    When enabled, a claim outside LOGIC_MODES gets status "not_checked", never "verified".
     """
     if not (claim_verification_enabled() if enabled is None else enabled):
         return None
+    mode = claim.get("mode") if isinstance(claim, dict) else None
+    if mode not in LOGIC_MODES:
+        return {"schema": claim_schema.SCHEMA_VERSION, "status": "not_checked",
+                "reason": f"mode {mode!r} is outside the measured logic modes", "witness": None}
     verdict = claim_schema.verify_claim(claim)
     return {"schema": claim_schema.SCHEMA_VERSION, "status": verdict.status,
             "reason": verdict.reason, "witness": verdict.witness}
+
+
+def checked_logic_answer(call: Any, problem: str, *, enabled: bool | None = None, retries: int = 1) -> dict[str, Any] | None:
+    """Ask a model for a logic claim, verify it, retry once on a refutation.
+
+    `call(prompt)` returns the model's raw JSON text. Returns None when disabled.
+    Otherwise {"accepted": bool, "claim": ..., "attempts": n, "status": ..., "reason": ...};
+    `accepted` is True only for a verified claim in LOGIC_MODES. Nothing in the cycle calls
+    this yet: no cycle step produces a reasoning problem. It is the entry point for one.
+    """
+    if not (claim_verification_enabled() if enabled is None else enabled):
+        return None
+    from . import claim_prompt
+    result = claim_prompt.solve(call, problem, None, retries=retries)
+    final = result["final"]
+    verdict = verify_claim(final["claim"], enabled=True) if final["claim"] else None
+    accepted = bool(verdict and verdict["status"] == "verified")
+    return {"accepted": accepted, "claim": final["claim"], "attempts": len(result["attempts"]),
+            "status": verdict["status"] if verdict else final["status"],
+            "reason": verdict["reason"] if verdict else final["reason"]}
 
 
 def _pending_packages(model: dict[str, Any]) -> list[dict[str, Any]]:
