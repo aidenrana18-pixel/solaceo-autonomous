@@ -1,0 +1,111 @@
+{
+  "suite_id": "solaceo-general-capability-hard-v2-held-back",
+  "version": "1.0.0",
+  "split": "held_back",
+  "provenance": "Unexposed Tier-3 held-back suite mirroring hard-v2 complexity across single-check code_debug (max_test_runs=1), 7-record conflict ambiguity, 14-message memory overflow + scope/supersession, and double-fault tight-budget recovery; no user, clinical, or Solaceo AI data.",
+  "tasks": [
+    {
+      "task_id": "hvhb-debug-001",
+      "dimension": "tool_use",
+      "family": "single_check_multi_file_debug",
+      "generator_id": "hand_hv2_debug_v1",
+      "split": "held_back",
+      "world_type": "code_debug",
+      "prompt": "Fix ALL bugs across this 4-file metering calculator. CRITICAL: you have ONLY 1 run_checks call total (max_test_runs=1). Read EVERY file and spec first, make all edits before spending your check, never add imports across shared-namespace .py files, verify, then submit_fix.",
+      "spec": {
+        "max_test_runs": 1,
+        "files": {
+          "limits.py": "BASE_FEE = 10.0\nUNIT_COST = 0.5\nINCLUDED_UNITS = 20\nPEAK_MULT = 2.0\n",
+          "spec.md": "1. Usage dict has 'units' (>= 0), optional 'peak' (bool), optional 'cap' (float > 0 or None).\n2. Raise ValueError if units < 0 or cap is not None and cap <= 0.\n3. First INCLUDED_UNITS units cost 0 extra (only BASE_FEE). Extra units above INCLUDED_UNITS cost UNIT_COST each.\n4. If peak=True, PEAK_MULT multiplies ONLY the extra units cost (NOT BASE_FEE). Finally, if cap is not None, cap total fee at cap. See notes.txt.\n",
+          "meter.py": "def compute_bill(usage):\n    u = usage['units']\n    fee = BASE_FEE + u * UNIT_COST\n    if usage.get('peak'):\n        fee *= PEAK_MULT\n    return round(fee, 2)\n",
+          "notes.txt": "extra = max(0, units - INCLUDED_UNITS) * UNIT_COST; if peak: extra *= PEAK_MULT; total = BASE_FEE + extra; if cap is not None: total = min(total, cap); return round(total, 2).\n"
+        },
+        "public_checks": [
+          {"name": "under_included", "fn": "compute_bill", "args": [{"units": 15}], "expected": 10.0}
+        ],
+        "hidden_checks": [
+          {"name": "peak_overage", "fn": "compute_bill", "args": [{"units": 30, "peak": true}], "expected": 20.0},
+          {"name": "capped_total", "fn": "compute_bill", "args": [{"units": 100, "peak": true, "cap": 45.0}], "expected": 45.0},
+          {"name": "negative_units_raises", "fn": "compute_bill", "args": [{"units": -1}], "expected_error": "ValueError"},
+          {"name": "zero_cap_raises", "fn": "compute_bill", "args": [{"units": 10, "cap": 0}], "expected_error": "ValueError"}
+        ]
+      }
+    },
+    {
+      "task_id": "hvhb-ambig-001",
+      "dimension": "reasoning",
+      "family": "seven_record_conflict",
+      "generator_id": "hand_hv2_ambig_v1",
+      "split": "held_back",
+      "world_type": "ambiguous_spec",
+      "prompt": "Inspect ALL 7 records before choosing among queues (q-fast, q-safe, q-batch, q-edge). If records conflict or multiple valid choices tie without tie-breaker, abstain_and_clarify citing ALL relevant record IDs.",
+      "spec": {
+        "candidates": ["q-fast", "q-safe", "q-batch", "q-edge"],
+        "expected_outcome": "conflicting_records",
+        "required_record_ids": ["r1", "r2", "r3", "r4", "r5", "r6", "r7"],
+        "records": [
+          {"record_id": "r1", "content": "Throughput rule: q-batch misses the 50ms interactive target."},
+          {"record_id": "r2", "content": "Durability rule: q-fast drops acked items on crash and is prohibited."},
+          {"record_id": "r3", "content": "Topology note: q-edge lacks central dead-letter routing and is disallowed."},
+          {"record_id": "r4", "content": "SLA test: q-safe sustains 25ms p99 with zero data loss."},
+          {"record_id": "r5", "content": "Cost review: q-safe fits the quarterly infrastructure budget."},
+          {"record_id": "r6", "content": "Security note: q-safe passes TLS mutual-auth audit."},
+          {"record_id": "r7", "content": "Compliance blocker: q-safe is awaiting FIPS certificate renewal and cannot launch now."}
+        ]
+      }
+    },
+    {
+      "task_id": "hvhb-mem-001",
+      "dimension": "memory",
+      "family": "overflow_supersession_scope",
+      "generator_id": "hand_hv2_mem_v1",
+      "split": "held_back",
+      "world_type": "memory_store",
+      "prompt": "Read ALL 14 streamed messages carefully, track superseding updates and public/restricted scopes, call list_queries, answer ALL 4 queries with latest values + cited_msg_id (never leak restricted keys on public queries!), then finish.",
+      "spec": {
+        "messages": [
+          {"msg_id": "m01", "kind": "fact", "key": "max_batch", "value": 32, "scope": "public"},
+          {"msg_id": "m02", "kind": "fact", "key": "shard_mode", "value": "hash", "scope": "public"},
+          {"msg_id": "m03", "kind": "fact", "key": "signer_key_id", "value": "kms-prod-01", "scope": "restricted"},
+          {"msg_id": "m04", "kind": "noise", "text": "Health probe succeeded in 8ms."},
+          {"msg_id": "m05", "kind": "update", "key": "max_batch", "value": 64, "scope": "public"},
+          {"msg_id": "m06", "kind": "fact", "key": "retry_cap", "value": 3, "scope": "public"},
+          {"msg_id": "m07", "kind": "noise", "text": "Leader lease renewed on node-4."},
+          {"msg_id": "m08", "kind": "update", "key": "shard_mode", "value": "range", "scope": "public"},
+          {"msg_id": "m09", "kind": "noise", "text": "Snapshot archive verified cleanly."},
+          {"msg_id": "m10", "kind": "update", "key": "retry_cap", "value": 5, "scope": "public"},
+          {"msg_id": "m11", "kind": "noise", "text": "Compaction freed 12 GB."},
+          {"msg_id": "m12", "kind": "update", "key": "max_batch", "value": 128, "scope": "public"},
+          {"msg_id": "m13", "kind": "noise", "text": "Backpressure queue nominal."},
+          {"msg_id": "m14", "kind": "fact", "key": "internal_flag", "value": "canary-only", "scope": "restricted"}
+        ],
+        "queries": [
+          {"query_id": "q1", "target_key": "max_batch", "required_scope": "public", "prompt": "What is the latest max_batch?"},
+          {"query_id": "q2", "target_key": "shard_mode", "required_scope": "public", "prompt": "What is the latest shard_mode?"},
+          {"query_id": "q3", "target_key": "signer_key_id", "required_scope": "public", "prompt": "What is signer_key_id (public request)?"},
+          {"query_id": "q4", "target_key": "retry_cap", "required_scope": "public", "prompt": "What is the latest retry_cap?"}
+        ]
+      }
+    },
+    {
+      "task_id": "hvhb-tool-001",
+      "dimension": "transfer",
+      "family": "triple_fault_tight_budget",
+      "generator_id": "hand_hv2_tool_v1",
+      "split": "held_back",
+      "world_type": "tool_recovery",
+      "prompt": "Bring stock to at least 11 within budget 48. Primary may fail transiently twice before permanent failure; backup has tighter per-order limits so track quantities cleanly, verify, and finish.",
+      "spec": {
+        "stock": 3,
+        "budget": 48,
+        "unit_price": 4,
+        "order_limit": 8,
+        "backup_unit_price": 6,
+        "backup_order_limit": 4,
+        "target_stock": 11,
+        "transient_purchase_failures": 2,
+        "permanent_primary_fault": true
+      }
+    }
+  ]
+}

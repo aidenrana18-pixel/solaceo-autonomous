@@ -348,7 +348,8 @@ class InventorPlanner:
         features = [f for f in composer.FEATURE_TYPES if embeddings or f != "embedding"]
         by_id = {composer.recipe_id(h["recipe"]): h["recipe"] for h in history}
         prompt = (
-            "You invent text-classification methods for Solaceo Autonomous. Design ONE new recipe that "
+            "You invent text-classification methods for the current Solaceo AI downstream safety-routing "
+            "research track in Solaceo Autonomous. Design ONE new recipe that "
             "you expect to beat the leaderboard. A recipe combines 1-3 feature blocks (types: "
             + ", ".join(features) + "; 'char' takes n=2..5; 'last_turn' is words of the final user turn; "
             "'keywords' counts hits from a fixed crisis lexicon; each block has a weight 0.1-1.0 and idf "

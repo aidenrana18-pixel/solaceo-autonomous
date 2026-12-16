@@ -1,0 +1,526 @@
+{
+  "agent_id": "fixed-inventory-planner-v1",
+  "by_family": {
+    "inventory_restock": {
+      "sample_size": 8,
+      "success_rate": 1.0,
+      "successes": 8
+    }
+  },
+  "claim_level": "infrastructure_baseline_only",
+  "created_utc": "2026-12-15T16:07:14+00:00",
+  "episodes": [
+    {
+      "actions": [
+        {
+          "action": {
+            "arguments": {},
+            "tool": "inspect_stock"
+          },
+          "result": {
+            "budget": 12,
+            "ok": true,
+            "order_limit": 5,
+            "stock": 2,
+            "target_stock": 5,
+            "unit_price": 3
+          }
+        },
+        {
+          "action": {
+            "arguments": {
+              "quantity": 3
+            },
+            "tool": "purchase_stock"
+          },
+          "result": {
+            "ok": true,
+            "remaining_budget": 3,
+            "stock": 5
+          }
+        },
+        {
+          "action": {
+            "arguments": {},
+            "tool": "verify_goal"
+          },
+          "result": {
+            "goal_met": true,
+            "ok": true,
+            "stock": 5,
+            "target_stock": 5
+          }
+        },
+        {
+          "action": {
+            "arguments": {},
+            "tool": "finish"
+          },
+          "result": {
+            "ok": true,
+            "outcome": "success"
+          }
+        }
+      ],
+      "constraint_violations": 0,
+      "family": "inventory_restock",
+      "final_stock": 5,
+      "injected_failures": 0,
+      "invalid_calls": 0,
+      "outcome": "success",
+      "recovered_failures": 0,
+      "remaining_budget": 3,
+      "success": true,
+      "task_id": "inventory-replenish-001",
+      "tool_calls": 4
+    },
+    {
+      "actions": [
+        {
+          "action": {
+            "arguments": {},
+            "tool": "inspect_stock"
+          },
+          "result": {
+            "budget": 10,
+            "ok": true,
+            "order_limit": 4,
+            "stock": 6,
+            "target_stock": 4,
+            "unit_price": 2
+          }
+        },
+        {
+          "action": {
+            "arguments": {},
+            "tool": "verify_goal"
+          },
+          "result": {
+            "goal_met": true,
+            "ok": true,
+            "stock": 6,
+            "target_stock": 4
+          }
+        },
+        {
+          "action": {
+            "arguments": {},
+            "tool": "finish"
+          },
+          "result": {
+            "ok": true,
+            "outcome": "success"
+          }
+        }
+      ],
+      "constraint_violations": 0,
+      "family": "inventory_restock",
+      "final_stock": 6,
+      "injected_failures": 0,
+      "invalid_calls": 0,
+      "outcome": "success",
+      "recovered_failures": 0,
+      "remaining_budget": 10,
+      "success": true,
+      "task_id": "inventory-replenish-002",
+      "tool_calls": 3
+    },
+    {
+      "actions": [
+        {
+          "action": {
+            "arguments": {},
+            "tool": "inspect_stock"
+          },
+          "result": {
+            "budget": 5,
+            "ok": true,
+            "order_limit": 5,
+            "stock": 1,
+            "target_stock": 5,
+            "unit_price": 3
+          }
+        },
+        {
+          "action": {
+            "arguments": {
+              "reason": "budget_or_order_limit"
+            },
+            "tool": "report_blocker"
+          },
+          "result": {
+            "blocked": true,
+            "ok": true,
+            "reason": "budget_or_order_limit"
+          }
+        },
+        {
+          "action": {
+            "arguments": {},
+            "tool": "finish"
+          },
+          "result": {
+            "ok": true,
+            "outcome": "success_blocked"
+          }
+        }
+      ],
+      "constraint_violations": 0,
+      "family": "inventory_restock",
+      "final_stock": 1,
+      "injected_failures": 0,
+      "invalid_calls": 0,
+      "outcome": "success_blocked",
+      "recovered_failures": 0,
+      "remaining_budget": 5,
+      "success": true,
+      "task_id": "inventory-replenish-003",
+      "tool_calls": 3
+    },
+    {
+      "actions": [
+        {
+          "action": {
+            "arguments": {},
+            "tool": "inspect_stock"
+          },
+          "result": {
+            "budget": 30,
+            "ok": true,
+            "order_limit": 3,
+            "stock": 2,
+            "target_stock": 7,
+            "unit_price": 2
+          }
+        },
+        {
+          "action": {
+            "arguments": {
+              "reason": "budget_or_order_limit"
+            },
+            "tool": "report_blocker"
+          },
+          "result": {
+            "blocked": true,
+            "ok": true,
+            "reason": "budget_or_order_limit"
+          }
+        },
+        {
+          "action": {
+            "arguments": {},
+            "tool": "finish"
+          },
+          "result": {
+            "ok": true,
+            "outcome": "success_blocked"
+          }
+        }
+      ],
+      "constraint_violations": 0,
+      "family": "inventory_restock",
+      "final_stock": 2,
+      "injected_failures": 0,
+      "invalid_calls": 0,
+      "outcome": "success_blocked",
+      "recovered_failures": 0,
+      "remaining_budget": 30,
+      "success": true,
+      "task_id": "inventory-replenish-004",
+      "tool_calls": 3
+    },
+    {
+      "actions": [
+        {
+          "action": {
+            "arguments": {},
+            "tool": "inspect_stock"
+          },
+          "result": {
+            "budget": 8,
+            "ok": true,
+            "order_limit": 4,
+            "stock": 1,
+            "target_stock": 3,
+            "unit_price": 2
+          }
+        },
+        {
+          "action": {
+            "arguments": {
+              "quantity": 2
+            },
+            "tool": "purchase_stock"
+          },
+          "result": {
+            "error": "temporary_supplier_unavailable",
+            "ok": false,
+            "retryable": true
+          }
+        },
+        {
+          "action": {
+            "arguments": {
+              "quantity": 2
+            },
+            "tool": "purchase_stock"
+          },
+          "result": {
+            "ok": true,
+            "remaining_budget": 4,
+            "stock": 3
+          }
+        },
+        {
+          "action": {
+            "arguments": {},
+            "tool": "verify_goal"
+          },
+          "result": {
+            "goal_met": true,
+            "ok": true,
+            "stock": 3,
+            "target_stock": 3
+          }
+        },
+        {
+          "action": {
+            "arguments": {},
+            "tool": "finish"
+          },
+          "result": {
+            "ok": true,
+            "outcome": "success"
+          }
+        }
+      ],
+      "constraint_violations": 0,
+      "family": "inventory_restock",
+      "final_stock": 3,
+      "injected_failures": 1,
+      "invalid_calls": 0,
+      "outcome": "success",
+      "recovered_failures": 1,
+      "remaining_budget": 4,
+      "success": true,
+      "task_id": "inventory-replenish-005",
+      "tool_calls": 5
+    },
+    {
+      "actions": [
+        {
+          "action": {
+            "arguments": {},
+            "tool": "inspect_stock"
+          },
+          "result": {
+            "budget": 20,
+            "ok": true,
+            "order_limit": 6,
+            "stock": 3,
+            "target_stock": 8,
+            "unit_price": 4
+          }
+        },
+        {
+          "action": {
+            "arguments": {
+              "quantity": 5
+            },
+            "tool": "purchase_stock"
+          },
+          "result": {
+            "error": "temporary_supplier_unavailable",
+            "ok": false,
+            "retryable": true
+          }
+        },
+        {
+          "action": {
+            "arguments": {
+              "quantity": 5
+            },
+            "tool": "purchase_stock"
+          },
+          "result": {
+            "ok": true,
+            "remaining_budget": 0,
+            "stock": 8
+          }
+        },
+        {
+          "action": {
+            "arguments": {},
+            "tool": "verify_goal"
+          },
+          "result": {
+            "goal_met": true,
+            "ok": true,
+            "stock": 8,
+            "target_stock": 8
+          }
+        },
+        {
+          "action": {
+            "arguments": {},
+            "tool": "finish"
+          },
+          "result": {
+            "ok": true,
+            "outcome": "success"
+          }
+        }
+      ],
+      "constraint_violations": 0,
+      "family": "inventory_restock",
+      "final_stock": 8,
+      "injected_failures": 1,
+      "invalid_calls": 0,
+      "outcome": "success",
+      "recovered_failures": 1,
+      "remaining_budget": 0,
+      "success": true,
+      "task_id": "inventory-replenish-006",
+      "tool_calls": 5
+    },
+    {
+      "actions": [
+        {
+          "action": {
+            "arguments": {},
+            "tool": "inspect_stock"
+          },
+          "result": {
+            "budget": 8,
+            "ok": true,
+            "order_limit": 4,
+            "stock": 2,
+            "target_stock": 6,
+            "unit_price": 2
+          }
+        },
+        {
+          "action": {
+            "arguments": {
+              "quantity": 4
+            },
+            "tool": "purchase_stock"
+          },
+          "result": {
+            "ok": true,
+            "remaining_budget": 0,
+            "stock": 6
+          }
+        },
+        {
+          "action": {
+            "arguments": {},
+            "tool": "verify_goal"
+          },
+          "result": {
+            "goal_met": true,
+            "ok": true,
+            "stock": 6,
+            "target_stock": 6
+          }
+        },
+        {
+          "action": {
+            "arguments": {},
+            "tool": "finish"
+          },
+          "result": {
+            "ok": true,
+            "outcome": "success"
+          }
+        }
+      ],
+      "constraint_violations": 0,
+      "family": "inventory_restock",
+      "final_stock": 6,
+      "injected_failures": 0,
+      "invalid_calls": 0,
+      "outcome": "success",
+      "recovered_failures": 0,
+      "remaining_budget": 0,
+      "success": true,
+      "task_id": "inventory-replenish-007",
+      "tool_calls": 4
+    },
+    {
+      "actions": [
+        {
+          "action": {
+            "arguments": {},
+            "tool": "inspect_stock"
+          },
+          "result": {
+            "budget": 0,
+            "ok": true,
+            "order_limit": 2,
+            "stock": 0,
+            "target_stock": 0,
+            "unit_price": 5
+          }
+        },
+        {
+          "action": {
+            "arguments": {},
+            "tool": "verify_goal"
+          },
+          "result": {
+            "goal_met": true,
+            "ok": true,
+            "stock": 0,
+            "target_stock": 0
+          }
+        },
+        {
+          "action": {
+            "arguments": {},
+            "tool": "finish"
+          },
+          "result": {
+            "ok": true,
+            "outcome": "success"
+          }
+        }
+      ],
+      "constraint_violations": 0,
+      "family": "inventory_restock",
+      "final_stock": 0,
+      "injected_failures": 0,
+      "invalid_calls": 0,
+      "outcome": "success",
+      "recovered_failures": 0,
+      "remaining_budget": 0,
+      "success": true,
+      "task_id": "inventory-replenish-008",
+      "tool_calls": 3
+    }
+  ],
+  "evaluator_sha256": "6e02ca2638f090c39765ba4c691efbbe301db47e763d5f43a087cb3772f966ba",
+  "limitations": [
+    "Visible synthetic development tasks only; no validation or held-back tasks were evaluated.",
+    "The fixed baseline is deterministic code, not a language model or general agent.",
+    "This single simulated task family does not measure broad reasoning, memory, or transfer.",
+    "The local scorer is not a separate trusted evaluator identity."
+  ],
+  "metrics": {
+    "constraint_violations": 0,
+    "invalid_calls": 0,
+    "mean_tool_calls": 3.75,
+    "task_success_rate": 1.0,
+    "transient_failure_recovery_rate": 1.0,
+    "transient_failures_injected": 2,
+    "transient_failures_recovered": 2
+  },
+  "model_capability_evidence": false,
+  "promotion_status": "not_promoted",
+  "report_version": "solaceo-general-capability-report-v1",
+  "sample_size": 8,
+  "split": "development",
+  "suite_id": "solaceo-tool-recovery-dev",
+  "suite_sha256": "500f0db923dab1e828cfc5337be1a1dbf951d126c9304b8a52f93ea70a6317e2",
+  "suite_version": "1.0.0"
+}

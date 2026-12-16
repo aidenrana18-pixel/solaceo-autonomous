@@ -45,6 +45,7 @@ work in the cloud, billed per second, with $30 of free credit a month on the Sta
 | Unit tests and coverage floors | `bash scripts/run_on_modal.sh tests` | 2 CPU | under 1 cent |
 | One governed candidate cycle | `bash scripts/run_on_modal.sh candidate` | T4 GPU | 10-40 cents |
 | Safety ensemble report | `bash scripts/run_on_modal.sh ensemble` | T4 GPU | 20-60 cents |
+| Targeted red-team drafts | `bash scripts/run_on_modal.sh redteam` | T4 GPU | varies with generation and model download |
 
 On a GPU the 8B judge answers in about a second instead of 10-20 seconds on CPU, so judge-heavy
 runs that took an hour on a runner take minutes.
@@ -57,9 +58,10 @@ python3 -m modal setup          # opens the browser: approve the login
 bash scripts/run_on_modal.sh tests
 ```
 
-The script runs from a Mac checkout of this repo. It clones the pinned Solaceo AI router with the
-Mac's own git login (that repo is private), uploads both checkouts to Modal, and records the
-results on a `solaceo-results/modal-*` branch, the same as the Mac scripts.
+The script runs from a checkout of this repo. It clones the pinned Solaceo AI router, uploads both
+checkouts to Modal, and records evaluation results on a `solaceo-results/modal-*` branch. The
+`redteam` task returns unregistered draft messages to the checkout and does not push a results
+branch.
 
 ## Settings
 
@@ -72,5 +74,7 @@ Modal volume `solaceo-cache`, so only the first run downloads them.
 
 ## What goes to Modal
 
-Only this repository's code and registered synthetic datasets, plus the router code. No user,
-member or clinical data. See `docs/governance/DATA_FLOW_MODAL.md`.
+Only this repository's code and synthetic development data, plus the router code. The manual
+`redteam` task also sends its mechanism-only analysis artifact and any existing generated drafts;
+its new drafts return unregistered to the local checkout. No user, member or clinical data is sent.
+See `docs/governance/DATA_FLOW_MODAL.md`.

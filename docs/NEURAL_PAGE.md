@@ -1,6 +1,6 @@
 # The neural page: Solaceo Autonomous as a live brain
 
-`site/neural/` is a single static page that shows Solaceo Autonomous as a 3D brain. Each
+`site/neural/` contains a static neural map. The map shows Solaceo Autonomous as a 3D brain. Each
 region is one part of the system, with a percentage from 0 to 100. The higher the
 percentage, the more pathways grow from that region, the more links it makes to its
 neighbours, the more signals travel along them and the brighter it glows. A region with no
@@ -32,6 +32,11 @@ The top bar shows the overall average, the number of verified runs and whether t
 registry's hash chain is intact. Only runs whose pinned `summary.json` still matches its
 registry digest are counted.
 
+The JARVIS-style conversational interface is the separate local app in `assistant/`.
+It connects to Claude through the local Node bridge and queries the central coordinator
+directly. See its README for setup and available brain actions. It is not published with
+this static neural map.
+
 Build the numbers yourself:
 
 ```
@@ -42,7 +47,7 @@ cd site && python -m http.server 8000   # then open http://localhost:8000/neural
 ## How it stays live
 
 `.github/workflows/solaceo-neural.yml` rebuilds `status.json` on every push to `main` or to
-the rolling `solaceo-results` branch (whichever is ahead), and once an hour. It force-pushes
+the rolling `autonomous-results` branch (whichever is ahead), and every six hours. It force-pushes
 the page as a single commit to the `neural-site` branch. A static host that deploys that
 branch picks up every change. The page itself also re-reads `status.json` every minute.
 

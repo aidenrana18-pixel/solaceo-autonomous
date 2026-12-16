@@ -1,7 +1,7 @@
 [project]
 name = "solaceo-autonomous"
 version = "0.1.0"
-description = "Governed self-improvement engine for Solaceo AI"
+description = "Governed general intelligence research and self-improvement program"
 requires-python = ">=3.12"
 dependencies = []
 

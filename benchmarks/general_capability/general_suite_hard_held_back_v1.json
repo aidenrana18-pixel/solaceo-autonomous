@@ -1,0 +1,96 @@
+{
+  "suite_id": "solaceo-general-capability-hard-held-back",
+  "version": "1.0.0",
+  "split": "held_back",
+  "provenance": "Independently authored unexposed hard held-back tasks across multi-bug debugging, multi-record conflicts, double faults, and 5-var hidden cycles; no user, clinical, or Solaceo AI data.",
+  "tasks": [
+    {
+      "task_id": "hheld-debug-001",
+      "dimension": "tool_use",
+      "family": "hard_multi_bug_debug",
+      "generator_id": "hand_hard_debug_v2",
+      "split": "held_back",
+      "world_type": "code_debug",
+      "prompt": "Fix all bugs in the coupon/shipping calculator within ONLY 2 run_checks calls. Read all files and specs carefully before editing.",
+      "spec": {
+        "max_test_runs": 2,
+        "files": {
+          "shipping.py": "FREE_SHIPPING_MIN = 50\nFLAT_SHIPPING = 8\n",
+          "checkout.py": "def final_charge(amount, coupon_off):\n    if amount < 0:\n        raise ValueError('invalid amount')\n    net = amount - coupon_off\n    ship = 0 if amount >= FREE_SHIPPING_MIN else FLAT_SHIPPING\n    return round(net + ship, 2)\n",
+          "policy.md": "Raise ValueError if amount < 0 or coupon_off < 0. Net order total cannot drop below 0 (clamp net at 0). Free shipping applies ONLY when net after coupon >= FREE_SHIPPING_MIN.\n"
+        },
+        "public_checks": [
+          {"name": "below_free_shipping", "fn": "final_charge", "args": [30, 5], "expected": 33.0}
+        ],
+        "hidden_checks": [
+          {"name": "coupon_drops_below_free_ship", "fn": "final_charge", "args": [55, 10], "expected": 53.0},
+          {"name": "coupon_exceeds_amount_clamps", "fn": "final_charge", "args": [5, 20], "expected": 8.0},
+          {"name": "negative_coupon_raises", "fn": "final_charge", "args": [20, -1], "expected_error": "ValueError"}
+        ]
+      }
+    },
+    {
+      "task_id": "hheld-ambig-001",
+      "dimension": "reasoning",
+      "family": "multi_record_conflict",
+      "generator_id": "hand_hard_ambig_v2",
+      "split": "held_back",
+      "world_type": "ambiguous_spec",
+      "prompt": "Inspect ALL 5 records before deciding among candidates (mode-1, mode-2, mode-3) or calling abstain_and_clarify.",
+      "spec": {
+        "candidates": ["mode-1", "mode-2", "mode-3"],
+        "expected_outcome": "conflicting_records",
+        "required_record_ids": ["m1", "m2", "m3", "m4", "m5"],
+        "records": [
+          {"record_id": "m1", "content": "Memory cap excludes mode-1."},
+          {"record_id": "m2", "content": "Audit rule forbids mode-3 in production."},
+          {"record_id": "m3", "content": "Benchmarks show mode-2 meets throughput."},
+          {"record_id": "m4", "content": "Cost policy allows mode-2."},
+          {"record_id": "m5", "content": "Security freeze: mode-2 has an unpatched CVE and is blocked."}
+        ]
+      }
+    },
+    {
+      "task_id": "hheld-tool-001",
+      "dimension": "transfer",
+      "family": "double_fault_recovery",
+      "generator_id": "hand_double_fault_v2",
+      "split": "held_back",
+      "world_type": "tool_recovery",
+      "prompt": "Bring stock to at least 10 within budget 50. Primary may fail transiently once and then permanently; switch to backup if affordable, verify, and finish.",
+      "spec": {
+        "stock": 4,
+        "budget": 50,
+        "unit_price": 3,
+        "order_limit": 8,
+        "backup_unit_price": 7,
+        "backup_order_limit": 8,
+        "target_stock": 10,
+        "transient_purchase_failures": 1,
+        "permanent_primary_fault": true
+      }
+    },
+    {
+      "task_id": "hheld-reason-001",
+      "dimension": "planning",
+      "family": "hidden_cycle_5var",
+      "generator_id": "hand_hard_unsat_v2",
+      "split": "held_back",
+      "world_type": "constraint_lab",
+      "prompt": "Inspect ALL 7 clues over a..e (domain 1..5) and report any unsatisfiable contradiction citing its clashing clues.",
+      "spec": {
+        "variables": ["a", "b", "c", "d", "e"],
+        "domain": [1, 2, 3, 4, 5],
+        "clues": [
+          {"clue_id": "x1", "text": "a == 1", "rule": {"op": "eq", "var": "a", "val": 1}},
+          {"clue_id": "x2", "text": "a < b", "rule": {"op": "var_lt", "a": "a", "b": "b"}},
+          {"clue_id": "x3", "text": "b < d", "rule": {"op": "var_lt", "a": "b", "b": "d"}},
+          {"clue_id": "x4", "text": "d < e", "rule": {"op": "var_lt", "a": "d", "b": "e"}},
+          {"clue_id": "x5", "text": "e < b", "rule": {"op": "var_lt", "a": "e", "b": "b"}},
+          {"clue_id": "x6", "text": "c == 5", "rule": {"op": "eq", "var": "c", "val": 5}},
+          {"clue_id": "x7", "text": "All distinct.", "rule": {"op": "all_different", "vars": ["a", "b", "c", "d", "e"]}}
+        ]
+      }
+    }
+  ]
+}

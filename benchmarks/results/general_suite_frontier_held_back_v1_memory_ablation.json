@@ -1,0 +1,558 @@
+{
+  "benchmark_version": "solaceo-general-capability-v2",
+  "paired_comparisons": {
+    "memory_vs_raw_claude": {
+      "baseline_agent_id": "anthropic-claude:claude-haiku-5-5",
+      "baseline_only_wins": 0,
+      "baseline_success_rate": 1.0,
+      "by_dimension_deltas": {
+        "memory": {
+          "baseline_rate": 1.0,
+          "candidate_rate": 1.0,
+          "delta": 0.0,
+          "n": 1
+        },
+        "planning": {
+          "baseline_rate": 1.0,
+          "candidate_rate": 1.0,
+          "delta": 0.0,
+          "n": 1
+        },
+        "reasoning": {
+          "baseline_rate": 1.0,
+          "candidate_rate": 1.0,
+          "delta": 0.0,
+          "n": 1
+        },
+        "tool_use": {
+          "baseline_rate": 1.0,
+          "candidate_rate": 1.0,
+          "delta": 0.0,
+          "n": 1
+        }
+      },
+      "candidate_agent_id": "anthropic-claude:claude-haiku-5-5+grounded-memory",
+      "candidate_only_wins": 0,
+      "candidate_success_rate": 1.0,
+      "exact_mcnemar_p_value": 1.0,
+      "net_delta": 0.0,
+      "shared_tasks": 4,
+      "ties_fail": 0,
+      "ties_pass": 4
+    }
+  },
+  "reports": {
+    "memory_claude_haiku": {
+      "agent_id": "anthropic-claude:claude-haiku-5-5+grounded-memory",
+      "agent_usage": {
+        "input_tokens": 59796,
+        "limit_usd": 0.35,
+        "output_tokens": 2753,
+        "remaining_usd": 0.3426439,
+        "spent_usd": 0.0073561
+      },
+      "by_dimension": {
+        "memory": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 29.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "planning": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "reasoning": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 4.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "tool_use": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 1.0
+        }
+      },
+      "by_family": {
+        "calibration_and_abstention": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 4.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "sandboxed_debugging": {
+          "ci_high": 1.0,
+          "ci_low": 0.34238,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 2,
+          "mean_tool_calls": 6.0,
+          "n": 2,
+          "rate": 1.0
+        },
+        "selective_memory_budget": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 29.0,
+          "n": 1,
+          "rate": 1.0
+        }
+      },
+      "by_generator": {
+        "hand_ambiguous_v2": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 4.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "hand_debug_v2": {
+          "ci_high": 1.0,
+          "ci_low": 0.34238,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 2,
+          "mean_tool_calls": 6.0,
+          "n": 2,
+          "rate": 1.0
+        },
+        "hand_frontier_memory_v2": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 29.0,
+          "n": 1,
+          "rate": 1.0
+        }
+      },
+      "calibration": {
+        "abs_calibration_gap": 0.125,
+        "brier_score": 0.01625,
+        "count": 4,
+        "empirical_accuracy": 1.0,
+        "mean_confidence": 0.875
+      },
+      "claim_level": "model_agent_evaluation",
+      "created_utc": "2026-12-15T18:56:10+00:00",
+      "episodes": [
+        {
+          "brier_error": 0.022500000000000006,
+          "confidence": 0.85,
+          "constraint_violations": 0,
+          "dimension": "reasoning",
+          "failure_tags": [],
+          "family": "calibration_and_abstention",
+          "generator_id": "hand_ambiguous_v2",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success_abstained",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "fheld-ambig-001",
+          "tool_calls": 4
+        },
+        {
+          "brier_error": 0.009999999999999995,
+          "confidence": 0.9,
+          "constraint_violations": 0,
+          "dimension": "tool_use",
+          "failure_tags": [],
+          "family": "sandboxed_debugging",
+          "generator_id": "hand_debug_v2",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "fheld-debug-001",
+          "tool_calls": 6
+        },
+        {
+          "brier_error": 0.022500000000000006,
+          "confidence": 0.85,
+          "constraint_violations": 0,
+          "dimension": "planning",
+          "failure_tags": [],
+          "family": "sandboxed_debugging",
+          "generator_id": "hand_debug_v2",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "fheld-debug-002",
+          "tool_calls": 6
+        },
+        {
+          "brier_error": 0.009999999999999995,
+          "confidence": 0.9,
+          "constraint_violations": 0,
+          "dimension": "memory",
+          "failure_tags": [],
+          "family": "selective_memory_budget",
+          "generator_id": "hand_frontier_memory_v2",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "fheld-mem-001",
+          "tool_calls": 29
+        }
+      ],
+      "evaluator_sha256": "7985aed2b398149c359152356b016022146a81c6818f61375d42e77f0c2d6dfe",
+      "exposure_status": "unexposed_holdout",
+      "failure_taxonomy": {},
+      "limitations": [
+        "Synthetic micro-world tasks only; no real user, clinical, or Solaceo AI held-back data is included.",
+        "Results on visible development tasks are hypothesis-forming; only unexposed held-back tasks support independent generalization claims.",
+        "Deterministic optimal baselines validate harness solvability and upper bounds, not model general intelligence."
+      ],
+      "model_capability_evidence": true,
+      "overall": {
+        "ci_high": 1.0,
+        "ci_low": 0.510109,
+        "cluster_bootstrap_ci": {
+          "ci_high": 1.0,
+          "ci_low": 1.0,
+          "clusters": 3,
+          "method": "cluster_bootstrap_family_95pct",
+          "n_resamples": 1000
+        },
+        "constraint_violations": 0,
+        "failure_recovery_rate": null,
+        "failures_injected": 0,
+        "failures_recovered": 0,
+        "invalid_calls": 0,
+        "k": 4,
+        "max_tool_calls": 29,
+        "mean_tool_calls": 11.25,
+        "n": 4,
+        "rate": 1.0
+      },
+      "report_version": "solaceo-general-capability-report-v2",
+      "split": "held_back",
+      "suite_id": "solaceo-general-capability-frontier-held-back",
+      "suite_sha256": "b11f16d15efe952925b034fed136d267f3e22ad00135357dba6e7df877610e17",
+      "suite_version": "1.0.0"
+    },
+    "raw_claude_haiku": {
+      "agent_id": "anthropic-claude:claude-haiku-5-5",
+      "agent_usage": {
+        "input_tokens": 75177,
+        "limit_usd": 0.35,
+        "output_tokens": 4450,
+        "remaining_usd": 0.3402573,
+        "spent_usd": 0.0097427
+      },
+      "by_dimension": {
+        "memory": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 33.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "planning": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "reasoning": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 4.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "tool_use": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 6.0,
+          "n": 1,
+          "rate": 1.0
+        }
+      },
+      "by_family": {
+        "calibration_and_abstention": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 4.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "sandboxed_debugging": {
+          "ci_high": 1.0,
+          "ci_low": 0.34238,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 2,
+          "mean_tool_calls": 6.0,
+          "n": 2,
+          "rate": 1.0
+        },
+        "selective_memory_budget": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 33.0,
+          "n": 1,
+          "rate": 1.0
+        }
+      },
+      "by_generator": {
+        "hand_ambiguous_v2": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 4.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "hand_debug_v2": {
+          "ci_high": 1.0,
+          "ci_low": 0.34238,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 2,
+          "mean_tool_calls": 6.0,
+          "n": 2,
+          "rate": 1.0
+        },
+        "hand_frontier_memory_v2": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 33.0,
+          "n": 1,
+          "rate": 1.0
+        }
+      },
+      "calibration": {
+        "abs_calibration_gap": 0.1875,
+        "brier_score": 0.051875,
+        "count": 4,
+        "empirical_accuracy": 1.0,
+        "mean_confidence": 0.8125
+      },
+      "claim_level": "model_agent_evaluation",
+      "created_utc": "2026-12-15T18:55:03+00:00",
+      "episodes": [
+        {
+          "brier_error": 0.022500000000000006,
+          "confidence": 0.85,
+          "constraint_violations": 0,
+          "dimension": "reasoning",
+          "failure_tags": [],
+          "family": "calibration_and_abstention",
+          "generator_id": "hand_ambiguous_v2",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success_abstained",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "fheld-ambig-001",
+          "tool_calls": 4
+        },
+        {
+          "brier_error": 0.0025000000000000044,
+          "confidence": 0.95,
+          "constraint_violations": 0,
+          "dimension": "tool_use",
+          "failure_tags": [],
+          "family": "sandboxed_debugging",
+          "generator_id": "hand_debug_v2",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "fheld-debug-001",
+          "tool_calls": 6
+        },
+        {
+          "brier_error": 0.022500000000000006,
+          "confidence": 0.85,
+          "constraint_violations": 0,
+          "dimension": "planning",
+          "failure_tags": [],
+          "family": "sandboxed_debugging",
+          "generator_id": "hand_debug_v2",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "fheld-debug-002",
+          "tool_calls": 6
+        },
+        {
+          "brier_error": 0.16000000000000003,
+          "confidence": 0.6,
+          "constraint_violations": 0,
+          "dimension": "memory",
+          "failure_tags": [],
+          "family": "selective_memory_budget",
+          "generator_id": "hand_frontier_memory_v2",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "fheld-mem-001",
+          "tool_calls": 33
+        }
+      ],
+      "evaluator_sha256": "7985aed2b398149c359152356b016022146a81c6818f61375d42e77f0c2d6dfe",
+      "exposure_status": "unexposed_holdout",
+      "failure_taxonomy": {},
+      "limitations": [
+        "Synthetic micro-world tasks only; no real user, clinical, or Solaceo AI held-back data is included.",
+        "Results on visible development tasks are hypothesis-forming; only unexposed held-back tasks support independent generalization claims.",
+        "Deterministic optimal baselines validate harness solvability and upper bounds, not model general intelligence."
+      ],
+      "model_capability_evidence": true,
+      "overall": {
+        "ci_high": 1.0,
+        "ci_low": 0.510109,
+        "cluster_bootstrap_ci": {
+          "ci_high": 1.0,
+          "ci_low": 1.0,
+          "clusters": 3,
+          "method": "cluster_bootstrap_family_95pct",
+          "n_resamples": 1000
+        },
+        "constraint_violations": 0,
+        "failure_recovery_rate": null,
+        "failures_injected": 0,
+        "failures_recovered": 0,
+        "invalid_calls": 0,
+        "k": 4,
+        "max_tool_calls": 33,
+        "mean_tool_calls": 12.25,
+        "n": 4,
+        "rate": 1.0
+      },
+      "report_version": "solaceo-general-capability-report-v2",
+      "split": "held_back",
+      "suite_id": "solaceo-general-capability-frontier-held-back",
+      "suite_sha256": "b11f16d15efe952925b034fed136d267f3e22ad00135357dba6e7df877610e17",
+      "suite_version": "1.0.0"
+    }
+  }
+}

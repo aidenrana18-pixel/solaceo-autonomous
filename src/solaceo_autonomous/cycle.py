@@ -234,11 +234,50 @@ class ModelPlanner:
 
     def plan(self, observation: dict[str, Any]) -> Plan:
         runs = observation["completed_runs"]
-        focus = [r for r in runs if self.dataset_id in r["dataset_ids"]] if self.dataset_id else runs
+        goal = self.goal
+        dataset_prefix = None
+        from .self_model import build_self_model, planner_context
+
+        self_model = build_self_model()
+        if self.goal.strip().lower() == "application-auto":
+            # Auto-select only within the scored Solaceo AI downstream-application
+            # track. This does not select Solaceo Autonomous's program-level GAI work.
+            priority = self_model["next_research_priority"]
+            goal = priority["goal"]
+            dataset_prefix = priority.get("dataset_prefix")
+        if self.dataset_id:
+            focus = [r for r in runs if self.dataset_id in r["dataset_ids"]]
+        elif dataset_prefix:
+            # Never select a sealed/fresh test set for optimization. Only already
+            # exposed/used-as-development data can drive an automatic experiment.
+            from .test_set_ledger import ledger
+
+            eligible = {row["dataset_id"] for row in ledger()
+                        if row["status"] in {"development", "exposed", "used for selection"}}
+            focus = [r for r in runs if r["dataset_ids"] and set(r["dataset_ids"]).issubset(eligible)
+                     and any(ds.startswith(dataset_prefix) for ds in r["dataset_ids"])]
+        else:
+            focus = runs
         if not focus:
             raise CycleBlocked("No verified evidence yet; run a baseline cycle first.")
         evidence = {key: focus[-1][key] for key in EVIDENCE_FIELDS}
-        proposal = draft_proposal(self.provider, self.goal, evidence_summary=evidence)["proposal"]
+        compact_model = planner_context(self_model)
+        if self.goal.strip().lower() == "application-auto":
+            from . import grounded_memory
+
+            grounded_memory.sync_downstream_failure_memories()
+            mem = grounded_memory.retrieve_memories(
+                "downstream", allowed_scopes={"research_internal"}, limit=4
+            )
+            if mem["entries"]:
+                compact_model = {
+                    **compact_model,
+                    "grounded_downstream_failures": [
+                        {"claim": e["claim"], "source": e["provenance"]} for e in mem["entries"]
+                    ],
+                }
+        proposal = draft_proposal(self.provider, goal, evidence_summary=evidence,
+                                  self_model_summary=compact_model)["proposal"]
         dataset_id = proposal["dataset_version"].split("@", 1)[0]
         already_run = {
             model_id
@@ -453,7 +492,7 @@ def run_cycle(planner: Planner, *, operator_attests_development_only: bool) -> d
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run one governed Solaceo Autonomous cycle")
     parser.add_argument("--planner", choices=["baseline", "ladder", "benchmark", "router", "backstop", "backstop2", "backstop3", "backstop4", "backstop5", "backstop6", "backstop7", "backstop8", "backstop9", "backstop10", "backstop11", "backstop11-distilled", "backstop11-distilled-all", "backstop11-budget", "backstop11-background", "intent-logreg", *REPLY_PLANNERS, "gemini", "local"], default="baseline")
-    parser.add_argument("--goal", help="Research goal for the model planner")
+    parser.add_argument("--goal", help="Research goal; 'application-auto' selects from Solaceo AI track evidence")
     parser.add_argument("--dataset", help="Registered synthetic development dataset ID (baseline planner)")
     parser.add_argument("--label-field", default="strategy")
     parser.add_argument("--group-field", default="pair_id", help="Group to hold out together (benchmark planner)")

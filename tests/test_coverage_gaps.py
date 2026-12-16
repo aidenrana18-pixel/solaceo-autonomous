@@ -364,9 +364,11 @@ def test_proposal_preflight_remaining_blocker_branches():
     assert "limitations_not_carried_into_preflight_context" in res["warnings"]
 
 
-def test_planner_provider_cli_and_gemini_error_paths(env, monkeypatch, capsys):
+def test_planner_provider_cli_and_gemini_error_paths(env, monkeypatch, capsys, tmp_path):
     import urllib.error
-    from solaceo_autonomous import planner_provider
+    from solaceo_autonomous import planner_provider, research_planner
+
+    monkeypatch.setattr(research_planner, "INBOX", tmp_path / "planner_proposals")
 
     with pytest.raises(PlannerError, match="No model provider"):
         planner_provider.DisabledProvider().generate_proposal("goal text here")
