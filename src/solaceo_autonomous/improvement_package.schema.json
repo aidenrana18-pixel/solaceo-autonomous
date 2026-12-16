@@ -61,6 +61,16 @@
         "report_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
         "archive_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
         "base_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "provenance_signature": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["algorithm", "key_id", "sig"],
+          "properties": {
+            "algorithm": {"const": "hmac-sha256"},
+            "key_id": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
+            "sig": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+          }
+        },
         "checks": {
           "type": "array",
           "maxItems": 100,

@@ -35,6 +35,7 @@ from .general_benchmark_worlds import (
     WorldError,
     build_world,
 )
+from .run_provenance import sign_payload
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 BENCHMARK_DIR = REPO_ROOT / "benchmarks" / "general_capability"
@@ -222,7 +223,7 @@ def evaluate_agent(
         agent_usage=usage,
     )
     report["duration_seconds"] = duration_seconds
-    return report
+    return sign_payload(report)
 
 
 def run_baselines_and_compare(
@@ -248,7 +249,7 @@ def run_baselines_and_compare(
         claim_level="chance_baseline_only",
         allow_validation=allow_validation, evaluator_mode=evaluator_mode, manifest_path=manifest_path,
     )
-    return {
+    return sign_payload({
         "benchmark_version": "solaceo-general-capability-v2",
         "reports": {
             "optimal_symbolic": optimal,
@@ -260,7 +261,7 @@ def run_baselines_and_compare(
             "optimal_vs_seeded_random": paired_comparison(optimal, chance),
             "single_step_ablation_vs_seeded_random": paired_comparison(ablation, chance),
         },
-    }
+    })
 
 
 def validate_all_registered(
@@ -346,13 +347,13 @@ def main(argv: list[str] | None = None) -> int:
                 allow_validation=args.allow_validation,
                 evaluator_mode=args.evaluator_mode,
             )
-            output = {
+            output = sign_payload({
                 "benchmark_version": "solaceo-general-capability-v2",
                 "reports": {"raw_claude_haiku": raw_claude, "memory_claude_haiku": mem_claude},
                 "paired_comparisons": {
                     "memory_vs_raw_claude": paired_comparison(mem_claude, raw_claude),
                 },
-            }
+            })
         elif args.run_specialist_ablation:
             from .specialist_team import SpecialistBenchmarkAgent, UnifiedAdaptiveAgent
 
@@ -391,7 +392,7 @@ def main(argv: list[str] | None = None) -> int:
                     distill_and_prune_skills(mem_claude, baseline_report=raw_claude)
                 except Exception:
                     pass
-            output = {
+            output = sign_payload({
                 "benchmark_version": "solaceo-general-capability-v2",
                 "reports": {
                     "raw_claude_haiku": raw_claude,
@@ -407,7 +408,7 @@ def main(argv: list[str] | None = None) -> int:
                     "unified_vs_memory_claude": paired_comparison(unified_claude, mem_claude),
                     "unified_vs_specialist_claude": paired_comparison(unified_claude, spec_claude),
                 },
-            }
+            })
         else:
             baselines = run_baselines_and_compare(
                 args.suite,
@@ -422,7 +423,7 @@ def main(argv: list[str] | None = None) -> int:
                 allow_validation=args.allow_validation,
                 evaluator_mode=args.evaluator_mode,
             )
-            output = {
+            output = sign_payload({
                 **baselines,
                 "reports": {**baselines["reports"], "claude_haiku": claude_report},
                 "paired_comparisons": {
@@ -434,7 +435,7 @@ def main(argv: list[str] | None = None) -> int:
                         claude_report, baselines["reports"]["optimal_symbolic"]
                     ),
                 },
-            }
+            })
         rendered = json.dumps(output, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False) + "\n"
         if args.out:
             if args.out.exists() or args.out.is_symlink():

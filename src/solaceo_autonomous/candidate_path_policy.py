@@ -33,6 +33,7 @@ PROTECTED_SOURCE_BASENAMES = frozenset({
     "operations.py",
     "promotion_gate.py",
     "research_history.py",
+    "run_provenance.py",
     "scorecard.py",
     "self_model.py",
     "self_repair_agent.py",
@@ -52,7 +53,7 @@ PROTECTED_TEST_NAME_TOKENS = (
     "operational_capabilities", "world_edge", "workflow_planning", "sequential_roles",
     "fixed_prediction_scorer", "frontier_and_specialists", "improvement_package",
     "grounded_memory", "operations", "policy", "promotion", "research_history",
-    "scorecard", "self_model", "self_repair", "specialist",
+    "run_provenance", "scorecard", "self_model", "self_repair", "specialist",
     "trajectory", "ensemble", "evaluator", "evaluation", "skill_review",
 )
 

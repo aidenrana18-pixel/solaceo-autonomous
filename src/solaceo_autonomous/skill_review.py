@@ -14,6 +14,7 @@ from typing import Any
 
 from . import general_benchmark as gb
 from . import grounded_memory as gm
+from . import run_provenance
 
 
 SKILL_NAME = "reasoning-evidence-reconciliation"
@@ -55,7 +56,7 @@ def _episodes(report: Report) -> dict[str, Report]:
 
 def review_evidence_skill(
     comparisons: list[tuple[Report, Report]], *, activate: bool = False,
-    memory_path: Path = gm.DEFAULT_MEMORY_PATH,
+    require_signature: bool = False, memory_path: Path = gm.DEFAULT_MEMORY_PATH,
 ) -> Report:
     """Require repeated, regression-free gains for one ordered agent pair."""
     evidence: list[Report] = []
@@ -71,8 +72,14 @@ def review_evidence_skill(
         return result("ineligible", "Provide at least two development suite comparisons.")
     try:
         for baseline, candidate in comparisons:
-            base = gm._validate_development_report(baseline, role="baseline", require_comparison_metrics=True)
-            meta = gm._validate_development_report(candidate, role="candidate", require_comparison_metrics=True)
+            base = gm._validate_development_report(
+                baseline, role="baseline", require_comparison_metrics=True,
+                require_signature=require_signature,
+            )
+            meta = gm._validate_development_report(
+                candidate, role="candidate", require_comparison_metrics=True,
+                require_signature=require_signature,
+            )
             if base != meta:
                 return result("ineligible", "The paired suite and evaluator must match.")
             pair = (baseline["agent_id"].strip(), candidate["agent_id"].strip())
@@ -141,7 +148,10 @@ def _read_report(filename: str, key: str) -> Report:
             or path.stat().st_size > 8 * 1024 * 1024
             or any(marker in path.name.lower() for marker in ("held_back", "held-back", "holdout", "validation"))):
         raise ValueError("Invalid report path")
-    return json.loads(path.read_bytes())["reports"][key]
+    data = json.loads(path.read_bytes())
+    if isinstance(data, dict) and run_provenance.verify_payload(data) == "invalid":
+        raise ValueError("Invalid bundle provenance signature")
+    return data["reports"][key]
 
 
 def main(argv: list[str] | None = None, *, memory_path: Path = gm.DEFAULT_MEMORY_PATH) -> int:
@@ -149,11 +159,18 @@ def main(argv: list[str] | None = None, *, memory_path: Path = gm.DEFAULT_MEMORY
     parser.add_argument("--comparison", nargs=4, action="append", required=True,
                         metavar=("BASE_FILE", "BASE_KEY", "CANDIDATE_FILE", "CANDIDATE_KEY"))
     parser.add_argument("--activate", action="store_true", help="Store the checklist if eligible")
+    parser.add_argument("--require-signed", action="store_true",
+                        help="Require valid provenance_signature on compared reports")
     args = parser.parse_args(argv)
     try:
         comparisons = [(_read_report(a, key_a), _read_report(b, key_b))
                        for a, key_a, b, key_b in args.comparison]
-        review = review_evidence_skill(comparisons, activate=args.activate, memory_path=memory_path)
+        review = review_evidence_skill(
+            comparisons,
+            activate=args.activate,
+            require_signature=args.require_signed,
+            memory_path=memory_path,
+        )
     except (OSError, ValueError, KeyError, TypeError, RecursionError):
         parser.error("Unable to read the selected report or update research memory safely.")
     print(json.dumps(review, sort_keys=True, indent=2, allow_nan=False))

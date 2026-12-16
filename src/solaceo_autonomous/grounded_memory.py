@@ -21,6 +21,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, NoReturn
 
+from . import run_provenance
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MEMORY_PATH = REPO_ROOT / "runtime_state" / "memory.jsonl"
 
@@ -642,6 +644,7 @@ def _validate_development_report(
     role: str,
     manifest_path: Path | None = None,
     require_comparison_metrics: bool = False,
+    require_signature: bool = False,
 ) -> dict[str, str]:
     """Fail closed unless a benchmark report matches a registered dev suite and evaluator."""
     from . import general_benchmark as benchmark
@@ -651,6 +654,14 @@ def _validate_development_report(
 
     if not isinstance(report, dict):
         reject("report must be an object")
+    try:
+        sig_status = run_provenance.verify_payload(report)
+    except run_provenance.ProvenanceError as exc:
+        reject(f"provenance signature verification failed ({exc})")
+    if sig_status == "invalid":
+        reject("invalid provenance_signature")
+    if require_signature and sig_status != "verified":
+        reject("missing required provenance_signature")
     if report.get("report_version") != "solaceo-general-capability-report-v2":
         reject("unsupported or missing report_version")
     if report.get("split") != "development":
@@ -945,6 +956,7 @@ def distill_and_prune_skills(
     baseline_report: dict[str, Any] | None = None,
     memory_path: Path = DEFAULT_MEMORY_PATH,
     manifest_path: Path | None = None,
+    require_signature: bool = False,
 ) -> dict[str, Any]:
     """Distill dev-only failure patterns into skills and supersede regression-inducing skills."""
     dev_metadata = _validate_development_report(
@@ -952,6 +964,7 @@ def distill_and_prune_skills(
         role="candidate",
         manifest_path=manifest_path,
         require_comparison_metrics=baseline_report is not None,
+        require_signature=require_signature,
     )
     if baseline_report is not None:
         baseline_metadata = _validate_development_report(
@@ -959,6 +972,7 @@ def distill_and_prune_skills(
             role="baseline",
             manifest_path=manifest_path,
             require_comparison_metrics=True,
+            require_signature=require_signature,
         )
         if baseline_metadata != dev_metadata:
             raise GroundedMemoryError(

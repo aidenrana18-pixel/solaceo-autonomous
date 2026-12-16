@@ -42,6 +42,7 @@ APPROVAL_DIR_NAME = ".solaceo-approvals"
 MAX_PATCH_BYTES = 2_000_000
 MAX_PACKAGE_BYTES = 4_500_000
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+KEY_ID_RE = re.compile(r"^[0-9a-f]{16}$")
 COMMIT_RE = re.compile(r"^[0-9a-f]{40,64}$")
 GIT_PATH_RE = re.compile(r"^diff --git a/([^\s]+) b/([^\s]+)$")
 SAFE_PATH_RE = re.compile(r"^[A-Za-z0-9_./-]+$")
@@ -53,7 +54,10 @@ PACKAGE_FIELDS = {
 }
 OPTIONAL_PACKAGE_FIELDS = {"candidate_archive_sha256"}
 METADATA_FIELDS = {"summary", "rationale", "evidence", "risks", "rollback"}
-VALIDATION_FIELDS = {"status", "checks", "runner", "run_id", "report_sha256", "archive_sha256", "base_sha256"}
+VALIDATION_FIELDS = {
+    "status", "checks", "runner", "run_id", "report_sha256", "archive_sha256",
+    "base_sha256", "provenance_signature",
+}
 CHECK_FIELDS = {"name", "status", "details"}
 
 # These files implement or configure the outer trust boundary. Candidate code may
@@ -61,13 +65,17 @@ CHECK_FIELDS = {"name", "status", "details"}
 PROTECTED_SOURCE_FILES = {
     "policy.json", "control_plane.py", "schema_validation.py", "settings.py",
     "promotion_gate.py", "improvement_package.py", "improvement_package.schema.json",
-    "candidate_path_policy.py",
+    "candidate_path_policy.py", "run_provenance.py",
     "registry.jsonl", "reply_tracks.py",
 }
-PROTECTED_TEST_PARTS = {"policy", "sandbox", "promotion", "improvement_package", "control_plane", "reply_tracks"}
+PROTECTED_TEST_PARTS = {
+    "policy", "sandbox", "promotion", "improvement_package", "control_plane",
+    "reply_tracks", "run_provenance",
+}
 PROTECTED_PARTS = {
     ".git", ".env", "env", "secrets", "secret", "credentials", "credential",
     "sandbox", "kernel", "deploy", "deployment", "network-isolation", "modal",
+    "runtime_state", ".provenance.key",
 }
 PROTECTED_SUFFIXES = {".pem", ".key", ".p12", ".pfx", ".env"}
 
@@ -183,6 +191,23 @@ def _validate_validation(validation: Any) -> dict[str, Any]:
         if not isinstance(digest, str) or not SHA256_RE.fullmatch(digest):
             raise ImprovementPackageError(f"validation {field} is invalid.")
         clean[field] = digest
+    if "provenance_signature" in validation:
+        sig_obj = validation["provenance_signature"]
+        if (
+            not isinstance(sig_obj, dict)
+            or set(sig_obj) != {"algorithm", "key_id", "sig"}
+            or sig_obj.get("algorithm") != "hmac-sha256"
+            or not isinstance(sig_obj.get("key_id"), str)
+            or not KEY_ID_RE.fullmatch(sig_obj["key_id"])
+            or not isinstance(sig_obj.get("sig"), str)
+            or not SHA256_RE.fullmatch(sig_obj["sig"])
+        ):
+            raise ImprovementPackageError("validation provenance_signature is invalid.")
+        clean["provenance_signature"] = {
+            "algorithm": "hmac-sha256",
+            "key_id": sig_obj["key_id"],
+            "sig": sig_obj["sig"],
+        }
     if validation["status"] == "passed" and not {"archive_sha256", "base_sha256"}.issubset(clean):
         raise ImprovementPackageError("passed validation must bind both archive_sha256 and base_sha256.")
     return clean
@@ -293,13 +318,15 @@ def _patch_paths(root: Path, patch_text: str) -> list[str]:
 def _source_snapshot_sha256(root: Path) -> str:
     """Hash the repository source context, excluding generated research data."""
     excluded = {"datasets", "runs", "models", "data", "__pycache__", "improvement_packages",
-                "planner_proposals"}
+                "planner_proposals", "runtime_state", ".provenance.key"}
     digest = hashlib.sha256()
     roots = [root / name for name in ("src", "docs", "tests") if (root / name).is_dir()]
     files: list[Path] = []
     for source_root in roots:
         for path in source_root.rglob("*"):
             if any(part in excluded for part in path.relative_to(root).parts):
+                continue
+            if path.name == ".provenance.key":
                 continue
             if path.is_symlink():
                 raise ImprovementPackageError("Source snapshot contains a symlink; refusing ambiguous snapshot.")
