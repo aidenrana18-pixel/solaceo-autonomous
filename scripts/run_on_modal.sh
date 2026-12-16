@@ -7,6 +7,7 @@
 #   bash scripts/run_on_modal.sh ensemble                    # ensemble report on v8, v10-r1, v11-r1
 #   SETS=solaceo-everyday-v1 bash scripts/run_on_modal.sh ensemble
 #   bash scripts/run_on_modal.sh distill                     # new training messages + pathway router retrain, T4 GPU
+#   bash scripts/run_on_modal.sh redteam                     # targeted, unregistered drafts from failure analysis
 #
 # First time only: python3 -m pip install modal && python3 -m modal setup   (approve in the browser)
 # Check docs/TEST_SET_LEDGER.md before choosing a sealed set: scoring one uses it up.
@@ -30,6 +31,17 @@ export SOLACEO_MODAL_ROUTER_DIR="$AI_DIR"
 
 if [ "$TASK" = "tests" ]; then
   exec $MODAL run scripts/modal/solaceo_modal.py --task tests
+fi
+
+if [ "$TASK" = "redteam" ]; then
+  args=(--task redteam --writer "${WRITER:-qwen3:8b}"
+        --per-strategy "${PER_STRATEGY:-4}" --rounds "${ROUNDS:-1}"
+        --analysis-path "${ANALYSIS_PATH:-docs/reports/failure_analysis/leap-v2-multitask-worst-trajectory.json}"
+        --draft-out "${DRAFT_OUT:-datasets_authoring/red_team/leap-v2-targeted-drafts.jsonl}")
+  echo "== Targeted red-team drafts on Modal T4; output remains unregistered and local."
+  $MODAL run scripts/modal/solaceo_modal.py "${args[@]}"
+  echo "Drafts are local and unregistered. No results branch was pushed."
+  exit 0
 fi
 
 args=(--task "$TASK" --planner "${PLANNER:-backstop11-budget}" --dataset "${DATASET:-solaceo-challenge-v8}"
