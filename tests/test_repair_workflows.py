@@ -522,3 +522,32 @@ def test_prepare_validated_durable_enforces_effect_target_before_modal(tmp_path,
             state_dir=tmp_path / "tasks",
             effect_target=target,
         )
+
+
+def test_draft_patch_realigns_unique_miscounted_hunk_headers(tmp_path, monkeypatch):
+    target = "src/solaceo_autonomous/sample.py"
+    path = tmp_path / target
+    path.parent.mkdir(parents=True)
+    path.write_text("a = 1\nb = 2\nc = 3\nd = 4\ne = 5\n", encoding="utf-8")
+    monkeypatch.setattr(repair, "planner_context", lambda _m: {})
+
+    miscounted = (
+        f"diff --git a/{target} b/{target}\n"
+        f"--- a/{target}\n"
+        f"+++ b/{target}\n"
+        "@@ -99,3 +99,3 @@\n"
+        " c = 3\n"
+        "-d = 4\n"
+        "+d = 40\n"
+        " e = 5\n"
+    )
+    monkeypatch.setattr(repair, "_json", lambda *a, **kw: {
+        "patch": miscounted,
+        "summary": "Update d constant in sample module.",
+        "rationale": "Adjust constant d from 4 to 40.",
+        "risks": "Minimal isolated constant change.",
+        "rollback": "Revert d back to 4.",
+    })
+    out = repair.draft_patch(object(), "Change d to 40", {}, [target], "Sample only.", root=tmp_path, effect_target=target)
+    assert "@@ -3,3 +3,3 @@" in out["patch"]
+    assert out["changed_paths"] == [target]

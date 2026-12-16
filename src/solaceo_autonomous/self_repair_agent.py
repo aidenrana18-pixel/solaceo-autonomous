@@ -448,6 +448,76 @@ def _has_reachable_code_change(before: str, after: str) -> bool:
     return any(after_defs.get(name) != dump for name, dump in before_defs.items())
 
 
+def _realign_hunk_headers(root: Path, patch_text: str) -> str | None:
+    """Recompute ``@@`` hunk line numbers/counts when every hunk's old lines match uniquely."""
+    lines = patch_text.splitlines()
+    out: list[str] = []
+    i = 0
+    changed_any = False
+    while i < len(lines):
+        line = lines[i]
+        if line.startswith("diff --git "):
+            out.append(line)
+            i += 1
+            old_rel: str | None = None
+            new_rel: str | None = None
+            while i < len(lines) and not lines[i].startswith(("@@ ", "diff --git ")):
+                hdr = lines[i]
+                if hdr.startswith("--- a/"):
+                    old_rel = hdr[6:].split("\t", 1)[0]
+                elif hdr.startswith("--- /dev/null"):
+                    old_rel = None
+                elif hdr.startswith("+++ b/"):
+                    new_rel = hdr[6:].split("\t", 1)[0]
+                out.append(hdr)
+                i += 1
+            if old_rel is None or new_rel is None or old_rel != new_rel:
+                return None
+            target_path = root / old_rel
+            if target_path.is_symlink() or not target_path.is_file():
+                return None
+            file_lines = target_path.read_text(encoding="utf-8").splitlines()
+            cursor = 0
+            delta = 0
+            while i < len(lines) and lines[i].startswith("@@ "):
+                hunk_hdr = lines[i]
+                i += 1
+                body: list[str] = []
+                while i < len(lines) and not lines[i].startswith(("@@ ", "diff --git ")):
+                    if lines[i].startswith((" ", "-", "+", "\\")):
+                        body.append(lines[i])
+                    else:
+                        return None
+                    i += 1
+                old_block = [b[1:] for b in body if b.startswith((" ", "-"))]
+                new_block = [b[1:] for b in body if b.startswith((" ", "+"))]
+                if not old_block:
+                    return None
+                n_old = len(old_block)
+                matches = [
+                    pos for pos in range(cursor, len(file_lines) - n_old + 1)
+                    if file_lines[pos:pos + n_old] == old_block
+                ]
+                if len(matches) != 1:
+                    return None
+                pos = matches[0]
+                cursor = pos + n_old
+                old_start = pos + 1
+                new_start = pos + 1 + delta
+                new_hdr = f"@@ -{old_start},{n_old} +{new_start},{len(new_block)} @@"
+                if new_hdr != hunk_hdr:
+                    changed_any = True
+                delta += len(new_block) - n_old
+                out.append(new_hdr)
+                out.extend(body)
+            continue
+        out.append(line)
+        i += 1
+    if not changed_any:
+        return None
+    return "\n".join(out) + "\n"
+
+
 def _local_patch_preflight(root: Path, patch_data: dict[str, Any], *,
                            effect_target: str | None = None) -> str | None:
     """Dry-run `git apply --check` and Python AST parse in a temp copy without touching `root`."""
@@ -566,6 +636,20 @@ def draft_patch(provider: Any, goal: str, model: dict[str, Any],
             err = _local_patch_preflight(root, validated, effect_target=effect_target)
         else:
             err = _local_patch_preflight(root, validated) if local_preflight else None
+        if err and (local_preflight or effect_target is not None) and "SyntaxError" not in err and "Missing required source" not in err and "No reachable executable code" not in err:
+            realigned = _realign_hunk_headers(root, validated["patch"])
+            if realigned is not None:
+                candidate = dict(validated)
+                candidate["patch"] = realigned
+                candidate["patch_sha256"] = hashlib.sha256(realigned.encode("utf-8")).hexdigest()
+                recheck = (
+                    _local_patch_preflight(root, candidate, effect_target=effect_target)
+                    if effect_target is not None
+                    else _local_patch_preflight(root, candidate)
+                )
+                if not recheck:
+                    return candidate
+                err = recheck
         if not err:
             return validated
         if attempt == 0:
