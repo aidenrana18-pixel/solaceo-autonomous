@@ -60,3 +60,52 @@ outcomes. Report by event kind. Seek 30 comparable observations before
 interpreting calibration. At 50 model forecasts, stop if Brier score is
 greater than or equal to the observed base-rate baseline. Do not substitute
 individual test pairs for separate forecast events.
+
+## Causal simulation
+
+Supply a small structural model as JSON and run
+`PYTHONPATH=src python -m solaceo_autonomous.causal_simulation model.json`.
+
+```json
+{
+  "noise": {"instability": 0.2},
+  "equations": [
+    {"name": "retry", "parents": ["instability"], "outputs": [false, true]},
+    {"name": "failed", "parents": ["instability"], "outputs": [false, true]}
+  ],
+  "queries": {
+    "observed": {"target": "failed", "evidence": {"retry": true}},
+    "force_retry": {"target": "failed", "intervention": {"retry": true}},
+    "same_case_no_retry": {
+      "target": "failed", "evidence": {"retry": true}, "intervention": {"retry": false}
+    }
+  }
+}
+```
+
+The results are 1, 0.2 and 1 respectively. In this supplied model instability
+causes both retry and failure. The counterfactual infers the likely noise
+states from the factual evidence and reuses them after forcing no retry.
+Equations are ordered by dependency. List truth-table entries with False
+before True for each parent, varying the last parent's value fastest.
+The engine enumerates up to 12 independent Boolean noise variables and
+accepts at most 64 equations. The probabilities depend on the supplied graph,
+noise assumptions and truth tables. The repository import graph describes
+dependencies and provides no evidence about the effect of changing a module.
+
+## Second prospective check · Prioritize shorter import paths
+
+For six new development probes, the forecast records direct imports first,
+then tests separated by one intermediate module, then longer paths. The
+first two levels form the priority list. The complete graph remains visible.
+
+| Forecast | Observed pairs found | Extra pairs | Precision |
+|---|---:|---:|---:|
+| Direct imports | 22/38 | 1 | 95.7% |
+| Within two import edges | 38/38 | 45 | 45.8% |
+| Any import distance | 38/38 | 138 | 21.6% |
+
+The two-edge cutoff removed 93 of 138 extra suggestions on these modules.
+It retained all the measured execution in this run. That outcome can vary on
+other modules. See [paired results](reports/phase3/import-impact-distance.json)
+and the [Modal run](https://modal.com/apps/abhirana2402/main/ap-wYWkfyC9zkzMa8orhbAKTl).

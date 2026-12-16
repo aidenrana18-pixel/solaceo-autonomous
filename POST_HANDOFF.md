@@ -466,3 +466,14 @@ head 96f1b8b passed 1,073 tests with three skips. Resolved p-b4f71e5ea2 true.
 All four events were positive and differ in kind. They do not establish
 calibration or a learned model advantage. The evidence-only follow-up commit
 does not change runtime code.
+
+## 17 December 2026 · Phase 3 follow-up
+
+Prioritized test forecasts within two import edges. Across six additional
+development modules, the priority list found all 38 observed pairs and reduced
+extra pairs from 138 to 45. Direct imports found 22 with one extra. Full tests
+remain mandatory. Added a binary structural simulator for observations,
+interventions and counterfactuals, with tested confounding and mediation cases.
+The [full Modal suite](https://modal.com/apps/abhirana2402/main/ap-EUAX9nFSZwvd04Bm2u3UHf)
+passed 1,082 tests with two skips. Coverage was 87.8% overall and at least 90%
+in the safety modules. See docs/PHASE3_RESULTS.md for usage and limitations.

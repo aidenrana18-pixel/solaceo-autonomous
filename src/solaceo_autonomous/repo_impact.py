@@ -82,9 +82,11 @@ def forecast(root: Path, changes: Iterable[str]) -> dict:
                 if dependent not in paths:
                     paths[dependent] = [dependent, *paths[node]]
                     queue.append(dependent)
-        targets[change] = {t: paths[t] for t in sorted(tests.intersection(paths))}
+        targets[change] = {t: paths[t] for t in sorted(tests.intersection(paths), key=lambda test: (len(paths[test]), test))}
     return {"tree_sha256": fingerprint.hexdigest(), "targets": targets, "unknown": unknown,
-            "tests": sorted(tests), "full_suite_required": True}
+            "tests": sorted(tests), "full_suite_required": True,
+            "priority_tests": {target: [test for test, chain in paths.items() if len(chain) <= 3]
+                               for target, paths in targets.items()}}
 
 
 def _metrics(predicted: set[str], observed: set[str]) -> dict:
@@ -104,6 +106,10 @@ def compare(plan: dict, observed: dict[str, set[str]]) -> dict:
         direct = {test for test, chain in paths.items() if len(chain) <= 2}
         results[target] = {"status": "measured", "observed": sorted(actual),
                            "direct": _metrics(direct, actual),
+                           "within_two_edges": _metrics(
+                               {test for test, chain in paths.items() if len(chain) <= 3}, actual
+                           ),
+                           "ranked": sorted(paths, key=lambda test: (len(paths[test]), test)),
                            "transitive": _metrics(set(paths), actual)}
     return results
 

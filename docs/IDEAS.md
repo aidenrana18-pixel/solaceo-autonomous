@@ -86,3 +86,14 @@ Predeclare the new model and the existing claim and reasoning modules as probes.
 Compare direct imports against the transitive model. Keep the observed cases
 as development evidence. Stop on incomplete coverage and report unknowns.
 Do not pay for model forecasts until the deterministic baseline is recorded.
+
+## Phase 3 · Rank indirect test dependencies and simulate interventions
+
+Compare direct and all-path predictions with a two-edge cutoff on a new set
+of development modules. Retain longer paths as leads. Use a full Modal run
+to measure whether the cutoff reduces extra predictions and what it misses.
+
+Start causal simulation with explicit binary structural equations. Check
+interventions and counterfactuals against hand-calculated results, including
+confounding, mediation and impossible observations. Bound enumeration and
+reject incomplete models. Advance to memory consolidation after these checks.
