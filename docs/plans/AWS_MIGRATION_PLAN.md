@@ -4,6 +4,9 @@ Status: proposal for Aiden's review, 2026-12-17. Nothing has been created in AWS
 merged or changed. Every step below waits for Aiden's OK.
 Exceptions to the move, as Aiden asked: the Claude API stays as it is.
 
+**Spend cap (Aiden, 2026-12-16): $25 on AWS work in total.** Budget alarms at $10 and $20. Stop and
+ask Aiden before anything that would take spend past $25. He raises the cap himself.
+
 Cost figures are rough monthly estimates in USD for ap-southeast-2 (Sydney), from list prices as
 remembered, not a quote. Check each with the AWS Pricing Calculator before any step.
 
@@ -76,7 +79,7 @@ did. Item 4 stays on Modal, so the approved live judge flow does not change.
 
 ## 5. Blockers and risks
 
-- **Bedrock inference is blocked.** `docs/AWS_BLOCKER.md` in `solaceo-bedrock-prototype` records zero Nova Lite quota and `Operation not allowed` in ap-southeast-2. Expect the Bedrock playground activity to fail the same way until AWS Support fixes it. Do not switch to cross-region inference without Aiden's approval.
+- **Bedrock block: needs re-check on the new account.** `docs/AWS_BLOCKER.md` in `solaceo-bedrock-prototype` records zero Nova Lite quota and `Operation not allowed` in ap-southeast-2. Those findings were from the previous AWS account. Aiden says the new account has Bedrock access. This planning pass has no AWS credentials and has not checked it, so the blocker is treated as unverified, not gone. Re-check in the new account: model access for the chosen model, and the Nova Lite (or other) on-demand quota in ap-southeast-2. Do not switch to cross-region inference without Aiden's approval. `AWS_BLOCKER.md` is not edited until the re-check is done.
 - **Claude is not on Bedrock here.** Aiden kept the Claude API, so any Claude call stays on the Anthropic API.
 - **New-account quotas.** G and P instance quotas are often 0 on a new account. This is one more reason to keep GPU work on Modal.
 - **Credential hygiene.** The coordinator's note said to ignore the previous AWS account. No credentials were read or used for this plan.
@@ -93,7 +96,7 @@ Note: the total cap is $100, so five $20 rows already fill it. Check page 2's re
 |---|---|---|---|---|
 | 1 Amplify full-stack app | Items 2-3 (front end or neural page on Amplify Hosting) | Real if it hosts the neural page or front end | Free tier covers low use | Delete the Amplify app after the activity if not used |
 | 2 Lambda web app | Item 13 pattern: a small status or health API (for example the neural `status.json` endpoint behind API Gateway) | Real if it replaces a piece of item 1 | Free tier: 1M requests a month | Delete the function and its API Gateway stage |
-| 3 Bedrock playground model | Tests whether Bedrock can serve the prototype; blocked today | Practice only, and it may fail | Pennies per playground call | Nothing to delete; do not enable cross-region |
+| 3 Bedrock playground model | Tests whether Bedrock can serve the prototype | Practice; status to re-check on the new account (see section 5) | Pennies per playground call | Nothing to delete; do not enable cross-region |
 | 4 Aurora or RDS | No current component needs a relational DB. The prototype uses DynamoDB. | Practice only | Aurora Serverless and RDS can run $15+/month | Create the smallest free-tier-eligible RDS instance only if the activity requires it; delete it the same day |
 | 5 DynamoDB table | Item 13 `RateLimitTable` (live chat rate limits) | Real and small | On-demand, free tier covers practice | Keep only if item 1 uses it; otherwise delete the table |
 | 6-7 Unknown (page 2) | To be read off the console before planning | — | — | — |
@@ -102,7 +105,7 @@ Activities that Aiden must do himself with his own sign-in: all seven (the conso
 claims need his account), the Bedrock model-access request, any root-account or MFA step, billing
 and budget alerts, and deleting or keeping any resource. Claude can give the commands and
 checklists, but should not sign in, and should not use his browser unless he allows it.
-Set a budget alert at $10 before activity 1 to catch leftover spend.
+Set the $10 and $20 budget alarms before activity 1, so leftover spend is caught early. Stop at $25.
 
 ## 7. Decisions needed from Aiden
 
