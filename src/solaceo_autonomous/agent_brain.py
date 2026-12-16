@@ -47,13 +47,39 @@ def verify_claim(claim: Any, *, enabled: bool | None = None) -> dict[str, Any] |
     """Optional check of a model's structured reasoning claim (Phase 2, off by default).
 
     Returns None when disabled, so callers cannot mistake "not checked" for "passed".
-    Otherwise returns the verdict as a dict. Not yet called from any cycle.
+    Otherwise returns the verdict as a dict. Cycles call it through `verify_logic_claims`.
     """
     if not (claim_verification_enabled() if enabled is None else enabled):
         return None
     verdict = claim_schema.verify_claim(claim)
     return {"schema": claim_schema.SCHEMA_VERSION, "status": verdict.status,
             "reason": verdict.reason, "witness": verdict.witness}
+
+
+# Only the modes that showed a measured gain on an external set (docs/PHASE2_RESULTS.md:
+# BIG-Bench Hard logic, 104 -> 120 of 120, no false passes). Probability claims did not help.
+LOGIC_CLAIM_MODES = frozenset({"entailment", "contradiction"})
+
+
+def verify_logic_claims(claims: Any, *, enabled: bool | None = None) -> list[dict[str, Any]] | None:
+    """Check the logic claims a cycle produced. None when disabled or when there are none.
+
+    Each entry carries the claim's mode and verdict. Claims in other modes are reported as
+    `skipped_mode`, never as passed. A malformed list is one `unverifiable` entry.
+    """
+    if not (claim_verification_enabled() if enabled is None else enabled) or claims in (None, []):
+        return None
+    if not isinstance(claims, list):
+        return [{"mode": None, "status": "unverifiable", "reason": "reasoning_claims must be a list"}]
+    out = []
+    for claim in claims[:20]:
+        mode = claim.get("mode") if isinstance(claim, dict) else None
+        if mode not in LOGIC_CLAIM_MODES:
+            out.append({"mode": mode, "status": "skipped_mode", "reason": "only logic claims are checked"})
+            continue
+        checked = verify_claim(claim, enabled=True)
+        out.append({"mode": mode, **{k: checked[k] for k in ("status", "reason")}})
+    return out
 
 
 def _pending_packages(model: dict[str, Any]) -> list[dict[str, Any]]:
@@ -376,6 +402,15 @@ def _goal_from_benchmark_evidence(
     return (_DEFAULT_BENCHMARK_GOAL, _NO_SIGNAL_REASON)
 
 
+def _claim_summary(checks: Any) -> str:
+    if not checks:
+        return ""
+    counts: dict[str, int] = {}
+    for c in checks:
+        counts[c.get("status", "?")] = counts.get(c.get("status", "?"), 0) + 1
+    return " Logic claims: " + ", ".join(f"{k}={v}" for k, v in sorted(counts.items())) + "."
+
+
 def build_decision(
     *,
     goal: str | None = None,
@@ -496,6 +531,9 @@ def _run_cycle_lifecycle(
         }
         if resume:
             result["resumed"] = True
+        checks = verify_logic_claims(outcome.get("reasoning_claims") if isinstance(outcome, dict) else None)
+        if checks is not None:
+            result["claim_verification"] = checks
     except (OSError, ValueError) as exc:
         detail = " ".join(str(exc).split())
         api_key = _setting("ANTHROPIC_API_KEY")
@@ -522,7 +560,8 @@ def _run_cycle_lifecycle(
         grounded_memory.record_memory(
             kind="episode" if result["status"] in {"awaiting_owner_approval", "interrupted"} else "failure",
             topic_key=topic_key,
-            claim=f"Cycle {task_id} {'resumed and ' if resume else ''}finished with status={result['status']}.",
+            claim=(f"Cycle {task_id} {'resumed and ' if resume else ''}finished with status={result['status']}."
+                   + _claim_summary(result.get("claim_verification"))),
             provenance=f"runtime_state/tasks/{task_id}.json",
             confidence=0.98,
             scope="research_public",
