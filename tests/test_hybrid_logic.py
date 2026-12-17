@@ -36,3 +36,25 @@ def test_local_success_avoids_fallback_and_refusal_abstains():
     result = answer({"problem": "p implies p."}, local=lambda _: model_claim("entails"), fallback=forbidden)
     assert result["calls"] == ["local"]
     assert answer({"problem": "p implies p."}, local=lambda _: "{}")["status"] == "abstained"
+
+
+def test_theory_requests_use_the_horn_solver_with_one_repair():
+    import json
+    from solaceo_autonomous.hybrid_logic import answer as route
+
+    good = {"facts": ["big(bob)"], "rules": [{"if": ["big(?)"], "then": "-small(?)"}], "query": "small(bob)"}
+    replies = iter(["{\"facts\": [\"Big Bob\"], \"rules\": [], \"query\": \"small(bob)\"}", json.dumps(good)])
+    prompts = []
+
+    def formalize(prompt, schema):
+        prompts.append(prompt)
+        assert "facts" in schema["properties"]
+        return next(replies)
+
+    out = route({"theory": "Bob is big. Big things are not small.", "statement": "Bob is small."},
+                formalize=formalize)
+    assert out["route"] == "horn" and out["label"] == "false" and out["repaired"] is True
+    assert out["calls"] == ["horn", "horn"] and "rejected by the solver" in prompts[1]
+    assert route({"theory": "x", "statement": "y"})["status"] == "abstained"
+    broken = route({"theory": "x", "statement": "y"}, formalize=lambda p, s: "not json")
+    assert broken["status"] == "abstained" and broken["route"] == "horn"

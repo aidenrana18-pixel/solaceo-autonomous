@@ -46,3 +46,60 @@ def test_cli_consumes_a_budget_and_completed_receipts(tmp_path, monkeypatch, cap
     main()
     out = json.loads(capsys.readouterr().out)
     assert out["steps"] == out["ready"] == ["b"]
+
+
+def _brute(steps, priorities, budget, completed=(), failed=()):
+    """The original exhaustive search, kept as the reference for the branch-and-bound planner."""
+    from graphlib import TopologicalSorter
+    from itertools import combinations
+    completed, failed = set(completed), set(failed)
+    graph = {n: tuple(sorted(s.requires)) for n, s in sorted(steps.items())}
+    ordered = tuple(TopologicalSorter(graph).static_order())
+    closures = {}
+    for name in ordered:
+        closures[name] = ({name} | set().union(*(closures[p] for p in graph[name]))) - completed
+    active = sorted(priorities.keys() - completed)
+    available = [n for n in active if not closures[n] & failed]
+    best_key = (0, 0, ())
+    for count in range(1, len(available) + 1):
+        for selected in combinations(available, count):
+            required = set().union(*(closures[n] for n in selected))
+            cost = sum(steps[n].cost for n in required)
+            if cost > budget:
+                continue
+            reached = tuple(n for n in active if n in required)
+            key = (-sum(priorities[n] for n in reached), cost, reached)
+            best_key = min(best_key, key)
+    return best_key
+
+
+def test_branch_and_bound_matches_exhaustive_search_on_random_plans():
+    import random
+    rng = random.Random(7)
+    for _ in range(500):
+        n = rng.randint(1, 14)
+        names = [f"s{i}" for i in range(n)]
+        steps = {name: Step(rng.randint(0, 6), tuple(rng.sample(names[:i], rng.randint(0, min(2, i)))))
+                 for i, name in enumerate(names)}
+        milestones = rng.sample(names, rng.randint(1, min(12, n)))
+        priorities = {m: rng.randint(1, 9) for m in milestones}
+        budget = rng.randint(0, 40)
+        completed = set()
+        for name in names:  # completed sets must be prerequisite-closed
+            if rng.random() < 0.15 and set(steps[name].requires) <= completed:
+                completed.add(name)
+        failed = {x for x in names if x not in completed and rng.random() < 0.1}
+        result = plan_milestones(steps, priorities, budget, completed=completed, failed=failed)
+        expected = _brute(steps, priorities, budget, completed, failed)
+        assert (-result["priority"], result["cost"], result["milestones"]) == expected
+
+
+def test_plans_forty_milestones_quickly():
+    import time
+    steps = {f"base{i}": Step(3) for i in range(8)}
+    steps |= {f"m{i}": Step(1 + i % 4, (f"base{i % 8}",)) for i in range(40)}
+    priorities = {f"m{i}": 1 + (i * 7) % 10 for i in range(40)}
+    start = time.time()
+    result = plan_milestones(steps, priorities, 40)
+    assert time.time() - start < 10
+    assert result["cost"] <= 40 and result["priority"] > 0

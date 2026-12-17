@@ -13,7 +13,7 @@ if modal.is_local():
         ROOT / "scripts/proofwriter_trial.py", "/study/scripts/proofwriter_trial.py"
     )
     for name in ("__init__", "general_benchmark_stats", "general_capability_scorecard",
-                 "planner_provider", "control_plane", "schema_validation", "research_planner"):
+                 "planner_provider", "control_plane", "schema_validation", "research_planner", "horn_logic"):
         relative = f"src/solaceo_autonomous/{name}.py"
         image = image.add_local_file(ROOT / relative, f"/study/{relative}")
 

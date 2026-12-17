@@ -73,6 +73,16 @@ Measurement & stop condition:
   lost (`C2_lost_vs_A2_count > 0`), or any new false alarm occurs (`C2_new_false_alarm_count > 0`).
 - No sealed sets (`v9`, `v12`, `v13`, `v14`, `auto-20261209`, `combined-v1`) or `everyday-v2`.
 
+## 17 Dec 2026 · Repository world model: predict which tests a change breaks (Phase 3)
+
+- **Mechanism.** A static code graph plus a feature table learned from mutation outcomes predicts
+  which test files fail when one function breaks. See `docs/PHASE3_PLAN.md`.
+- **Measured by.** Brier score and AUC on held-out mutants, against ground truth from real suite
+  runs on Modal.
+- **Stop when.** Two iterations fail to beat the hand-set static predictor on held-out mutants.
+- **Next use.** Before validating a self-repair candidate, predict which tests it will affect;
+  later, rank which tests to run first.
+
 ## Phase 3 · Forecast test impact from Python imports
 
 Before a full Modal run, walk imports in reverse from changed Python files.
