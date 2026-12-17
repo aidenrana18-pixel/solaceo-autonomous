@@ -3,6 +3,8 @@
 Read this first, then `docs/HANDOFF_2026-12-16.md` section 6 (the standing Codex runbook, still
 in force). Log your work in `POST_HANDOFF.md`. No secrets are in this file.
 
+**Status at 22:12 UTC 16 Dec (09:12 Sydney 17 Dec):** Aiden paused Phase 3 ("Let's not start phase 3") after its first part had already run. **Do not do more Phase 3 work** until he decides between three options: keep it in PR #125, split it out of #125, or drop it. Claude stopped at Aiden's request because its usage limit is nearly reached. Codex takes over from here.
+
 ## 1. Where we are on the ten-phase plan
 
 The plan is Aiden's ten phases (listed in full on PR #121, `docs/HANDOFF_2026-12-17_PHASE1.md`
