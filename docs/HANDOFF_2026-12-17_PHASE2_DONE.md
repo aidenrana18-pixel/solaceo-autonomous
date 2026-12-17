@@ -84,3 +84,19 @@ misses. Append-only JSONL, no edits, no double resolution.
 
 Merge, deploy, apply a package, open a sealed set or everyday-v2, or exceed 7 GPUs, without Aiden's
 written go-ahead. Report honestly: name the set, n, and whether it was exposed.
+
+## 7. Appendix: deleted merged branches (17 Dec)
+
+Deleted by the Mac session at Aiden's request; every one had 0 commits outside main. Restore with `git push origin <sha>:refs/heads/<name>`. (`claude/project-thread-mwxo3t` was recreated afterwards for a duplicate handoff; ignore that file, this one is the handoff.)
+
+backstop-broad-data ca480ef3ba9e · backstop-calibration de7de9c28b8f · backstop-classifier
+d4d78028a87c · backstop-finetune 7567f012eed2 · backstop-hard-calibration 58ab6defdea8 ·
+backstop-hard-negatives a98f4ed7b9b6 · challenge-v7 c929c0004f1f · claude/distill-eval-leap-v2
+5dca8dceeca5 · claude/phase2-merged 47dc59de4382 · claude/project-thread-mwxo3t 7e5e94b2615e (since
+recreated for this handoff) · claude/project-thread-t5abr0 23558a864e02 ·
+claude/project-thread-y8qyn4 833194bd3960 · continuous-improvement-1 d0708e23a954 · embeddings
+8290c98d6e80 · hybrid 3bf90da68519 · judge-robustness a5cfa5deb205 · label-spec-v1 ab74bfb65c8d ·
+llm-judge-backstop a0297e51e459 · model-planner be33c9c0fcf4 · phase1/autonomous-self-repair
+c4237c1a3317 · reconcile/local-main-2026-12-16 6a8574fb9a02 · router-backstop e8145a1340cc ·
+settings-and-first-cycle 2caa1db07a40 · solaceo-challenge/solaceo-challenge-auto-20261211
+c4854d059c00 · solaceo-router-eval a98b0b091e30 · tfidf-operation bd5fde2b3946

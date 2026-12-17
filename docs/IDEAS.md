@@ -187,3 +187,12 @@ Both see only the original theory and question. Use one request per arm,
 the same output allowance, and randomized order. Count failed answers and
 report them separately. Grade externally on Modal. This measures reasoning
 on a public test split only. Model pretraining exposure is unknown.
+## 17 Dec 2026 · Repository world model: predict which tests a change breaks (Phase 3)
+
+- **Mechanism.** A static code graph plus a feature table learned from mutation outcomes predicts
+  which test files fail when one function breaks. See `docs/PHASE3_PLAN.md`.
+- **Measured by.** Brier score and AUC on held-out mutants, against ground truth from real suite
+  runs on Modal.
+- **Stop when.** Two iterations fail to beat the hand-set static predictor on held-out mutants.
+- **Next use.** Before validating a self-repair candidate, predict which tests it will affect;
+  later, rank which tests to run first.

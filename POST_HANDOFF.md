@@ -597,3 +597,20 @@ scores remain blank. No tasks or labels were used for tuning or skill learning.
 See docs/reports/phase10/proofwriter for the frozen manifest, Phase 10 score
 and reproduction steps. The [Modal grader](https://modal.com/apps/abhirana2402/main/ap-l67XXlTewjcRApdlKqsk81)
 ran exact comparisons in an isolated CPU worker after a local-path startup fix.
+## 17 December 2026 · Phase 2 merged, branch cleanup, Phase 3 handoff
+
+- PR #123 merged at Aiden's request (main 41f7b23): Phase 1 self-repair work and the Phase 2
+  reasoning checkers. Full Modal suite on the merged head: 1,057 passed, 2 skipped.
+- Phase 2 result: on 120 fresh BBH logic items, Haiku scored 104 answering directly and 120 with
+  checked claims, with 0 false passes. No gain on QUITE probability. See `docs/PHASE2_RESULTS.md`.
+  Haiku spend about US$0.40 across all trials.
+- Deleted 26 fully-merged remote branches at Aiden's request; the names and tips are in
+  `docs/HANDOFF_2026-12-17_PHASE3.md` appendix A.
+- Wrote `docs/HANDOFF_2026-12-17_PHASE3.md` (current state, ten-phase progress, Phase 3 plan) and
+  pointed `AGENTS.md` at it.
+- Phase 3, first slice: repository world model (`repo_world_model.py`, `scripts/modal/world_model_runner.py`).
+  It ran 80 mutants with seed 0 on Modal CPU. Learned beat static on held-out mutants: Brier
+  0.020 vs 0.058, AUC 0.967 vs 0.919. See `docs/PHASE3_RESULTS.md`.
+- Phase 3, iteration 2: 120 mutants (seed 1, four kinds). The learned model with coverage and
+  mutation kind beat every other predictor (Brier 0.0055 vs 0.0092 coverage rule, 0.0416 static).
+  Tuning on this slice stopped. Next: use it in the self-repair loop. See `docs/PHASE3_RESULTS.md`.
