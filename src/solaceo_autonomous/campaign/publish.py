@@ -54,6 +54,13 @@ def write_markdown(root: Path, report: dict[str, Any], manifest: dict[str, Any])
                     lines.append(f"| {cat} | {group} | {_pct(g['baseline'])} | {_pct(g['candidate'])} | "
                                  f"{row['gate_passed']} |")
             lines += ["", f"- Learning cost (development-train only): {ev['learning_cost_usd']}."]
+        if "fixed_order_rounds" in ev:
+            lines.append(f"- Research policy ran {ev['experiments']} development experiments; the fixed order "
+                         f"`{ev['fixed_order_arm']}` ran the same number. Absolute completion of the research "
+                         f"policy's planner: {ev['absolute_completion']}.")
+            for f in ev["fixed_order_rounds"]:
+                lines.append(f"  - fixed order `{f['key']}`: dev {f['dev_before']}->{f['dev_after']} "
+                             f"(+{f['wins']}/-{f['losses']}), {'kept' if f['promote'] else 'not kept'}.")
         if "resume_vs_restart" in ev:
             for group, g in sorted(ev["resume_vs_restart"].items()):
                 lines.append(f"- Interrupted runs, group {group}: resume {_pct(g['candidate'])} vs restart "
@@ -74,6 +81,9 @@ def write_markdown(root: Path, report: dict[str, Any], manifest: dict[str, Any])
                 lines.append(f"  - `{c['key']}` targets {c['targeted_failures']} failures: dev "
                              f"{c['dev_before']}->{c['dev_after']} (+{c['wins']}/-{c['losses']}), regression "
                              f"{c['regression']}, cost ${c['cost_usd']}. {'; '.join(c['reasons']) or 'kept'}")
+                if "hypothesis" in c:
+                    lines.append(f"    - hypothesis: {c['hypothesis']} Expected: {c['expected_gain']}. "
+                                 f"Stop: {c['stop_condition']}. Outcome: {c['outcome']}.")
         lines.append("")
     card = report.get("scorecard")
     lines += ["## Capability scorecard", ""]

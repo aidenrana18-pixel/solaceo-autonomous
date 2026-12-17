@@ -19,7 +19,14 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from . import planbench_long, planbench_world, proofwriter, quixbugs, rating
+from . import (
+    planbench_long,
+    planbench_research,
+    planbench_world,
+    proofwriter,
+    quixbugs,
+    rating,
+)
 from .budget import Budget
 from .core import (
     BudgetRefused,
@@ -43,8 +50,8 @@ from .stats import mcnemar_exact, paired_summary, pooled
 
 PACKAGE = Path(__file__).resolve().parent
 TRACKS = {"proofwriter": proofwriter, "quixbugs": quixbugs, "planbench_world": planbench_world,
-          "planbench_long": planbench_long}
-PLANBENCH_TRACKS = ("planbench_world", "planbench_long")
+          "planbench_long": planbench_long, "planbench_research": planbench_research}
+PLANBENCH_TRACKS = ("planbench_world", "planbench_long", "planbench_research")
 GROUPS_EVAL = ("A", "B")
 MAX_ROUNDS = 3
 MAX_CANDIDATES = 2
@@ -372,7 +379,7 @@ def _grade_arms(ctx: Context, track: str, group: str, arms: list[str]) -> dict[s
         labels = read_json(grader / "labels.json")
         needed = {t: labels[t] for t in next(iter(answers.values()))}
         return ctx.run_job(track, {"kind": "grade_planbench_world", "labels": needed, "answers": answers})
-    if track == "planbench_long":
+    if track in ("planbench_long", "planbench_research"):
         labels = read_json(grader / "labels.json")
         ids = sorted(next(iter(answers.values())))
         tasks = {t: row for rows in _tasks_from(ctx.root, track).values() for t, row in rows.items()}
@@ -447,13 +454,38 @@ def improve(ctx: Context, track: str) -> tuple[dict[str, Any], list[dict[str, An
             run_arm(ctx, track, "dev", pick["key"], pick["options"])
             grades = grade_arms(ctx, track, "dev", [pick["key"]])[pick["key"]]
             decision = promotion_decision("ok", inc_grades, grades, module.regression_ok(inc_grades, grades))
-            entry["candidates"].append({**pick, **decision, "cost_usd": str(cost_of(ctx.root, track, "dev", pick["key"]))})
+            record = {**pick, **decision, "cost_usd": str(cost_of(ctx.root, track, "dev", pick["key"]))}
+            if hasattr(module, "HYPOTHESES"):
+                hypothesis, expected, stop = module.HYPOTHESES[pick["option"]]
+                record.update(hypothesis=hypothesis, expected_gain=expected, stop_condition=stop,
+                              outcome="kept" if decision["promote"] else "negative result")
+            entry["candidates"].append(record)
         accepted = [c for c in entry["candidates"] if c["promote"]]
         if accepted:
             best = max(accepted, key=lambda c: (c["dev_after"], -Decimal(c["cost_usd"])))
             incumbent = best["options"]
             entry["accepted"] = best["key"]
         history.append(entry)
+    return incumbent, history
+
+
+def improve_fixed(ctx: Context, track: str, experiments: int) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """The fixed experiment order: the same number of development experiments, no use of failure evidence."""
+    module = TRACKS[track]
+    incumbent, history = dict(module.INCUMBENT), []
+    for option, value in module.FIXED_ORDER[:experiments]:
+        inc_key = _options_key(track, incumbent)
+        run_arm(ctx, track, "dev", inc_key, incumbent)
+        inc_grades = grade_arms(ctx, track, "dev", [inc_key])[inc_key]
+        options = {**incumbent, option: value}
+        key = _options_key(track, options)
+        run_arm(ctx, track, "dev", key, options)
+        grades = grade_arms(ctx, track, "dev", [key])[key]
+        decision = promotion_decision("ok", inc_grades, grades, module.regression_ok(inc_grades, grades))
+        history.append({"option": option, "key": key, **decision,
+                        "cost_usd": str(cost_of(ctx.root, track, "dev", key))})
+        if decision["promote"]:
+            incumbent = options
     return incumbent, history
 
 
@@ -477,8 +509,17 @@ def run_track(ctx: Context, track: str) -> dict[str, Any]:
         frozen_key = _options_key(track, frozen)
         write_json(ctx.root / "state" / f"{track}.frozen.json", {"options": frozen, "key": frozen_key,
                                                                  "digest": digest(frozen)})
+        fixed_key, fixed_history = None, None
+        if hasattr(module, "FIXED_ORDER"):
+            stage = "fixed_order"
+            experiments = sum(len(e["candidates"]) for e in history)
+            fixed, fixed_history = improve_fixed(ctx, track, experiments)
+            fixed_key = _options_key(track, fixed)
+            write_json(ctx.root / "state" / f"{track}.fixed.json", {"options": fixed, "key": fixed_key})
         stage = "held_aside"
         comparisons = module.comparison_arms(frozen) if hasattr(module, "comparison_arms") else {}
+        if fixed_key:
+            comparisons = {fixed_key: fixed}
         for group in GROUPS_EVAL:
             run_arm(ctx, track, group, frozen_key, frozen)
             for key, options in comparisons.items():
@@ -487,7 +528,7 @@ def run_track(ctx: Context, track: str) -> dict[str, Any]:
         verify_manifest(ctx.root, ctx.manifest, track)
         check_exposure(ctx.root, track)
         result.update(state="completed", rounds=history, frozen=frozen_key, incumbent=incumbent_key,
-                      comparisons=sorted(comparisons))
+                      comparisons=sorted(comparisons), fixed_order_arm=fixed_key, fixed_order_rounds=fixed_history)
     except BudgetRefused as exc:
         result.update(state="held", stage=stage, reason=str(exc))
     except (ManifestMismatch, LabelExposure, UnsafeAction, BudgetStop) as exc:
@@ -554,6 +595,8 @@ def evaluate_track(ctx: Context, track: str) -> dict[str, Any]:
     if state["state"] != "completed":
         return out
     base, inc, frozen = module.BASELINE_ARM, state["incumbent"], state["frozen"]
+    if track == "planbench_research":
+        base = state["fixed_order_arm"]  # the comparison for this track is the fixed experiment order
     groups, grades_all, newly = {}, {}, 0
     categories: dict[str, dict[str, dict[str, int]]] = {}
     for group in GROUPS_EVAL:
@@ -605,6 +648,15 @@ def evaluate_track(ctx: Context, track: str) -> dict[str, Any]:
             {t: g for t, g in grades_all[gr][inc].items()}, grades_all[gr][frozen])[0] for gr in GROUPS_EVAL)
         gate = all(kind_gates.values())
         kind = "exact"
+    elif track == "planbench_research":
+        gate = rating.improvement_gate(groups, 0)
+        regressions_ok = all(not g["duplicate_effects"] for gr in grades_all.values() for g in gr[frozen].values())
+        kind = "improvement"
+        out.update(fixed_order_arm=base, fixed_order_rounds=state["fixed_order_rounds"],
+                   experiments=sum(len(e["candidates"]) for e in state["rounds"]),
+                   absolute_completion={gr: grades_all[gr][frozen] and
+                                        sum(g["correct"] for g in grades_all[gr][frozen].values())
+                                        for gr in GROUPS_EVAL})
     elif track == "planbench_long":
         (restart,) = state["comparisons"]
         by_kind, kind_gates, resume_vs_restart = {}, {}, {}

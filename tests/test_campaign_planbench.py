@@ -274,3 +274,30 @@ def test_long_horizon_resume_beats_restart_and_vals_checks_the_whole_plan(tmp_pa
     assert all(g["baseline"]["k"] < g["n"] for g in interrupted.values())  # restart repeats executed work
     assert ev["duplicate_effects"][ev["frozen_arm"]] == 0 and ev["budget_overruns"] == 0
     assert ev["roadmap_rating"] == 3 and runner.verify_reproduction(ctx)["byte_identical"]
+
+
+# ---------------------------------------------------------------------- Phase 5: autonomous research
+def test_research_policy_records_experiments_and_fixed_order_gets_the_same_budget(tmp_path, planbench, monkeypatch):
+    from solaceo_autonomous.campaign import planbench_research as pr
+    # A tight search budget makes some development tasks fail so the policies have something to choose.
+    monkeypatch.setattr(pr, "INCUMBENT", {**pr.INCUMBENT, "node_limit": 1})
+    monkeypatch.setattr(runner.TRACKS["planbench_research"], "INCUMBENT", pr.INCUMBENT)
+    repo, val = planbench
+    root = tmp_path / "c"
+    runner.freeze_campaign(root, name="test", seed=11, proofwriter_archive=None, quixbugs_repo=None,
+                           original_manifest=None, run_job=None, model_id="claude-haiku-5-5",
+                           track_caps={"planbench_research": CAPS["planbench_world"]}, planbench_repo=repo,
+                           val_binary=val, sizes={"planbench_research": {"dev_train": 4, "dev": 3, "A": 3, "B": 3}},
+                           planbench_domains=("blocksworld",), planbench_tracks=("planbench_research",))
+    ctx = _ctx(root, ScriptedModel(smart_long))
+    ctx.val_binary = val
+    report = runner.run_campaign(ctx, ["planbench_research"])
+    ev = report["tracks"]["planbench_research"]
+    assert ev["state"] == "completed", ev.get("reason")
+    experiments = sum(len(r["candidates"]) for r in ev["rounds"])
+    assert experiments >= 1 and len(ev["fixed_order_rounds"]) == min(experiments, len(pr.FIXED_ORDER))
+    for round_ in ev["rounds"]:
+        for c in round_["candidates"]:
+            assert {"hypothesis", "expected_gain", "stop_condition", "outcome"} <= set(c)
+    assert ev["baseline_arm"] == ev["fixed_order_arm"] and ev["gate_kind"] == "improvement"
+    assert runner.verify_reproduction(ctx)["byte_identical"]

@@ -52,9 +52,10 @@ PLAN_SCHEMA = {"type": "object", "properties": {"plan": {"type": "array", "items
 
 # ------------------------------------------------------------------------------------ freeze
 def freeze(planbench: Path, val: Path, inputs: Path, grader: Path, seed: int,
-           sizes: dict[str, int] | None = None, domains: tuple[str, ...] = DOMAINS) -> dict[str, Any]:
+           sizes: dict[str, int] | None = None, domains: tuple[str, ...] = DOMAINS, *,
+           pool_name: str = "long_horizon", kinds: tuple[str, ...] = KINDS, name: str = NAME) -> dict[str, Any]:
     sizes = sizes or GROUP_SIZES
-    rng = Random(f"{seed}:{NAME}")
+    rng = Random(f"{seed}:{name}")
     tmp = Path(tempfile.mkdtemp(prefix="solaceo-val-"))
     tasks: dict[str, dict[str, Any]] = {g: {} for g in sizes if g != "dev_train"}
     labels: dict[str, Any] = {}
@@ -68,7 +69,7 @@ def freeze(planbench: Path, val: Path, inputs: Path, grader: Path, seed: int,
         domain_info[domain] = {"intro": config["domain_intro"], "predicates": render.predicates,
                                "actions": render.actions, "encoded_objects": config["encoded_objects"],
                                "domain_pddl_sha256": file_sha256(domain_file)}
-        pool = list(world.partition(planbench, seed, domain)["long_horizon"])
+        pool = list(world.partition(planbench, seed, domain)[pool_name])
         rng.shuffle(pool)
         cursor = 0
         for group, size in sizes.items():
@@ -96,7 +97,7 @@ def freeze(planbench: Path, val: Path, inputs: Path, grader: Path, seed: int,
                     made += 1
                     continue
                 (grader / "pddl" / f"{domain}-{iid}.pddl").write_text(problem_file.read_text())
-                for kind in KINDS:
+                for kind in kinds:
                     k = 0 if kind == "ordinary" else rng.randrange(1, len(plan))
                     tid = f"{group}:{domain}/{iid}/{kind}"
                     tasks[group][tid] = {"id": tid, "domain": domain, "kind": kind, "objects": problem["objects"],
@@ -124,9 +125,9 @@ def freeze(planbench: Path, val: Path, inputs: Path, grader: Path, seed: int,
                      "authors": "Karthik Valmeekam, Matthew Marquez, Alberto Olmo, Sarath Sreedharan and "
                                 "Subbarao Kambhampati (PlanBench); KCL Planning group (VAL)"},
         "splits": {g: sorted(t) for g, t in tasks.items()}, "dev_train": sorted(feedback),
-        "domains": list(domains), "kinds": list(KINDS), "group_sizes_per_domain": sizes,
+        "domains": list(domains), "kinds": list(kinds), "group_sizes_per_domain": sizes,
         "task_output_tokens": TASK_OUTPUT_TOKENS,
-        "selection": "Phase 6 pool of planbench_world.partition() (longest quarter of published plans per domain), "
+        "selection": f"pool '{pool_name}' of planbench_world.partition() (disjoint from the other phases' pools), "
                      "shuffled with the seed and dealt to dev_train, dev, A, B; interrupted checkpoints drawn "
                      "from the seed; published plans must pass VAL",
         "published_plans_rejected_by_val": rejected, "scorer_check": check,
@@ -157,19 +158,19 @@ def val_revision(val: Path) -> str:
 
 
 # --------------------------------------------------------------------------------- inference
-@lru_cache(maxsize=4)
-def _inputs(root_text: str):
+@lru_cache(maxsize=8)
+def _inputs(root_text: str, name: str = NAME):
     root = Path(root_text)
-    data = json.loads((root / "inputs" / NAME / "tasks.json").read_text(encoding="utf-8"))
-    rows = json.loads((root / "inputs" / NAME / "dev_train_feedback.json").read_text(encoding="utf-8"))
+    data = json.loads((root / "inputs" / name / "tasks.json").read_text(encoding="utf-8"))
+    rows = json.loads((root / "inputs" / name / "dev_train_feedback.json").read_text(encoding="utf-8"))
     train: dict[str, list[dict[str, Any]]] = {d: [] for d in data["domains"]}
     for tid in sorted(rows):
         train[rows[tid]["domain"]].append(rows[tid])
     return data["domains"], train
 
 
-def prepare_units(root: Path) -> list[str]:
-    return sorted(_inputs(str(root))[0])
+def prepare_units(root: Path, name: str = NAME) -> list[str]:
+    return sorted(_inputs(str(root), name)[0])
 
 
 def prepare_key(arm: str, options: dict[str, Any]) -> str:
@@ -178,10 +179,11 @@ def prepare_key(arm: str, options: dict[str, Any]) -> str:
     return f"learn[feedback_rounds={options.get('feedback_rounds', 0)},examples={options.get('examples', 0)}]"
 
 
-def prepare(unit: str, arm: str, options: dict[str, Any], call: Callable, root: Path) -> dict[str, Any] | None:
+def prepare(unit: str, arm: str, options: dict[str, Any], call: Callable, root: Path,
+            name: str = NAME) -> dict[str, Any] | None:
     if arm == BASELINE_ARM:
         return None
-    info, train = _inputs(str(root))
+    info, train = _inputs(str(root), name)
     render = world.Renderer(unit, info[unit])
     learned = world.learn_model(unit, info[unit], render, train[unit], options, call)
     learned["kinds"] = search_mod.observed_kinds(unit, render, train[unit])
@@ -202,9 +204,9 @@ def fixed_planner_prompt(intro: str, task: dict[str, Any]) -> str:
 
 
 def run_task(task: dict[str, Any], arm: str, options: dict[str, Any], call: Callable,
-             prepared: dict[str, Any] | None, root: Path) -> dict[str, Any]:
+             prepared: dict[str, Any] | None, root: Path, name: str = NAME) -> dict[str, Any]:
     from .providers import ModelFailure
-    info = _inputs(str(root))[0][task["domain"]]
+    info = _inputs(str(root), name)[0][task["domain"]]
     if arm == BASELINE_ARM:
         try:
             return json.loads(call(fixed_planner_prompt(info["intro"], task), PLAN_SCHEMA, TASK_OUTPUT_TOKENS))
