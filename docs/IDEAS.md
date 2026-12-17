@@ -233,3 +233,17 @@ For the fresh cohort, when all relevant upstream test files overlap official
 grading or fail preflight, require a behavioral preservation probe that passes
 on both the buggy base and the reference. Preserve that result during draft
 selection just as for a passing upstream regression file.
+
+## 18 Dec 2026 · Numeric comparison and expression-traversal guards
+
+Replay the saved generic-comparison patch on its original pinned SymPy
+revision. Exercise reflected numeric comparison, mixed real ordering, NaN,
+infinities, and callers that traverse expressions. Promote checks to fresh
+development workloads only where they pass on both the original revision
+and its reference patch. Sample fresh issues from the full public SWE-bench
+SymPy split, excluding every Verified issue, and use the same shared-draft
+and two-call matched-retry protocol.
+
+Fix the official SymPy test seed and Python hash seed for the numeric cohort
+so both proposals and controls run with the same randomness. Keep the
+published test files, expected outcomes, and grader unchanged.

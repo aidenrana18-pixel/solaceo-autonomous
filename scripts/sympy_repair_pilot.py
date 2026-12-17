@@ -287,7 +287,7 @@ def infer_task(app, task, model, root):
     return record
 
 
-def grade_one(app, task, row, patch, log_path):
+def grade_one(app, task, row, patch, log_path, *, test_seed=None):
     if patch is None:
         return {"resolved": False, "state": "no_patch", "regressions": []}
     spec = make_test_spec(row, namespace="swebench", arch="x86_64")
@@ -296,8 +296,18 @@ def grade_one(app, task, row, patch, log_path):
         if code:
             log_path.write_text(output)
             return {"resolved": False, "state": "apply_failed", "regressions": []}
-        put(sb, "/tmp/swebench-eval.sh", spec.eval_script)
-        _, output = run(sb, "bash", "/tmp/swebench-eval.sh", timeout=230)
+        script = spec.eval_script
+        command = ("bash", "/tmp/swebench-eval.sh")
+        if test_seed is not None:
+            before, start, remainder = script.partition(": '>>>>> Start Test Output'")
+            test_commands, end, after = remainder.partition(": '>>>>> End Test Output'")
+            marker = "bin/test "
+            if not start or not end or marker not in test_commands:
+                raise ValueError("expected a SymPy bin/test invocation between the official grading markers")
+            script = before + start + test_commands.replace(marker, f"{marker}--seed {test_seed} ") + end + after
+            command = ("env", "PYTHONHASHSEED=0", *command)
+        put(sb, "/tmp/swebench-eval.sh", script)
+        _, output = run(sb, *command, timeout=230)
     log_path.write_text(output)
     parsed, found = get_logs_eval(spec, str(log_path))
     if not found or not parsed:

@@ -12,12 +12,14 @@ import json
 from pathlib import Path, PurePosixPath
 from random import Random
 import re
+from urllib.error import HTTPError
 
 import modal
 
 import sympy_repair_pilot as pilot
 from sympy_feedback_cases import CASES
 from sympy_contract_cases import DIAGNOSTIC_PROBES, FRESH_CASES
+from sympy_numeric_cases import NUMERIC_CASES, NUMERIC_GUARDS, NUMERIC_REPLAY_PROBES
 from sympy_shared_draft import WORKERS, model_call
 from solaceo_autonomous.campaign import stats
 from solaceo_autonomous.campaign.core import write_json
@@ -99,7 +101,8 @@ def run_probes(sb, probes):
 
 
 def checks(sb, task):
-    output = run_probes(sb, {"reproducer": task["reproducer"], "edge": task["edge"], **task.get("contracts", {})})
+    output = run_probes(sb, {"reproducer": task["reproducer"], "edge": task["edge"],
+                             **task.get("contracts", {}), **task.get("numeric_guards", {})})
     for name in task.get("preserve_contracts", []):
         output[name]["preserve"] = True
     if task["neighbor"]:
@@ -110,15 +113,22 @@ def checks(sb, task):
     return output
 
 
-def build_task(app, row, case, order, contracts):
+def build_task(app, row, case, order, contracts, *, numeric=False):
     paths, setup, reproduction, edge = case
     identifier = row["instance_id"]
-    task = {"id": identifier, "base_commit": row["base_commit"], "image": pilot.image_reference(row),
+    try:
+        image = pilot.image_reference(row)
+    except HTTPError as exc:
+        if exc.code == 404:
+            return {"id": identifier, "excluded": "published_benchmark_image_unavailable"}
+        raise
+    task = {"id": identifier, "base_commit": row["base_commit"], "image": image,
             "issue": row["problem_statement"], "order": order,
             "reproducer": development_script(setup, reproduction), "edge": development_script(setup, edge),
             "neighbor": None, "source": {},
             "contracts": {name: development_script(setup, expectation) for name, expectation in contracts.items()}}
     task["dev"] = task["reproducer"]
+    stable_numeric = {}
     with pilot.checkout(app, task) as sb:
         for filename in paths.split():
             path = f"sympy/{filename}"
@@ -142,14 +152,24 @@ def build_task(app, row, case, order, contracts):
         if task["neighbor"] is None and task["contracts"]:
             baseline = run_probes(sb, task["contracts"])
             task["preserve_contracts"] = [name for name, verdict in baseline.items() if verdict["passed"]]
+        if numeric:
+            numeric_baseline = run_probes(sb, NUMERIC_GUARDS)
+            stable_numeric = {name: NUMERIC_GUARDS[name] for name, result in numeric_baseline.items() if result["passed"]}
     with pilot.checkout(app, task) as sb:
         code, _ = pilot.apply(sb, row["patch"])
         if code:
             return {"id": identifier, "excluded": "reference_patch_did_not_apply"}
         reference = checks(sb, task)
+        if numeric:
+            numeric_reference = run_probes(sb, stable_numeric)
+            task["numeric_guards"] = {name: stable_numeric[name] for name, result in numeric_reference.items()
+                                      if result["passed"]}
+            task.setdefault("preserve_contracts", []).extend(task["numeric_guards"])
     incompatible = [key for key, result in reference.items() if not result["passed"]]
     if incompatible:
         return {"id": identifier, "excluded": "reference_fails_development", "checks": incompatible}
+    if numeric and not task["numeric_guards"]:
+        return {"id": identifier, "excluded": "no_stable_numeric_guard"}
     if task["neighbor"] is None and not task.get("preserve_contracts"):
         return {"id": identifier, "excluded": "no_passing_development_regression_control"}
     return task
@@ -158,7 +178,8 @@ def build_task(app, row, case, order, contracts):
 def prepare(app, dataset, root, cohort):
     rows = pilot.load_rows(dataset)
     rng = Random(SEED)
-    cases = FRESH_CASES if cohort == "contracts" else {number: (case, {}) for number, case in CASES.items()}
+    cases = {"matched": {number: (case, {}) for number, case in CASES.items()},
+             "contracts": FRESH_CASES, "numeric": NUMERIC_CASES}[cohort]
 
     def prepare_case(number):
         identifier = f"sympy__sympy-{number}"
@@ -166,7 +187,7 @@ def prepare(app, dataset, root, cohort):
         if path.exists():
             return json.loads(path.read_text())
         case, contracts = cases[number]
-        record = build_task(app, rows[identifier], case, orders[number], contracts)
+        record = build_task(app, rows[identifier], case, orders[number], contracts, numeric=cohort == "numeric")
         write_json(path, record)
         print(identifier, record.get("excluded") or record.get("neighbor") or record["preserve_contracts"], flush=True)
         return record
@@ -216,8 +237,9 @@ def validate_draft(app, task, patch):
                 return None, f"Patch does not apply to the original checkout. {detail[-600:]}"
             return checks(sb, task), None
     except TIMEOUTS:
-        return {name: {"passed": False, "detail": "Development checks timed out."}
-                for name in ("reproducer", "edge", "upstream", *task.get("contracts", {}))
+        return {name: {"passed": False, "detail": "Development checks timed out.",
+                       "preserve": name in task.get("preserve_contracts", [])}
+                for name in ("reproducer", "edge", "upstream", *task.get("contracts", {}), *task.get("numeric_guards", {}))
                 if task.get("neighbor") or name != "upstream"}, None
 
 
@@ -259,7 +281,7 @@ def infer_task(app, task, model, root):
         base += f"\n\nThe unchanged upstream regression file is {task['neighbor']}."
     if task.get("preserve_contracts"):
         base += "\n\nPreserve these currently passing contracts: " + ", ".join(task["preserve_contracts"])
-    for name, source in task.get("contracts", {}).items():
+    for name, source in {**task.get("contracts", {}), **task.get("numeric_guards", {})}.items():
         base += f"\n\nDEVELOPMENT CONTRACT ({name})\n" + source
     cache = {}
     first = result_for(root, identifier, "initial", model, base)
@@ -316,7 +338,7 @@ def infer_task(app, task, model, root):
           f"retries={arms['blind']['calls']}/{arms['feedback']['calls']}", flush=True)
 
 
-def grade_task(app, task, row, root):
+def grade_task(app, task, row, root, test_seed):
     identifier = task["id"]
     receipts = json.loads((root / f"{identifier}-predictions.json").read_text())
     outcomes, seen = {}, {}
@@ -328,7 +350,8 @@ def grade_task(app, task, row, root):
                 result = json.loads(path.read_text())
             else:
                 try:
-                    result = pilot.grade_one(app, task, row, patch, root / f"{identifier}-{arm}-official.log")
+                    result = pilot.grade_one(app, task, row, patch, root / f"{identifier}-{arm}-official.log",
+                                             test_seed=test_seed)
                 except TIMEOUTS:
                     result = {"resolved": False, "state": "timeout", "regressions": []}
                 write_json(path, result)
@@ -355,8 +378,9 @@ def grade(app, study, dataset, root):
     if study["dataset_sha256"] != sha256(dataset.read_bytes()).hexdigest():
         raise ValueError("dataset differs from frozen study")
     rows = pilot.load_rows(dataset)
+    test_seed = SEED if study.get("cohort") == "numeric" else None
     with ThreadPoolExecutor(max_workers=WORKERS) as pool:
-        results = list(pool.map(lambda task: grade_task(app, task, rows[task["id"]], root), study["tasks"]))
+        results = list(pool.map(lambda task: grade_task(app, task, rows[task["id"]], root, test_seed), study["tasks"]))
     valid = [row for row in results if row["controls_valid"]]
     triggered = [row for row in valid if row["triggered"]]
 
@@ -366,7 +390,7 @@ def grade(app, study, dataset, root):
         return stats.paired_summary(resolved["blind"], resolved["feedback"], totals["blind"], totals["feedback"])
 
     report = {"cohort": study.get("cohort", "matched"), "selected": len(study["tasks"]) + len(study["excluded"]),
-              "scored": len(valid),
+              "scored": len(valid), "official_test_seed": test_seed,
               "preflight_excluded": study["excluded"], "dataset_sha256": study["dataset_sha256"],
               "blind_sha256": sha256((root / "blind.json").read_bytes()).hexdigest(),
               "shared_resolved": sum(row["outcomes"]["shared"]["resolved"] for row in valid),
@@ -377,7 +401,8 @@ def grade(app, study, dataset, root):
                      indent=2), flush=True)
 
 
-def diagnose(app, dataset, prior, root):
+def diagnose(app, dataset, prior, root, cohort):
+    probes = {13091: NUMERIC_REPLAY_PROBES} if cohort == "numeric" else DIAGNOSTIC_PROBES
     previous = json.loads((prior / "blind.json").read_text())
     if previous["dataset_sha256"] != sha256(dataset.read_bytes()).hexdigest():
         raise ValueError("diagnostic dataset differs from the frozen study")
@@ -392,31 +417,35 @@ def diagnose(app, dataset, prior, root):
         if sha256(saved.encode()).hexdigest() != receipt["shared_sha256"]:
             raise ValueError(f"{identifier}: saved patch digest mismatch")
         cases = {}
+        official = {}
         for name, patch in (("saved", saved), ("reference", rows[identifier]["patch"])):
             with pilot.checkout(app, task) as sb:
                 code, detail = pilot.apply(sb, patch)
                 if code:
                     raise RuntimeError(f"{identifier}: {name} patch could not apply: {detail[-250:]}")
-                cases[name] = run_probes(sb, DIAGNOSTIC_PROBES[number])
-        row = {"id": identifier, "saved_sha256": receipt["shared_sha256"], **cases}
+                cases[name] = run_probes(sb, probes[number])
+            if cohort == "numeric":
+                official[name] = pilot.grade_one(app, task, rows[identifier], patch,
+                                                root / f"{identifier}-{name}-replay.log", test_seed=7974119)
+        row = {"id": identifier, "saved_sha256": receipt["shared_sha256"], "official": official, **cases}
         print(identifier, {arm: {key: result["passed"] for key, result in checks.items()}
                            for arm, checks in cases.items()}, flush=True)
         return row
 
-    with ThreadPoolExecutor(max_workers=len(DIAGNOSTIC_PROBES)) as pool:
-        replays = list(pool.map(replay, DIAGNOSTIC_PROBES))
+    with ThreadPoolExecutor(max_workers=len(probes)) as pool:
+        replays = list(pool.map(replay, probes))
     valid = [row["id"] for row in replays if all(x["passed"] for x in row["reference"].values())
              and any(not x["passed"] for x in row["saved"].values())]
     write_json(root / "diagnosis.json", {"detected": valid, "cases": replays})
-    if len(valid) != len(DIAGNOSTIC_PROBES):
-        raise RuntimeError(f"Diagnostic probes distinguished {len(valid)} of {len(DIAGNOSTIC_PROBES)} fixtures")
+    if len(valid) != len(probes):
+        raise RuntimeError(f"Diagnostic probes distinguished {len(valid)} of {len(probes)} fixtures")
 
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("operation", choices=["diagnose", "prepare", "infer", "grade"])
-    parser.add_argument("--cohort", choices=["matched", "contracts"], default="matched")
+    parser.add_argument("--cohort", choices=["matched", "contracts", "numeric"], default="matched")
     parser.add_argument("--prior", type=Path)
     parser.add_argument("--study", type=Path, required=True)
     parser.add_argument("--dataset", type=Path)
@@ -426,7 +455,7 @@ def main():
     app = modal.App(f"solaceo-sympy-matched-{args.operation}")
     with modal.enable_output(), app.run():
         if args.operation == "diagnose":
-            diagnose(app, args.dataset, args.prior, args.study)
+            diagnose(app, args.dataset, args.prior, args.study, args.cohort)
         elif args.operation == "prepare":
             prepare(app, args.dataset, args.study, args.cohort)
         else:
