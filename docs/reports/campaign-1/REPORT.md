@@ -11,9 +11,11 @@ Public benchmarks; whether the model saw them in training is unknown.
 | Phase | Track | State | Rating | Why not higher |
 |---|---|---|---:|---|
 | 1. Self-improvement | quixbugs | completed | 8/10 | pooled evidence below the strong-result bar |
-| 2. Reasoning | proofwriter | completed | 7/10 | Phase 2 capped at 7 until the formal-mathematics (miniF2F) sub-track is measured |
+| 2. Reasoning | proofwriter | completed | 8/10 (amended 18 Dec 2026; published 7/10) | Published cap of 7 lifted after miniF2F was measured; formal maths is below the 95% target (see `docs/reports/PHASE2_RATING_2026-12-18.md`) |
 
 Phases without a track in this campaign keep their audit rating.
+
+Amendment, 18 Dec 2026: the Phase 2 row was edited by hand after publication on Aiden's confirmation. The rest of this file, and `campaign_report.json`, are as generated from receipts.
 
 ## proofwriter
 

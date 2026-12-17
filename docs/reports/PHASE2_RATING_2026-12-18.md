@@ -1,9 +1,9 @@
-# Phase 2 (Reasoning) rating: proposed 8/10, pending Aiden's confirmation (18 December 2026, Sydney)
+# Phase 2 (Reasoning) rating: 8/10, confirmed by Aiden (18 December 2026, Sydney)
 
-**Status: proposed.** Aiden decided on 18 December that the miniF2F result lifts Phase 2 above its campaign-1
-cap of 7 ("Phase 2 capped at 7 until the formal-mathematics (miniF2F) sub-track is measured"). He gave no
-number. This file proposes **8** under `docs/CAMPAIGN_PLAN.md` section 1. Until he confirms it, the
-campaign-1 report keeps its published 7. No gate, policy or scorer was changed.
+**Status: confirmed.** Aiden decided on 18 December that the miniF2F result lifts Phase 2 above its
+campaign-1 cap of 7 ("Phase 2 capped at 7 until the formal-mathematics (miniF2F) sub-track is measured").
+Claude proposed 8 under `docs/CAMPAIGN_PLAN.md` section 1 and Aiden confirmed it ("yes 8"). The
+campaign-1 report row is amended to match. No gate, policy or scorer was changed.
 
 ## Evidence by reasoning family (the plan scores the families separately)
 
