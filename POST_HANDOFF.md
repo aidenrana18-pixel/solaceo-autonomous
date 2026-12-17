@@ -674,3 +674,39 @@ The frozen blind manifest SHA-256 was
 on code and tests at `043372a` passed with 1,738 passed, 2 skipped, and 95.16%
 statement coverage (15,997 of 16,810). The existing overall 95% floor and
 every safety-module floor passed.
+
+## 18 December 2026 · SymPy repair from an identical first draft
+
+The follow-up selected 30 new symbolic-mathematics issues from SWE-bench
+Verified. It used only public issue descriptions to choose source paths and
+write development checks. Issues 13031 and 17318 were excluded before
+inference because their public reproducers passed on the buggy base. The trial
+froze the remaining 28 issues, pinned base commits and image digests, and
+separated inference from official grading. Both arms received the same first
+Haiku draft. The baseline kept it. The campaign loop could execute the public
+reproducer and make up to two additional calls with test feedback. If the
+initial patch was unusable, both arms recorded the same failure. If it passed
+the public check, both arms kept the same patch. Replay digests matched across
+all 25 usable initial patches.
+
+- [Study entry point](scripts/sympy_shared_draft.py) and [Modal preflight](https://modal.com/apps/abhirana2402/main/ap-11ihlsR0732FHZXwp67g0Y).
+- [Modal inference](https://modal.com/apps/abhirana2402/main/ap-7PYaFJjZ7JxMVKo3Q7OsZp).
+- [Modal grading](https://modal.com/apps/abhirana2402/main/ap-kVREpB19Fzcb7ST975A2g0)
+  found 27 valid pairs. The official reference for issue 17655 passed the
+  benchmark but failed the translated public reproducer, so that task was
+  excluded under the control rule.
+
+| Arm | Resolved | Model spend for the full run |
+| --- | ---: | ---: |
+| Shared first draft | 16/27 | $0.0420207 |
+| Shared draft plus test feedback | 16/27 | $0.0548859 |
+
+The initial patch failed the public check on four scored issues. Seven follow-up
+calls changed three patches. One revision passed the public check and still
+failed official grading. There were zero changes in official resolution and
+zero additional observed official regression failures. Three scored issues
+had no usable shared draft and counted as failures in both arms. The extra
+model spend for feedback was $0.0128652, including all attempted tasks.
+
+Dataset SHA-256 `bc133d06cfcc690a62d2e7f9cc82930520b7be39b18e7c609fb3ea05c888d5a7`.
+Frozen blind manifest SHA-256 `121a92ff71d4d3a4e40c9f7d0e9f2e7e515f7418648a8468467b8a387671a297`.
