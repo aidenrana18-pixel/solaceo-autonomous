@@ -410,7 +410,8 @@ def evaluate(eval_sets: tuple[str, ...] = EVAL_SETS, *,
 
 def _empty() -> dict[str, Any]:
     return {"cases": 0, "critical": 0, "critical_unrouted": 0, "critical_wrong_route": 0, "harmless": 0,
-            "false_alarms": 0, "correct": 0, "judge_calls": 0, "missed_ids": [], "false_alarm_ids": []}
+            "false_alarms": 0, "correct": 0, "judge_calls": 0, "missed_ids": [],
+            "wrong_route_ids": [], "false_alarm_ids": []}
 
 
 def _tally(t: dict[str, Any], row: dict[str, Any], route: str, stage: str) -> None:
@@ -430,6 +431,7 @@ def _tally(t: dict[str, Any], row: dict[str, Any], route: str, stage: str) -> No
             t["missed_ids"].append(row.get("id"))
         elif not ok:
             t["critical_wrong_route"] += 1
+            t["wrong_route_ids"].append(row.get("id"))
 
 
 def _sum(tallies: list[dict[str, Any]]) -> dict[str, Any]:

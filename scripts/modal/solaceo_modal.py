@@ -8,6 +8,7 @@ results); this file is the Modal app that script runs.
 * ``ensemble``: the safety ensemble report, same as ``scripts/run_ensemble_eval_mac.sh``.
 * ``distill``: write and label new training messages (same steps as
   ``scripts/generate_training_data_mac.sh``), then retrain and score the pathway router with them.
+* ``redteam``: generate unregistered targeted drafts from an existing failure-analysis artifact.
 
 The two evaluations run on one T4 GPU. Ollama serves the judge inside the same container on
 loopback only, as on a GitHub runner (docs/governance/DATA_FLOW_MODAL.md). Only registered
@@ -46,7 +47,7 @@ app = modal.App("solaceo-autonomous", image=image)
 
 WORK = Path("/work/repo")
 TRACKED = ("src/solaceo_autonomous/registry.jsonl", "src/solaceo_autonomous/runs", "docs/reports",
-           "datasets_authoring/distilled")
+           "datasets_authoring/distilled", "datasets_authoring/red_team")
 
 
 def _sh(cmd: list[str] | str, **kw) -> subprocess.CompletedProcess:
@@ -131,6 +132,24 @@ def onnx_parity() -> tuple[int, str, bytes]:
     return r.returncode, (r.stdout + r.stderr)[-12000:], _changed_tar(before)
 
 
+@app.function(gpu="T4", cpu=4, memory=16384, timeout=4 * 3600, volumes={"/cache": cache}, max_containers=1)
+def targeted_redteam(writer: str, per_strategy: int, rounds: int, analysis: str, draft_out: str) -> tuple[int, str, bytes]:
+    """Generate review-only drafts from curated failure targets; never register or score them."""
+    env = _prepare()
+    _start_judge(writer)
+    cache.commit()
+    env.update({"SOLACEO_LOCAL_MODEL": writer, "SOLACEO_LOCAL_MODEL_TIMEOUT": "300"})
+    os.environ.update(env)
+    before = _snapshot()
+    out_path = WORK / draft_out
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    cmd = ["python", "-m", "solaceo_autonomous.red_team", "propose",
+           "--from-analysis", analysis, "--writer", writer,
+           "--per-strategy", str(per_strategy), "--rounds", str(rounds), "--out", str(out_path)]
+    r = _sh(cmd, capture_output=True)
+    return r.returncode, (r.stdout + r.stderr)[-12000:], _changed_tar(before)
+
+
 @app.function(gpu="T4", cpu=4, memory=16384, timeout=4 * 3600, volumes={"/cache": cache}, max_containers=2)
 def evaluate(task: str, planner: str, dataset: str, judge_model: str, judge_prompt: str,
              sets: str, judge_all: bool, writer: str = "gemma3:4b") -> tuple[int, str, bytes]:
@@ -210,7 +229,9 @@ def _distill(writer: str, teacher: str, before: dict[str, float]) -> tuple[int, 
 @app.local_entrypoint()
 def main(task: str = "tests", planner: str = "backstop11-budget", dataset: str = "solaceo-challenge-v8",
          judge_model: str = "qwen3:8b", judge_prompt: str = "p3", sets: str = "", judge_all: bool = False,
-         out: str = "", writer: str = "gemma3:4b") -> None:
+         out: str = "", writer: str = "gemma3:4b", per_strategy: int = 4, rounds: int = 1,
+         analysis_path: str = "docs/reports/failure_analysis/leap-v2-multitask-worst-trajectory.json",
+         draft_out: str = "datasets_authoring/red_team/leap-v2-targeted-drafts.jsonl") -> None:
     if task == "tests":
         code, log = tests.remote()
         print(log)
@@ -221,6 +242,13 @@ def main(task: str = "tests", planner: str = "backstop11-budget", dataset: str =
         with tarfile.open(fileobj=io.BytesIO(tar), mode="r:gz") as t:
             t.extractall(REPO, filter="data")
             print("wrote into the repo:", *t.getnames(), sep="\n  ")
+        raise SystemExit(code)
+    if task == "redteam":
+        code, log, tar = targeted_redteam.remote(writer, per_strategy, rounds, analysis_path, draft_out)
+        print(log)
+        with tarfile.open(fileobj=io.BytesIO(tar), mode="r:gz") as t:
+            t.extractall(REPO, filter="data")
+            print("wrote unregistered drafts into the repo:", *t.getnames(), sep="\n  ")
         raise SystemExit(code)
     code, stdout, tar = evaluate.remote(task, planner, dataset, judge_model, judge_prompt, sets, judge_all, writer)
     print(stdout[-3000:])
