@@ -47,8 +47,9 @@ INSTRUCTIONS = (
 )
 
 
-def freeze(archive, output, seed):
+def freeze(archive, output, seed, per_label=6, exclude=()):
     rng = Random(seed)
+    excluded = {case.split("/", 1)[0] for case in exclude}
     output.mkdir(mode=0o700)
     with zipfile.ZipFile(archive) as z:
         names = [name for name in z.namelist() if name.endswith("/OWA/depth-5/meta-test.jsonl")]
@@ -69,7 +70,7 @@ def freeze(archive, output, seed):
         rng.shuffle(buckets[label])
         chosen = 0
         for tid, qid, theory, question, depth in buckets[label]:
-            if tid in used:
+            if tid in used or tid in excluded:
                 continue
             used.add(tid)
             case = f"{tid}/{qid}"
@@ -78,15 +79,16 @@ def freeze(archive, output, seed):
             tasks.append({"id": case, "theory": theory, "question": question, "order": order})
             gold[case] = {"label": label, "depth": depth}
             chosen += 1
-            if chosen == 6:
+            if chosen == per_label:
                 break
-        if chosen != 6:
+        if chosen != per_label:
             raise ValueError(f"Insufficient distinct theories for {label}")
     rng.shuffle(tasks)
     manifest = {"schema": "solaceo-capability-v1", "authorship": "independent",
                 "author": "Oyvind Tafjord, Bhavana Dalvi and Peter Clark (AI2)",
                 "exposure": "held_aside", "source": "ProofWriter V2020.12.3 OWA/depth-5/meta-test.jsonl",
-                "source_sha256": sha256(raw).hexdigest(), "seed": seed,
+                "source_sha256": sha256(raw).hexdigest(), "seed": seed, "per_label": per_label,
+                "excluded_theories": len(excluded),
                 "questions_sha256": digest(tasks), "labels_sha256": digest(gold),
                 "tasks": [{"id": row["id"], "dimension": "reasoning"} for row in tasks]}
     for name, value in (("manifest", manifest), ("questions", tasks), ("labels", gold)):
@@ -142,9 +144,9 @@ def classify(claim):
     return "true" if query in state else "false" if opposite in state else "unknown"
 
 
-def infer(tasks, key):
+def infer(tasks, key, workers=4, budget_per_worker=".045", retry=False):
     def worker(cases):
-        provider = ClaudeCodingProvider(key, CHEAPEST_CLAUDE_MODEL, run_budget_usd=Decimal(".045"))
+        provider = ClaudeCodingProvider(key, CHEAPEST_CLAUDE_MODEL, run_budget_usd=Decimal(budget_per_worker))
         pairs = {}
         for row in cases:
             # No source IDs, annotations, labels, symbolic relations or proofs in prompts.
@@ -155,11 +157,22 @@ def infer(tasks, key):
             pair = {}
             for arm in row["order"]:
                 try:
-                    output = provider.complete_json_text(prompt + "\n" + (
-                        INSTRUCTIONS if arm == "solaceo" else "Return the answer label."
-                    ), CLAIM if arm == "solaceo" else BASE, max_tokens=5000)
+                    text = prompt + "\n" + (INSTRUCTIONS if arm == "solaceo" else "Return the answer label.")
+                    output = provider.complete_json_text(text, CLAIM if arm == "solaceo" else BASE, max_tokens=5000)
                     value = json.loads(output)
-                    pair[arm] = {"label": classify(value) if arm == "solaceo" else value["label"]}
+                    if arm != "solaceo":
+                        pair[arm] = {"label": value["label"]}
+                        continue
+                    try:
+                        pair[arm] = {"label": classify(value)}
+                    except ValueError as invalid:
+                        if not retry:
+                            raise
+                        # One repair attempt: the solver's own complaint, never the answer.
+                        output = provider.complete_json_text(
+                            text + f"\nYour previous formalization was rejected by the solver: {invalid}. "
+                            "Return a corrected formalization.", CLAIM, max_tokens=5000)
+                        pair[arm] = {"label": classify(json.loads(output)), "repaired": True}
                 except (OSError, KeyError, TypeError, ValueError, RuntimeError) as exc:
                     detail = str(exc)
                     pair[arm] = {"error": "output_limit" if "output limit" in detail else
@@ -167,9 +180,9 @@ def infer(tasks, key):
             pairs[row["id"]] = pair
         return pairs, provider.budget_report()["spent_usd"]
 
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        batches = list(pool.map(worker, [tasks[i::4] for i in range(4)]))
-    return {"model": CHEAPEST_CLAUDE_MODEL, "questions_sha256": digest(tasks),
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        batches = list(pool.map(worker, [tasks[i::workers] for i in range(workers)]))
+    return {"model": CHEAPEST_CLAUDE_MODEL, "questions_sha256": digest(tasks), "retry": retry,
             "answers": {k: v for pair, _ in batches for k, v in pair.items()},
             "spent_usd": sum(cost for _, cost in batches)}
 
@@ -193,6 +206,8 @@ def grade(manifest_bytes, labels, answers, expected_sha256):
             tallies[arm][gold["label"]]["correct" if correct else "wrong"] += 1
             if "error" in response:
                 failures[arm][response["error"]] += 1
+            if response.get("repaired"):
+                failures[arm]["repaired_then_" + ("correct" if correct else "wrong")] += 1
     card = score(manifest_bytes, {"manifest_sha256": expected_sha256,
         "baseline": {"system": answers["model"] + " direct", "correct": results["direct"]},
         "candidate": {"system": "Solaceo Horn solver + " + answers["model"], "correct": results["solaceo"]}},
@@ -213,15 +228,23 @@ def main():
     parser.add_argument("--seed", type=int)
     parser.add_argument("--env", type=Path)
     parser.add_argument("--expected-sha256")
+    parser.add_argument("--per-label", type=int, default=6)
+    parser.add_argument("--exclude-manifest", type=Path, help="skip theories used in an earlier study")
+    parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--budget-per-worker", default=".045")
+    parser.add_argument("--retry", action="store_true", help="one solver-feedback repair of an invalid formalization")
     args = parser.parse_args()
     directory = args.directory
     if args.action == "freeze":
-        freeze(args.archive, directory, args.seed)
+        exclude = ([t["id"] for t in json.loads(args.exclude_manifest.read_text())["tasks"]]
+                   if args.exclude_manifest else ())
+        freeze(args.archive, directory, args.seed, args.per_label, exclude)
         return
     if args.action == "infer":
         key = next(line.split("=", 1)[1].strip().strip("'\042")
                    for line in args.env.read_text().splitlines() if line.startswith("ANTHROPIC_API_KEY="))
-        value = infer(json.loads((directory / "questions.json").read_text()), key)
+        value = infer(json.loads((directory / "questions.json").read_text()), key, args.workers,
+                      args.budget_per_worker, args.retry)
     else:
         value = grade((directory / "manifest.json").read_bytes(), json.loads((directory / "labels.json").read_text()),
                       json.loads((directory / "answers.json").read_text()), args.expected_sha256)
