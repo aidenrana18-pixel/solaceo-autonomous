@@ -114,3 +114,23 @@ def test_cli_commands(isolated_research_root: Path, capsys) -> None:
     path.write_text(json.dumps(manifest))
     assert cp.main(["init", str(path)]) == 0
     assert json.loads(capsys.readouterr().out)["run_id"] == "run-edge-002"
+
+
+@pytest.mark.parametrize("field, value", [
+    ("experiment_id", 7), ("dataset_class", "real_customer_logs"), ("split", "held_back"),
+    ("split", "validation"), ("objective", 3), ("hypothesis", None), ("metrics", "fixture_pass"),
+    ("metrics", [1]), ("created_utc", 20261206),
+])
+def test_semantic_checks_hold_without_the_schema(monkeypatch, field, value) -> None:
+    """Defence in depth: if the JSON schema were ever loosened, the code still refuses."""
+    monkeypatch.setattr(cp, "validate_instance", lambda schema, instance: None)
+    manifest = _manifest()
+    manifest[field] = value
+    with pytest.raises(cp.PolicyError):
+        cp.validate_manifest(manifest)
+
+
+def test_unregistered_dataset_ids_are_refused(isolated_research_root) -> None:
+    for bad in ("bad id!", 5, "never-registered-001"):
+        with pytest.raises(cp.PolicyError):
+            cp.verify_dataset(bad)
