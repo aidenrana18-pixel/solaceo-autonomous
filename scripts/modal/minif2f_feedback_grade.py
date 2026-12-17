@@ -13,7 +13,10 @@ import tempfile
 import modal
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from minif2f_grade import AXIOMS, FORBIDDEN, image  # noqa: E402
+from minif2f_grade import AXIOMS, FORBIDDEN, image as _base  # noqa: E402
+
+# The container needs the sibling module too; adding it last keeps the Lean build layers cached.
+image = _base.add_local_python_source("minif2f_grade")
 
 app = modal.App("solaceo-minif2f-feedback")
 
@@ -47,9 +50,10 @@ def check(statement: str, name: str, body: str) -> dict:
     text = (run.stdout + run.stderr).replace(str(path), "Proof.lean")
     errors = [block for block in re.split(r"\n(?=Proof\.lean:\d+:\d+: )", text) if ": error" in block[:60]]
     if run.returncode:
-        # Line numbers are shifted by the 5-line header; say so rather than rewrite them.
+        first = 5 + statement.count("\n") + 1  # 4 header lines, then the statement
         return {"verdict": "rejected",
-                "feedback": ("Lean errors (line 6 of Proof.lean is the first tactic line):\n"
+                "feedback": (f"Lean errors (the statement starts at line 5 of Proof.lean; "
+                             f"your first tactic line is line {first}):\n"
                              + "\n".join(errors)[:3000]) or text[-3000:]}
     if "evaluation_claim' does not depend on any axioms" in run.stdout:
         return {"verdict": "verified", "feedback": ""}
