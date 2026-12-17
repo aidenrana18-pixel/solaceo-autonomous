@@ -228,3 +228,8 @@ patch and its reference against the new probes. Apply the same test-selection
 principles to a disjoint cohort of public issues. Keep the shared recovery and
 matched two-call retry procedure, score one frozen cohort, and report paired
 results and remaining false passes.
+
+For the fresh cohort, when all relevant upstream test files overlap official
+grading or fail preflight, require a behavioral preservation probe that passes
+on both the buggy base and the reference. Preserve that result during draft
+selection just as for a passing upstream regression file.

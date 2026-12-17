@@ -100,6 +100,8 @@ def run_probes(sb, probes):
 
 def checks(sb, task):
     output = run_probes(sb, {"reproducer": task["reproducer"], "edge": task["edge"], **task.get("contracts", {})})
+    for name in task.get("preserve_contracts", []):
+        output[name]["preserve"] = True
     if task["neighbor"]:
         code, text = regression(sb, task["neighbor"])
         total = len(PASSED_LINE.findall(text))
@@ -137,6 +139,9 @@ def build_task(app, row, case, order, contracts):
                 task["neighbor"] = candidate
                 task["base_upstream_passed"] = len(matching)
                 break
+        if task["neighbor"] is None and task["contracts"]:
+            baseline = run_probes(sb, task["contracts"])
+            task["preserve_contracts"] = [name for name, verdict in baseline.items() if verdict["passed"]]
     with pilot.checkout(app, task) as sb:
         code, _ = pilot.apply(sb, row["patch"])
         if code:
@@ -145,8 +150,8 @@ def build_task(app, row, case, order, contracts):
     incompatible = [key for key, result in reference.items() if not result["passed"]]
     if incompatible:
         return {"id": identifier, "excluded": "reference_fails_development", "checks": incompatible}
-    if task["neighbor"] is None:
-        return {"id": identifier, "excluded": "no_disjoint_passing_upstream_test_file"}
+    if task["neighbor"] is None and not task.get("preserve_contracts"):
+        return {"id": identifier, "excluded": "no_passing_development_regression_control"}
     return task
 
 
@@ -163,7 +168,7 @@ def prepare(app, dataset, root, cohort):
         case, contracts = cases[number]
         record = build_task(app, rows[identifier], case, orders[number], contracts)
         write_json(path, record)
-        print(identifier, record.get("excluded", record.get("neighbor")), flush=True)
+        print(identifier, record.get("excluded") or record.get("neighbor") or record["preserve_contracts"], flush=True)
         return record
 
     orders = {}
@@ -235,7 +240,9 @@ def rank(draft):
     if not tests:
         return -1, -1
     # Protect passing upstream behavior before favoring a narrow fix.
-    return int(tests.get("upstream", {"passed": True})["passed"]), sum(t["passed"] for t in tests.values())
+    preserves = (tests.get("upstream", {"passed": True})["passed"]
+                 and all(check["passed"] for check in tests.values() if check.get("preserve")))
+    return int(preserves), sum(t["passed"] for t in tests.values())
 
 
 def result_for(root, task_id, slot, model, prompt):
@@ -247,8 +254,11 @@ def infer_task(app, task, model, root):
     path = root / f"{identifier}-predictions.json"
     if path.exists():
         return
-    base = (pilot.prompt_for(task) + "\n\nNEIGHBORING BEHAVIOR CHECK\n" + task["edge"]
-            + f"\n\nThe unchanged upstream regression file is {task['neighbor']}.")
+    base = pilot.prompt_for(task) + "\n\nNEIGHBORING BEHAVIOR CHECK\n" + task["edge"]
+    if task["neighbor"]:
+        base += f"\n\nThe unchanged upstream regression file is {task['neighbor']}."
+    if task.get("preserve_contracts"):
+        base += "\n\nPreserve these currently passing contracts: " + ", ".join(task["preserve_contracts"])
     for name, source in task.get("contracts", {}).items():
         base += f"\n\nDEVELOPMENT CONTRACT ({name})\n" + source
     cache = {}
@@ -327,7 +337,8 @@ def grade_task(app, task, row, root):
         outcomes[arm] = seen[patch]
     reference, base = outcomes["reference"], outcomes["unmodified"]
     valid = (reference["state"] == base["state"] == "scored" and reference["resolved"] and not base["resolved"])
-    return {"id": identifier, "checks": task["neighbor"], "controls_valid": valid, "outcomes": outcomes,
+    return {"id": identifier, "checks": task["neighbor"], "preserve_contracts": task.get("preserve_contracts", []),
+            "controls_valid": valid, "outcomes": outcomes,
             "triggered": receipts["triggered"], "shared_sha256": receipts["shared_sha256"],
             "recovery_called": receipts["recovery_called"], "initial_error": receipts["initial_error"],
             "recovery_produced_patch": receipts["recovery_called"] and receipts["shared"]["patch"] is not None,

@@ -80,12 +80,13 @@ foreign = Foreign()""",
     13878: (
         ("stats/crv_types.py stats/crv.py",
          """from sympy import Integral, Rational, asin, pi, simplify, sqrt
-from sympy.stats import Arcsin, Laplace, cdf
+from sympy.stats import Arcsin, Laplace, Uniform, cdf
 f = cdf(Arcsin('x',0,3))""",
          "not f(1).has(Integral) and simplify(f(1)-2*asin(sqrt(Rational(1,3)))/pi) == 0",
          "f(Rational(3,2)) == Rational(1,2)"),
         {"support_boundaries": "f(0) == 0 and f(3) == 1",
-         "laplace_location": "cdf(Laplace('y',2,3))(2) == Rational(1,2)"},
+         "laplace_location": "cdf(Laplace('y',2,3))(2) == Rational(1,2)",
+         "preserve_uniform_cdf": "cdf(Uniform('z',0,4))(1) == Rational(1,4)"},
     ),
     15875: (
         ("core/add.py core/power.py",
