@@ -1,0 +1,74 @@
+[
+  {
+    "id": "mathd_algebra_275",
+    "direct": "verified",
+    "portfolio": "rejected",
+    "hybrid": "verified"
+  },
+  {
+    "id": "mathd_algebra_215",
+    "direct": "rejected",
+    "portfolio": "rejected",
+    "hybrid": "rejected"
+  },
+  {
+    "id": "mathd_numbertheory_207",
+    "direct": "verified",
+    "portfolio": "verified",
+    "hybrid": "verified"
+  },
+  {
+    "id": "amc12_2001_p5",
+    "direct": "rejected",
+    "portfolio": "rejected",
+    "hybrid": "rejected"
+  },
+  {
+    "id": "mathd_algebra_452",
+    "direct": "verified",
+    "portfolio": "rejected",
+    "hybrid": "verified"
+  },
+  {
+    "id": "numbertheory_exk2powkeqapb2mulbpa2_aeq1",
+    "direct": "rejected",
+    "portfolio": "rejected",
+    "hybrid": "rejected"
+  },
+  {
+    "id": "imo_1974_p3",
+    "direct": "rejected",
+    "portfolio": "rejected",
+    "hybrid": "rejected"
+  },
+  {
+    "id": "mathd_numbertheory_1124",
+    "direct": "verified",
+    "portfolio": "verified",
+    "hybrid": "verified"
+  },
+  {
+    "id": "mathd_numbertheory_618",
+    "direct": "rejected",
+    "portfolio": "rejected",
+    "hybrid": "rejected"
+  },
+  {
+    "id": "mathd_algebra_304",
+    "direct": "verified",
+    "portfolio": "verified",
+    "hybrid": "verified"
+  },
+  {
+    "id": "amc12a_2008_p25",
+    "direct": "rejected",
+    "portfolio": "rejected",
+    "hybrid": "rejected"
+  },
+  {
+    "id": "amc12a_2020_p15",
+    "direct": "rejected",
+    "portfolio": "rejected",
+    "hybrid": "rejected"
+  }
+]

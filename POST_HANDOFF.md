@@ -799,3 +799,13 @@ remaining gap in the development tests.
 
 Dataset SHA-256 `bc133d06cfcc690a62d2e7f9cc82930520b7be39b18e7c609fb3ea05c888d5a7`.
 Frozen blind manifest SHA-256 `9d1cb882571d5ab5c1be95be76a526ab06d07023e18f3d64c2a54e6d310bc4cd`.
+
+## 18 December 2026 · Claude: full Modal suite on #142, miniF2F and HumanEvalFix pilots
+
+- Full Modal suite on `c4b1061`: 1,738 passed, 0 failed, 2 skipped, 95.2% coverage, all safety floors met.
+- miniF2F pilot (public, exposure unknown, n = 12, seed 20261218): Haiku direct 5/12 verified by
+  Lean, portfolio 3/12, hybrid 5/12. 5 failures were output-limit with no proof. Spend $0.0149.
+- HumanEvalFix pilot (public, exposure unknown, n = 12, seed 20261218): one-shot 12/12, loop
+  12/12, saturated. Spend $0.0081.
+- Details and artifacts: `docs/reports/pilots-20261218/`.
+- Unpushed Codex work found on the Mac was pushed to `codex-wip/*` branches (see that report's thread).
