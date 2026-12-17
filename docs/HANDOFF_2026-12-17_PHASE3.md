@@ -14,7 +14,7 @@ section 9): 1 self-improvement, 2 reasoning engine, 3 world model, 4 continuous 
 |---|---|---|
 | 1 Self-improvement | **Done, no gain applied.** The loop ran end to end: package → isolated Modal scoring → verified stop-rule verdict. | Spelling attempt 4 (H4a) passes narrowly (+2/695, 0 lost, 0 new false alarms); attempt 5 (H4b) stops (+8/695, 1 new false alarm). Neither is applied. Recommendation: leave both unapplied. `docs/LEARNINGS.md`, branches `self-repair/spelling-attempt-4`, `-5` |
 | 2 Reasoning engine | **Done, merged (PR #123, main 41f7b23).** | Claim + deterministic checker on 120 fresh BIG-Bench Hard logic items: Haiku 104 direct → 120 checked, 0 false passes. No gain on QUITE Bayesian networks. `docs/PHASE2_RESULTS.md` |
-| 3 World model | **Starting.** Plan in section 3. | — |
+| 3 World model | **First slice done (PR #125, not merged).** It predicts which test files a code change breaks. Next: use it in the self-repair loop (section 3, 'Later slices'). | Two pre-registered runs (80 and 120 mutants) on Modal CPU. On held-out mutants the learned model with coverage and mutation kind scored Brier 0.0055, against 0.0416 for static. `docs/PHASE3_RESULTS.md` |
 | 4–10 | Not started. | — |
 
 ## 2. State of the repos (17 Dec, 09:15 Sydney)
