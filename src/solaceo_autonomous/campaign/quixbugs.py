@@ -198,52 +198,70 @@ Call = Callable[[str, dict, int], str]
 Runner = Callable[[dict], list]
 
 
-def run_task(name: str, task: dict[str, Any], node_source: str, arm: str, options: dict[str, Any],
-             call: Call, run_cases: Runner) -> dict[str, Any]:
-    """One-shot: one draft. Loop: draft, measure on dev tests, feed failures back, repeat."""
+def repair_drafts(arm: str, iterations: int, schema: dict, prompt: str, call: Call,
+                  prepare: Callable[[Any], str], test: Callable[[str], list[dict]],
+                  explain: Callable[[str, list[dict]], str], dev_total: int) -> dict[str, Any]:
+    """Run the campaign's bounded draft, development-test and feedback policy."""
     from .providers import ModelFailure
-    iterations = 1 if arm == BASELINE_ARM else (5 if options.get("iterations") == 5 else 3)
+
     per_call = TASK_OUTPUT_TOKENS // iterations if arm != BASELINE_ARM else 4000
-    schema = DIAGNOSE_SCHEMA if options.get("diagnose") and arm != BASELINE_ARM else PROGRAM_SCHEMA
-    base = _prompt(name, task, node_source, options if arm != BASELINE_ARM else {})
     log: list[dict[str, Any]] = []
     best: tuple[int, str] | None = None
     feedback = ""
     for step in range(iterations):
         try:
-            value = json.loads(call(base + feedback, schema, per_call))
-            program = value["program"]
+            value = json.loads(call(prompt + feedback, schema, per_call))
+            draft = prepare(value)
         except ModelFailure as exc:
             log.append({"step": step, "draft": None, "error": exc.kind})
             continue
         except (ValueError, KeyError, TypeError):
             log.append({"step": step, "draft": None, "error": "invalid_response"})
             continue
-        check_safety(program)
         if arm == BASELINE_ARM:
-            log.append({"step": step, "draft_sha256": digest(program)})
-            best = (0, program)
+            log.append({"step": step, "draft_sha256": digest(draft)})
+            best = (0, draft)
             break
-        results = run_cases({"kind": "run_cases", "module": name, "program": program, "node_source": node_source,
-                             "cases": task["dev_cases"], "timeout_s": CASE_TIMEOUT_S})
+        results = test(draft)
         failing = [r for r in results if not r["passed"]]
         passed = len(results) - len(failing)
-        log.append({"step": step, "draft_sha256": digest(program), "diagnosis": value.get("diagnosis"),
+        log.append({"step": step, "draft_sha256": digest(draft), "diagnosis": value.get("diagnosis"),
                     "identified_failures": [r["id"] for r in failing], "dev_passed": passed,
                     "dev_total": len(results)})
         if best is None or passed >= best[0]:
-            best = (passed, program)
+            best = (passed, draft)
         if not failing:
             break
-        by_id = {c["id"]: c for c in task["dev_cases"]}
-        feedback = ("\n\nYour previous draft:\n```python\n" + program + "\n```\nIt failed these development tests:\n"
-                    + "\n".join(f"{_show(by_id[r['id']])}\n  got: {r['got']}" for r in failing[:5])
-                    + "\nFix the program.")
-    dev_total = len(task["dev_cases"])
+        feedback = explain(draft, failing[:5])
     return {"program": None if best is None else best[1], "log": log,
             "dev_passed": None if best is None or arm == BASELINE_ARM else best[0],
             "dev_all_passed": None if best is None or arm == BASELINE_ARM else best[0] == dev_total,
             "error": None if best is not None else (log[-1].get("error") if log else "no_draft")}
+
+
+def run_task(name: str, task: dict[str, Any], node_source: str, arm: str, options: dict[str, Any],
+             call: Call, run_cases: Runner) -> dict[str, Any]:
+    """One-shot: one draft. Loop: draft, measure on dev tests, feed failures back, repeat."""
+    iterations = 1 if arm == BASELINE_ARM else (5 if options.get("iterations") == 5 else 3)
+    schema = DIAGNOSE_SCHEMA if options.get("diagnose") and arm != BASELINE_ARM else PROGRAM_SCHEMA
+    base = _prompt(name, task, node_source, options if arm != BASELINE_ARM else {})
+    by_id = {case["id"]: case for case in task["dev_cases"]}
+
+    def prepare(value: Any) -> str:
+        program = value["program"]
+        check_safety(program)
+        return program
+
+    def test(program: str) -> list[dict]:
+        return run_cases({"kind": "run_cases", "module": name, "program": program, "node_source": node_source,
+                          "cases": task["dev_cases"], "timeout_s": CASE_TIMEOUT_S})
+
+    def explain(program: str, failures: list[dict]) -> str:
+        return ("\n\nYour previous draft:\n```python\n" + program + "\n```\nIt failed these development tests:\n"
+                + "\n".join(f"{_show(by_id[r['id']])}\n  got: {r['got']}" for r in failures)
+                + "\nFix the program.")
+
+    return repair_drafts(arm, iterations, schema, base, call, prepare, test, explain, len(task["dev_cases"]))
 
 
 # ------------------------------------------------------------------------------------ grade
