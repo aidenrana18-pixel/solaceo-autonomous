@@ -752,3 +752,50 @@ and recovery cost $0.0339387, with total model spend of $0.0641101.
 - [Modal grading](https://modal.com/apps/abhirana2402/main/ap-qRHbcRLxA7sM5ggdB1xSjd)
 - Dataset SHA-256 `bc133d06cfcc690a62d2e7f9cc82930520b7be39b18e7c609fb3ea05c888d5a7`.
 - Frozen blind manifest SHA-256 `8d1e317e94abdf231de4a65bb44cdc52ebb7b8e89ea6d83fe891aafa9c39c1cc`.
+
+## 18 December 2026 · Contract probes for SymPy development false passes
+
+The five cases below came from the previous benchmark and were reserved for
+diagnosis. The [Modal replay](https://modal.com/apps/abhirana2402/main/ap-WWb5p2hSGD0NeoyHUBb0dA)
+rejected all five saved patches with the added probes. The official reference
+patch for each case passed all of its probes.
+
+| Issue | What the development bundle missed | Additional coverage |
+| --- | --- | --- |
+| 14248 | The patch handled signs in some matrix sums. The pretty printer and unary negative matrices still rendered incorrectly. | Check a different renderer, unary negation, and a larger negative coefficient. |
+| 18763 | A precedence check still omitted the required grouping for substituted products and powers. | Check the substitution delimiters on both expression shapes. |
+| 21930 | The patch fixed boson notation. Fermion and tensor formatting still failed in official grading. | Check a sibling operator class. |
+| 22080 | Wrapping every modulo expression repaired nested execution and changed the stable standalone printer output. | Check both the standalone output and execution under unary negation. |
+| 23950 | The generic boolean wrapper rejected multivariate expressions before the new conversion hook could run. | Convert membership in sets with symbolic elements and intervals with symbolic bounds. |
+
+The fresh cohort uses two additional contracts per issue alongside the public
+reproducer and neighboring example. When a disjoint upstream regression file
+is unavailable, it requires a contract that passes on the buggy base and the
+reference and gives that preservation check priority during patch selection.
+The diagnostic cases never enter the fresh cohort.
+
+The [fresh preflight](https://modal.com/apps/abhirana2402/main/ap-XFq9rbEFjWizdgRHD7w513)
+selected nine of 13 issues outside all earlier SymPy cohorts. Two references
+failed their proposed checks, one base already passed its reproducer, and one
+base reproducer could not be validated. Three admitted issues used passing
+behavioral controls in place of an upstream file. All nine official grading
+controls passed.
+
+| Arm | Official repairs | Repairs on the three issues that triggered retries | Model spend |
+| --- | ---: | ---: | ---: |
+| Shared draft, including common recovery | 4/9 | 0/3 | $0.0166433 |
+| Blind retries | 4/9 | 0/3 | $0.0132667 additional |
+| Test-guided retries | 4/9 | 0/3 | $0.0152351 additional |
+
+The [inference run](https://modal.com/apps/abhirana2402/main/ap-aEgF2UBCqCg14RkjKYv7YK)
+used six revision calls per arm, two on each eligible issue. The
+[official grader](https://modal.com/apps/abhirana2402/main/ap-8u8g14k0hNfTmVNrqyi6g9)
+found no arm-exclusive wins or additional regressions against the shared
+drafts. One fresh draft, issue 13091, passed the entire development bundle and
+failed official grading. Its change to generic equality covered the tested
+symbol path but missed number-specific mixed-type comparisons. Five official
+regression checks failed that passed on the unmodified checkout. This is a
+remaining gap in the development tests.
+
+Dataset SHA-256 `bc133d06cfcc690a62d2e7f9cc82930520b7be39b18e7c609fb3ea05c888d5a7`.
+Frozen blind manifest SHA-256 `9d1cb882571d5ab5c1be95be76a526ab06d07023e18f3d64c2a54e6d310bc4cd`.
