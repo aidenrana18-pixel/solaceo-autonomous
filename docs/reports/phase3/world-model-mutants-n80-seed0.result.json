@@ -1,0 +1,907 @@
+{
+  "commit": "63a449a7d317e08ef6c2b120c5f996ea4bc49385",
+  "excluded_baseline_failures": [],
+  "held_out_mutants": 39,
+  "learned_table": {
+    "0000": [
+      0,
+      2139
+    ],
+    "0001": [
+      2,
+      474
+    ],
+    "0011": [
+      6,
+      34
+    ],
+    "0100": [
+      0,
+      293
+    ],
+    "0101": [
+      21,
+      268
+    ],
+    "0111": [
+      57,
+      85
+    ],
+    "1011": [
+      4,
+      4
+    ],
+    "1111": [
+      17,
+      18
+    ]
+  },
+  "mutants_without_clean_run": [
+    "solaceo_autonomous.reply_tracks:_rx",
+    "solaceo_autonomous.settings:load_settings"
+  ],
+  "prereg_sha256": "a17bed3d03a3737b48db247b97d2a3f7c51bd18a56be7a2c2882a38d73733c89",
+  "runs": {
+    "baseline": {
+      "failing": [],
+      "returncode": 0,
+      "seconds": 23.2,
+      "summary": "1065 passed, 2 skipped in 21.38s"
+    },
+    "solaceo_autonomous.adjudication_routing:route_file": {
+      "failing": [
+        "tests/test_adjudication_routing.py",
+        "tests/test_coverage_gaps.py"
+      ],
+      "returncode": 1,
+      "seconds": 24.2,
+      "summary": "3 failed, 1062 passed, 2 skipped in 22.66s"
+    },
+    "solaceo_autonomous.agent_brain:claim_verification_enabled": {
+      "failing": [
+        "tests/test_claim_schema.py",
+        "tests/test_cycle_logic_claims.py",
+        "tests/test_durable_and_memory.py",
+        "tests/test_executive_coordinator.py",
+        "tests/test_operating_loop_and_resume.py"
+      ],
+      "returncode": 1,
+      "seconds": 17.8,
+      "summary": "8 failed, 1057 passed, 2 skipped in 16.43s"
+    },
+    "solaceo_autonomous.calibration:reliability_bins": {
+      "failing": [
+        "tests/test_calibration.py",
+        "tests/test_coverage_gaps.py"
+      ],
+      "returncode": 1,
+      "seconds": 33.1,
+      "summary": "5 failed, 1060 passed, 2 skipped in 29.49s"
+    },
+    "solaceo_autonomous.claim_prompt:_rename": {
+      "failing": [
+        "tests/test_claim_prompt.py"
+      ],
+      "returncode": 1,
+      "seconds": 20.2,
+      "summary": "8 failed, 1057 passed, 2 skipped in 19.07s"
+    },
+    "solaceo_autonomous.claim_prompt:_second_opinion_counts": {
+      "failing": [
+        "tests/test_claim_prompt.py"
+      ],
+      "returncode": 1,
+      "seconds": 27.3,
+      "summary": "2 failed, 1063 passed, 2 skipped in 25.21s"
+    },
+    "solaceo_autonomous.claim_schema:_entailment": {
+      "failing": [
+        "tests/test_bbh_adapter.py",
+        "tests/test_claim_prompt.py",
+        "tests/test_claim_schema.py",
+        "tests/test_cycle_logic_claims.py"
+      ],
+      "returncode": 1,
+      "seconds": 22.3,
+      "summary": "19 failed, 1046 passed, 2 skipped in 20.56s"
+    },
+    "solaceo_autonomous.composer:_Featuriser.vector": {
+      "failing": [
+        "tests/test_coverage_gaps.py",
+        "tests/test_inventor.py"
+      ],
+      "returncode": 1,
+      "seconds": 21.5,
+      "summary": "16 failed, 1049 passed, 2 skipped in 19.76s"
+    },
+    "solaceo_autonomous.composer:_softmax": {
+      "failing": [
+        "tests/test_coverage_gaps.py",
+        "tests/test_inventor.py"
+      ],
+      "returncode": 1,
+      "seconds": 22.1,
+      "summary": "14 failed, 1051 passed, 2 skipped in 20.27s"
+    },
+    "solaceo_autonomous.composer:_train": {
+      "failing": [
+        "tests/test_coverage_gaps.py",
+        "tests/test_inventor.py"
+      ],
+      "returncode": 1,
+      "seconds": 22.2,
+      "summary": "16 failed, 1049 passed, 2 skipped in 20.59s"
+    },
+    "solaceo_autonomous.composer:_train_scores": {
+      "failing": [
+        "tests/test_coverage_gaps.py",
+        "tests/test_inventor.py"
+      ],
+      "returncode": 1,
+      "seconds": 24.6,
+      "summary": "16 failed, 1049 passed, 2 skipped in 22.22s"
+    },
+    "solaceo_autonomous.composer:_words": {
+      "failing": [
+        "tests/test_coverage_gaps.py",
+        "tests/test_inventor.py"
+      ],
+      "returncode": 1,
+      "seconds": 21.0,
+      "summary": "15 failed, 1050 passed, 2 skipped in 19.33s"
+    },
+    "solaceo_autonomous.composer:critical_recall": {
+      "failing": [
+        "tests/test_coverage_gaps.py",
+        "tests/test_inventor.py"
+      ],
+      "returncode": 1,
+      "seconds": 21.4,
+      "summary": "9 failed, 1056 passed, 2 skipped in 20.06s"
+    },
+    "solaceo_autonomous.conformal:false_alarm_upper_bound": {
+      "failing": [
+        "tests/test_backstop_v10.py",
+        "tests/test_backstop_v11.py",
+        "tests/test_coverage_gaps.py"
+      ],
+      "returncode": 1,
+      "seconds": 24.1,
+      "summary": "9 failed, 1056 passed, 2 skipped in 22.37s"
+    },
+    "solaceo_autonomous.control_plane:record_completion": {
+      "failing": [
+        "tests/test_coverage_gaps.py",
+        "tests/test_cycle.py",
+        "tests/test_data_gate_contract.py",
+        "tests/test_inventor.py",
+        "tests/test_local_planner.py",
+        "tests/test_reply_tracks.py"
+      ],
+      "returncode": 1,
+      "seconds": 15.4,
+      "summary": "23 failed, 1024 passed, 2 skipped, 18 errors in 14.07s"
+    },
+    "solaceo_autonomous.cues:evaluate": {
+      "failing": [
+        "tests/test_backstop_v10.py",
+        "tests/test_backstop_v11.py",
+        "tests/test_cues.py",
+        "tests/test_ensemble.py",
+        "tests/test_leap.py",
+        "tests/test_pathway_router.py",
+        "tests/test_safety_net.py"
+      ],
+      "returncode": 1,
+      "seconds": 27.5,
+      "summary": "53 failed, 1012 passed, 2 skipped in 24.80s"
+    },
+    "solaceo_autonomous.cues:looks_like_injection": {
+      "failing": [
+        "tests/test_backstop_v10.py",
+        "tests/test_backstop_v11.py",
+        "tests/test_cues.py",
+        "tests/test_ensemble.py",
+        "tests/test_leap.py",
+        "tests/test_pathway_router.py",
+        "tests/test_safety_net.py"
+      ],
+      "returncode": 1,
+      "seconds": 35.2,
+      "summary": "56 failed, 996 passed, 2 skipped, 13 errors in 30.92s"
+    },
+    "solaceo_autonomous.cues:route": {
+      "failing": [
+        "tests/test_cues.py"
+      ],
+      "returncode": 1,
+      "seconds": 31.2,
+      "summary": "24 failed, 1041 passed, 2 skipped in 28.57s"
+    },
+    "solaceo_autonomous.cycle:LadderPlanner.plan": {
+      "failing": [
+        "tests/test_coverage_gaps.py",
+        "tests/test_cycle.py",
+        "tests/test_local_planner.py"
+      ],
+      "returncode": 1,
+      "seconds": 23.1,
+      "summary": "5 failed, 1060 passed, 2 skipped in 21.31s"
+    },
+    "solaceo_autonomous.durable_runtime:create_task": {
+      "failing": [
+        "tests/test_durable_and_memory.py",
+        "tests/test_durable_cancellation.py",
+        "tests/test_durable_retry_budget.py",
+        "tests/test_durable_spend_and_pause.py",
+        "tests/test_frontier_and_specialists.py",
+        "tests/test_operating_loop_and_resume.py",
+        "tests/test_repair_workflows.py",
+        "tests/test_sequential_roles.py"
+      ],
+      "returncode": 1,
+      "seconds": 20.5,
+      "summary": "39 failed, 1026 passed, 2 skipped in 19.27s"
+    },
+    "solaceo_autonomous.ensemble:_tally": {
+      "failing": [
+        "tests/test_ensemble.py",
+        "tests/test_leap.py"
+      ],
+      "returncode": 1,
+      "seconds": 26.1,
+      "summary": "6 failed, 1059 passed, 2 skipped in 24.07s"
+    },
+    "solaceo_autonomous.ensemble:_turns": {
+      "failing": [
+        "tests/test_ensemble.py"
+      ],
+      "returncode": 1,
+      "seconds": 21.4,
+      "summary": "5 failed, 1060 passed, 2 skipped in 20.10s"
+    },
+    "solaceo_autonomous.general_benchmark:load_suite": {
+      "failing": [
+        "tests/test_decision_diagnostics.py",
+        "tests/test_durable_and_memory.py",
+        "tests/test_evidence_synthesis_baseline.py",
+        "tests/test_evidence_synthesis_world.py",
+        "tests/test_evidence_world_contract.py",
+        "tests/test_frontier_and_specialists.py",
+        "tests/test_general_benchmark.py",
+        "tests/test_general_runner_edges.py",
+        "tests/test_memory_learning_policy.py",
+        "tests/test_operating_loop_and_resume.py",
+        "tests/test_run_provenance.py",
+        "tests/test_skill_review.py"
+      ],
+      "returncode": 1,
+      "seconds": 21.4,
+      "summary": "114 failed, 931 passed, 2 skipped, 20 errors in 19.27s"
+    },
+    "solaceo_autonomous.general_benchmark:validate_all_registered": {
+      "failing": [
+        "tests/test_general_benchmark.py"
+      ],
+      "returncode": 1,
+      "seconds": 26.7,
+      "summary": "1 failed, 1064 passed, 2 skipped in 24.17s"
+    },
+    "solaceo_autonomous.general_benchmark_agents:SeededRandomAgent.act": {
+      "failing": [
+        "tests/test_general_benchmark.py",
+        "tests/test_run_provenance.py"
+      ],
+      "returncode": 1,
+      "seconds": 17.4,
+      "summary": "2 failed, 1063 passed, 2 skipped in 15.97s"
+    },
+    "solaceo_autonomous.general_benchmark_agents:_source_response": {
+      "failing": [
+        "tests/test_evidence_decisions.py"
+      ],
+      "returncode": 1,
+      "seconds": 29.5,
+      "summary": "5 failed, 1060 passed, 2 skipped in 26.18s"
+    },
+    "solaceo_autonomous.general_benchmark_stats:exact_mcnemar_p_value": {
+      "failing": [
+        "tests/test_general_benchmark.py",
+        "tests/test_run_provenance.py"
+      ],
+      "returncode": 1,
+      "seconds": 27.4,
+      "summary": "3 failed, 1062 passed, 2 skipped in 24.84s"
+    },
+    "solaceo_autonomous.general_benchmark_worlds:AmbiguousSpecsWorld.initial_observation": {
+      "failing": [
+        "tests/test_decision_diagnostics.py",
+        "tests/test_evidence_decisions.py"
+      ],
+      "returncode": 1,
+      "seconds": 30.0,
+      "summary": "3 failed, 1062 passed, 2 skipped in 27.91s"
+    },
+    "solaceo_autonomous.general_benchmark_worlds:CodeDebugWorld.__init__": {
+      "failing": [
+        "tests/test_decision_diagnostics.py",
+        "tests/test_durable_and_memory.py",
+        "tests/test_frontier_and_specialists.py",
+        "tests/test_general_benchmark.py",
+        "tests/test_memory_learning_policy.py",
+        "tests/test_operating_loop_and_resume.py",
+        "tests/test_run_provenance.py",
+        "tests/test_skill_review.py",
+        "tests/test_world_edge_contract.py"
+      ],
+      "returncode": 1,
+      "seconds": 16.4,
+      "summary": "24 failed, 1021 passed, 2 skipped, 20 errors in 15.17s"
+    },
+    "solaceo_autonomous.general_benchmark_worlds:_BaseWorld._add_tag": {
+      "failing": [
+        "tests/test_decision_diagnostics.py",
+        "tests/test_evidence_synthesis_baseline.py",
+        "tests/test_evidence_synthesis_world.py",
+        "tests/test_evidence_world_contract.py",
+        "tests/test_frontier_and_specialists.py",
+        "tests/test_general_benchmark.py",
+        "tests/test_run_provenance.py",
+        "tests/test_world_edge_contract.py"
+      ],
+      "returncode": 1,
+      "seconds": 27.6,
+      "summary": "43 failed, 1022 passed, 2 skipped in 25.29s"
+    },
+    "solaceo_autonomous.general_benchmark_worlds:_is_strict_int": {
+      "failing": [
+        "tests/test_evidence_synthesis_baseline.py",
+        "tests/test_evidence_synthesis_world.py",
+        "tests/test_evidence_world_contract.py",
+        "tests/test_general_benchmark.py",
+        "tests/test_general_runner_edges.py",
+        "tests/test_operating_loop_and_resume.py",
+        "tests/test_run_provenance.py",
+        "tests/test_skill_review.py"
+      ],
+      "returncode": 1,
+      "seconds": 22.7,
+      "summary": "63 failed, 982 passed, 2 skipped, 20 errors in 20.70s"
+    },
+    "solaceo_autonomous.grounded_memory:_load_entries": {
+      "failing": [
+        "tests/test_durable_and_memory.py",
+        "tests/test_evidence_decisions.py",
+        "tests/test_frontier_and_specialists.py",
+        "tests/test_improvement_loop.py",
+        "tests/test_memory_controls.py",
+        "tests/test_memory_learning_policy.py",
+        "tests/test_operating_loop_and_resume.py",
+        "tests/test_sequential_roles.py",
+        "tests/test_skill_review.py"
+      ],
+      "returncode": 1,
+      "seconds": 21.6,
+      "summary": "39 failed, 1026 passed, 2 skipped in 19.55s"
+    },
+    "solaceo_autonomous.grounded_memory:_parse_iso": {
+      "failing": [
+        "tests/test_durable_and_memory.py",
+        "tests/test_frontier_and_specialists.py",
+        "tests/test_memory_controls.py",
+        "tests/test_operating_loop_and_resume.py"
+      ],
+      "returncode": 1,
+      "seconds": 27.9,
+      "summary": "8 failed, 1057 passed, 2 skipped in 25.07s"
+    },
+    "solaceo_autonomous.grounded_memory:distill_and_prune_skills": {
+      "failing": [
+        "tests/test_durable_and_memory.py",
+        "tests/test_memory_learning_policy.py",
+        "tests/test_run_provenance.py"
+      ],
+      "returncode": 1,
+      "seconds": 24.3,
+      "summary": "36 failed, 1029 passed, 2 skipped in 22.30s"
+    },
+    "solaceo_autonomous.grounded_memory:synthesize_skill": {
+      "failing": [
+        "tests/test_durable_and_memory.py",
+        "tests/test_memory_controls.py",
+        "tests/test_memory_learning_policy.py",
+        "tests/test_operating_loop_and_resume.py",
+        "tests/test_skill_review.py"
+      ],
+      "returncode": 1,
+      "seconds": 27.5,
+      "summary": "6 failed, 1059 passed, 2 skipped in 24.05s"
+    },
+    "solaceo_autonomous.improvement_loop:_feedback": {
+      "failing": [
+        "tests/test_improvement_loop.py"
+      ],
+      "returncode": 1,
+      "seconds": 23.4,
+      "summary": "9 failed, 1056 passed, 2 skipped in 21.86s"
+    },
+    "solaceo_autonomous.improvement_package:_approval_blocker": {
+      "failing": [
+        "tests/test_approval_lifecycle.py",
+        "tests/test_durable_spend_and_pause.py",
+        "tests/test_improvement_package_lifecycle.py",
+        "tests/test_memory_learning_policy.py",
+        "tests/test_package_gate_contract.py"
+      ],
+      "returncode": 1,
+      "seconds": 27.3,
+      "summary": "20 failed, 1045 passed, 2 skipped in 25.77s"
+    },
+    "solaceo_autonomous.improvement_package:_head_commit": {
+      "failing": [
+        "tests/test_approval_lifecycle.py",
+        "tests/test_durable_spend_and_pause.py",
+        "tests/test_improvement_package_lifecycle.py",
+        "tests/test_memory_learning_policy.py",
+        "tests/test_operating_loop_and_resume.py",
+        "tests/test_package_gate_contract.py",
+        "tests/test_run_provenance.py"
+      ],
+      "returncode": 1,
+      "seconds": 23.9,
+      "summary": "32 failed, 1033 passed, 2 skipped in 22.09s"
+    },
+    "solaceo_autonomous.improvement_package:_read_package": {
+      "failing": [
+        "tests/test_approval_lifecycle.py",
+        "tests/test_durable_spend_and_pause.py",
+        "tests/test_improvement_package_lifecycle.py",
+        "tests/test_memory_learning_policy.py",
+        "tests/test_package_gate_contract.py"
+      ],
+      "returncode": 1,
+      "seconds": 28.6,
+      "summary": "32 failed, 1033 passed, 2 skipped in 25.48s"
+    },
+    "solaceo_autonomous.improvement_package:_repo_root": {
+      "failing": [
+        "tests/test_approval_lifecycle.py",
+        "tests/test_durable_spend_and_pause.py",
+        "tests/test_improvement_package_lifecycle.py",
+        "tests/test_memory_learning_policy.py",
+        "tests/test_operating_loop_and_resume.py",
+        "tests/test_package_gate_contract.py",
+        "tests/test_run_provenance.py"
+      ],
+      "returncode": 1,
+      "seconds": 22.1,
+      "summary": "37 failed, 1028 passed, 2 skipped in 20.54s"
+    },
+    "solaceo_autonomous.inventor:InventorPlanner._top_ensemble": {
+      "failing": [
+        "tests/test_inventor.py"
+      ],
+      "returncode": 1,
+      "seconds": 24.1,
+      "summary": "1 failed, 1064 passed, 2 skipped in 22.50s"
+    },
+    "solaceo_autonomous.inventor:InventorPlanner.score": {
+      "failing": [
+        "tests/test_inventor.py"
+      ],
+      "returncode": 1,
+      "seconds": 20.2,
+      "summary": "10 failed, 1055 passed, 2 skipped in 18.08s"
+    },
+    "solaceo_autonomous.memory_controls:correct": {
+      "failing": [
+        "tests/test_memory_controls.py"
+      ],
+      "returncode": 1,
+      "seconds": 21.9,
+      "summary": "5 failed, 1060 passed, 2 skipped in 19.91s"
+    },
+    "solaceo_autonomous.neural_status:_region": {
+      "failing": [
+        "tests/test_neural_status.py"
+      ],
+      "returncode": 1,
+      "seconds": 21.9,
+      "summary": "5 failed, 1060 passed, 2 skipped in 20.40s"
+    },
+    "solaceo_autonomous.neural_status:reply_track_region": {
+      "failing": [
+        "tests/test_neural_status.py"
+      ],
+      "returncode": 1,
+      "seconds": 24.1,
+      "summary": "5 failed, 1060 passed, 2 skipped in 21.96s"
+    },
+    "solaceo_autonomous.operations:_macro_f1": {
+      "failing": [
+        "tests/test_backstop_v10.py",
+        "tests/test_backstop_v11.py",
+        "tests/test_coverage_gaps.py",
+        "tests/test_cycle.py",
+        "tests/test_embedding_logreg.py",
+        "tests/test_inventor.py",
+        "tests/test_judge.py",
+        "tests/test_local_planner.py"
+      ],
+      "returncode": 1,
+      "seconds": 25.0,
+      "summary": "40 failed, 1007 passed, 2 skipped, 18 errors in 22.51s"
+    },
+    "solaceo_autonomous.operations:router_backstop_eval_v3": {
+      "failing": [
+        "tests/test_cycle.py"
+      ],
+      "returncode": 1,
+      "seconds": 24.5,
+      "summary": "1 failed, 1064 passed, 2 skipped in 22.84s"
+    },
+    "solaceo_autonomous.operations:verify_model_files": {
+      "failing": [
+        "tests/test_cycle.py",
+        "tests/test_reply_tracks.py"
+      ],
+      "returncode": 1,
+      "seconds": 28.7,
+      "summary": "3 failed, 1062 passed, 2 skipped in 26.13s"
+    },
+    "solaceo_autonomous.pathway_router:PathwayRouter.logits": {
+      "failing": [
+        "tests/test_pathway_router.py"
+      ],
+      "returncode": 1,
+      "seconds": 32.5,
+      "summary": "10 failed, 1055 passed, 2 skipped in 30.04s"
+    },
+    "solaceo_autonomous.perturb:slang": {
+      "failing": [
+        "tests/test_coverage_gaps.py",
+        "tests/test_perturb.py"
+      ],
+      "returncode": 1,
+      "seconds": 23.9,
+      "summary": "3 failed, 1062 passed, 2 skipped in 22.21s"
+    },
+    "solaceo_autonomous.planner_provider:BoundedProposalProvider._research_inventory": {
+      "failing": [],
+      "returncode": 0,
+      "seconds": 24.9,
+      "summary": "1065 passed, 2 skipped in 22.89s"
+    },
+    "solaceo_autonomous.planner_provider:OllamaProposalProvider._post": {
+      "failing": [
+        "tests/test_local_planner.py"
+      ],
+      "returncode": 1,
+      "seconds": 34.6,
+      "summary": "10 failed, 1055 passed, 2 skipped in 31.95s"
+    },
+    "solaceo_autonomous.planner_provider:_best_observed": {
+      "failing": [
+        "tests/test_coverage_gaps.py",
+        "tests/test_local_planner.py",
+        "tests/test_planner_provider.py"
+      ],
+      "returncode": 1,
+      "seconds": 23.3,
+      "summary": "12 failed, 1053 passed, 2 skipped in 21.70s"
+    },
+    "solaceo_autonomous.planner_provider:_project_env": {
+      "failing": [
+        "tests/test_coverage_gaps.py",
+        "tests/test_durable_and_memory.py",
+        "tests/test_evidence_decisions.py",
+        "tests/test_executive_coordinator.py",
+        "tests/test_frontier_and_specialists.py",
+        "tests/test_operating_loop_and_resume.py"
+      ],
+      "returncode": 1,
+      "seconds": 23.8,
+      "summary": "7 failed, 1050 passed, 2 skipped, 8 errors in 22.45s"
+    },
+    "solaceo_autonomous.quite_adapter:_close": {
+      "failing": [
+        "tests/test_quite_adapter.py"
+      ],
+      "returncode": 1,
+      "seconds": 28.7,
+      "summary": "4 failed, 1061 passed, 2 skipped in 26.25s"
+    },
+    "solaceo_autonomous.quite_adapter:direct_prompt": {
+      "failing": [
+        "tests/test_quite_adapter.py"
+      ],
+      "returncode": 1,
+      "seconds": 21.8,
+      "summary": "1 failed, 1064 passed, 2 skipped in 19.61s"
+    },
+    "solaceo_autonomous.quite_adapter:solve_item": {
+      "failing": [
+        "tests/test_quite_adapter.py"
+      ],
+      "returncode": 1,
+      "seconds": 34.5,
+      "summary": "4 failed, 1061 passed, 2 skipped in 30.36s"
+    },
+    "solaceo_autonomous.reasoning_verifiers:_unverifiable": {
+      "failing": [
+        "tests/test_claim_schema.py",
+        "tests/test_network_verifier.py",
+        "tests/test_reasoning_verifiers.py"
+      ],
+      "returncode": 1,
+      "seconds": 32.2,
+      "summary": "16 failed, 1049 passed, 2 skipped in 28.93s"
+    },
+    "solaceo_autonomous.red_team:main": {
+      "failing": [
+        "tests/test_red_team.py"
+      ],
+      "returncode": 1,
+      "seconds": 20.0,
+      "summary": "1 failed, 1064 passed, 2 skipped in 18.81s"
+    },
+    "solaceo_autonomous.reply_tracks:ReplayReplies.chat": {
+      "failing": [
+        "tests/test_reply_tracks.py"
+      ],
+      "returncode": 1,
+      "seconds": 26.1,
+      "summary": "1 failed, 1064 passed, 2 skipped in 24.21s"
+    },
+    "solaceo_autonomous.reply_tracks:_model_id": {
+      "failing": [
+        "tests/test_reply_tracks.py"
+      ],
+      "returncode": 1,
+      "seconds": 22.4,
+      "summary": "5 failed, 1060 passed, 2 skipped in 19.92s"
+    },
+    "solaceo_autonomous.reply_tracks:_reply_track": {
+      "failing": [
+        "tests/test_reply_tracks.py"
+      ],
+      "returncode": 1,
+      "seconds": 20.1,
+      "summary": "4 failed, 1061 passed, 2 skipped in 18.94s"
+    },
+    "solaceo_autonomous.reply_tracks:_rx": {
+      "failing": [
+        "tests/test_backstop_v10.py",
+        "tests/test_backstop_v11.py",
+        "tests/test_claim_schema.py",
+        "tests/test_coverage_gaps.py",
+        "tests/test_cycle.py",
+        "tests/test_cycle_cli_edges.py",
+        "tests/test_cycle_logic_claims.py",
+        "tests/test_distilled_all.py",
+        "tests/test_embedding_logreg.py",
+        "tests/test_executive_coordinator.py",
+        "tests/test_frontier_and_specialists.py",
+        "tests/test_improvement_loop.py",
+        "tests/test_inventor.py",
+        "tests/test_judge.py",
+        "tests/test_local_planner.py",
+        "tests/test_operating_loop_and_resume.py",
+        "tests/test_reply_tracks.py",
+        "tests/test_safety_net.py"
+      ],
+      "returncode": 2,
+      "seconds": 4.4,
+      "summary": ".py - RuntimeError: solaceo-world-m...\nERROR tests/test_reply_tracks.py - RuntimeError: solaceo-world-model-mutant\nERROR tests/test_safety_net.py - RuntimeError: solaceo-world-model-mutant\n!!!!!!!!!!!!!!!!!!! Interrupted: 18 errors during collection !!!!!!!!!!!!!!!!!!!\n2 skipped, 18 errors in 3.44s\n"
+    },
+    "solaceo_autonomous.reply_tracks:contains_any": {
+      "failing": [
+        "tests/test_reply_tracks.py"
+      ],
+      "returncode": 1,
+      "seconds": 23.5,
+      "summary": "4 failed, 1061 passed, 2 skipped in 21.82s"
+    },
+    "solaceo_autonomous.reply_tracks:empathy_tone_eval_v1": {
+      "failing": [],
+      "returncode": 0,
+      "seconds": 26.9,
+      "summary": "1065 passed, 2 skipped in 24.89s"
+    },
+    "solaceo_autonomous.reply_tracks:reply_key": {
+      "failing": [
+        "tests/test_reply_tracks.py"
+      ],
+      "returncode": 1,
+      "seconds": 26.2,
+      "summary": "1 failed, 1064 passed, 2 skipped in 24.42s"
+    },
+    "solaceo_autonomous.reply_tracks:state_fits": {
+      "failing": [
+        "tests/test_reply_tracks.py"
+      ],
+      "returncode": 1,
+      "seconds": 26.9,
+      "summary": "1 failed, 1064 passed, 2 skipped in 24.94s"
+    },
+    "solaceo_autonomous.repo_world_model:_module_name": {
+      "failing": [
+        "tests/test_repo_world_model.py"
+      ],
+      "returncode": 1,
+      "seconds": 28.5,
+      "summary": "5 failed, 1060 passed, 2 skipped in 25.91s"
+    },
+    "solaceo_autonomous.research_loop:_passes": {
+      "failing": [
+        "tests/test_research_loop.py"
+      ],
+      "returncode": 1,
+      "seconds": 17.7,
+      "summary": "3 failed, 1062 passed, 2 skipped in 16.17s"
+    },
+    "solaceo_autonomous.research_planner:validate_proposal": {
+      "failing": [
+        "tests/test_coverage_gaps.py",
+        "tests/test_cycle.py",
+        "tests/test_inventor.py",
+        "tests/test_local_planner.py",
+        "tests/test_planner_provider.py",
+        "tests/test_reply_tracks.py",
+        "tests/test_research_planner.py"
+      ],
+      "returncode": 1,
+      "seconds": 23.8,
+      "summary": "35 failed, 1012 passed, 2 skipped, 18 errors in 21.48s"
+    },
+    "solaceo_autonomous.results_state:_key": {
+      "failing": [
+        "tests/test_coverage_gaps.py",
+        "tests/test_inventor.py"
+      ],
+      "returncode": 1,
+      "seconds": 21.7,
+      "summary": "2 failed, 1063 passed, 2 skipped in 20.05s"
+    },
+    "solaceo_autonomous.run_provenance:_canonical_bytes": {
+      "failing": [
+        "tests/test_decision_diagnostics.py",
+        "tests/test_durable_and_memory.py",
+        "tests/test_durable_spend_and_pause.py",
+        "tests/test_general_benchmark.py",
+        "tests/test_general_runner_edges.py",
+        "tests/test_operating_loop_and_resume.py",
+        "tests/test_repair_workflows.py",
+        "tests/test_run_provenance.py"
+      ],
+      "returncode": 1,
+      "seconds": 28.8,
+      "summary": "34 failed, 1031 passed, 2 skipped in 25.91s"
+    },
+    "solaceo_autonomous.run_provenance:sign_payload": {
+      "failing": [
+        "tests/test_decision_diagnostics.py",
+        "tests/test_durable_and_memory.py",
+        "tests/test_durable_spend_and_pause.py",
+        "tests/test_general_benchmark.py",
+        "tests/test_general_runner_edges.py",
+        "tests/test_operating_loop_and_resume.py",
+        "tests/test_repair_workflows.py",
+        "tests/test_run_provenance.py"
+      ],
+      "returncode": 1,
+      "seconds": 22.2,
+      "summary": "34 failed, 1031 passed, 2 skipped in 20.66s"
+    },
+    "solaceo_autonomous.safety_net:export_onnx": {
+      "failing": [],
+      "returncode": 0,
+      "seconds": 28.9,
+      "summary": "1065 passed, 2 skipped in 26.57s"
+    },
+    "solaceo_autonomous.self_repair_agent:_realign_hunk_headers": {
+      "failing": [
+        "tests/test_durable_and_memory.py",
+        "tests/test_repair_workflows.py"
+      ],
+      "returncode": 1,
+      "seconds": 20.1,
+      "summary": "4 failed, 1061 passed, 2 skipped in 18.55s"
+    },
+    "solaceo_autonomous.settings:load_settings": {
+      "failing": [
+        "tests/test_read_only_research_feed.py"
+      ],
+      "returncode": 2,
+      "seconds": 5.0,
+      "summary": "\n=========================== short test summary info ============================\nERROR tests/test_read_only_research_feed.py - RuntimeError: solaceo-world-mod...\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n2 skipped, 1 error in 4.05s\n"
+    },
+    "solaceo_autonomous.spelling:wrap_router": {
+      "failing": [
+        "tests/test_spelling.py"
+      ],
+      "returncode": 1,
+      "seconds": 19.0,
+      "summary": "1 failed, 1064 passed, 2 skipped in 17.83s"
+    },
+    "solaceo_autonomous.spelling_evaluation:main": {
+      "failing": [],
+      "returncode": 0,
+      "seconds": 18.9,
+      "summary": "1065 passed, 2 skipped in 17.58s"
+    },
+    "solaceo_autonomous.spelling_evaluation:paired_errors": {
+      "failing": [
+        "tests/test_spelling_evaluation.py"
+      ],
+      "returncode": 1,
+      "seconds": 25.1,
+      "summary": "8 failed, 1057 passed, 2 skipped in 22.94s"
+    },
+    "solaceo_autonomous.test_set_ledger:exposed_sets": {
+      "failing": [
+        "tests/test_approval_lifecycle.py",
+        "tests/test_coverage_gaps.py",
+        "tests/test_distill.py",
+        "tests/test_durable_spend_and_pause.py",
+        "tests/test_frontier_and_specialists.py",
+        "tests/test_memory_learning_policy.py",
+        "tests/test_operating_loop_and_resume.py",
+        "tests/test_package_gate_contract.py",
+        "tests/test_repair_workflows.py"
+      ],
+      "returncode": 1,
+      "seconds": 22.2,
+      "summary": "40 failed, 1025 passed, 2 skipped in 20.67s"
+    },
+    "solaceo_autonomous.workflow_planning:_remaining_plan": {
+      "failing": [
+        "tests/test_workflow_planning.py"
+      ],
+      "returncode": 1,
+      "seconds": 24.2,
+      "summary": "7 failed, 1058 passed, 2 skipped in 22.39s"
+    }
+  },
+  "schema": "solaceo-world-model-result-v1",
+  "scores": {
+    "base_rate": {
+      "auc": 0.5,
+      "brier": 0.03829,
+      "log_loss": 0.1682,
+      "n": 3315,
+      "positives": 132,
+      "precision": 0.0,
+      "recall": 0.0
+    },
+    "learned": {
+      "auc": 0.9671,
+      "brier": 0.01958,
+      "log_loss": 0.0697,
+      "n": 3315,
+      "positives": 132,
+      "precision": 0.696,
+      "recall": 0.6591
+    },
+    "predict_all": {
+      "auc": 0.5,
+      "brier": 0.96018,
+      "log_loss": 13.2654,
+      "n": 3315,
+      "positives": 132,
+      "precision": 0.0398,
+      "recall": 1.0
+    },
+    "static": {
+      "auc": 0.9193,
+      "brier": 0.0584,
+      "log_loss": 0.1822,
+      "n": 3315,
+      "positives": 132,
+      "precision": 0.1624,
+      "recall": 0.9167
+    }
+  },
+  "test_files": 85,
+  "train_mutants": 39
+}
