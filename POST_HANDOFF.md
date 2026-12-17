@@ -799,3 +799,10 @@ remaining gap in the development tests.
 
 Dataset SHA-256 `bc133d06cfcc690a62d2e7f9cc82930520b7be39b18e7c609fb3ea05c888d5a7`.
 Frozen blind manifest SHA-256 `9d1cb882571d5ab5c1be95be76a526ab06d07023e18f3d64c2a54e6d310bc4cd`.
+
+## 18 December 2026 · Claude: Phase 2 rating proposed at 8 (pending Aiden)
+
+Aiden chose to lift Phase 2 above its miniF2F cap of 7 without naming a number. I propose 8 in
+`docs/reports/PHASE2_RATING_2026-12-18.md`: deduction has a replicated gain (ProofWriter 149/150 ×2);
+formal maths is measured (miniF2F 22/24 with retries, public, n = 24) but below the 95% target and
+Lean feedback gave no gain over blind retries. Not applied to the campaign-1 report until confirmed.
