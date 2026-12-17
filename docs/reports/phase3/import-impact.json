@@ -1,0 +1,330 @@
+{
+  "comparison": {
+    "src/solaceo_autonomous/claim_prompt.py": {
+      "direct": {
+        "extra": [],
+        "hits": 1,
+        "missed": [
+          "tests/test_bbh_adapter.py",
+          "tests/test_claim_schema.py",
+          "tests/test_quite_adapter.py"
+        ],
+        "precision": 1.0,
+        "recall": 0.25
+      },
+      "observed": [
+        "tests/test_bbh_adapter.py",
+        "tests/test_claim_prompt.py",
+        "tests/test_claim_schema.py",
+        "tests/test_quite_adapter.py"
+      ],
+      "status": "measured",
+      "transitive": {
+        "extra": [
+          "tests/test_cycle_logic_claims.py",
+          "tests/test_durable_and_memory.py",
+          "tests/test_executive_coordinator.py",
+          "tests/test_frontier_and_specialists.py",
+          "tests/test_improvement_loop.py",
+          "tests/test_operating_loop_and_resume.py"
+        ],
+        "hits": 4,
+        "missed": [],
+        "precision": 0.4,
+        "recall": 1.0
+      }
+    },
+    "src/solaceo_autonomous/claim_schema.py": {
+      "direct": {
+        "extra": [],
+        "hits": 6,
+        "missed": [],
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "observed": [
+        "tests/test_bbh_adapter.py",
+        "tests/test_claim_prompt.py",
+        "tests/test_claim_schema.py",
+        "tests/test_cycle_logic_claims.py",
+        "tests/test_network_verifier.py",
+        "tests/test_quite_adapter.py"
+      ],
+      "status": "measured",
+      "transitive": {
+        "extra": [
+          "tests/test_durable_and_memory.py",
+          "tests/test_executive_coordinator.py",
+          "tests/test_frontier_and_specialists.py",
+          "tests/test_improvement_loop.py",
+          "tests/test_operating_loop_and_resume.py"
+        ],
+        "hits": 6,
+        "missed": [],
+        "precision": 0.5454545454545454,
+        "recall": 1.0
+      }
+    },
+    "src/solaceo_autonomous/prediction_ledger.py": {
+      "direct": {
+        "extra": [],
+        "hits": 1,
+        "missed": [],
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "observed": [
+        "tests/test_prediction_ledger.py"
+      ],
+      "status": "measured",
+      "transitive": {
+        "extra": [],
+        "hits": 1,
+        "missed": [],
+        "precision": 1.0,
+        "recall": 1.0
+      }
+    },
+    "src/solaceo_autonomous/reasoning_verifiers.py": {
+      "direct": {
+        "extra": [],
+        "hits": 4,
+        "missed": [
+          "tests/test_bbh_adapter.py",
+          "tests/test_cycle_logic_claims.py",
+          "tests/test_quite_adapter.py"
+        ],
+        "precision": 1.0,
+        "recall": 0.5714285714285714
+      },
+      "observed": [
+        "tests/test_bbh_adapter.py",
+        "tests/test_claim_prompt.py",
+        "tests/test_claim_schema.py",
+        "tests/test_cycle_logic_claims.py",
+        "tests/test_network_verifier.py",
+        "tests/test_quite_adapter.py",
+        "tests/test_reasoning_verifiers.py"
+      ],
+      "status": "measured",
+      "transitive": {
+        "extra": [
+          "tests/test_durable_and_memory.py",
+          "tests/test_executive_coordinator.py",
+          "tests/test_frontier_and_specialists.py",
+          "tests/test_improvement_loop.py",
+          "tests/test_operating_loop_and_resume.py"
+        ],
+        "hits": 7,
+        "missed": [],
+        "precision": 0.5833333333333334,
+        "recall": 1.0
+      }
+    },
+    "src/solaceo_autonomous/repo_impact.py": {
+      "direct": {
+        "extra": [],
+        "hits": 1,
+        "missed": [],
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "observed": [
+        "tests/test_repo_impact.py"
+      ],
+      "status": "measured",
+      "transitive": {
+        "extra": [],
+        "hits": 1,
+        "missed": [],
+        "precision": 1.0,
+        "recall": 1.0
+      }
+    }
+  },
+  "full_suite_required": true,
+  "targets": {
+    "src/solaceo_autonomous/claim_prompt.py": {
+      "tests/test_bbh_adapter.py": [
+        "tests/test_bbh_adapter.py",
+        "src/solaceo_autonomous/bbh_adapter.py",
+        "src/solaceo_autonomous/claim_prompt.py"
+      ],
+      "tests/test_claim_prompt.py": [
+        "tests/test_claim_prompt.py",
+        "src/solaceo_autonomous/claim_prompt.py"
+      ],
+      "tests/test_claim_schema.py": [
+        "tests/test_claim_schema.py",
+        "src/solaceo_autonomous/agent_brain.py",
+        "src/solaceo_autonomous/claim_prompt.py"
+      ],
+      "tests/test_cycle_logic_claims.py": [
+        "tests/test_cycle_logic_claims.py",
+        "src/solaceo_autonomous/agent_brain.py",
+        "src/solaceo_autonomous/claim_prompt.py"
+      ],
+      "tests/test_durable_and_memory.py": [
+        "tests/test_durable_and_memory.py",
+        "src/solaceo_autonomous/agent_brain.py",
+        "src/solaceo_autonomous/claim_prompt.py"
+      ],
+      "tests/test_executive_coordinator.py": [
+        "tests/test_executive_coordinator.py",
+        "src/solaceo_autonomous/agent_brain.py",
+        "src/solaceo_autonomous/claim_prompt.py"
+      ],
+      "tests/test_frontier_and_specialists.py": [
+        "tests/test_frontier_and_specialists.py",
+        "src/solaceo_autonomous/agent_brain.py",
+        "src/solaceo_autonomous/claim_prompt.py"
+      ],
+      "tests/test_improvement_loop.py": [
+        "tests/test_improvement_loop.py",
+        "src/solaceo_autonomous/improvement_loop.py",
+        "src/solaceo_autonomous/agent_brain.py",
+        "src/solaceo_autonomous/claim_prompt.py"
+      ],
+      "tests/test_operating_loop_and_resume.py": [
+        "tests/test_operating_loop_and_resume.py",
+        "src/solaceo_autonomous/agent_brain.py",
+        "src/solaceo_autonomous/claim_prompt.py"
+      ],
+      "tests/test_quite_adapter.py": [
+        "tests/test_quite_adapter.py",
+        "src/solaceo_autonomous/quite_adapter.py",
+        "src/solaceo_autonomous/claim_prompt.py"
+      ]
+    },
+    "src/solaceo_autonomous/claim_schema.py": {
+      "tests/test_bbh_adapter.py": [
+        "tests/test_bbh_adapter.py",
+        "src/solaceo_autonomous/claim_schema.py"
+      ],
+      "tests/test_claim_prompt.py": [
+        "tests/test_claim_prompt.py",
+        "src/solaceo_autonomous/claim_schema.py"
+      ],
+      "tests/test_claim_schema.py": [
+        "tests/test_claim_schema.py",
+        "src/solaceo_autonomous/claim_schema.py"
+      ],
+      "tests/test_cycle_logic_claims.py": [
+        "tests/test_cycle_logic_claims.py",
+        "src/solaceo_autonomous/claim_schema.py"
+      ],
+      "tests/test_durable_and_memory.py": [
+        "tests/test_durable_and_memory.py",
+        "src/solaceo_autonomous/agent_brain.py",
+        "src/solaceo_autonomous/claim_schema.py"
+      ],
+      "tests/test_executive_coordinator.py": [
+        "tests/test_executive_coordinator.py",
+        "src/solaceo_autonomous/agent_brain.py",
+        "src/solaceo_autonomous/claim_schema.py"
+      ],
+      "tests/test_frontier_and_specialists.py": [
+        "tests/test_frontier_and_specialists.py",
+        "src/solaceo_autonomous/agent_brain.py",
+        "src/solaceo_autonomous/claim_schema.py"
+      ],
+      "tests/test_improvement_loop.py": [
+        "tests/test_improvement_loop.py",
+        "src/solaceo_autonomous/improvement_loop.py",
+        "src/solaceo_autonomous/agent_brain.py",
+        "src/solaceo_autonomous/claim_schema.py"
+      ],
+      "tests/test_network_verifier.py": [
+        "tests/test_network_verifier.py",
+        "src/solaceo_autonomous/claim_schema.py"
+      ],
+      "tests/test_operating_loop_and_resume.py": [
+        "tests/test_operating_loop_and_resume.py",
+        "src/solaceo_autonomous/agent_brain.py",
+        "src/solaceo_autonomous/claim_schema.py"
+      ],
+      "tests/test_quite_adapter.py": [
+        "tests/test_quite_adapter.py",
+        "src/solaceo_autonomous/claim_schema.py"
+      ]
+    },
+    "src/solaceo_autonomous/prediction_ledger.py": {
+      "tests/test_prediction_ledger.py": [
+        "tests/test_prediction_ledger.py",
+        "src/solaceo_autonomous/prediction_ledger.py"
+      ]
+    },
+    "src/solaceo_autonomous/reasoning_verifiers.py": {
+      "tests/test_bbh_adapter.py": [
+        "tests/test_bbh_adapter.py",
+        "src/solaceo_autonomous/bbh_adapter.py",
+        "src/solaceo_autonomous/reasoning_verifiers.py"
+      ],
+      "tests/test_claim_prompt.py": [
+        "tests/test_claim_prompt.py",
+        "src/solaceo_autonomous/reasoning_verifiers.py"
+      ],
+      "tests/test_claim_schema.py": [
+        "tests/test_claim_schema.py",
+        "src/solaceo_autonomous/reasoning_verifiers.py"
+      ],
+      "tests/test_cycle_logic_claims.py": [
+        "tests/test_cycle_logic_claims.py",
+        "src/solaceo_autonomous/claim_schema.py",
+        "src/solaceo_autonomous/reasoning_verifiers.py"
+      ],
+      "tests/test_durable_and_memory.py": [
+        "tests/test_durable_and_memory.py",
+        "src/solaceo_autonomous/agent_brain.py",
+        "src/solaceo_autonomous/claim_prompt.py",
+        "src/solaceo_autonomous/reasoning_verifiers.py"
+      ],
+      "tests/test_executive_coordinator.py": [
+        "tests/test_executive_coordinator.py",
+        "src/solaceo_autonomous/agent_brain.py",
+        "src/solaceo_autonomous/claim_prompt.py",
+        "src/solaceo_autonomous/reasoning_verifiers.py"
+      ],
+      "tests/test_frontier_and_specialists.py": [
+        "tests/test_frontier_and_specialists.py",
+        "src/solaceo_autonomous/agent_brain.py",
+        "src/solaceo_autonomous/claim_prompt.py",
+        "src/solaceo_autonomous/reasoning_verifiers.py"
+      ],
+      "tests/test_improvement_loop.py": [
+        "tests/test_improvement_loop.py",
+        "src/solaceo_autonomous/improvement_loop.py",
+        "src/solaceo_autonomous/agent_brain.py",
+        "src/solaceo_autonomous/claim_prompt.py",
+        "src/solaceo_autonomous/reasoning_verifiers.py"
+      ],
+      "tests/test_network_verifier.py": [
+        "tests/test_network_verifier.py",
+        "src/solaceo_autonomous/reasoning_verifiers.py"
+      ],
+      "tests/test_operating_loop_and_resume.py": [
+        "tests/test_operating_loop_and_resume.py",
+        "src/solaceo_autonomous/agent_brain.py",
+        "src/solaceo_autonomous/claim_prompt.py",
+        "src/solaceo_autonomous/reasoning_verifiers.py"
+      ],
+      "tests/test_quite_adapter.py": [
+        "tests/test_quite_adapter.py",
+        "src/solaceo_autonomous/claim_schema.py",
+        "src/solaceo_autonomous/reasoning_verifiers.py"
+      ],
+      "tests/test_reasoning_verifiers.py": [
+        "tests/test_reasoning_verifiers.py",
+        "src/solaceo_autonomous/reasoning_verifiers.py"
+      ]
+    },
+    "src/solaceo_autonomous/repo_impact.py": {
+      "tests/test_repo_impact.py": [
+        "tests/test_repo_impact.py",
+        "src/solaceo_autonomous/repo_impact.py"
+      ]
+    }
+  },
+  "tree_sha256": "d3b61715c7ae28eac36ce2d7e2db88510a851afec823251769761012fd22a139",
+  "unknown": []
+}

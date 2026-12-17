@@ -1,0 +1,22 @@
+{
+  "control_correct": 16,
+  "decision": "no_clear_gain",
+  "exact_mcnemar_p": 1.0,
+  "families": {
+    "prerequisite-budget": {
+      "both": 7,
+      "control_only": 1
+    },
+    "service-window": {
+      "both": 8
+    }
+  },
+  "model": "claude-haiku-5-5",
+  "retrieval_correct": 15,
+  "spend_usd": 0.0151386,
+  "tasks": 16,
+  "totals": {
+    "both": 15,
+    "control_only": 1
+  }
+}

@@ -1,0 +1,1798 @@
+{
+  "comparison": {
+    "src/solaceo_autonomous/durable_runtime.py": {
+      "direct": {
+        "extra": [],
+        "hits": 5,
+        "missed": [
+          "tests/test_frontier_and_specialists.py",
+          "tests/test_repair_workflows.py",
+          "tests/test_sequential_roles.py"
+        ],
+        "precision": 1.0,
+        "recall": 0.625
+      },
+      "observed": [
+        "tests/test_durable_and_memory.py",
+        "tests/test_durable_cancellation.py",
+        "tests/test_durable_retry_budget.py",
+        "tests/test_durable_spend_and_pause.py",
+        "tests/test_frontier_and_specialists.py",
+        "tests/test_operating_loop_and_resume.py",
+        "tests/test_repair_workflows.py",
+        "tests/test_sequential_roles.py"
+      ],
+      "ranked": [
+        "tests/test_durable_and_memory.py",
+        "tests/test_durable_cancellation.py",
+        "tests/test_durable_retry_budget.py",
+        "tests/test_durable_spend_and_pause.py",
+        "tests/test_operating_loop_and_resume.py",
+        "tests/test_candidate_path_policy.py",
+        "tests/test_claim_schema.py",
+        "tests/test_cycle_logic_claims.py",
+        "tests/test_evidence_decisions.py",
+        "tests/test_executive_coordinator.py",
+        "tests/test_frontier_and_specialists.py",
+        "tests/test_general_runner_edges.py",
+        "tests/test_repair_workflows.py",
+        "tests/test_run_provenance.py",
+        "tests/test_self_repair_contract.py",
+        "tests/test_sequential_roles.py",
+        "tests/test_approval_lifecycle.py",
+        "tests/test_decision_diagnostics.py",
+        "tests/test_evidence_synthesis_baseline.py",
+        "tests/test_evidence_synthesis_world.py",
+        "tests/test_evidence_world_contract.py",
+        "tests/test_general_benchmark.py",
+        "tests/test_improvement_loop.py",
+        "tests/test_improvement_package_lifecycle.py",
+        "tests/test_memory_learning_policy.py",
+        "tests/test_operational_capabilities.py",
+        "tests/test_package_gate_contract.py",
+        "tests/test_skill_review.py",
+        "tests/test_memory_controls.py",
+        "tests/test_spelling_evaluation.py",
+        "tests/test_backstop_v11.py",
+        "tests/test_coverage_gaps.py",
+        "tests/test_cycle.py",
+        "tests/test_cycle_cli_edges.py",
+        "tests/test_distilled_all.py",
+        "tests/test_embedding_logreg.py",
+        "tests/test_inventor.py",
+        "tests/test_local_planner.py",
+        "tests/test_reply_tracks.py",
+        "tests/test_discovery.py",
+        "tests/test_distill.py",
+        "tests/test_generate.py",
+        "tests/test_leap.py",
+        "tests/test_red_team.py"
+      ],
+      "status": "measured",
+      "transitive": {
+        "extra": [
+          "tests/test_approval_lifecycle.py",
+          "tests/test_backstop_v11.py",
+          "tests/test_candidate_path_policy.py",
+          "tests/test_claim_schema.py",
+          "tests/test_coverage_gaps.py",
+          "tests/test_cycle.py",
+          "tests/test_cycle_cli_edges.py",
+          "tests/test_cycle_logic_claims.py",
+          "tests/test_decision_diagnostics.py",
+          "tests/test_discovery.py",
+          "tests/test_distill.py",
+          "tests/test_distilled_all.py",
+          "tests/test_embedding_logreg.py",
+          "tests/test_evidence_decisions.py",
+          "tests/test_evidence_synthesis_baseline.py",
+          "tests/test_evidence_synthesis_world.py",
+          "tests/test_evidence_world_contract.py",
+          "tests/test_executive_coordinator.py",
+          "tests/test_general_benchmark.py",
+          "tests/test_general_runner_edges.py",
+          "tests/test_generate.py",
+          "tests/test_improvement_loop.py",
+          "tests/test_improvement_package_lifecycle.py",
+          "tests/test_inventor.py",
+          "tests/test_leap.py",
+          "tests/test_local_planner.py",
+          "tests/test_memory_controls.py",
+          "tests/test_memory_learning_policy.py",
+          "tests/test_operational_capabilities.py",
+          "tests/test_package_gate_contract.py",
+          "tests/test_red_team.py",
+          "tests/test_reply_tracks.py",
+          "tests/test_run_provenance.py",
+          "tests/test_self_repair_contract.py",
+          "tests/test_skill_review.py",
+          "tests/test_spelling_evaluation.py"
+        ],
+        "hits": 8,
+        "missed": [],
+        "precision": 0.18181818181818182,
+        "recall": 1.0
+      },
+      "within_two_edges": {
+        "extra": [
+          "tests/test_candidate_path_policy.py",
+          "tests/test_claim_schema.py",
+          "tests/test_cycle_logic_claims.py",
+          "tests/test_evidence_decisions.py",
+          "tests/test_executive_coordinator.py",
+          "tests/test_general_runner_edges.py",
+          "tests/test_run_provenance.py",
+          "tests/test_self_repair_contract.py"
+        ],
+        "hits": 8,
+        "missed": [],
+        "precision": 0.5,
+        "recall": 1.0
+      }
+    },
+    "src/solaceo_autonomous/grounded_memory.py": {
+      "direct": {
+        "extra": [
+          "tests/test_general_runner_edges.py"
+        ],
+        "hits": 9,
+        "missed": [
+          "tests/test_evidence_decisions.py",
+          "tests/test_improvement_loop.py"
+        ],
+        "precision": 0.9,
+        "recall": 0.8181818181818182
+      },
+      "observed": [
+        "tests/test_decision_diagnostics.py",
+        "tests/test_durable_and_memory.py",
+        "tests/test_evidence_decisions.py",
+        "tests/test_frontier_and_specialists.py",
+        "tests/test_improvement_loop.py",
+        "tests/test_memory_controls.py",
+        "tests/test_memory_learning_policy.py",
+        "tests/test_operating_loop_and_resume.py",
+        "tests/test_run_provenance.py",
+        "tests/test_sequential_roles.py",
+        "tests/test_skill_review.py"
+      ],
+      "ranked": [
+        "tests/test_decision_diagnostics.py",
+        "tests/test_durable_and_memory.py",
+        "tests/test_frontier_and_specialists.py",
+        "tests/test_general_runner_edges.py",
+        "tests/test_memory_controls.py",
+        "tests/test_memory_learning_policy.py",
+        "tests/test_operating_loop_and_resume.py",
+        "tests/test_run_provenance.py",
+        "tests/test_sequential_roles.py",
+        "tests/test_skill_review.py",
+        "tests/test_backstop_v11.py",
+        "tests/test_claim_schema.py",
+        "tests/test_coverage_gaps.py",
+        "tests/test_cycle.py",
+        "tests/test_cycle_cli_edges.py",
+        "tests/test_cycle_logic_claims.py",
+        "tests/test_distilled_all.py",
+        "tests/test_embedding_logreg.py",
+        "tests/test_evidence_decisions.py",
+        "tests/test_evidence_synthesis_baseline.py",
+        "tests/test_evidence_synthesis_world.py",
+        "tests/test_evidence_world_contract.py",
+        "tests/test_executive_coordinator.py",
+        "tests/test_general_benchmark.py",
+        "tests/test_improvement_loop.py",
+        "tests/test_inventor.py",
+        "tests/test_local_planner.py",
+        "tests/test_operational_capabilities.py",
+        "tests/test_reply_tracks.py",
+        "tests/test_discovery.py",
+        "tests/test_candidate_path_policy.py",
+        "tests/test_distill.py",
+        "tests/test_durable_spend_and_pause.py",
+        "tests/test_generate.py",
+        "tests/test_leap.py",
+        "tests/test_red_team.py",
+        "tests/test_repair_workflows.py",
+        "tests/test_self_repair_contract.py",
+        "tests/test_approval_lifecycle.py",
+        "tests/test_improvement_package_lifecycle.py",
+        "tests/test_package_gate_contract.py",
+        "tests/test_spelling_evaluation.py"
+      ],
+      "status": "measured",
+      "transitive": {
+        "extra": [
+          "tests/test_approval_lifecycle.py",
+          "tests/test_backstop_v11.py",
+          "tests/test_candidate_path_policy.py",
+          "tests/test_claim_schema.py",
+          "tests/test_coverage_gaps.py",
+          "tests/test_cycle.py",
+          "tests/test_cycle_cli_edges.py",
+          "tests/test_cycle_logic_claims.py",
+          "tests/test_discovery.py",
+          "tests/test_distill.py",
+          "tests/test_distilled_all.py",
+          "tests/test_durable_spend_and_pause.py",
+          "tests/test_embedding_logreg.py",
+          "tests/test_evidence_synthesis_baseline.py",
+          "tests/test_evidence_synthesis_world.py",
+          "tests/test_evidence_world_contract.py",
+          "tests/test_executive_coordinator.py",
+          "tests/test_general_benchmark.py",
+          "tests/test_general_runner_edges.py",
+          "tests/test_generate.py",
+          "tests/test_improvement_package_lifecycle.py",
+          "tests/test_inventor.py",
+          "tests/test_leap.py",
+          "tests/test_local_planner.py",
+          "tests/test_operational_capabilities.py",
+          "tests/test_package_gate_contract.py",
+          "tests/test_red_team.py",
+          "tests/test_repair_workflows.py",
+          "tests/test_reply_tracks.py",
+          "tests/test_self_repair_contract.py",
+          "tests/test_spelling_evaluation.py"
+        ],
+        "hits": 11,
+        "missed": [],
+        "precision": 0.2619047619047619,
+        "recall": 1.0
+      },
+      "within_two_edges": {
+        "extra": [
+          "tests/test_backstop_v11.py",
+          "tests/test_claim_schema.py",
+          "tests/test_coverage_gaps.py",
+          "tests/test_cycle.py",
+          "tests/test_cycle_cli_edges.py",
+          "tests/test_cycle_logic_claims.py",
+          "tests/test_distilled_all.py",
+          "tests/test_embedding_logreg.py",
+          "tests/test_evidence_synthesis_baseline.py",
+          "tests/test_evidence_synthesis_world.py",
+          "tests/test_evidence_world_contract.py",
+          "tests/test_executive_coordinator.py",
+          "tests/test_general_benchmark.py",
+          "tests/test_general_runner_edges.py",
+          "tests/test_inventor.py",
+          "tests/test_local_planner.py",
+          "tests/test_operational_capabilities.py",
+          "tests/test_reply_tracks.py"
+        ],
+        "hits": 11,
+        "missed": [],
+        "precision": 0.3793103448275862,
+        "recall": 1.0
+      }
+    },
+    "src/solaceo_autonomous/memory_controls.py": {
+      "direct": {
+        "extra": [],
+        "hits": 1,
+        "missed": [],
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "observed": [
+        "tests/test_memory_controls.py"
+      ],
+      "ranked": [
+        "tests/test_memory_controls.py"
+      ],
+      "status": "measured",
+      "transitive": {
+        "extra": [],
+        "hits": 1,
+        "missed": [],
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "within_two_edges": {
+        "extra": [],
+        "hits": 1,
+        "missed": [],
+        "precision": 1.0,
+        "recall": 1.0
+      }
+    },
+    "src/solaceo_autonomous/run_provenance.py": {
+      "direct": {
+        "extra": [],
+        "hits": 3,
+        "missed": [
+          "tests/test_decision_diagnostics.py",
+          "tests/test_durable_and_memory.py",
+          "tests/test_frontier_and_specialists.py",
+          "tests/test_general_benchmark.py",
+          "tests/test_general_runner_edges.py",
+          "tests/test_memory_learning_policy.py",
+          "tests/test_repair_workflows.py",
+          "tests/test_skill_review.py"
+        ],
+        "precision": 1.0,
+        "recall": 0.2727272727272727
+      },
+      "observed": [
+        "tests/test_decision_diagnostics.py",
+        "tests/test_durable_and_memory.py",
+        "tests/test_durable_spend_and_pause.py",
+        "tests/test_frontier_and_specialists.py",
+        "tests/test_general_benchmark.py",
+        "tests/test_general_runner_edges.py",
+        "tests/test_memory_learning_policy.py",
+        "tests/test_operating_loop_and_resume.py",
+        "tests/test_repair_workflows.py",
+        "tests/test_run_provenance.py",
+        "tests/test_skill_review.py"
+      ],
+      "ranked": [
+        "tests/test_durable_spend_and_pause.py",
+        "tests/test_operating_loop_and_resume.py",
+        "tests/test_run_provenance.py",
+        "tests/test_candidate_path_policy.py",
+        "tests/test_claim_schema.py",
+        "tests/test_cycle_logic_claims.py",
+        "tests/test_decision_diagnostics.py",
+        "tests/test_durable_and_memory.py",
+        "tests/test_evidence_decisions.py",
+        "tests/test_evidence_synthesis_baseline.py",
+        "tests/test_evidence_synthesis_world.py",
+        "tests/test_evidence_world_contract.py",
+        "tests/test_executive_coordinator.py",
+        "tests/test_frontier_and_specialists.py",
+        "tests/test_general_benchmark.py",
+        "tests/test_general_runner_edges.py",
+        "tests/test_improvement_loop.py",
+        "tests/test_memory_controls.py",
+        "tests/test_memory_learning_policy.py",
+        "tests/test_operational_capabilities.py",
+        "tests/test_repair_workflows.py",
+        "tests/test_self_repair_contract.py",
+        "tests/test_sequential_roles.py",
+        "tests/test_skill_review.py",
+        "tests/test_approval_lifecycle.py",
+        "tests/test_backstop_v11.py",
+        "tests/test_coverage_gaps.py",
+        "tests/test_cycle.py",
+        "tests/test_cycle_cli_edges.py",
+        "tests/test_distilled_all.py",
+        "tests/test_embedding_logreg.py",
+        "tests/test_improvement_package_lifecycle.py",
+        "tests/test_inventor.py",
+        "tests/test_local_planner.py",
+        "tests/test_package_gate_contract.py",
+        "tests/test_reply_tracks.py",
+        "tests/test_discovery.py",
+        "tests/test_spelling_evaluation.py",
+        "tests/test_distill.py",
+        "tests/test_generate.py",
+        "tests/test_leap.py",
+        "tests/test_red_team.py"
+      ],
+      "status": "measured",
+      "transitive": {
+        "extra": [
+          "tests/test_approval_lifecycle.py",
+          "tests/test_backstop_v11.py",
+          "tests/test_candidate_path_policy.py",
+          "tests/test_claim_schema.py",
+          "tests/test_coverage_gaps.py",
+          "tests/test_cycle.py",
+          "tests/test_cycle_cli_edges.py",
+          "tests/test_cycle_logic_claims.py",
+          "tests/test_discovery.py",
+          "tests/test_distill.py",
+          "tests/test_distilled_all.py",
+          "tests/test_embedding_logreg.py",
+          "tests/test_evidence_decisions.py",
+          "tests/test_evidence_synthesis_baseline.py",
+          "tests/test_evidence_synthesis_world.py",
+          "tests/test_evidence_world_contract.py",
+          "tests/test_executive_coordinator.py",
+          "tests/test_generate.py",
+          "tests/test_improvement_loop.py",
+          "tests/test_improvement_package_lifecycle.py",
+          "tests/test_inventor.py",
+          "tests/test_leap.py",
+          "tests/test_local_planner.py",
+          "tests/test_memory_controls.py",
+          "tests/test_operational_capabilities.py",
+          "tests/test_package_gate_contract.py",
+          "tests/test_red_team.py",
+          "tests/test_reply_tracks.py",
+          "tests/test_self_repair_contract.py",
+          "tests/test_sequential_roles.py",
+          "tests/test_spelling_evaluation.py"
+        ],
+        "hits": 11,
+        "missed": [],
+        "precision": 0.2619047619047619,
+        "recall": 1.0
+      },
+      "within_two_edges": {
+        "extra": [
+          "tests/test_candidate_path_policy.py",
+          "tests/test_claim_schema.py",
+          "tests/test_cycle_logic_claims.py",
+          "tests/test_evidence_decisions.py",
+          "tests/test_evidence_synthesis_baseline.py",
+          "tests/test_evidence_synthesis_world.py",
+          "tests/test_evidence_world_contract.py",
+          "tests/test_executive_coordinator.py",
+          "tests/test_improvement_loop.py",
+          "tests/test_memory_controls.py",
+          "tests/test_operational_capabilities.py",
+          "tests/test_self_repair_contract.py",
+          "tests/test_sequential_roles.py"
+        ],
+        "hits": 11,
+        "missed": [],
+        "precision": 0.4583333333333333,
+        "recall": 1.0
+      }
+    },
+    "src/solaceo_autonomous/skill_review.py": {
+      "direct": {
+        "extra": [],
+        "hits": 3,
+        "missed": [],
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "observed": [
+        "tests/test_operating_loop_and_resume.py",
+        "tests/test_run_provenance.py",
+        "tests/test_skill_review.py"
+      ],
+      "ranked": [
+        "tests/test_operating_loop_and_resume.py",
+        "tests/test_run_provenance.py",
+        "tests/test_skill_review.py",
+        "tests/test_improvement_loop.py"
+      ],
+      "status": "measured",
+      "transitive": {
+        "extra": [
+          "tests/test_improvement_loop.py"
+        ],
+        "hits": 3,
+        "missed": [],
+        "precision": 0.75,
+        "recall": 1.0
+      },
+      "within_two_edges": {
+        "extra": [
+          "tests/test_improvement_loop.py"
+        ],
+        "hits": 3,
+        "missed": [],
+        "precision": 0.75,
+        "recall": 1.0
+      }
+    },
+    "src/solaceo_autonomous/workflow_planning.py": {
+      "direct": {
+        "extra": [],
+        "hits": 1,
+        "missed": [
+          "tests/test_evidence_decisions.py",
+          "tests/test_frontier_and_specialists.py",
+          "tests/test_sequential_roles.py"
+        ],
+        "precision": 1.0,
+        "recall": 0.25
+      },
+      "observed": [
+        "tests/test_evidence_decisions.py",
+        "tests/test_frontier_and_specialists.py",
+        "tests/test_sequential_roles.py",
+        "tests/test_workflow_planning.py"
+      ],
+      "ranked": [
+        "tests/test_workflow_planning.py",
+        "tests/test_decision_diagnostics.py",
+        "tests/test_evidence_decisions.py",
+        "tests/test_evidence_synthesis_baseline.py",
+        "tests/test_frontier_and_specialists.py",
+        "tests/test_general_benchmark.py",
+        "tests/test_general_runner_edges.py",
+        "tests/test_run_provenance.py",
+        "tests/test_sequential_roles.py",
+        "tests/test_durable_and_memory.py",
+        "tests/test_evidence_synthesis_world.py",
+        "tests/test_evidence_world_contract.py",
+        "tests/test_memory_learning_policy.py",
+        "tests/test_operating_loop_and_resume.py",
+        "tests/test_operational_capabilities.py",
+        "tests/test_skill_review.py",
+        "tests/test_memory_controls.py",
+        "tests/test_backstop_v11.py",
+        "tests/test_candidate_path_policy.py",
+        "tests/test_claim_schema.py",
+        "tests/test_coverage_gaps.py",
+        "tests/test_cycle.py",
+        "tests/test_cycle_cli_edges.py",
+        "tests/test_cycle_logic_claims.py",
+        "tests/test_distilled_all.py",
+        "tests/test_durable_spend_and_pause.py",
+        "tests/test_embedding_logreg.py",
+        "tests/test_executive_coordinator.py",
+        "tests/test_improvement_loop.py",
+        "tests/test_inventor.py",
+        "tests/test_local_planner.py",
+        "tests/test_repair_workflows.py",
+        "tests/test_reply_tracks.py",
+        "tests/test_self_repair_contract.py",
+        "tests/test_approval_lifecycle.py",
+        "tests/test_discovery.py",
+        "tests/test_improvement_package_lifecycle.py",
+        "tests/test_package_gate_contract.py",
+        "tests/test_distill.py",
+        "tests/test_generate.py",
+        "tests/test_leap.py",
+        "tests/test_red_team.py",
+        "tests/test_spelling_evaluation.py"
+      ],
+      "status": "measured",
+      "transitive": {
+        "extra": [
+          "tests/test_approval_lifecycle.py",
+          "tests/test_backstop_v11.py",
+          "tests/test_candidate_path_policy.py",
+          "tests/test_claim_schema.py",
+          "tests/test_coverage_gaps.py",
+          "tests/test_cycle.py",
+          "tests/test_cycle_cli_edges.py",
+          "tests/test_cycle_logic_claims.py",
+          "tests/test_decision_diagnostics.py",
+          "tests/test_discovery.py",
+          "tests/test_distill.py",
+          "tests/test_distilled_all.py",
+          "tests/test_durable_and_memory.py",
+          "tests/test_durable_spend_and_pause.py",
+          "tests/test_embedding_logreg.py",
+          "tests/test_evidence_synthesis_baseline.py",
+          "tests/test_evidence_synthesis_world.py",
+          "tests/test_evidence_world_contract.py",
+          "tests/test_executive_coordinator.py",
+          "tests/test_general_benchmark.py",
+          "tests/test_general_runner_edges.py",
+          "tests/test_generate.py",
+          "tests/test_improvement_loop.py",
+          "tests/test_improvement_package_lifecycle.py",
+          "tests/test_inventor.py",
+          "tests/test_leap.py",
+          "tests/test_local_planner.py",
+          "tests/test_memory_controls.py",
+          "tests/test_memory_learning_policy.py",
+          "tests/test_operating_loop_and_resume.py",
+          "tests/test_operational_capabilities.py",
+          "tests/test_package_gate_contract.py",
+          "tests/test_red_team.py",
+          "tests/test_repair_workflows.py",
+          "tests/test_reply_tracks.py",
+          "tests/test_run_provenance.py",
+          "tests/test_self_repair_contract.py",
+          "tests/test_skill_review.py",
+          "tests/test_spelling_evaluation.py"
+        ],
+        "hits": 4,
+        "missed": [],
+        "precision": 0.09302325581395349,
+        "recall": 1.0
+      },
+      "within_two_edges": {
+        "extra": [
+          "tests/test_decision_diagnostics.py",
+          "tests/test_evidence_synthesis_baseline.py",
+          "tests/test_general_benchmark.py",
+          "tests/test_general_runner_edges.py",
+          "tests/test_run_provenance.py"
+        ],
+        "hits": 4,
+        "missed": [],
+        "precision": 0.4444444444444444,
+        "recall": 1.0
+      }
+    }
+  },
+  "full_suite_required": true,
+  "priority_tests": {
+    "src/solaceo_autonomous/durable_runtime.py": [
+      "tests/test_durable_and_memory.py",
+      "tests/test_durable_cancellation.py",
+      "tests/test_durable_retry_budget.py",
+      "tests/test_durable_spend_and_pause.py",
+      "tests/test_operating_loop_and_resume.py",
+      "tests/test_candidate_path_policy.py",
+      "tests/test_claim_schema.py",
+      "tests/test_cycle_logic_claims.py",
+      "tests/test_evidence_decisions.py",
+      "tests/test_executive_coordinator.py",
+      "tests/test_frontier_and_specialists.py",
+      "tests/test_general_runner_edges.py",
+      "tests/test_repair_workflows.py",
+      "tests/test_run_provenance.py",
+      "tests/test_self_repair_contract.py",
+      "tests/test_sequential_roles.py"
+    ],
+    "src/solaceo_autonomous/grounded_memory.py": [
+      "tests/test_decision_diagnostics.py",
+      "tests/test_durable_and_memory.py",
+      "tests/test_frontier_and_specialists.py",
+      "tests/test_general_runner_edges.py",
+      "tests/test_memory_controls.py",
+      "tests/test_memory_learning_policy.py",
+      "tests/test_operating_loop_and_resume.py",
+      "tests/test_run_provenance.py",
+      "tests/test_sequential_roles.py",
+      "tests/test_skill_review.py",
+      "tests/test_backstop_v11.py",
+      "tests/test_claim_schema.py",
+      "tests/test_coverage_gaps.py",
+      "tests/test_cycle.py",
+      "tests/test_cycle_cli_edges.py",
+      "tests/test_cycle_logic_claims.py",
+      "tests/test_distilled_all.py",
+      "tests/test_embedding_logreg.py",
+      "tests/test_evidence_decisions.py",
+      "tests/test_evidence_synthesis_baseline.py",
+      "tests/test_evidence_synthesis_world.py",
+      "tests/test_evidence_world_contract.py",
+      "tests/test_executive_coordinator.py",
+      "tests/test_general_benchmark.py",
+      "tests/test_improvement_loop.py",
+      "tests/test_inventor.py",
+      "tests/test_local_planner.py",
+      "tests/test_operational_capabilities.py",
+      "tests/test_reply_tracks.py"
+    ],
+    "src/solaceo_autonomous/memory_controls.py": [
+      "tests/test_memory_controls.py"
+    ],
+    "src/solaceo_autonomous/run_provenance.py": [
+      "tests/test_durable_spend_and_pause.py",
+      "tests/test_operating_loop_and_resume.py",
+      "tests/test_run_provenance.py",
+      "tests/test_candidate_path_policy.py",
+      "tests/test_claim_schema.py",
+      "tests/test_cycle_logic_claims.py",
+      "tests/test_decision_diagnostics.py",
+      "tests/test_durable_and_memory.py",
+      "tests/test_evidence_decisions.py",
+      "tests/test_evidence_synthesis_baseline.py",
+      "tests/test_evidence_synthesis_world.py",
+      "tests/test_evidence_world_contract.py",
+      "tests/test_executive_coordinator.py",
+      "tests/test_frontier_and_specialists.py",
+      "tests/test_general_benchmark.py",
+      "tests/test_general_runner_edges.py",
+      "tests/test_improvement_loop.py",
+      "tests/test_memory_controls.py",
+      "tests/test_memory_learning_policy.py",
+      "tests/test_operational_capabilities.py",
+      "tests/test_repair_workflows.py",
+      "tests/test_self_repair_contract.py",
+      "tests/test_sequential_roles.py",
+      "tests/test_skill_review.py"
+    ],
+    "src/solaceo_autonomous/skill_review.py": [
+      "tests/test_operating_loop_and_resume.py",
+      "tests/test_run_provenance.py",
+      "tests/test_skill_review.py",
+      "tests/test_improvement_loop.py"
+    ],
+    "src/solaceo_autonomous/workflow_planning.py": [
+      "tests/test_workflow_planning.py",
+      "tests/test_decision_diagnostics.py",
+      "tests/test_evidence_decisions.py",
+      "tests/test_evidence_synthesis_baseline.py",
+      "tests/test_frontier_and_specialists.py",
+      "tests/test_general_benchmark.py",
+      "tests/test_general_runner_edges.py",
+      "tests/test_run_provenance.py",
+      "tests/test_sequential_roles.py"
+    ]
+  },
+  "targets": {
+    "src/solaceo_autonomous/durable_runtime.py": {
+      "tests/test_approval_lifecycle.py": [
+        "tests/test_approval_lifecycle.py",
+        "src/solaceo_autonomous/improvement_package.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_backstop_v11.py": [
+        "tests/test_backstop_v11.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/improvement_package.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_candidate_path_policy.py": [
+        "tests/test_candidate_path_policy.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_claim_schema.py": [
+        "tests/test_claim_schema.py",
+        "src/solaceo_autonomous/agent_brain.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_coverage_gaps.py": [
+        "tests/test_coverage_gaps.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/improvement_package.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_cycle.py": [
+        "tests/test_cycle.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/improvement_package.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_cycle_cli_edges.py": [
+        "tests/test_cycle_cli_edges.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/improvement_package.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_cycle_logic_claims.py": [
+        "tests/test_cycle_logic_claims.py",
+        "src/solaceo_autonomous/agent_brain.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_decision_diagnostics.py": [
+        "tests/test_decision_diagnostics.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/specialist_team.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_discovery.py": [
+        "tests/test_discovery.py",
+        "src/solaceo_autonomous/discovery.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/improvement_package.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_distill.py": [
+        "tests/test_distill.py",
+        "src/solaceo_autonomous/generate.py",
+        "src/solaceo_autonomous/discovery.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/improvement_package.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_distilled_all.py": [
+        "tests/test_distilled_all.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/improvement_package.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_durable_and_memory.py": [
+        "tests/test_durable_and_memory.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_durable_cancellation.py": [
+        "tests/test_durable_cancellation.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_durable_retry_budget.py": [
+        "tests/test_durable_retry_budget.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_durable_spend_and_pause.py": [
+        "tests/test_durable_spend_and_pause.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_embedding_logreg.py": [
+        "tests/test_embedding_logreg.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/improvement_package.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_evidence_decisions.py": [
+        "tests/test_evidence_decisions.py",
+        "src/solaceo_autonomous/specialist_team.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_evidence_synthesis_baseline.py": [
+        "tests/test_evidence_synthesis_baseline.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/specialist_team.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_evidence_synthesis_world.py": [
+        "tests/test_evidence_synthesis_world.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/specialist_team.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_evidence_world_contract.py": [
+        "tests/test_evidence_world_contract.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/specialist_team.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_executive_coordinator.py": [
+        "tests/test_executive_coordinator.py",
+        "src/solaceo_autonomous/agent_brain.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_frontier_and_specialists.py": [
+        "tests/test_frontier_and_specialists.py",
+        "src/solaceo_autonomous/agent_brain.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_general_benchmark.py": [
+        "tests/test_general_benchmark.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/specialist_team.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_general_runner_edges.py": [
+        "tests/test_general_runner_edges.py",
+        "src/solaceo_autonomous/specialist_team.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_generate.py": [
+        "tests/test_generate.py",
+        "src/solaceo_autonomous/generate.py",
+        "src/solaceo_autonomous/discovery.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/improvement_package.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_improvement_loop.py": [
+        "tests/test_improvement_loop.py",
+        "src/solaceo_autonomous/improvement_loop.py",
+        "src/solaceo_autonomous/agent_brain.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_improvement_package_lifecycle.py": [
+        "tests/test_improvement_package_lifecycle.py",
+        "src/solaceo_autonomous/improvement_package.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_inventor.py": [
+        "tests/test_inventor.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/improvement_package.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_leap.py": [
+        "tests/test_leap.py",
+        "src/solaceo_autonomous/generate.py",
+        "src/solaceo_autonomous/discovery.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/improvement_package.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_local_planner.py": [
+        "tests/test_local_planner.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/improvement_package.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_memory_controls.py": [
+        "tests/test_memory_controls.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/improvement_package.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_memory_learning_policy.py": [
+        "tests/test_memory_learning_policy.py",
+        "src/solaceo_autonomous/improvement_package.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_operating_loop_and_resume.py": [
+        "tests/test_operating_loop_and_resume.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_operational_capabilities.py": [
+        "tests/test_operational_capabilities.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/specialist_team.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_package_gate_contract.py": [
+        "tests/test_package_gate_contract.py",
+        "src/solaceo_autonomous/improvement_package.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_red_team.py": [
+        "tests/test_red_team.py",
+        "src/solaceo_autonomous/red_team.py",
+        "src/solaceo_autonomous/discovery.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/improvement_package.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_repair_workflows.py": [
+        "tests/test_repair_workflows.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_reply_tracks.py": [
+        "tests/test_reply_tracks.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/improvement_package.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_run_provenance.py": [
+        "tests/test_run_provenance.py",
+        "src/solaceo_autonomous/specialist_team.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_self_repair_contract.py": [
+        "tests/test_self_repair_contract.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_sequential_roles.py": [
+        "tests/test_sequential_roles.py",
+        "src/solaceo_autonomous/specialist_team.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_skill_review.py": [
+        "tests/test_skill_review.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/specialist_team.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ],
+      "tests/test_spelling_evaluation.py": [
+        "tests/test_spelling_evaluation.py",
+        "src/solaceo_autonomous/spelling_evaluation.py",
+        "src/solaceo_autonomous/improvement_package.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/durable_runtime.py"
+      ]
+    },
+    "src/solaceo_autonomous/grounded_memory.py": {
+      "tests/test_approval_lifecycle.py": [
+        "tests/test_approval_lifecycle.py",
+        "src/solaceo_autonomous/improvement_package.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/self_model.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_backstop_v11.py": [
+        "tests/test_backstop_v11.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_candidate_path_policy.py": [
+        "tests/test_candidate_path_policy.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/self_model.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_claim_schema.py": [
+        "tests/test_claim_schema.py",
+        "src/solaceo_autonomous/agent_brain.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_coverage_gaps.py": [
+        "tests/test_coverage_gaps.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_cycle.py": [
+        "tests/test_cycle.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_cycle_cli_edges.py": [
+        "tests/test_cycle_cli_edges.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_cycle_logic_claims.py": [
+        "tests/test_cycle_logic_claims.py",
+        "src/solaceo_autonomous/agent_brain.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_decision_diagnostics.py": [
+        "tests/test_decision_diagnostics.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_discovery.py": [
+        "tests/test_discovery.py",
+        "src/solaceo_autonomous/discovery.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_distill.py": [
+        "tests/test_distill.py",
+        "src/solaceo_autonomous/generate.py",
+        "src/solaceo_autonomous/discovery.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_distilled_all.py": [
+        "tests/test_distilled_all.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_durable_and_memory.py": [
+        "tests/test_durable_and_memory.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_durable_spend_and_pause.py": [
+        "tests/test_durable_spend_and_pause.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/self_model.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_embedding_logreg.py": [
+        "tests/test_embedding_logreg.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_evidence_decisions.py": [
+        "tests/test_evidence_decisions.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_evidence_synthesis_baseline.py": [
+        "tests/test_evidence_synthesis_baseline.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_evidence_synthesis_world.py": [
+        "tests/test_evidence_synthesis_world.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_evidence_world_contract.py": [
+        "tests/test_evidence_world_contract.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_executive_coordinator.py": [
+        "tests/test_executive_coordinator.py",
+        "src/solaceo_autonomous/agent_brain.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_frontier_and_specialists.py": [
+        "tests/test_frontier_and_specialists.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_general_benchmark.py": [
+        "tests/test_general_benchmark.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_general_runner_edges.py": [
+        "tests/test_general_runner_edges.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_generate.py": [
+        "tests/test_generate.py",
+        "src/solaceo_autonomous/generate.py",
+        "src/solaceo_autonomous/discovery.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_improvement_loop.py": [
+        "tests/test_improvement_loop.py",
+        "src/solaceo_autonomous/improvement_loop.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_improvement_package_lifecycle.py": [
+        "tests/test_improvement_package_lifecycle.py",
+        "src/solaceo_autonomous/improvement_package.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/self_model.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_inventor.py": [
+        "tests/test_inventor.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_leap.py": [
+        "tests/test_leap.py",
+        "src/solaceo_autonomous/generate.py",
+        "src/solaceo_autonomous/discovery.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_local_planner.py": [
+        "tests/test_local_planner.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_memory_controls.py": [
+        "tests/test_memory_controls.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_memory_learning_policy.py": [
+        "tests/test_memory_learning_policy.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_operating_loop_and_resume.py": [
+        "tests/test_operating_loop_and_resume.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_operational_capabilities.py": [
+        "tests/test_operational_capabilities.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_package_gate_contract.py": [
+        "tests/test_package_gate_contract.py",
+        "src/solaceo_autonomous/improvement_package.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/self_model.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_red_team.py": [
+        "tests/test_red_team.py",
+        "src/solaceo_autonomous/red_team.py",
+        "src/solaceo_autonomous/discovery.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_repair_workflows.py": [
+        "tests/test_repair_workflows.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/self_model.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_reply_tracks.py": [
+        "tests/test_reply_tracks.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_run_provenance.py": [
+        "tests/test_run_provenance.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_self_repair_contract.py": [
+        "tests/test_self_repair_contract.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/self_model.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_sequential_roles.py": [
+        "tests/test_sequential_roles.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_skill_review.py": [
+        "tests/test_skill_review.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ],
+      "tests/test_spelling_evaluation.py": [
+        "tests/test_spelling_evaluation.py",
+        "src/solaceo_autonomous/spelling_evaluation.py",
+        "src/solaceo_autonomous/improvement_package.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/self_model.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/grounded_memory.py"
+      ]
+    },
+    "src/solaceo_autonomous/memory_controls.py": {
+      "tests/test_memory_controls.py": [
+        "tests/test_memory_controls.py",
+        "src/solaceo_autonomous/memory_controls.py"
+      ]
+    },
+    "src/solaceo_autonomous/run_provenance.py": {
+      "tests/test_approval_lifecycle.py": [
+        "tests/test_approval_lifecycle.py",
+        "src/solaceo_autonomous/improvement_package.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_backstop_v11.py": [
+        "tests/test_backstop_v11.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_candidate_path_policy.py": [
+        "tests/test_candidate_path_policy.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_claim_schema.py": [
+        "tests/test_claim_schema.py",
+        "src/solaceo_autonomous/agent_brain.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_coverage_gaps.py": [
+        "tests/test_coverage_gaps.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_cycle.py": [
+        "tests/test_cycle.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_cycle_cli_edges.py": [
+        "tests/test_cycle_cli_edges.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_cycle_logic_claims.py": [
+        "tests/test_cycle_logic_claims.py",
+        "src/solaceo_autonomous/agent_brain.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_decision_diagnostics.py": [
+        "tests/test_decision_diagnostics.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_discovery.py": [
+        "tests/test_discovery.py",
+        "src/solaceo_autonomous/discovery.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_distill.py": [
+        "tests/test_distill.py",
+        "src/solaceo_autonomous/generate.py",
+        "src/solaceo_autonomous/discovery.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_distilled_all.py": [
+        "tests/test_distilled_all.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_durable_and_memory.py": [
+        "tests/test_durable_and_memory.py",
+        "src/solaceo_autonomous/agent_brain.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_durable_spend_and_pause.py": [
+        "tests/test_durable_spend_and_pause.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_embedding_logreg.py": [
+        "tests/test_embedding_logreg.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_evidence_decisions.py": [
+        "tests/test_evidence_decisions.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_evidence_synthesis_baseline.py": [
+        "tests/test_evidence_synthesis_baseline.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_evidence_synthesis_world.py": [
+        "tests/test_evidence_synthesis_world.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_evidence_world_contract.py": [
+        "tests/test_evidence_world_contract.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_executive_coordinator.py": [
+        "tests/test_executive_coordinator.py",
+        "src/solaceo_autonomous/agent_brain.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_frontier_and_specialists.py": [
+        "tests/test_frontier_and_specialists.py",
+        "src/solaceo_autonomous/agent_brain.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_general_benchmark.py": [
+        "tests/test_general_benchmark.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_general_runner_edges.py": [
+        "tests/test_general_runner_edges.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_generate.py": [
+        "tests/test_generate.py",
+        "src/solaceo_autonomous/generate.py",
+        "src/solaceo_autonomous/discovery.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_improvement_loop.py": [
+        "tests/test_improvement_loop.py",
+        "src/solaceo_autonomous/improvement_loop.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_improvement_package_lifecycle.py": [
+        "tests/test_improvement_package_lifecycle.py",
+        "src/solaceo_autonomous/improvement_package.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_inventor.py": [
+        "tests/test_inventor.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_leap.py": [
+        "tests/test_leap.py",
+        "src/solaceo_autonomous/generate.py",
+        "src/solaceo_autonomous/discovery.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_local_planner.py": [
+        "tests/test_local_planner.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_memory_controls.py": [
+        "tests/test_memory_controls.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_memory_learning_policy.py": [
+        "tests/test_memory_learning_policy.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_operating_loop_and_resume.py": [
+        "tests/test_operating_loop_and_resume.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_operational_capabilities.py": [
+        "tests/test_operational_capabilities.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_package_gate_contract.py": [
+        "tests/test_package_gate_contract.py",
+        "src/solaceo_autonomous/improvement_package.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_red_team.py": [
+        "tests/test_red_team.py",
+        "src/solaceo_autonomous/red_team.py",
+        "src/solaceo_autonomous/discovery.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_repair_workflows.py": [
+        "tests/test_repair_workflows.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_reply_tracks.py": [
+        "tests/test_reply_tracks.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_run_provenance.py": [
+        "tests/test_run_provenance.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_self_repair_contract.py": [
+        "tests/test_self_repair_contract.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_sequential_roles.py": [
+        "tests/test_sequential_roles.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_skill_review.py": [
+        "tests/test_skill_review.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ],
+      "tests/test_spelling_evaluation.py": [
+        "tests/test_spelling_evaluation.py",
+        "src/solaceo_autonomous/spelling_evaluation.py",
+        "src/solaceo_autonomous/improvement_package.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/run_provenance.py"
+      ]
+    },
+    "src/solaceo_autonomous/skill_review.py": {
+      "tests/test_improvement_loop.py": [
+        "tests/test_improvement_loop.py",
+        "src/solaceo_autonomous/improvement_loop.py",
+        "src/solaceo_autonomous/skill_review.py"
+      ],
+      "tests/test_operating_loop_and_resume.py": [
+        "tests/test_operating_loop_and_resume.py",
+        "src/solaceo_autonomous/skill_review.py"
+      ],
+      "tests/test_run_provenance.py": [
+        "tests/test_run_provenance.py",
+        "src/solaceo_autonomous/skill_review.py"
+      ],
+      "tests/test_skill_review.py": [
+        "tests/test_skill_review.py",
+        "src/solaceo_autonomous/skill_review.py"
+      ]
+    },
+    "src/solaceo_autonomous/workflow_planning.py": {
+      "tests/test_approval_lifecycle.py": [
+        "tests/test_approval_lifecycle.py",
+        "src/solaceo_autonomous/improvement_package.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/self_model.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_backstop_v11.py": [
+        "tests/test_backstop_v11.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_candidate_path_policy.py": [
+        "tests/test_candidate_path_policy.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/self_model.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_claim_schema.py": [
+        "tests/test_claim_schema.py",
+        "src/solaceo_autonomous/agent_brain.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_coverage_gaps.py": [
+        "tests/test_coverage_gaps.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_cycle.py": [
+        "tests/test_cycle.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_cycle_cli_edges.py": [
+        "tests/test_cycle_cli_edges.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_cycle_logic_claims.py": [
+        "tests/test_cycle_logic_claims.py",
+        "src/solaceo_autonomous/agent_brain.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_decision_diagnostics.py": [
+        "tests/test_decision_diagnostics.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_discovery.py": [
+        "tests/test_discovery.py",
+        "src/solaceo_autonomous/discovery.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_distill.py": [
+        "tests/test_distill.py",
+        "src/solaceo_autonomous/generate.py",
+        "src/solaceo_autonomous/discovery.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_distilled_all.py": [
+        "tests/test_distilled_all.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_durable_and_memory.py": [
+        "tests/test_durable_and_memory.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_durable_spend_and_pause.py": [
+        "tests/test_durable_spend_and_pause.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/self_model.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_embedding_logreg.py": [
+        "tests/test_embedding_logreg.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_evidence_decisions.py": [
+        "tests/test_evidence_decisions.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_evidence_synthesis_baseline.py": [
+        "tests/test_evidence_synthesis_baseline.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_evidence_synthesis_world.py": [
+        "tests/test_evidence_synthesis_world.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_evidence_world_contract.py": [
+        "tests/test_evidence_world_contract.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_executive_coordinator.py": [
+        "tests/test_executive_coordinator.py",
+        "src/solaceo_autonomous/agent_brain.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_frontier_and_specialists.py": [
+        "tests/test_frontier_and_specialists.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_general_benchmark.py": [
+        "tests/test_general_benchmark.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_general_runner_edges.py": [
+        "tests/test_general_runner_edges.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_generate.py": [
+        "tests/test_generate.py",
+        "src/solaceo_autonomous/generate.py",
+        "src/solaceo_autonomous/discovery.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_improvement_loop.py": [
+        "tests/test_improvement_loop.py",
+        "src/solaceo_autonomous/improvement_loop.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_improvement_package_lifecycle.py": [
+        "tests/test_improvement_package_lifecycle.py",
+        "src/solaceo_autonomous/improvement_package.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/self_model.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_inventor.py": [
+        "tests/test_inventor.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_leap.py": [
+        "tests/test_leap.py",
+        "src/solaceo_autonomous/generate.py",
+        "src/solaceo_autonomous/discovery.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_local_planner.py": [
+        "tests/test_local_planner.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_memory_controls.py": [
+        "tests/test_memory_controls.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_memory_learning_policy.py": [
+        "tests/test_memory_learning_policy.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_operating_loop_and_resume.py": [
+        "tests/test_operating_loop_and_resume.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_operational_capabilities.py": [
+        "tests/test_operational_capabilities.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_package_gate_contract.py": [
+        "tests/test_package_gate_contract.py",
+        "src/solaceo_autonomous/improvement_package.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/self_model.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_red_team.py": [
+        "tests/test_red_team.py",
+        "src/solaceo_autonomous/red_team.py",
+        "src/solaceo_autonomous/discovery.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_repair_workflows.py": [
+        "tests/test_repair_workflows.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/self_model.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_reply_tracks.py": [
+        "tests/test_reply_tracks.py",
+        "src/solaceo_autonomous/cycle.py",
+        "src/solaceo_autonomous/grounded_memory.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_run_provenance.py": [
+        "tests/test_run_provenance.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_self_repair_contract.py": [
+        "tests/test_self_repair_contract.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/self_model.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_sequential_roles.py": [
+        "tests/test_sequential_roles.py",
+        "src/solaceo_autonomous/specialist_team.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_skill_review.py": [
+        "tests/test_skill_review.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_spelling_evaluation.py": [
+        "tests/test_spelling_evaluation.py",
+        "src/solaceo_autonomous/spelling_evaluation.py",
+        "src/solaceo_autonomous/improvement_package.py",
+        "src/solaceo_autonomous/self_repair_agent.py",
+        "src/solaceo_autonomous/self_model.py",
+        "src/solaceo_autonomous/general_benchmark.py",
+        "src/solaceo_autonomous/general_benchmark_agents.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ],
+      "tests/test_workflow_planning.py": [
+        "tests/test_workflow_planning.py",
+        "src/solaceo_autonomous/workflow_planning.py"
+      ]
+    }
+  },
+  "tree_sha256": "379e175fb08d81c7a112cbd202aef8f3de0b42f1b43933faa30a40de6dc0626d",
+  "unknown": []
+}

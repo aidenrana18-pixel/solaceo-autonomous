@@ -1,0 +1,72 @@
+{
+  "comparisons": {
+    "concise_vs_control": {
+      "control_correct": 7,
+      "decision": "no_clear_gain",
+      "exact_mcnemar_p": 1.0,
+      "families": {
+        "prerequisite-budget": {
+          "both": 3,
+          "neither": 1
+        },
+        "service-window": {
+          "both": 4
+        }
+      },
+      "model": "claude-haiku-5-5",
+      "retrieval_correct": 7,
+      "spend_usd": 0.0123556,
+      "tasks": 8,
+      "totals": {
+        "both": 7,
+        "neither": 1
+      }
+    },
+    "procedure_vs_concise": {
+      "control_correct": 7,
+      "decision": "no_clear_gain",
+      "exact_mcnemar_p": 1.0,
+      "families": {
+        "prerequisite-budget": {
+          "both": 3,
+          "neither": 1
+        },
+        "service-window": {
+          "both": 4
+        }
+      },
+      "model": "claude-haiku-5-5",
+      "retrieval_correct": 7,
+      "spend_usd": 0.0123556,
+      "tasks": 8,
+      "totals": {
+        "both": 7,
+        "neither": 1
+      }
+    },
+    "procedure_vs_control": {
+      "control_correct": 7,
+      "decision": "no_clear_gain",
+      "exact_mcnemar_p": 1.0,
+      "families": {
+        "prerequisite-budget": {
+          "both": 3,
+          "neither": 1
+        },
+        "service-window": {
+          "both": 4
+        }
+      },
+      "model": "claude-haiku-5-5",
+      "retrieval_correct": 7,
+      "spend_usd": 0.0123556,
+      "tasks": 8,
+      "totals": {
+        "both": 7,
+        "neither": 1
+      }
+    }
+  },
+  "model_spend_usd": 0.0123556,
+  "provider_errors": {}
+}

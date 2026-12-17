@@ -465,3 +465,153 @@ experiments, since ledger status alone does not exclude v9 and everyday-v2.
 - Phase 3, iteration 2: 120 mutants (seed 1, four kinds). The learned model with coverage and
   mutation kind beat every other predictor (Brier 0.0055 vs 0.0092 coverage rule, 0.0416 static).
   Tuning on this slice stopped. Next: use it in the self-repair loop. See `docs/PHASE3_RESULTS.md`.
+
+## 17 December 2026 · Phase 3 repository model
+
+Branch codex/phase3-repo-model builds on PR #124 at 039db7c. Implementation
+fda574c forecasts test dependencies before validation. See docs/PHASE3_RESULTS.md
+and docs/reports/phase3. The [Modal run](https://modal.com/apps/abhirana2402/main/ap-ftg95mtkqbvJd0CxQLVt7a)
+passed 1,074 tests, skipped 2, reached 87.8% overall coverage and at least 90%
+in every safety module. Scorecard 5.2. Transitive imports recovered six
+additional executed pairs but added 16 extra predictions on five development
+modules. No test pruning. No paid model calls. Modal CPU cost unverified.
+Patch check passed. Resolve the PR forecast only on an exact-head modal/tests
+outcome. No merges, package application, policy changes or deployment.
+
+PR [#126](https://github.com/aidenrana18-pixel/solaceo-autonomous/pull/126)
+opened as a draft against the branch of #124. GitHub modal/tests on the first
+head 96f1b8b passed 1,073 tests with three skips. Resolved p-b4f71e5ea2 true.
+All four events were positive and differ in kind. They do not establish
+calibration or a learned model advantage. The evidence-only follow-up commit
+does not change runtime code.
+
+## 17 December 2026 · Phase 3 follow-up
+
+Prioritized test forecasts within two import edges. Across six additional
+development modules, the priority list found all 38 observed pairs and reduced
+extra pairs from 138 to 45. Direct imports found 22 with one extra. Full tests
+remain mandatory. Added a binary structural simulator for observations,
+interventions and counterfactuals, with tested confounding and mediation cases.
+The [full Modal suite](https://modal.com/apps/abhirana2402/main/ap-EUAX9nFSZwvd04Bm2u3UHf)
+passed 1,082 tests with two skips. Coverage was 87.8% overall and at least 90%
+in the safety modules. See docs/PHASE3_RESULTS.md for usage and limitations.
+
+## 17 December 2026 · Phase 4 skill retrieval
+
+Whole-word matches now rank ahead of substring-only matches for active public
+skills. Other memory retrieval keeps its original ranking. On three synthetic
+queries with higher-confidence substring distractors, the previous ranking
+selected 0/3 relevant skills first and the new ranking selected 3/3. The
+queries included an internal skill to check scope. This measures retrieval
+on fixtures. Transfer on independently authored tasks remains open.
+
+[Modal](https://modal.com/apps/abhirana2402/main/ap-sDoNhLoxCrmO1RMHT6vsZI)
+passed 1,085 tests with two skips, 87.8% coverage and all safety modules at
+least 90%. Next measure reuse on unfamiliar tasks and test revocation against
+the same held-aside evaluation. Preserve Phase 3 prediction collection over
+future changes and keep Phases 5–10 in order.
+
+## Phase 4 · Paired transfer
+
+The generator and trial were committed at d18f1f8 before drawing seed
+13864804424890713545. A fresh synthetic sample contained 8 prerequisite-budget
+tasks and 8 minimum-cost coverage tasks. The same Haiku model answered in both
+arms, in randomized order, with or without a relevant note from a scratch skill
+store. The two notes were authored for this experiment. No live skill was added.
+The inputs were generated in this project, so independent replication is open.
+
+[Network-blocked Modal grading](https://modal.com/apps/abhirana2402/main/ap-YOryEpRHTdlXGqvsoBjpb6)
+found 15 ties won by both arms and one control-only win. Control 16/16,
+retrieval 15/16, exact McNemar p=1.0. Model spend was USD 0.0151386.
+The control ceiling blocked detection of gains on these tasks. Proceed with
+a harder Phase 5 experiment comparing shorter and more explicit instructions.
+
+## Phase 5 · Compare competing skill hypotheses
+
+First experiment ea7b415, seed 3008614644324223990, 12 cases with 13 choices
+each. The three arms were control, concise skill and explicit procedure.
+[Modal](https://modal.com/apps/abhirana2402/main/ap-TXXSqLvM2BDRrxfsAAaZuR)
+scored the completed pairs. 23 of 36 answers were missing, making every
+comparison inconclusive. The provider error classifier did not retain causes.
+Reported spend was USD 0.0378608.
+
+Rerun c0ff6fe, seed 6369730326370192805, eight fresh 11-choice tasks.
+[Modal](https://modal.com/apps/abhirana2402/main/ap-LWkIZmfiSNWoYgLhnYaVR3)
+confirmed all three arms solved the same 7/8. Every paired McNemar p was 1.0.
+No provider errors. Reported spend was USD 0.0123556. The rerun does not
+support selecting either prompt. Both raw summaries are in docs/reports/phase5.
+Consider executable planning and verification next. Phase 4 transfer remains
+unproven, and the eight-case result is too small to estimate equivalence.
+
+## Phase 6 · Schedule research milestones
+
+The milestone planner evaluates feasible subsets with shared dependencies
+and replans from completed and failed receipts. On a synthetic budget case
+it selected total priority 10 where picking the largest milestone first
+would yield 9. Separate fixtures cover a failed dependency, resumed work,
+cycles, invalid receipts and the JSON CLI. See docs/PHASE6_PLANNING.md.
+[Modal](https://modal.com/apps/abhirana2402/main/ap-7GtS6jXETW2AOd9uCWVkh9)
+passed 1,089 tests with two skipped, 87.8% overall coverage, every safety
+module at least 90%, and scorecard 5.2. Multi-day execution remains unmeasured.
+
+## Phase 7 · Prospective calibration
+
+Ledger.prospective_report computes a smoothed baseline using only outcomes
+available before each forecast, separately by event kind. Overlapping events
+do not see one another's future outcomes. The existing retrospective report
+remains available. Fewer than 30 comparable resolutions are marked insufficient.
+[Modal](https://modal.com/apps/abhirana2402/main/ap-FMLzB6bVhCHMECck0PdBdz)
+passed 1,090 tests with two skipped, 87.8% coverage and all safety modules at
+least 90%. The existing ledger remains too small for model calibration.
+
+## Phase 8 · Hybrid logic routing
+
+The hybrid logic entry point uses deterministic verification for formal
+input and supports a local model adapter followed by an optional fallback
+for prose. Fixture tests confirm call counts and abstention. A verified
+formalization from prose still needs source alignment. No commercial model
+was called for these routing tests.
+[Modal](https://modal.com/apps/abhirana2402/main/ap-juieYDqWgDH1s2E3zMVtnI)
+passed 1,093 tests with two skipped, 87.8% coverage and all safety modules
+at least 90%. Broader provider quality and cost comparisons remain open.
+
+## Phase 9 · Audio and written evidence
+
+The audio_evidence CLI checks timestamped quiet or audible annotations
+against the RMS level of a mono PCM WAV and reports the source digest,
+observed level and supported, contradicted or unmeasured status. The written
+claim is preserved. Synthetic fixtures cover all three outcomes and a
+truncated recording. This slice measures amplitude rather than recognizing
+speech or sound sources.
+[Modal](https://modal.com/apps/abhirana2402/main/ap-fIDFWxUml474uTooTMtTPQ)
+passed 1,095 tests with two skipped, 87.8% coverage and safety modules at
+least 90%.
+
+## Phase 10 · Independent capability evaluation
+
+Added the ten-dimension scorecard and evaluator protocol in
+docs/INDEPENDENT_CAPABILITY_SCORECARD.md. It validates a frozen manifest
+digest and complete paired grading, reports uncertainty and discordant
+counts by dimension, and withholds the full score when a dimension is
+unmeasured. Fixture authorship declarations test the contract only.
+An independently authored held-aside study still needs to be supplied.
+
+[Modal](https://modal.com/apps/abhirana2402/main/ap-FmZtMwr7sopP4bsh61sjMx)
+passed 1,097 tests with two skips, 87.7% overall coverage and all safety
+modules at least 90%. The downstream scorecard remains 5.2. Phase 4 and 5
+reported total model spend USD 0.0653550, excluding Modal compute.
+The stack from Phase 4 onward is in draft PRs. No approval packages were
+applied or deployed.
+
+## Phase 10 · First independent benchmark
+
+Ran ProofWriter's independently authored public OWA depth-5 test split on a
+frozen 18-question sample. Direct Haiku scored 16/18. Solaceo using the same
+model and deterministic Horn inference scored 18/18. The paired difference was
+two wins with no losses, exact p=0.50. Every answer was usable. Reported model
+spend was USD 0.0091533. The scorecard measures only reasoning. Full weighted
+scores remain blank. No tasks or labels were used for tuning or skill learning.
+
+See docs/reports/phase10/proofwriter for the frozen manifest, Phase 10 score
+and reproduction steps. The [Modal grader](https://modal.com/apps/abhirana2402/main/ap-l67XXlTewjcRApdlKqsk81)
+ran exact comparisons in an isolated CPU worker after a local-path startup fix.
