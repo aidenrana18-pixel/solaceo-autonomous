@@ -36,8 +36,8 @@ PORTFOLIO = """first
     | (positivity <;> done)"""
 
 
-@app.function(image=image, cpu=2, memory=4096, timeout=150, block_network=True,
-              restrict_modal_access=True, single_use_containers=True)
+@app.function(image=image, cpu=2, memory=6144, timeout=420, block_network=True,
+              restrict_modal_access=True, max_containers=3)
 def check_case(task: dict) -> dict:
     def check(body: str) -> str:
         if not body or len(body) > 8192 or FORBIDDEN.search(body):
@@ -55,9 +55,11 @@ def check_case(task: dict) -> dict:
             path.write_text(source)
             try:
                 run = subprocess.run(["lake", "env", "lean", str(path)], cwd="/opt/minif2f",
-                                     capture_output=True, text=True, timeout=35)
+                                     capture_output=True, text=True, timeout=190)
             except subprocess.TimeoutExpired:
                 return "timeout"
+        if task["id"] == "verifier-smoke":
+            print(json.dumps({"code": run.returncode, "stdout": run.stdout[-1200:], "stderr": run.stderr[-1000:]}))
         if run.returncode:
             return "rejected"
         if "evaluation_claim' does not depend on any axioms" in run.stdout:
@@ -77,7 +79,7 @@ def main(tasks: str, out: str) -> None:
     rows = list(check_case.map(data))
     smoke = next((row for row in rows if row["id"] == "verifier-smoke"), None)
     if not smoke or smoke["direct"] != "verified":
-        raise ValueError("Lean verifier smoke check failed")
+        raise ValueError(f"Lean verifier smoke check failed: {smoke}")
     with Path(out).open("x") as f:
         json.dump([row for row in rows if row["id"] != "verifier-smoke"], f, indent=2)
         f.write("\n")
