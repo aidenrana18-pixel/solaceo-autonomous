@@ -28,3 +28,17 @@ def workspace(tmp_path, monkeypatch):
     monkeypatch.setattr(history, "ROOT", tmp_path)
     monkeypatch.setattr(history, "REGISTRY", registry)
     return tmp_path
+
+
+@pytest.fixture
+def isolated_app_modules():
+    """Let a test import a throwaway 'app' package, then restore sys.modules exactly."""
+    import sys
+
+    saved = {name: mod for name, mod in sys.modules.items() if name == "app" or name.startswith("app.")}
+    for name in saved:
+        del sys.modules[name]
+    yield
+    for name in [n for n in sys.modules if n == "app" or n.startswith("app.")]:
+        del sys.modules[name]
+    sys.modules.update(saved)

@@ -53,7 +53,7 @@ def run() -> dict:
             "statements": s["num_statements"], "missing": s["missing_lines"],
             "branches": s.get("num_branches", 0), "partial": s.get("num_partial_branches", 0),
             "percent": round(s["percent_covered"], 2), "missing_lines": f["missing_lines"]}
-    return {"summary": [l for l in r.stdout.splitlines() if " passed" in l or " failed" in l][-1:],
+    return {"summary": [l for l in r.stdout.splitlines() if " passed" in l or " failed" in l or l.startswith(("FAILED", "ERROR", "/"))][-12:],
             "totals": data["totals"], "files": files}
 
 
