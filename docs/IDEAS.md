@@ -206,3 +206,15 @@ on a public test split only. Model pretraining exposure is unknown.
 - **Stop when.** Two iterations fail to beat the hand-set static predictor on held-out mutants.
 - **Next use.** Before validating a self-repair candidate, predict which tests it will affect;
   later, rank which tests to run first.
+
+## 18 Dec 2026 · Compare test feedback with equal-budget blind retries
+
+Start both arms from one shared draft. Normalize formatting and allow at most
+one shared, validation-error-guided recovery call before branching. Check the
+public reproducer, a nearby behavioral case, and a passing upstream test file
+that is outside the official evaluation commands. For drafts that fail these
+development checks, offer both arms two revision calls with the same token
+allowance and previous proposal. Only one arm receives execution results.
+Use the same final-patch selection policy. Freeze the issues and check
+definitions before inference, then score official resolution and regressions
+on Modal. Complete one cohort and report the discordant pairs and costs.
