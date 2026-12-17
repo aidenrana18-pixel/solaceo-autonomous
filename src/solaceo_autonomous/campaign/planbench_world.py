@@ -192,11 +192,19 @@ class Renderer:
         return None
 
     def parse_action(self, text: str, objects: list[str]) -> tuple[str, ...] | None:
+        """Logistics renders load-truck and load-airplane (and the unloads) with one phrase; as in
+        PlanBench's own parser, the vehicle's name decides (an action named ...-airplane wants an airplane)."""
+        found = []
         for key, pattern in self._patterns(objects, self.actions):
             m = pattern.match(text.strip().lower())
             if m:
-                return (key, *[self._names[g.lower()] for g in m.groups()])
-        return None
+                found.append((key, *[self._names[g.lower()] for g in m.groups()]))
+        if len(found) > 1:
+            def fits(step: tuple[str, ...]) -> bool:
+                word = step[0].rsplit("-", 1)[-1]
+                return any(word in self.obj(a).lower() for a in step[1:])
+            found.sort(key=lambda step: not fits(step))
+        return found[0] if found else None
 
 
 # --------------------------------------------------------------------------------------- VAL
@@ -223,9 +231,37 @@ def val_outcome(output: str, init: set[tuple[str, ...]]) -> dict[str, Any]:
 
 
 # ------------------------------------------------------------------------------------ freeze
+LONG_FRACTION = 0.25  # longest published plans per domain go to Phase 6
+
+
+def load_domain(planbench: Path, domain: str) -> tuple[dict[str, Any], Renderer, Path, dict[int, str]]:
+    import yaml  # PlanBench's configs are YAML
+    root = planbench / "plan-bench"
+    config = yaml.safe_load((root / "configs" / f"{domain}.yaml").read_text())
+    plans = {row["instance_id"]: row["ground_truth_plan"] for row in
+             json.loads((root / "prompts" / domain / "task_1_plan_generation.json").read_text())["instances"]}
+    return config, Renderer(domain, config), root / "instances" / config["domain_file"], plans
+
+
+def problem_path(planbench: Path, config: dict[str, Any], iid: int) -> Path:
+    return planbench / "plan-bench" / "instances" / config["instance_dir"] / config["instances_template"].format(iid)
+
+
+def partition(planbench: Path, seed: int, domain: str) -> dict[str, list[int]]:
+    """Disjoint PlanBench instance pools for Phases 3, 5 and 6, identical in every track's freeze.
+
+    Per domain the longest published plans (top quarter, ties by id) form the Phase 6 pool; the
+    rest are shuffled with the campaign seed and dealt alternately to Phases 3 and 5."""
+    plans = load_domain(planbench, domain)[3]
+    by_length = sorted(plans, key=lambda iid: (len(parse_plan(plans[iid])), iid))
+    cut = len(by_length) - max(1, int(len(by_length) * LONG_FRACTION))
+    rest = sorted(by_length[:cut])
+    Random(f"{seed}:{domain}").shuffle(rest)
+    return {"world_model": rest[0::2], "research": rest[1::2], "long_horizon": sorted(by_length[cut:])}
+
+
 def freeze(planbench: Path, val: Path, inputs: Path, grader: Path, seed: int,
            sizes: dict[str, int] | None = None, domains: tuple[str, ...] = DOMAINS) -> dict[str, Any]:
-    import yaml  # PlanBench's configs are YAML
     rng = Random(seed)
     sizes = sizes or GROUP_SIZES
     root = planbench / "plan-bench"
@@ -237,13 +273,8 @@ def freeze(planbench: Path, val: Path, inputs: Path, grader: Path, seed: int,
     domain_info: dict[str, Any] = {}
     rejected: list[str] = []
     for domain in domains:
-        config = yaml.safe_load((root / "configs" / f"{domain}.yaml").read_text())
-        render = Renderer(domain, config)
-        domain_file = root / "instances" / config["domain_file"]
-        plans = {row["instance_id"]: row["ground_truth_plan"] for row in
-                 json.loads((root / "prompts" / domain / "task_1_plan_generation.json").read_text())["instances"]}
-        ids = sorted(plans)
-        rng.shuffle(ids)
+        config, render, domain_file, plans = load_domain(planbench, domain)
+        ids = partition(planbench, seed, domain)["world_model"]
         domain_info[domain] = {"intro": config["domain_intro"], "predicates": render.predicates,
                                "actions": render.actions, "encoded_objects": config["encoded_objects"],
                                "domain_pddl_sha256": file_sha256(domain_file)}
@@ -293,7 +324,8 @@ def freeze(planbench: Path, val: Path, inputs: Path, grader: Path, seed: int,
         "splits": {g: sorted(t) for g, t in tasks.items() if g != "dev_train"},
         "dev_train": sorted(feedback), "domains": list(domains), "kinds": list(KINDS),
         "group_sizes_per_domain": sizes, "task_output_tokens": TASK_OUTPUT_TOKENS,
-        "selection": "instances shuffled per domain and dealt to dev_train, dev, A, B in order; kinds cycle "
+        "selection": "Phase 3 pool of partition() (disjoint from Phases 5 and 6), dealt to dev_train, dev, A, B "
+                     "in order; kinds cycle "
                      "legal/transition/goal; every label from VAL -v on the published PDDL",
         "simulator_note": SIMULATOR_NOTE, "published_plans_rejected_by_val": rejected,
         "scorer_check": agreement,

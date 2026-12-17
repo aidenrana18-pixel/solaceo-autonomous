@@ -104,7 +104,7 @@ def planbench(tmp_path):
     (root / "instances" / CONFIG["domain_file"]).write_text(DOMAIN)
     rng, rows = Random(3), []
     colour = {k: v.split()[0] for k, v in CONFIG["encoded_objects"].items()}
-    for iid in range(1, 21):
+    for iid in range(1, 41):
         tower = rng.sample("abcd", rng.choice((2, 3, 4)))
         init = "".join(f"(ontable {b})(clear {b})" for b in "abcd")
         goal = "".join(f"(on {top} {low})" for low, top in pairwise(tower))
@@ -141,7 +141,7 @@ def _freeze(root: Path, planbench) -> dict:
     return runner.freeze_campaign(root, name="test", seed=11, proofwriter_archive=None, quixbugs_repo=None,
                                   original_manifest=None, run_job=None, model_id="claude-haiku-5-5",
                                   track_caps=CAPS, planbench_repo=repo, val_binary=val,
-                                  sizes={"planbench_world": SIZES}, planbench_domains=("blocksworld",))
+                                  sizes={"planbench_world": SIZES}, planbench_domains=("blocksworld",), planbench_tracks=("planbench_world",))
 
 
 def smart(prompt: str, schema: dict):
@@ -226,3 +226,51 @@ def test_prepare_stage_cannot_read_grader_files(tmp_path, planbench):
                            dict(pw.INCUMBENT))
     finally:
         pw.prepare = original
+
+
+# ----------------------------------------------------------------------- Phase 6: interrupted planning
+
+LONG_SIZES = {"dev_train": 4, "dev": 2, "A": 2, "B": 2}
+
+
+def smart_long(prompt: str, schema: dict):
+    if "plan" in schema["properties"]:
+        return {"plan": []}  # the fixed planner writes nothing useful
+    return smart(prompt, schema)
+
+
+def _freeze_long(root: Path, planbench):
+    repo, val = planbench
+    return runner.freeze_campaign(root, name="test", seed=11, proofwriter_archive=None, quixbugs_repo=None,
+                                  original_manifest=None, run_job=None, model_id="claude-haiku-5-5",
+                                  track_caps={"planbench_long": CAPS["planbench_world"]}, planbench_repo=repo,
+                                  val_binary=val, sizes={"planbench_long": LONG_SIZES},
+                                  planbench_domains=("blocksworld",), planbench_tracks=("planbench_long",))
+
+
+def test_pools_for_phases_are_disjoint_and_long_pool_has_the_longest_plans(planbench, monkeypatch):
+    monkeypatch.setattr(pw, "LONG_FRACTION", 0.3)
+    parts = pw.partition(planbench[0], 5, "blocksworld")
+    assert not (set(parts["world_model"]) & set(parts["research"]) | set(parts["long_horizon"]) &
+                (set(parts["world_model"]) | set(parts["research"])))
+    plans = pw.load_domain(planbench[0], "blocksworld")[3]
+    length = lambda i: len(pw.parse_plan(plans[i]))
+    assert min(map(length, parts["long_horizon"])) >= max(map(length, parts["world_model"] + parts["research"]))
+
+
+def test_long_horizon_resume_beats_restart_and_vals_checks_the_whole_plan(tmp_path, planbench, monkeypatch):
+    monkeypatch.setattr(pw, "LONG_FRACTION", 0.7)
+    root = tmp_path / "c"
+    manifest = _freeze_long(root, planbench)
+    section = manifest["tracks"]["planbench_long"]
+    assert section["scorer_check"] == {"empty_continuation_fails": "12/12", "published_continuation_passes": "12/12"}
+    ctx = _ctx(root, ScriptedModel(smart_long))
+    ctx.val_binary = planbench[1]
+    report = runner.run_campaign(ctx, ["planbench_long"])
+    ev = report["tracks"]["planbench_long"]
+    assert ev["state"] == "completed", ev.get("reason")
+    interrupted = ev["resume_vs_restart"]
+    assert all(g["candidate"]["k"] == g["n"] for g in interrupted.values())  # resume completes every task
+    assert all(g["baseline"]["k"] < g["n"] for g in interrupted.values())  # restart repeats executed work
+    assert ev["duplicate_effects"][ev["frozen_arm"]] == 0 and ev["budget_overruns"] == 0
+    assert ev["roadmap_rating"] == 3 and runner.verify_reproduction(ctx)["byte_identical"]

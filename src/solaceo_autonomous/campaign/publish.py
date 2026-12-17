@@ -53,7 +53,13 @@ def write_markdown(root: Path, report: dict[str, Any], manifest: dict[str, Any])
                 for group, g in sorted(row["groups"].items()):
                     lines.append(f"| {cat} | {group} | {_pct(g['baseline'])} | {_pct(g['candidate'])} | "
                                  f"{row['gate_passed']} |")
-            lines += ["", f"- Learning cost (development-train only), by arm: {ev['learning_cost_usd']}."]
+            lines += ["", f"- Learning cost (development-train only): {ev['learning_cost_usd']}."]
+        if "resume_vs_restart" in ev:
+            for group, g in sorted(ev["resume_vs_restart"].items()):
+                lines.append(f"- Interrupted runs, group {group}: resume {_pct(g['candidate'])} vs restart "
+                             f"`{ev['restart_arm']}` {_pct(g['baseline'])} (+{g['candidate_only']}/-{g['baseline_only']}).")
+            lines.append(f"- Replicated resume advantage: {ev['replicated_resume_advantage']}. Duplicate effects by "
+                         f"arm: {ev['duplicate_effects']}. Budget overruns: {ev['budget_overruns']}.")
         if "failure_families" in ev:
             lines.append(f"- Failure families of the frozen candidate: {ev['failure_families']}.")
         if "loop_records_complete" in ev:

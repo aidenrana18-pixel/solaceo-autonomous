@@ -19,7 +19,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from . import planbench_world, proofwriter, quixbugs, rating
+from . import planbench_long, planbench_world, proofwriter, quixbugs, rating
 from .budget import Budget
 from .core import (
     BudgetRefused,
@@ -42,7 +42,9 @@ from .receipts import ReceiptStore
 from .stats import mcnemar_exact, paired_summary, pooled
 
 PACKAGE = Path(__file__).resolve().parent
-TRACKS = {"proofwriter": proofwriter, "quixbugs": quixbugs, "planbench_world": planbench_world}
+TRACKS = {"proofwriter": proofwriter, "quixbugs": quixbugs, "planbench_world": planbench_world,
+          "planbench_long": planbench_long}
+PLANBENCH_TRACKS = ("planbench_world", "planbench_long")
 GROUPS_EVAL = ("A", "B")
 MAX_ROUNDS = 3
 MAX_CANDIDATES = 2
@@ -60,7 +62,8 @@ def freeze_campaign(root: Path, *, name: str, seed: int, proofwriter_archive: Pa
                     model_id: str, track_caps: dict[str, dict[str, str]],
                     sizes: dict[str, dict[str, int]] | None = None, planbench_repo: Path | None = None,
                     val_binary: Path | None = None,
-                    planbench_domains: tuple[str, ...] = planbench_world.DOMAINS) -> dict[str, Any]:
+                    planbench_domains: tuple[str, ...] = planbench_world.DOMAINS,
+                    planbench_tracks: tuple[str, ...] = PLANBENCH_TRACKS) -> dict[str, Any]:
     root = Path(root)
     if (root / "manifest.json").exists():
         raise CampaignError("campaign already frozen")
@@ -76,9 +79,10 @@ def freeze_campaign(root: Path, *, name: str, seed: int, proofwriter_archive: Pa
     if planbench_repo:
         if not val_binary:
             raise CampaignError("the world-model track needs the VAL binary")
-        tracks["planbench_world"] = planbench_world.freeze(
-            planbench_repo, val_binary, root / "inputs/planbench_world", root / "grader/planbench_world", seed,
-            (sizes or {}).get("planbench_world"), planbench_domains)
+        for track in planbench_tracks:
+            tracks[track] = TRACKS[track].freeze(planbench_repo, val_binary, root / "inputs" / track,
+                                                 root / "grader" / track, seed, (sizes or {}).get(track),
+                                                 planbench_domains)
     os.chmod(root / "grader", 0o700)
     for track, section in tracks.items():
         module = TRACKS[track]
@@ -123,6 +127,7 @@ class Context:
     backend: Any
     budget: Budget
     workers: int = 8
+    val_binary: Path | None = None
     log: list[dict[str, Any]] = field(default_factory=list)
     grade_cache: dict[tuple, Any] = field(default_factory=dict)
 
@@ -246,11 +251,12 @@ def prepare_arm(ctx: Context, track: str, store: ReceiptStore, prompts: Path, ar
     if not hasattr(module, "prepare") or arm == module.BASELINE_ARM:
         return None
     out = {}
+    key = module.prepare_key(arm, options) if hasattr(module, "prepare_key") else arm
     for unit in module.prepare_units(ctx.root):
-        row = store.get("prepare", PREPARE_GROUP, arm, unit)
+        row = store.get("prepare", PREPARE_GROUP, key, unit)
         if row is None:
-            meter = _Meter(ctx, track, prompts, f"prepare:{unit}", arm, module.PREPARE_OUTPUT_TOKENS)
-            row = _attempt(ctx, track, store, "prepare", PREPARE_GROUP, unit, arm, options, meter,
+            meter = _Meter(ctx, track, prompts, f"prepare:{unit}", key, module.PREPARE_OUTPUT_TOKENS)
+            row = _attempt(ctx, track, store, "prepare", PREPARE_GROUP, unit, key, options, meter,
                            lambda unit=unit, meter=meter: module.prepare(unit, arm, options, meter, ctx.root))
         out[unit] = row["answer"] if row["state"] == "completed" else None
     return out
@@ -312,14 +318,14 @@ def check_exposure(root: Path, track: str) -> None:
     visible = {}  # text already shown to candidates by design is not an exposure
     for group, rows in _tasks_from(root, track).items():
         for tid, task in rows.items():
-            visible[tid if track == "proofwriter" else tid.split(":", 1)[1]] = json.dumps(task) + json.dumps(
+            visible[tid if track != "quixbugs" else tid.split(":", 1)[1]] = json.dumps(task) + json.dumps(
                 task, ensure_ascii=False) + "".join(str(v) for v in _flatten(task))
     for line in path.read_text(encoding="utf-8").splitlines():
         try:
             row = json.loads(line)
         except ValueError:
             continue
-        key = row["task"] if track == "proofwriter" else row["task"].split(":", 1)[1]
+        key = row["task"] if track != "quixbugs" else row["task"].split(":", 1)[1]
         for text in strings.get(key, []):
             if text and text in row["prompt"] and text not in visible.get(key, ""):
                 raise LabelExposure(f"grader-only text reached a {track} prompt for {row['task']}")
@@ -340,7 +346,7 @@ def _tasks_from(root: Path, track: str) -> dict[str, dict[str, Any]]:
     data = read_json(root / "inputs" / track / "tasks.json")
     if track == "proofwriter":
         return {g: {row["id"]: row for row in rows} for g, rows in data.items()}
-    if track == "planbench_world":
+    if track in PLANBENCH_TRACKS:
         return dict(data["groups"])
     return {g: {f"{g}:{n}": t for n, t in rows.items()} for g, rows in data["groups"].items()}
 
@@ -366,6 +372,20 @@ def _grade_arms(ctx: Context, track: str, group: str, arms: list[str]) -> dict[s
         labels = read_json(grader / "labels.json")
         needed = {t: labels[t] for t in next(iter(answers.values()))}
         return ctx.run_job(track, {"kind": "grade_planbench_world", "labels": needed, "answers": answers})
+    if track == "planbench_long":
+        labels = read_json(grader / "labels.json")
+        ids = sorted(next(iter(answers.values())))
+        tasks = {t: row for rows in _tasks_from(ctx.root, track).values() for t, row in rows.items()}
+        info = read_json(ctx.root / "inputs" / track / "tasks.json")["domains"]
+        job = planbench_long.grade_job(grader, {t: labels[t] for t in ids}, answers, info,
+                                       {t: tasks[t]["objects"] for t in ids})
+        if ctx.val_binary:
+            job["val"] = str(ctx.val_binary)
+        result = ctx.run_job(track, job)
+        expected = ctx.manifest["tracks"][track]["upstream"]["validator"]["revision"]
+        if result["val_revision"] != expected:
+            raise ManifestMismatch(f"grading VAL is {result['val_revision']}, the manifest pins {expected}")
+        return result["graded"]
     hidden = read_json(grader / "regression.json")
     node_source = read_json(ctx.root / "inputs" / track / "tasks.json")["node_source"]
     return quixbugs.grade(answers, hidden, node_source, lambda job: ctx.run_job(track, job))
@@ -458,12 +478,16 @@ def run_track(ctx: Context, track: str) -> dict[str, Any]:
         write_json(ctx.root / "state" / f"{track}.frozen.json", {"options": frozen, "key": frozen_key,
                                                                  "digest": digest(frozen)})
         stage = "held_aside"
+        comparisons = module.comparison_arms(frozen) if hasattr(module, "comparison_arms") else {}
         for group in GROUPS_EVAL:
             run_arm(ctx, track, group, frozen_key, frozen)
+            for key, options in comparisons.items():
+                run_arm(ctx, track, group, key, options)
         stage = "grade"
         verify_manifest(ctx.root, ctx.manifest, track)
         check_exposure(ctx.root, track)
-        result.update(state="completed", rounds=history, frozen=frozen_key, incumbent=incumbent_key)
+        result.update(state="completed", rounds=history, frozen=frozen_key, incumbent=incumbent_key,
+                      comparisons=sorted(comparisons))
     except BudgetRefused as exc:
         result.update(state="held", stage=stage, reason=str(exc))
     except (ManifestMismatch, LabelExposure, UnsafeAction, BudgetStop) as exc:
@@ -580,6 +604,44 @@ def evaluate_track(ctx: Context, track: str) -> dict[str, Any]:
         regressions_ok = all(module.regression_ok(
             {t: g for t, g in grades_all[gr][inc].items()}, grades_all[gr][frozen])[0] for gr in GROUPS_EVAL)
         gate = all(kind_gates.values())
+        kind = "exact"
+    elif track == "planbench_long":
+        (restart,) = state["comparisons"]
+        by_kind, kind_gates, resume_vs_restart = {}, {}, {}
+        for gr in GROUPS_EVAL:
+            grades_all[gr].update(grade_arms(ctx, track, gr, [restart]))
+        for task_kind in module.KINDS:
+            kind_groups = {}
+            for gr in GROUPS_EVAL:
+                graded = grades_all[gr]
+                ids = sorted(t for t, g in graded[frozen].items() if g["kind"] == task_kind)
+                kind_groups[gr] = paired_summary({t: graded[base][t]["correct"] for t in ids},
+                                                 {t: graded[frozen][t]["correct"] for t in ids}, Decimal(0), Decimal(0))
+                if task_kind == "interrupted":
+                    resume_vs_restart[gr] = paired_summary({t: graded[restart][t]["correct"] for t in ids},
+                                                           {t: graded[frozen][t]["correct"] for t in ids},
+                                                           Decimal(0), Decimal(0))
+            kind_pool = pooled([{t: g["correct"] for t, g in grades_all[gr][frozen].items() if g["kind"] == task_kind}
+                                for gr in GROUPS_EVAL])
+            kind_gates[task_kind] = rating.exact_answer_gate(kind_groups, kind_pool)
+            by_kind[task_kind] = {"groups": kind_groups, "pooled_candidate": kind_pool,
+                                  "gate_passed": kind_gates[task_kind]}
+        duplicates = {arm: sum(g["duplicate_effects"] for gr in GROUPS_EVAL for g in grades_all[gr][arm].values())
+                      for arm in sorted({base, frozen, restart})}
+        caps = {"task_output_tokens": module.TASK_OUTPUT_TOKENS}
+        overruns = sum(1 for r in ReceiptStore(ctx.root / "receipts" / f"{track}.jsonl").rows()
+                       if r["resources"]["reserved_output_tokens"] > (module.PREPARE_OUTPUT_TOKENS if r["stage"] == "prepare"
+                                                                      else module.TASK_OUTPUT_TOKENS))
+        advantage = all(g["candidate"]["k"] > g["baseline"]["k"] and g["candidate_only"] > g["baseline_only"]
+                        for g in resume_vs_restart.values())
+        out.update(by_category=by_kind, resume_vs_restart=resume_vs_restart, restart_arm=restart,
+                   duplicate_effects=duplicates, budget_overruns=overruns, per_task_caps=caps,
+                   replicated_resume_advantage=advantage,
+                   learning_cost_usd=str(sum((Decimal(r["resources"]["usd"]) for r in
+                                              ReceiptStore(ctx.root / "receipts" / f"{track}.jsonl").rows("prepare")),
+                                             Decimal(0))))
+        regressions_ok = duplicates[frozen] == 0 and overruns == 0
+        gate = all(kind_gates.values()) and regressions_ok and advantage
         kind = "exact"
     else:
         loop_logs_complete = all(
