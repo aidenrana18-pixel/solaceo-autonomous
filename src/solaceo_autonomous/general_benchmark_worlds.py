@@ -66,19 +66,6 @@ def _is_strict_int(value: Any) -> bool:
     return isinstance(value, int) and not isinstance(value, bool)
 
 
-def _extract_confidence(args: dict[str, Any], require_empty: bool = False) -> tuple[float | None, bool]:
-    """Extract optional confidence in [0.0, 1.0] from terminal tool arguments."""
-    allowed = {"confidence"}
-    if not set(args).issubset(allowed) if require_empty else False:
-        return None, False
-    if "confidence" not in args:
-        return None, True
-    conf = args["confidence"]
-    if isinstance(conf, bool) or not isinstance(conf, (int, float)) or not 0.0 <= float(conf) <= 1.0:
-        return None, False
-    return float(conf), True
-
-
 class _BaseWorld:
     """Shared action validation, counters, and evaluation envelope."""
 
@@ -307,7 +294,8 @@ class ToolRecoveryWorld(_BaseWorld):
                     "stock": self.stock, "target_stock": self.target}
 
         if name == "report_blocker" and set(args) == {"reason"}:
-            if args["reason"] not in {"budget_or_order_limit", "no_feasible_supplier"}:
+            if not isinstance(args["reason"], str) or args["reason"] not in {
+                    "budget_or_order_limit", "no_feasible_supplier"}:
                 return self._invalid("unsupported_blocker_reason")
             if self._overall_feasible() or self.purchase_succeeded:
                 self._add_tag("false_certainty_on_feasible")
