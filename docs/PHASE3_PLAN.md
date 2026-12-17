@@ -60,3 +60,37 @@ and no paid model calls.
   uncertainty. It makes predictions, compares them with outcomes and learns from the errors.
 - It plugs into Phase 1: a self-repair candidate's predicted blast radius can be checked before
   paying for validation.
+
+## Iteration 2 (pre-registered 17 Dec 2026, before its runs)
+
+**What changes from iteration 1:**
+- **New mutants.** 120 mutants with seed 1, drawn only from functions not used in iteration 1.
+- **Four mutation kinds,** rotating: raise on entry, `return None` on entry, flip the first
+  comparison, shift the first int or bool constant. These are harder: many mutants will break
+  nothing at all.
+- **New observed feature.** Before the mutant runs, one unmutated baseline run records per-test
+  coverage contexts. The feature is whether each test file executed the function's body.
+- **Import-time breakage is now counted.** pytest runs with `--continue-on-collection-errors`, so
+  a mutant that breaks imports counts as failures of the affected files instead of being
+  dropped.
+- **The learned model also uses the mutation kind.** Its estimate is smoothed toward the
+  kind-free pattern rate, which is in turn smoothed toward the static prior.
+
+**Compared on held-out mutants (about 60 × 86 pairs):**
+
+| Predictor | What it is |
+|---|---|
+| `static` | Iteration 1's hand-set prior |
+| `learned_v1` | Iteration 1's 4 static features, refit on the new training half |
+| `learned` | All 5 features plus the mutation kind |
+| `coverage_rule` | Hand-set: 0.9 if the test file executed the function's body, else 0.01 |
+| `base_rate` | The training failure rate for every pair |
+| `predict_all` | Probability 1 for every pair |
+
+**Success.** `learned` has a lower Brier score than both `static` and `learned_v1`, and its AUC is
+not lower than `static`'s. I'll also report a 95% bootstrap interval over mutants and a
+breakdown by mutation kind.
+
+**Stop.** If `learned` does not beat `learned_v1`, the observed-coverage world model adds nothing
+and I record that. Either way, this is the last tuning iteration on this slice; the next step is
+putting the model to use in Phase 1.

@@ -95,3 +95,57 @@ def test_evaluate_fits_on_train_only(repo: Path) -> None:
     assert report["test_files"] == 2 and report["train_mutants"] == 2
     assert set(report["scores"]) == {"static", "learned", "base_rate", "predict_all"}
     assert report["scores"]["predict_all"]["recall"] == 0.0  # no held-out positives
+
+
+def test_mutation_kinds(repo: Path) -> None:
+    g = w.build_graph(repo)
+    fn = g.functions["solaceo_autonomous.core:helper"]
+    src = (repo / fn.path).read_text()
+    shifted = w.mutate(src, fn, "shift_constant")
+    assert "return x + 2" in shifted
+    assert "return None" in w.mutate(src, fn, "return_none")
+    assert w.mutate(src, fn, "flip_compare") is None  # no comparison to flip
+    flip_src = "def f(a):\n    if a == 1:\n        return True\n    return False\n"
+    f = w._functions(ast.parse(flip_src), "m", "m.py")[0]
+    assert "a != 1" in w.mutate(flip_src, f, "flip_compare")
+    gen_src = "def g():\n    yield 1\n"
+    assert w.mutate(gen_src, w._functions(ast.parse(gen_src), "m", "m.py")[0], "return_none") is None
+    bool_src = "def h():\n    x = True\n    return x\n"
+    assert "x = False" in w.mutate(bool_src, w._functions(ast.parse(bool_src), "m", "m.py")[0], "shift_constant")
+
+
+def test_coverage_feature_and_kind_backoff(repo: Path) -> None:
+    g = w.build_graph(repo)
+    fn = g.functions["solaceo_autonomous.core:helper"]
+    cov = {"files": {str(repo) + "/src/solaceo_autonomous/core.py": {"contexts": {
+        "3": ["tests/test_core.py::test_h|run", ""]}}}}
+    covered = w.coverage_by_function(cov, g, str(repo) + "/")
+    assert covered[fn.id] == {"tests/test_core.py"}
+    f = w.features(g, fn, covered)
+    assert f["tests/test_core.py"] == (True, False, True, True, True)
+    assert w.CoverageRule().predict(f["tests/test_core.py"]) == 0.9
+    key = f["tests/test_user.py"]
+    learned = w.LearnedPredictor(k=4).fit([(key, False, "raise")] * 4)
+    pattern = (0 + 4 * 0.5) / (4 + 4)
+    assert learned.predict(key) == pytest.approx(pattern)
+    assert learned.predict(key, "raise") == pytest.approx((0 + 4 * pattern) / 8)
+    assert learned.predict(key, "flip_compare") == pytest.approx(pattern)
+
+
+def test_failing_files_ignore_non_test_error_lines() -> None:
+    assert w.failing_test_files("ERROR collecting\nERROR tests/test_a.py\n") == {"tests/test_a.py"}
+
+
+def test_iteration2_sampling_and_evaluation(repo: Path) -> None:
+    g = w.build_graph(repo)
+    ms = w.sample_mutants(g, 4, seed=1, repo=repo)
+    assert len(ms) == 4 and len({m.fn.id for m in ms}) == 4
+    assert w.sample_mutants(g, 4, seed=1, exclude=[m.fn.id for m in ms]) == []
+    tr, te = w.split_mutants(ms, seed=1)
+    truth = {m.id: ({"tests/test_core.py"} if m in tr else set()) for m in ms}
+    covered = {m.fn.id: set() for m in ms}
+    rep = w.evaluate_mutants(g, tr, te, truth, set(), covered)
+    assert set(rep["scores"]) == {"static", "learned_v1", "learned", "coverage_rule", "base_rate", "predict_all"}
+    assert set(rep["per_mutant_brier_sum"]) == {m.id for m in te}
+    lo, hi = w.bootstrap_gain(rep["per_mutant_brier_sum"], "learned", "static", rep["test_files"], resamples=200)
+    assert lo <= hi
