@@ -347,7 +347,7 @@ def test_campaign_promotes_measured_improvement_then_stops_when_no_option_target
     options, history = runner.improve(SimpleNamespace(root=None), "proofwriter")
     assert options == {**proofwriter.INCUMBENT, "vocabulary": True}
     assert history[0]["accepted"] == "solaceo[vocabulary]"
-    assert history[0]["candidates"][0]["decision"]["wins"] == 1
+    assert history[0]["candidates"][0]["wins"] == 1
     assert history[1]["stop"] == "no untried candidate targets the remaining development failures"
     assert calls[0][1] == proofwriter.INCUMBENT
 

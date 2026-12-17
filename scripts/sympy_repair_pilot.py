@@ -113,15 +113,20 @@ def checkout(app, task):
         sb.terminate()
 
 
-def run(sb, *command, timeout=35):
+def run(sb, *command, timeout=35, stdin=None):
     result = sb.exec("bash", "-c", 'exec "$@" 2>&1', "sh", *command, workdir="/testbed", timeout=timeout)
+    if stdin is not None:
+        result.stdin.write(stdin)
+        result.stdin.write_eof()
+        result.stdin.drain()
     output = result.stdout.read()
     return result.wait(), output
 
 
 def put(sb, path, data):
-    with sb.open(path, "w") as f:
-        f.write(data)
+    code, output = run(sb, "bash", "-c", 'cat > "$1"', "sh", path, stdin=data)
+    if code:
+        raise RuntimeError(f"could not write sandbox input: {output[-400:]}")
 
 
 def apply(sb, patch):
@@ -234,21 +239,34 @@ def infer_task(app, task, model, root):
             continue
         spent = Decimal(0)
         calls = 0
+        calls_path = root / f"{task['id']}-{arm}-calls.json"
+        saved = json.loads(calls_path.read_text()) if calls_path.exists() else []
 
         def call(prompt, schema, limit):
             nonlocal spent, calls
             if spent + model.estimate(prompt, limit) > TASK_CAP:
                 raise ModelFailure("task_budget")
+            signature = sha256(json.dumps([model.model_id, prompt, schema, limit], sort_keys=True).encode()).hexdigest()
+            if calls < len(saved):
+                entry = saved[calls]
+                if entry["signature"] != signature:
+                    raise RuntimeError("saved model call does not match the resumed experiment")
+            else:
+                entry = {"signature": signature}
+                try:
+                    answer = model.complete(prompt, schema, limit)
+                except (ModelFailure, InfraError) as exc:
+                    entry.update(usd=str(getattr(exc, "usd", Decimal(0))),
+                                 error=exc.kind if isinstance(exc, ModelFailure) else "provider_transport")
+                else:
+                    entry.update(usd=str(answer.usd), text=answer.text)
+                saved.append(entry)
+                write_json(calls_path, saved)
             calls += 1
-            try:
-                answer = model.complete(prompt, schema, limit)
-            except (ModelFailure, InfraError) as exc:
-                spent += getattr(exc, "usd", Decimal(0))
-                if isinstance(exc, InfraError):
-                    raise ModelFailure("provider_transport") from None
-                raise
-            spent += answer.usd
-            return answer.text
+            spent += Decimal(entry["usd"])
+            if "error" in entry:
+                raise ModelFailure(entry["error"])
+            return entry["text"]
 
         def test(patch):
             with checkout(app, task) as sb:
