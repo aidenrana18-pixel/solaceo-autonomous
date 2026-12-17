@@ -1,0 +1,102 @@
+{
+  "baseline_measured_points": 13.333333333333334,
+  "baseline_score": null,
+  "baseline_system": "claude-haiku-5-5 direct",
+  "by_label": {
+    "direct": {
+      "false": {
+        "correct": 5,
+        "wrong": 1
+      },
+      "true": {
+        "correct": 5,
+        "wrong": 1
+      },
+      "unknown": {
+        "correct": 6
+      }
+    },
+    "solaceo": {
+      "false": {
+        "correct": 6
+      },
+      "true": {
+        "correct": 6
+      },
+      "unknown": {
+        "correct": 6
+      }
+    }
+  },
+  "candidate_measured_points": 15.0,
+  "candidate_score": null,
+  "candidate_system": "Solaceo Horn solver + claude-haiku-5-5",
+  "declared_author": "Oyvind Tafjord, Bhavana Dalvi and Peter Clark (AI2)",
+  "dimensions": {
+    "causal_reasoning": {
+      "status": "unmeasured",
+      "weight": 5
+    },
+    "learning": {
+      "status": "unmeasured",
+      "weight": 15
+    },
+    "memory": {
+      "status": "unmeasured",
+      "weight": 10
+    },
+    "metacognition": {
+      "status": "unmeasured",
+      "weight": 5
+    },
+    "multimodal": {
+      "status": "unmeasured",
+      "weight": 5
+    },
+    "planning": {
+      "status": "unmeasured",
+      "weight": 10
+    },
+    "reasoning": {
+      "baseline": {
+        "ci_high": 0.96898,
+        "ci_low": 0.672002,
+        "k": 16,
+        "n": 18,
+        "rate": 0.888889
+      },
+      "baseline_only": 0,
+      "candidate": {
+        "ci_high": 1.0,
+        "ci_low": 0.824121,
+        "k": 18,
+        "n": 18,
+        "rate": 1.0
+      },
+      "candidate_only": 2,
+      "n": 18,
+      "status": "measured",
+      "weight": 15
+    },
+    "self_improvement": {
+      "status": "unmeasured",
+      "weight": 10
+    },
+    "tool_use": {
+      "status": "unmeasured",
+      "weight": 10
+    },
+    "transfer": {
+      "status": "unmeasured",
+      "weight": 15
+    }
+  },
+  "exact_mcnemar_p": 0.5,
+  "manifest_sha256": "46f0f91ab4db825aa027d2ee7e9ef0703fbb10087d01a2c37029d94eb9fc40b5",
+  "measured_weight": 15,
+  "model_spend_usd": 0.0091533,
+  "response_errors": {
+    "direct": {},
+    "solaceo": {}
+  }
+}

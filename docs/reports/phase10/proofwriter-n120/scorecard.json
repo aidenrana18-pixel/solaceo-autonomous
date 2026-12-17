@@ -1,0 +1,105 @@
+{
+  "baseline_measured_points": 13.25,
+  "baseline_score": null,
+  "baseline_system": "claude-haiku-5-5 direct",
+  "by_label": {
+    "direct": {
+      "false": {
+        "correct": 32,
+        "wrong": 8
+      },
+      "true": {
+        "correct": 36,
+        "wrong": 4
+      },
+      "unknown": {
+        "correct": 38,
+        "wrong": 2
+      }
+    },
+    "solaceo": {
+      "false": {
+        "correct": 40
+      },
+      "true": {
+        "correct": 40
+      },
+      "unknown": {
+        "correct": 40
+      }
+    }
+  },
+  "candidate_measured_points": 15.0,
+  "candidate_score": null,
+  "candidate_system": "Solaceo Horn solver + claude-haiku-5-5",
+  "declared_author": "Oyvind Tafjord, Bhavana Dalvi and Peter Clark (AI2)",
+  "dimensions": {
+    "causal_reasoning": {
+      "status": "unmeasured",
+      "weight": 5
+    },
+    "learning": {
+      "status": "unmeasured",
+      "weight": 15
+    },
+    "memory": {
+      "status": "unmeasured",
+      "weight": 10
+    },
+    "metacognition": {
+      "status": "unmeasured",
+      "weight": 5
+    },
+    "multimodal": {
+      "status": "unmeasured",
+      "weight": 5
+    },
+    "planning": {
+      "status": "unmeasured",
+      "weight": 10
+    },
+    "reasoning": {
+      "baseline": {
+        "ci_high": 0.929219,
+        "ci_low": 0.813666,
+        "k": 106,
+        "n": 120,
+        "rate": 0.883333
+      },
+      "baseline_only": 0,
+      "candidate": {
+        "ci_high": 1.0,
+        "ci_low": 0.968981,
+        "k": 120,
+        "n": 120,
+        "rate": 1.0
+      },
+      "candidate_only": 14,
+      "n": 120,
+      "status": "measured",
+      "weight": 15
+    },
+    "self_improvement": {
+      "status": "unmeasured",
+      "weight": 10
+    },
+    "tool_use": {
+      "status": "unmeasured",
+      "weight": 10
+    },
+    "transfer": {
+      "status": "unmeasured",
+      "weight": 15
+    }
+  },
+  "exact_mcnemar_p": 0.0001220703125,
+  "manifest_sha256": "c9975bc47d766b6bbc5bf1a88956c91b380ee7b3a6f58f2aa7a50c88b0aeec6b",
+  "measured_weight": 15,
+  "model_spend_usd": 0.0690989,
+  "response_errors": {
+    "direct": {},
+    "solaceo": {
+      "repaired_then_correct": 1
+    }
+  }
+}

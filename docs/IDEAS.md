@@ -82,3 +82,127 @@ Measurement & stop condition:
 - **Stop when.** Two iterations fail to beat the hand-set static predictor on held-out mutants.
 - **Next use.** Before validating a self-repair candidate, predict which tests it will affect;
   later, rank which tests to run first.
+
+## Phase 3 · Forecast test impact from Python imports
+
+Before a full Modal run, walk imports in reverse from changed Python files.
+Predict direct and transitive tests, with a shortest import chain for each.
+Compare with pytest coverage contexts for the same module during test setup,
+call and teardown. Count misses separately from extra predictions. Collection
+imports, type-only imports, dynamic loading and shared fixtures can disagree
+with the graph. Never use this estimate to skip tests.
+
+Predeclare the new model and the existing claim and reasoning modules as probes.
+Compare direct imports against the transitive model. Keep the observed cases
+as development evidence. Stop on incomplete coverage and report unknowns.
+Do not pay for model forecasts until the deterministic baseline is recorded.
+
+## Phase 3 · Rank indirect test dependencies and simulate interventions
+
+Compare direct and all-path predictions with a two-edge cutoff on a new set
+of development modules. Retain longer paths as leads. Use a full Modal run
+to measure whether the cutoff reduces extra predictions and what it misses.
+
+Start causal simulation with explicit binary structural equations. Check
+interventions and counterfactuals against hand-calculated results, including
+confounding, mediation and impossible observations. Bound enumeration and
+reject incomplete models. Advance to memory consolidation after these checks.
+
+## Phase 4 · Retrieve a learned skill in a new context
+
+Prefer whole-word matches when ranking active public skills. Existing
+substring matches remain a fallback. Seed dated synthetic skills and
+compare the first result on short queries that reuse vocabulary in a new
+context. Include higher-confidence distractors and internal skills. Stop
+on scope leakage or a regression in existing retrieval tests. This first
+check measures retrieval. A later paired task run will measure transfer.
+
+## Phase 4 · Paired skill transfer trial
+
+Freeze the skill text and task generator before drawing a fresh seed. Compare
+the same Haiku configuration with and without access to one retrieved skill.
+Use eight synthetic prerequisite-budget cases and eight binary service-window
+cases. Randomize arm order and leave both calls stateless. Return only a
+structured selection. Score exactly on Modal against exhaustive search.
+Stop on incomplete pairs or added task regressions. Report paired counts by
+family and exact McNemar p. Treat a tie or mixed result as grounds for a
+targeted Phase 5 experiment. Keep any gain provisional pending independent
+tasks. Use a scratch memory store and preserve the live store.
+
+## Phase 5 · Competing hypotheses about retrieved procedures
+
+Phase 4 hit a control ceiling. Freeze a new task seed with thirteen choices
+per case and six cases per family. Compare no skill, the original concise
+skill, and a more explicit procedure on the same cases. If the concise note
+helps, it supports a useful reminder. If only the procedure helps, evaluate
+the additional steps and check whether extra inference effort explains the
+result. If neither helps, test using the procedure with an executable tool.
+Stop this trial after 36 calls and report incomplete cases, gains and losses.
+
+### Phase 5 rerun after incomplete responses
+
+The 13-choice run had 23 provider failures in 36 calls. Its log retained
+only the exception class, so the cause is unknown. Replicate all three
+arms on a fresh seed with 11 choices and four tasks per family. Raise
+the response budget to 4,600 tokens and record safe error categories.
+Allow USD 0.16 total across four workers. Treat any incomplete comparison
+as inconclusive and publish both attempts.
+
+## Phase 6 · Prioritize milestones under a shared budget
+
+Compare selecting the highest-priority milestone first with comparing feasible
+milestone combinations including all prerequisites. Test shared costs,
+completed work and a failed prerequisite that forces a different plan.
+Report the selected steps in dependency order and preserve the distinction
+between a proposed plan and a completed step.
+
+## Phase 7 · Calibrate against a baseline available at prediction time
+
+Compare each resolved forecast against a smoothed historical rate for the
+same event kind. Compute the rate using only resolutions entered before the
+prediction. Test overlapping unresolved events and unrelated event kinds.
+Require 30 resolved events of one kind before calling the comparison ready.
+
+## Phase 8 · Route typed logic directly and escalate prose selectively
+
+Use the existing deterministic checker for supplied formal premises.
+For prose, try a configured local adapter before an explicitly supplied
+fallback adapter. A checker may verify the proposed formalization while the
+translation remains unreviewed. Check dispatch counts with fixture providers,
+including a refuted first answer, and block unsupported typed requests.
+
+## Phase 9 · Reconcile audio with a written annotation
+
+Use sample energy to check claims that a timestamped interval is quiet or
+audible in a synthetic recording. Preserve the text claim and report the
+measured interval. Check agreement, contradiction and incomplete recordings.
+This tests cross-modal evidence with known answers and no paid calls.
+
+## Phase 10 · Separate independent capability measurement
+
+Implement the ten dimensions and weights from the plan. The evaluator freezes
+the manifest and grades the same task IDs for both systems. Confirm partial
+studies expose their missing dimensions and cannot yield a complete score.
+Keep public studies and locally authored development evidence documented
+without using them as a substitute for the independent scorecard.
+
+## Phase 10 · Independent ProofWriter comparison
+
+Use Allen Institute for AI's released ProofWriter V2020.12.3 OWA depth-5
+test split. Select six questions per label, with distinct source theories
+and depth at least three for True or False. Freeze the task IDs, text and
+gold labels before inference. Compare direct Haiku with the same model
+formalizing facts and rules for a deterministic forward-chaining solver.
+Both see only the original theory and question. Use one request per arm,
+the same output allowance, and randomized order. Count failed answers and
+report them separately. Grade externally on Modal. This measures reasoning
+on a public test split only. Model pretraining exposure is unknown.
+## 17 Dec 2026 · Repository world model: predict which tests a change breaks (Phase 3)
+
+- **Mechanism.** A static code graph plus a feature table learned from mutation outcomes predicts
+  which test files fail when one function breaks. See `docs/PHASE3_PLAN.md`.
+- **Measured by.** Brier score and AUC on held-out mutants, against ground truth from real suite
+  runs on Modal.
+- **Stop when.** Two iterations fail to beat the hand-set static predictor on held-out mutants.
+- **Next use.** Before validating a self-repair candidate, predict which tests it will affect;
+  later, rank which tests to run first.
