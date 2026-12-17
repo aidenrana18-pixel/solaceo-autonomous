@@ -71,3 +71,78 @@ The main lessons:
    memory.
 3. **Use it.** Run the predicted-to-fail tests first, so a broken candidate is rejected sooner
    and more cheaply.
+
+---
+
+# Iteration 2: harder mutations, a fresh seed, and an observed feature
+
+Files: `docs/reports/phase3/world-model-iter2-n120-seed1.{prereg,result}.json`.
+Pre-registration SHA-256: `f9daee7d…48bb`. Code at commit f5bbf84. Modal run:
+https://modal.com/apps/abhirana2402/main/ap-lAR6FvcGFU597egk2RWwGl
+
+- **Mutants.** 120, drawn with seed 1 from functions not used in iteration 1, using four kinds:
+  43 raise, 30 return None, 20 flipped comparison and 27 shifted constant.
+- **Split.** 60 train and 60 held out. That gives 5,100 held-out (mutant, test file) pairs, 115
+  of them failing.
+- **Clean runs.** Every run completed cleanly, import-time breakage included. The baseline had
+  1,069 tests passing and none failing.
+
+## Result: success rule met
+
+| Predictor | Brier ↓ | Log loss ↓ | AUC ↑ | Precision @0.5 | Recall @0.5 |
+|---|---|---|---|---|---|
+| **learned** (5 features + mutation kind) | **0.0055** | **0.017** | **0.998** | 0.81 | 0.86 |
+| coverage_rule (hand-set: "tests that ran it break") | 0.0092 | 0.037 | 0.994 | 0.67 | 1.00 |
+| learned_v1 (iteration 1 features, refit) | 0.0138 | 0.051 | 0.966 | 0.59 | 0.28 |
+| base_rate | 0.0221 | 0.108 | 0.500 | — | 0 |
+| static | 0.0416 | 0.135 | 0.932 | 0.14 | 0.90 |
+
+Bootstrap over held-out mutants (95% interval of the Brier improvement of learned over each
+other predictor):
+
+| Compared with | 95% CI |
+|---|---|
+| static | 0.026 to 0.048 |
+| learned_v1 | 0.005 to 0.012 |
+| coverage_rule | 0.0003 to 0.008 |
+| base_rate | 0.010 to 0.024 |
+
+None of these intervals includes zero.
+
+By mutation kind, held-out Brier scores (lower is better):
+
+| Kind | Mutants (any failure) | static | learned_v1 | coverage_rule | learned |
+|---|---|---|---|---|---|
+| raise | 18 (18) | 0.042 | 0.015 | 0.0004 | 0.0010 |
+| return None | 14 (14) | 0.037 | 0.012 | 0.0031 | 0.0028 |
+| flip comparison | 12 (9) | 0.025 | 0.010 | 0.0058 | 0.0060 |
+| shift constant | 16 (8) | 0.057 | 0.018 | 0.0271 | **0.0125** |
+
+## Reading
+
+- **Observing beats guessing from structure.** Knowing which tests executed a function in a
+  normal run cut the error far more than any static feature did. This is the world-model idea
+  from the plan: observe, predict, compare with what happens, update.
+- **The learned layer earns its place on subtle changes.**
+  - For crude breaks (raise), the plain coverage rule is already near-perfect, and learning adds
+    nothing.
+  - For shifted constants, half the mutants break nothing even though tests run the code. There
+    the learned model, which knows the mutation kind, halves the coverage rule's error
+    (0.027 → 0.012).
+  - That is the "uncertainty" part of the plan, and it is where the model learned something that
+    no hand rule in this table captures.
+- **Recall trade-off.**
+  - The coverage rule never misses a failing file: recall 1.00, because a test can only fail
+    when it runs the mutated code.
+  - The learned model gives up some recall (0.86) for much better precision.
+  - For choosing which tests to run first, coverage gives the order. For estimating how likely a
+    change is to break anything, the learned model's probabilities are the better-calibrated
+    ones.
+- **Caveats.**
+  - Still one repository and synthetic mutations.
+  - The held-out sets for seeds 0 and 1 are now both exposed.
+  - Claude wrote the features and the success rule; the test suite produced the outcomes.
+
+Per the plan, tuning on this slice stops here. Next: use the model in the self-repair loop. It
+will predict a candidate patch's affected test files and its chance of breaking anything before
+the Modal validation run, then log the prediction error.

@@ -1,0 +1,1669 @@
+{
+  "bootstrap_95": {
+    "learned_vs_base_rate": [
+      0.01009,
+      0.02411
+    ],
+    "learned_vs_coverage_rule": [
+      0.0003,
+      0.00803
+    ],
+    "learned_vs_learned_v1": [
+      0.00484,
+      0.01242
+    ],
+    "learned_vs_static": [
+      0.02579,
+      0.04751
+    ]
+  },
+  "by_kind": {
+    "flip_compare": {
+      "coverage_rule": 0.00583,
+      "learned": 0.00604,
+      "learned_v1": 0.00981,
+      "mutants": 12,
+      "static": 0.02523,
+      "with_any_failure": 9
+    },
+    "raise": {
+      "coverage_rule": 0.0004,
+      "learned": 0.00095,
+      "learned_v1": 0.01465,
+      "mutants": 18,
+      "static": 0.04192,
+      "with_any_failure": 18
+    },
+    "return_none": {
+      "coverage_rule": 0.00306,
+      "learned": 0.00284,
+      "learned_v1": 0.01175,
+      "mutants": 14,
+      "static": 0.03736,
+      "with_any_failure": 14
+    },
+    "shift_constant": {
+      "coverage_rule": 0.02706,
+      "learned": 0.01248,
+      "learned_v1": 0.01779,
+      "mutants": 16,
+      "static": 0.05739,
+      "with_any_failure": 8
+    }
+  },
+  "commit": "f5bbf84410aabb27c1be727cf4fa1b7f1ab1f5ec",
+  "excluded_baseline_failures": [],
+  "held_out_mutants": 60,
+  "mutants_without_clean_run": [],
+  "per_mutant_brier_sum": {
+    "solaceo_autonomous.challenge_intake:_check_rows#shift_constant": {
+      "base_rate": 0.05354,
+      "coverage_rule": 0.8184,
+      "learned": 0.10453,
+      "learned_v1": 0.24003,
+      "predict_all": 85.0,
+      "static": 2.0518
+    },
+    "solaceo_autonomous.claim_prompt:parse_claim_text#return_none": {
+      "base_rate": 3.85276,
+      "coverage_rule": 0.0481,
+      "learned": 0.33915,
+      "learned_v1": 2.76678,
+      "predict_all": 81.0,
+      "static": 0.8359
+    },
+    "solaceo_autonomous.composer:_dot#flip_compare": {
+      "base_rate": 0.05354,
+      "coverage_rule": 1.6283,
+      "learned": 1.54019,
+      "learned_v1": 0.45345,
+      "predict_all": 85.0,
+      "static": 0.6595
+    },
+    "solaceo_autonomous.composer:_validate_plain#flip_compare": {
+      "base_rate": 1.95315,
+      "coverage_rule": 0.0283,
+      "learned": 0.02999,
+      "learned_v1": 0.5569,
+      "predict_all": 83.0,
+      "static": 0.6595
+    },
+    "solaceo_autonomous.conformal:conformal_threshold#return_none": {
+      "base_rate": 2.90295,
+      "coverage_rule": 0.0382,
+      "learned": 0.13417,
+      "learned_v1": 2.16308,
+      "predict_all": 82.0,
+      "static": 3.9691
+    },
+    "solaceo_autonomous.continuous:_StopFlag.__call__#shift_constant": {
+      "base_rate": 1.00335,
+      "coverage_rule": 0.0184,
+      "learned": 0.0139,
+      "learned_v1": 0.12363,
+      "predict_all": 84.0,
+      "static": 0.1927
+    },
+    "solaceo_autonomous.continuous:kill_switch_engaged#return_none": {
+      "base_rate": 1.95315,
+      "coverage_rule": 3.2679,
+      "learned": 1.77579,
+      "learned_v1": 0.57184,
+      "predict_all": 83.0,
+      "static": 2.7826
+    },
+    "solaceo_autonomous.control_plane:main#raise": {
+      "base_rate": 1.00335,
+      "coverage_rule": 0.0184,
+      "learned": 0.90524,
+      "learned_v1": 2.51111,
+      "predict_all": 84.0,
+      "static": 3.3157
+    },
+    "solaceo_autonomous.control_plane:verify_dataset#shift_constant": {
+      "base_rate": 0.05354,
+      "coverage_rule": 10.5372,
+      "learned": 2.77082,
+      "learned_v1": 4.38427,
+      "predict_all": 85.0,
+      "static": 14.1328
+    },
+    "solaceo_autonomous.cues:_edits#shift_constant": {
+      "base_rate": 6.70217,
+      "coverage_rule": 0.0778,
+      "learned": 2.20704,
+      "learned_v1": 6.00384,
+      "predict_all": 78.0,
+      "static": 4.2757
+    },
+    "solaceo_autonomous.discovery:_similar#raise": {
+      "base_rate": 3.85276,
+      "coverage_rule": 0.0481,
+      "learned": 0.02426,
+      "learned_v1": 3.02868,
+      "predict_all": 81.0,
+      "static": 8.5303
+    },
+    "solaceo_autonomous.discovery:draft_ideas#shift_constant": {
+      "base_rate": 0.05354,
+      "coverage_rule": 0.8184,
+      "learned": 0.77811,
+      "learned_v1": 0.4727,
+      "predict_all": 85.0,
+      "static": 2.6854
+    },
+    "solaceo_autonomous.durable_runtime:_checkpoint#flip_compare": {
+      "base_rate": 7.65197,
+      "coverage_rule": 0.0877,
+      "learned": 0.59173,
+      "learned_v1": 3.8777,
+      "predict_all": 77.0,
+      "static": 2.0245
+    },
+    "solaceo_autonomous.durable_runtime:request_pause#flip_compare": {
+      "base_rate": 1.95315,
+      "coverage_rule": 0.0283,
+      "learned": 0.10907,
+      "learned_v1": 0.18875,
+      "predict_all": 83.0,
+      "static": 0.5212
+    },
+    "solaceo_autonomous.ensemble:PValue.__call__#return_none": {
+      "base_rate": 1.95315,
+      "coverage_rule": 0.0283,
+      "learned": 0.98553,
+      "learned_v1": 1.1056,
+      "predict_all": 83.0,
+      "static": 1.0284
+    },
+    "solaceo_autonomous.ensemble:_percentile#return_none": {
+      "base_rate": 1.00335,
+      "coverage_rule": 0.0184,
+      "learned": 0.00474,
+      "learned_v1": 0.27785,
+      "predict_all": 84.0,
+      "static": 11.254
+    },
+    "solaceo_autonomous.fixed_prediction_scorer:score_predictions#shift_constant": {
+      "base_rate": 0.05354,
+      "coverage_rule": 0.8184,
+      "learned": 0.77811,
+      "learned_v1": 0.45563,
+      "predict_all": 85.0,
+      "static": 0.6484
+    },
+    "solaceo_autonomous.general_benchmark:load_manifest#raise": {
+      "base_rate": 13.3508,
+      "coverage_rule": 0.1471,
+      "learned": 0.02614,
+      "learned_v1": 5.41563,
+      "predict_all": 71.0,
+      "static": 8.137
+    },
+    "solaceo_autonomous.general_benchmark_agents:OptimalPolicyBaseline._act_reasoning#flip_compare": {
+      "base_rate": 1.00335,
+      "coverage_rule": 1.6382,
+      "learned": 2.16501,
+      "learned_v1": 2.56401,
+      "predict_all": 84.0,
+      "static": 2.7508
+    },
+    "solaceo_autonomous.general_benchmark_agents:_source_schema#return_none": {
+      "base_rate": 1.00335,
+      "coverage_rule": 0.0184,
+      "learned": 0.00492,
+      "learned_v1": 0.79732,
+      "predict_all": 84.0,
+      "static": 1.4719
+    },
+    "solaceo_autonomous.general_benchmark_worlds:CodeDebugWorld.call#shift_constant": {
+      "base_rate": 0.05354,
+      "coverage_rule": 2.4382,
+      "learned": 1.25706,
+      "learned_v1": 1.21522,
+      "predict_all": 85.0,
+      "static": 6.703
+    },
+    "solaceo_autonomous.general_benchmark_worlds:_BaseWorld.evaluate#shift_constant": {
+      "base_rate": 5.75237,
+      "coverage_rule": 3.3075,
+      "learned": 3.26087,
+      "learned_v1": 2.80432,
+      "predict_all": 79.0,
+      "static": 12.7912
+    },
+    "solaceo_autonomous.general_benchmark_worlds:_min_goal_cost#raise": {
+      "base_rate": 5.75237,
+      "coverage_rule": 0.0679,
+      "learned": 0.04109,
+      "learned_v1": 4.79317,
+      "predict_all": 79.0,
+      "static": 6.6532
+    },
+    "solaceo_autonomous.improvement_package:_check_patch#shift_constant": {
+      "base_rate": 1.95315,
+      "coverage_rule": 4.0778,
+      "learned": 1.35807,
+      "learned_v1": 1.94537,
+      "predict_all": 83.0,
+      "static": 5.2012
+    },
+    "solaceo_autonomous.improvement_package:_validate_path#shift_constant": {
+      "base_rate": 2.90295,
+      "coverage_rule": 5.7075,
+      "learned": 1.85379,
+      "learned_v1": 2.96315,
+      "predict_all": 82.0,
+      "static": 6.2023
+    },
+    "solaceo_autonomous.inventor:InventorPlanner.mistakes#flip_compare": {
+      "base_rate": 1.00335,
+      "coverage_rule": 0.0184,
+      "learned": 0.00418,
+      "learned_v1": 0.03134,
+      "predict_all": 84.0,
+      "static": 0.1366
+    },
+    "solaceo_autonomous.inventor:_invented#return_none": {
+      "base_rate": 1.00335,
+      "coverage_rule": 0.0184,
+      "learned": 0.00151,
+      "learned_v1": 0.03891,
+      "predict_all": 84.0,
+      "static": 2.3605
+    },
+    "solaceo_autonomous.inventor:_plain#return_none": {
+      "base_rate": 1.00335,
+      "coverage_rule": 0.0184,
+      "learned": 0.00473,
+      "learned_v1": 0.27877,
+      "predict_all": 84.0,
+      "static": 0.3466
+    },
+    "solaceo_autonomous.inventor:_traits#raise": {
+      "base_rate": 1.00335,
+      "coverage_rule": 0.0184,
+      "learned": 0.00087,
+      "learned_v1": 0.27877,
+      "predict_all": 84.0,
+      "static": 0.3466
+    },
+    "solaceo_autonomous.inventor:lessons#shift_constant": {
+      "base_rate": 1.00335,
+      "coverage_rule": 0.0184,
+      "learned": 0.25917,
+      "learned_v1": 0.03891,
+      "predict_all": 84.0,
+      "static": 2.3605
+    },
+    "solaceo_autonomous.judge:DryRunJudge.judge#shift_constant": {
+      "base_rate": 1.00335,
+      "coverage_rule": 0.8283,
+      "learned": 0.56268,
+      "learned_v1": 1.21137,
+      "predict_all": 84.0,
+      "static": 11.5291
+    },
+    "solaceo_autonomous.multitask_student:training_examples_with_confidence#raise": {
+      "base_rate": 1.00335,
+      "coverage_rule": 0.0184,
+      "learned": 0.00347,
+      "learned_v1": 0.10578,
+      "predict_all": 84.0,
+      "static": 0.0547
+    },
+    "solaceo_autonomous.neural_status:build_status#flip_compare": {
+      "base_rate": 0.05354,
+      "coverage_rule": 0.8184,
+      "learned": 0.45741,
+      "learned_v1": 0.49234,
+      "predict_all": 85.0,
+      "static": 4.8232
+    },
+    "solaceo_autonomous.operations:_dense_centroid_cv#raise": {
+      "base_rate": 1.00335,
+      "coverage_rule": 0.0184,
+      "learned": 0.00088,
+      "learned_v1": 0.42246,
+      "predict_all": 84.0,
+      "static": 0.9208
+    },
+    "solaceo_autonomous.operations:_naive_bayes#shift_constant": {
+      "base_rate": 0.05354,
+      "coverage_rule": 0.8184,
+      "learned": 0.37428,
+      "learned_v1": 0.16186,
+      "predict_all": 85.0,
+      "static": 0.7333
+    },
+    "solaceo_autonomous.operations:hybrid_centroid_v1#return_none": {
+      "base_rate": 1.00335,
+      "coverage_rule": 0.0184,
+      "learned": 0.0055,
+      "learned_v1": 0.25155,
+      "predict_all": 84.0,
+      "static": 0.7108
+    },
+    "solaceo_autonomous.operations:solaceo_router_eval_v1#shift_constant": {
+      "base_rate": 1.00335,
+      "coverage_rule": 0.0184,
+      "learned": 0.01392,
+      "learned_v1": 0.25155,
+      "predict_all": 84.0,
+      "static": 0.7108
+    },
+    "solaceo_autonomous.pathway_router:PathwayRouter.to_json#raise": {
+      "base_rate": 1.00335,
+      "coverage_rule": 0.0184,
+      "learned": 0.41201,
+      "learned_v1": 0.94418,
+      "predict_all": 84.0,
+      "static": 3.937
+    },
+    "solaceo_autonomous.pathway_router:cross_validate#flip_compare": {
+      "base_rate": 0.05354,
+      "coverage_rule": 0.8184,
+      "learned": 0.45748,
+      "learned_v1": 0.48764,
+      "predict_all": 85.0,
+      "static": 0.7795
+    },
+    "solaceo_autonomous.pathway_router:training_examples#return_none": {
+      "base_rate": 1.00335,
+      "coverage_rule": 0.0184,
+      "learned": 0.00167,
+      "learned_v1": 0.48196,
+      "predict_all": 84.0,
+      "static": 11.044
+    },
+    "solaceo_autonomous.planner_provider:_evidence_choices#raise": {
+      "base_rate": 2.90295,
+      "coverage_rule": 0.0382,
+      "learned": 0.00275,
+      "learned_v1": 1.33169,
+      "predict_all": 82.0,
+      "static": 5.4889
+    },
+    "solaceo_autonomous.planner_provider:_narrowed_schema#flip_compare": {
+      "base_rate": 1.00335,
+      "coverage_rule": 0.8283,
+      "learned": 0.77511,
+      "learned_v1": 0.53523,
+      "predict_all": 84.0,
+      "static": 1.2499
+    },
+    "solaceo_autonomous.proposal_preflight:proposal_preflight#shift_constant": {
+      "base_rate": 0.05354,
+      "coverage_rule": 4.8679,
+      "learned": 1.115,
+      "learned_v1": 1.18832,
+      "predict_all": 85.0,
+      "static": 6.4627
+    },
+    "solaceo_autonomous.reasoning_verifiers:_atoms#return_none": {
+      "base_rate": 4.80256,
+      "coverage_rule": 0.058,
+      "learned": 0.09402,
+      "learned_v1": 3.77016,
+      "predict_all": 80.0,
+      "static": 3.176
+    },
+    "solaceo_autonomous.reasoning_verifiers:network_probability#shift_constant": {
+      "base_rate": 0.05354,
+      "coverage_rule": 1.6283,
+      "learned": 0.26497,
+      "learned_v1": 0.7407,
+      "predict_all": 85.0,
+      "static": 1.3732
+    },
+    "solaceo_autonomous.reply_tracks:_found#return_none": {
+      "base_rate": 1.00335,
+      "coverage_rule": 0.0184,
+      "learned": 0.00473,
+      "learned_v1": 0.28053,
+      "predict_all": 84.0,
+      "static": 0.4159
+    },
+    "solaceo_autonomous.reply_tracks:load_solaceo_reply_stack#flip_compare": {
+      "base_rate": 1.00335,
+      "coverage_rule": 0.0184,
+      "learned": 0.01499,
+      "learned_v1": 0.28053,
+      "predict_all": 84.0,
+      "static": 0.4159
+    },
+    "solaceo_autonomous.reply_tracks:score_personality#flip_compare": {
+      "base_rate": 1.00335,
+      "coverage_rule": 0.0184,
+      "learned": 0.00418,
+      "learned_v1": 0.0331,
+      "predict_all": 84.0,
+      "static": 0.2059
+    },
+    "solaceo_autonomous.repo_world_model:_find#raise": {
+      "base_rate": 1.00335,
+      "coverage_rule": 0.0184,
+      "learned": 0.00087,
+      "learned_v1": 0.27731,
+      "predict_all": 84.0,
+      "static": 6.7558
+    },
+    "solaceo_autonomous.repo_world_model:_qualname#return_none": {
+      "base_rate": 1.00335,
+      "coverage_rule": 0.0184,
+      "learned": 0.00473,
+      "learned_v1": 0.27653,
+      "predict_all": 84.0,
+      "static": 0.2584
+    },
+    "solaceo_autonomous.repo_world_model:evaluate_mutants#raise": {
+      "base_rate": 1.00335,
+      "coverage_rule": 0.0184,
+      "learned": 0.00347,
+      "learned_v1": 0.10563,
+      "predict_all": 84.0,
+      "static": 0.0484
+    },
+    "solaceo_autonomous.repo_world_model:sample_functions#raise": {
+      "base_rate": 1.00335,
+      "coverage_rule": 0.0184,
+      "learned": 0.00347,
+      "learned_v1": 0.10563,
+      "predict_all": 84.0,
+      "static": 0.0484
+    },
+    "solaceo_autonomous.repo_world_model:sample_mutants#raise": {
+      "base_rate": 1.00335,
+      "coverage_rule": 0.0184,
+      "learned": 0.00347,
+      "learned_v1": 0.10563,
+      "predict_all": 84.0,
+      "static": 0.0484
+    },
+    "solaceo_autonomous.review_packet:write_packet#raise": {
+      "base_rate": 1.00335,
+      "coverage_rule": 0.0184,
+      "learned": 0.00347,
+      "learned_v1": 0.10563,
+      "predict_all": 84.0,
+      "static": 0.0484
+    },
+    "solaceo_autonomous.safety_net:_margin#flip_compare": {
+      "base_rate": 1.00335,
+      "coverage_rule": 0.0184,
+      "learned": 0.01573,
+      "learned_v1": 0.50266,
+      "predict_all": 84.0,
+      "static": 11.5039
+    },
+    "solaceo_autonomous.self_repair_agent:_validation_record#return_none": {
+      "base_rate": 3.85276,
+      "coverage_rule": 0.0481,
+      "learned": 0.01571,
+      "learned_v1": 0.92413,
+      "predict_all": 81.0,
+      "static": 4.8037
+    },
+    "solaceo_autonomous.self_repair_agent:validate_patch#raise": {
+      "base_rate": 3.85276,
+      "coverage_rule": 0.0481,
+      "learned": 0.0077,
+      "learned_v1": 1.16913,
+      "predict_all": 81.0,
+      "static": 4.7251
+    },
+    "solaceo_autonomous.settings:openssl#raise": {
+      "base_rate": 1.95315,
+      "coverage_rule": 0.0283,
+      "learned": 0.01127,
+      "learned_v1": 1.08494,
+      "predict_all": 83.0,
+      "static": 0.6802
+    },
+    "solaceo_autonomous.specialist_team:UnifiedAdaptiveAgent.__init__#raise": {
+      "base_rate": 2.90295,
+      "coverage_rule": 0.0382,
+      "learned": 0.00718,
+      "learned_v1": 0.56701,
+      "predict_all": 82.0,
+      "static": 4.5277
+    },
+    "solaceo_autonomous.spelling:_distance_one#raise": {
+      "base_rate": 1.00335,
+      "coverage_rule": 0.0184,
+      "learned": 0.00235,
+      "learned_v1": 0.06577,
+      "predict_all": 84.0,
+      "static": 9.8638
+    }
+  },
+  "prereg_sha256": "f9daee7d743f02e5d92158f6cf323bd134f50c3d66152450579bb1f4f91148bb",
+  "runs": {
+    "baseline": {
+      "failing": [],
+      "returncode": 0,
+      "seconds": 31.0,
+      "summary": "1069 passed, 2 skipped in 26.97s"
+    },
+    "solaceo_autonomous.adjudication_routing:main#return_none": {
+      "failing": [
+        "tests/test_coverage_gaps.py"
+      ],
+      "returncode": 1,
+      "seconds": 26.6,
+      "summary": "1 failed, 1068 passed, 2 skipped in 24.71s"
+    },
+    "solaceo_autonomous.agent_brain:_claim_summary#shift_constant": {
+      "failing": [
+        "tests/test_cycle_logic_claims.py"
+      ],
+      "returncode": 1,
+      "seconds": 27.6,
+      "summary": "2 failed, 1067 passed, 2 skipped in 25.75s"
+    },
+    "solaceo_autonomous.agent_brain:cancel_brain_task#return_none": {
+      "failing": [
+        "tests/test_durable_and_memory.py"
+      ],
+      "returncode": 1,
+      "seconds": 23.6,
+      "summary": "1 failed, 1068 passed, 2 skipped in 21.97s"
+    },
+    "solaceo_autonomous.bbh_adapter:solve_item#return_none": {
+      "failing": [
+        "tests/test_bbh_adapter.py"
+      ],
+      "returncode": 1,
+      "seconds": 25.4,
+      "summary": "5 failed, 1064 passed, 2 skipped in 23.62s"
+    },
+    "solaceo_autonomous.capability_benchmark:InventoryWorld._feasible#raise": {
+      "failing": [
+        "tests/test_general_benchmark.py"
+      ],
+      "returncode": 1,
+      "seconds": 26.4,
+      "summary": "1 failed, 1068 passed, 2 skipped in 24.31s"
+    },
+    "solaceo_autonomous.capability_benchmark:_validate_suite#shift_constant": {
+      "failing": [],
+      "returncode": 0,
+      "seconds": 27.5,
+      "summary": "1069 passed, 2 skipped in 25.52s"
+    },
+    "solaceo_autonomous.challenge_intake:_check_rows#shift_constant": {
+      "failing": [],
+      "returncode": 0,
+      "seconds": 23.9,
+      "summary": "1069 passed, 2 skipped in 22.82s"
+    },
+    "solaceo_autonomous.claim_prompt:align_names#return_none": {
+      "failing": [
+        "tests/test_claim_prompt.py"
+      ],
+      "returncode": 1,
+      "seconds": 21.5,
+      "summary": "4 failed, 1065 passed, 2 skipped in 19.97s"
+    },
+    "solaceo_autonomous.claim_prompt:parse_claim_text#return_none": {
+      "failing": [
+        "tests/test_bbh_adapter.py",
+        "tests/test_claim_prompt.py",
+        "tests/test_claim_schema.py",
+        "tests/test_quite_adapter.py"
+      ],
+      "returncode": 1,
+      "seconds": 24.6,
+      "summary": "15 failed, 1054 passed, 2 skipped in 22.85s"
+    },
+    "solaceo_autonomous.claim_prompt:summarise#flip_compare": {
+      "failing": [],
+      "returncode": 0,
+      "seconds": 23.6,
+      "summary": "1069 passed, 2 skipped in 22.44s"
+    },
+    "solaceo_autonomous.composer:_Featuriser.__init__#raise": {
+      "failing": [
+        "tests/test_coverage_gaps.py",
+        "tests/test_inventor.py"
+      ],
+      "returncode": 1,
+      "seconds": 23.3,
+      "summary": "16 failed, 1053 passed, 2 skipped in 21.64s"
+    },
+    "solaceo_autonomous.composer:_block_counts#flip_compare": {
+      "failing": [
+        "tests/test_coverage_gaps.py",
+        "tests/test_inventor.py"
+      ],
+      "returncode": 1,
+      "seconds": 21.3,
+      "summary": "14 failed, 1055 passed, 2 skipped in 20.09s"
+    },
+    "solaceo_autonomous.composer:_dot#flip_compare": {
+      "failing": [],
+      "returncode": 0,
+      "seconds": 22.3,
+      "summary": "1069 passed, 2 skipped in 20.28s"
+    },
+    "solaceo_autonomous.composer:_normalise#return_none": {
+      "failing": [
+        "tests/test_coverage_gaps.py",
+        "tests/test_inventor.py"
+      ],
+      "returncode": 1,
+      "seconds": 28.1,
+      "summary": "16 failed, 1053 passed, 2 skipped in 26.14s"
+    },
+    "solaceo_autonomous.composer:_validate_plain#flip_compare": {
+      "failing": [
+        "tests/test_coverage_gaps.py",
+        "tests/test_inventor.py"
+      ],
+      "returncode": 1,
+      "seconds": 23.1,
+      "summary": "20 failed, 1049 passed, 2 skipped in 21.60s"
+    },
+    "solaceo_autonomous.composer:describe#raise": {
+      "failing": [
+        "tests/test_coverage_gaps.py",
+        "tests/test_inventor.py"
+      ],
+      "returncode": 1,
+      "seconds": 27.9,
+      "summary": "17 failed, 1052 passed, 2 skipped in 26.35s"
+    },
+    "solaceo_autonomous.conformal:_binom_cdf#return_none": {
+      "failing": [
+        "tests/test_backstop_v10.py",
+        "tests/test_backstop_v11.py",
+        "tests/test_coverage_gaps.py"
+      ],
+      "returncode": 1,
+      "seconds": 28.1,
+      "summary": "8 failed, 1061 passed, 2 skipped in 26.59s"
+    },
+    "solaceo_autonomous.conformal:conformal_threshold#return_none": {
+      "failing": [
+        "tests/test_backstop_v10.py",
+        "tests/test_backstop_v11.py",
+        "tests/test_safety_net.py"
+      ],
+      "returncode": 1,
+      "seconds": 20.7,
+      "summary": "10 failed, 1059 passed, 2 skipped in 19.28s"
+    },
+    "solaceo_autonomous.continuous:_StopFlag.__call__#shift_constant": {
+      "failing": [
+        "tests/test_coverage_gaps.py"
+      ],
+      "returncode": 1,
+      "seconds": 33.3,
+      "summary": "1 failed, 1068 passed, 2 skipped in 30.81s"
+    },
+    "solaceo_autonomous.continuous:kill_switch_engaged#return_none": {
+      "failing": [
+        "tests/test_coverage_gaps.py",
+        "tests/test_local_planner.py"
+      ],
+      "returncode": 1,
+      "seconds": 31.5,
+      "summary": "4 failed, 1065 passed, 2 skipped in 28.43s"
+    },
+    "solaceo_autonomous.control_plane:main#raise": {
+      "failing": [
+        "tests/test_data_gate_contract.py"
+      ],
+      "returncode": 1,
+      "seconds": 33.1,
+      "summary": "1 failed, 1068 passed, 2 skipped in 30.97s"
+    },
+    "solaceo_autonomous.control_plane:verify_dataset#shift_constant": {
+      "failing": [],
+      "returncode": 0,
+      "seconds": 25.7,
+      "summary": "1069 passed, 2 skipped in 24.16s"
+    },
+    "solaceo_autonomous.control_plane:verify_registry#return_none": {
+      "failing": [
+        "tests/test_backstop_v10.py",
+        "tests/test_backstop_v11.py",
+        "tests/test_control_plane.py",
+        "tests/test_coverage_gaps.py",
+        "tests/test_cycle.py",
+        "tests/test_data_gate_contract.py",
+        "tests/test_inventor.py",
+        "tests/test_judge.py",
+        "tests/test_local_planner.py",
+        "tests/test_reply_tracks.py",
+        "tests/test_safety_net.py",
+        "tests/test_schema_validation.py"
+      ],
+      "returncode": 1,
+      "seconds": 21.3,
+      "summary": "14 failed, 993 passed, 2 skipped, 62 errors in 19.31s"
+    },
+    "solaceo_autonomous.control_plane:verify_run#return_none": {
+      "failing": [
+        "tests/test_coverage_gaps.py",
+        "tests/test_cycle.py",
+        "tests/test_data_gate_contract.py",
+        "tests/test_inventor.py",
+        "tests/test_local_planner.py",
+        "tests/test_promotion_gate.py",
+        "tests/test_reply_tracks.py"
+      ],
+      "returncode": 1,
+      "seconds": 23.2,
+      "summary": "30 failed, 1021 passed, 2 skipped, 18 errors in 21.11s"
+    },
+    "solaceo_autonomous.cues:_edits#shift_constant": {
+      "failing": [
+        "tests/test_backstop_v10.py",
+        "tests/test_backstop_v11.py",
+        "tests/test_cues.py",
+        "tests/test_ensemble.py",
+        "tests/test_leap.py",
+        "tests/test_pathway_router.py",
+        "tests/test_safety_net.py"
+      ],
+      "returncode": 1,
+      "seconds": 32.0,
+      "summary": "33 failed, 1023 passed, 2 skipped, 13 errors in 28.81s"
+    },
+    "solaceo_autonomous.cues:coercion_cues#shift_constant": {
+      "failing": [
+        "tests/test_cues.py"
+      ],
+      "returncode": 1,
+      "seconds": 21.5,
+      "summary": "2 failed, 1067 passed, 2 skipped in 20.10s"
+    },
+    "solaceo_autonomous.cycle:ModelPlanner.__init__#raise": {
+      "failing": [
+        "tests/test_cycle.py",
+        "tests/test_frontier_and_specialists.py",
+        "tests/test_local_planner.py"
+      ],
+      "returncode": 1,
+      "seconds": 27.0,
+      "summary": "6 failed, 1063 passed, 2 skipped in 25.48s"
+    },
+    "solaceo_autonomous.discovery:_is_grouped#return_none": {
+      "failing": [
+        "tests/test_discovery.py"
+      ],
+      "returncode": 1,
+      "seconds": 25.6,
+      "summary": "2 failed, 1067 passed, 2 skipped in 23.59s"
+    },
+    "solaceo_autonomous.discovery:_similar#raise": {
+      "failing": [
+        "tests/test_discovery.py",
+        "tests/test_distill.py",
+        "tests/test_generate.py",
+        "tests/test_red_team.py"
+      ],
+      "returncode": 1,
+      "seconds": 28.3,
+      "summary": "7 failed, 1062 passed, 2 skipped in 25.61s"
+    },
+    "solaceo_autonomous.discovery:draft_ideas#shift_constant": {
+      "failing": [],
+      "returncode": 0,
+      "seconds": 28.0,
+      "summary": "1069 passed, 2 skipped in 26.09s"
+    },
+    "solaceo_autonomous.durable_runtime:_atomic_write_json#shift_constant": {
+      "failing": [],
+      "returncode": 0,
+      "seconds": 25.4,
+      "summary": "1069 passed, 2 skipped in 23.27s"
+    },
+    "solaceo_autonomous.durable_runtime:_checkpoint#flip_compare": {
+      "failing": [
+        "tests/test_durable_and_memory.py",
+        "tests/test_durable_cancellation.py",
+        "tests/test_durable_retry_budget.py",
+        "tests/test_durable_spend_and_pause.py",
+        "tests/test_frontier_and_specialists.py",
+        "tests/test_operating_loop_and_resume.py",
+        "tests/test_repair_workflows.py",
+        "tests/test_sequential_roles.py"
+      ],
+      "returncode": 1,
+      "seconds": 25.4,
+      "summary": "32 failed, 1037 passed, 2 skipped in 23.55s"
+    },
+    "solaceo_autonomous.durable_runtime:_utc_now#raise": {
+      "failing": [
+        "tests/test_durable_and_memory.py",
+        "tests/test_durable_cancellation.py",
+        "tests/test_durable_retry_budget.py",
+        "tests/test_durable_spend_and_pause.py",
+        "tests/test_frontier_and_specialists.py",
+        "tests/test_operating_loop_and_resume.py",
+        "tests/test_repair_workflows.py",
+        "tests/test_sequential_roles.py"
+      ],
+      "returncode": 1,
+      "seconds": 30.2,
+      "summary": "38 failed, 1031 passed, 2 skipped in 27.30s"
+    },
+    "solaceo_autonomous.durable_runtime:request_cancel#raise": {
+      "failing": [
+        "tests/test_durable_and_memory.py",
+        "tests/test_durable_cancellation.py"
+      ],
+      "returncode": 1,
+      "seconds": 25.4,
+      "summary": "8 failed, 1061 passed, 2 skipped in 23.65s"
+    },
+    "solaceo_autonomous.durable_runtime:request_pause#flip_compare": {
+      "failing": [
+        "tests/test_durable_spend_and_pause.py",
+        "tests/test_operating_loop_and_resume.py"
+      ],
+      "returncode": 1,
+      "seconds": 29.1,
+      "summary": "3 failed, 1066 passed, 2 skipped in 25.91s"
+    },
+    "solaceo_autonomous.ensemble:PValue.__call__#return_none": {
+      "failing": [
+        "tests/test_ensemble.py",
+        "tests/test_leap.py"
+      ],
+      "returncode": 1,
+      "seconds": 24.0,
+      "summary": "7 failed, 1062 passed, 2 skipped in 22.87s"
+    },
+    "solaceo_autonomous.ensemble:_percentile#return_none": {
+      "failing": [
+        "tests/test_ensemble.py"
+      ],
+      "returncode": 1,
+      "seconds": 30.2,
+      "summary": "1 failed, 1068 passed, 2 skipped in 28.47s"
+    },
+    "solaceo_autonomous.fixed_prediction_scorer:score_predictions#shift_constant": {
+      "failing": [],
+      "returncode": 0,
+      "seconds": 26.8,
+      "summary": "1069 passed, 2 skipped in 24.77s"
+    },
+    "solaceo_autonomous.general_benchmark:load_manifest#raise": {
+      "failing": [
+        "tests/test_cycle.py",
+        "tests/test_decision_diagnostics.py",
+        "tests/test_durable_and_memory.py",
+        "tests/test_evidence_synthesis_baseline.py",
+        "tests/test_evidence_synthesis_world.py",
+        "tests/test_evidence_world_contract.py",
+        "tests/test_frontier_and_specialists.py",
+        "tests/test_general_benchmark.py",
+        "tests/test_general_runner_edges.py",
+        "tests/test_local_planner.py",
+        "tests/test_memory_learning_policy.py",
+        "tests/test_operating_loop_and_resume.py",
+        "tests/test_run_provenance.py",
+        "tests/test_skill_review.py"
+      ],
+      "returncode": 1,
+      "seconds": 18.3,
+      "summary": "119 failed, 930 passed, 2 skipped, 20 errors in 16.76s"
+    },
+    "solaceo_autonomous.general_benchmark_agents:ClaudeBenchmarkAgent.budget_report#raise": {
+      "failing": [],
+      "returncode": 0,
+      "seconds": 35.1,
+      "summary": "1069 passed, 2 skipped in 31.58s"
+    },
+    "solaceo_autonomous.general_benchmark_agents:MemoryPlanClaudeAgent.act#shift_constant": {
+      "failing": [],
+      "returncode": 0,
+      "seconds": 27.3,
+      "summary": "1069 passed, 2 skipped in 25.53s"
+    },
+    "solaceo_autonomous.general_benchmark_agents:OptimalPolicyBaseline._act_reasoning#flip_compare": {
+      "failing": [
+        "tests/test_general_benchmark.py"
+      ],
+      "returncode": 1,
+      "seconds": 24.3,
+      "summary": "1 failed, 1068 passed, 2 skipped in 22.20s"
+    },
+    "solaceo_autonomous.general_benchmark_agents:_source_schema#return_none": {
+      "failing": [
+        "tests/test_evidence_decisions.py"
+      ],
+      "returncode": 1,
+      "seconds": 23.7,
+      "summary": "2 failed, 1067 passed, 2 skipped in 21.88s"
+    },
+    "solaceo_autonomous.general_benchmark_agents:_tool_by_role#return_none": {
+      "failing": [
+        "tests/test_general_benchmark.py",
+        "tests/test_general_runner_edges.py",
+        "tests/test_run_provenance.py"
+      ],
+      "returncode": 1,
+      "seconds": 21.4,
+      "summary": "3 failed, 1066 passed, 2 skipped in 20.03s"
+    },
+    "solaceo_autonomous.general_benchmark_worlds:CodeDebugWorld.call#shift_constant": {
+      "failing": [],
+      "returncode": 0,
+      "seconds": 24.8,
+      "summary": "1069 passed, 2 skipped in 23.08s"
+    },
+    "solaceo_autonomous.general_benchmark_worlds:ComposedMemoryPlannerWorld._record_memo_invalid#raise": {
+      "failing": [
+        "tests/test_general_benchmark.py",
+        "tests/test_run_provenance.py"
+      ],
+      "returncode": 1,
+      "seconds": 24.9,
+      "summary": "2 failed, 1067 passed, 2 skipped in 23.06s"
+    },
+    "solaceo_autonomous.general_benchmark_worlds:ComposedMemoryPlannerWorld.call#shift_constant": {
+      "failing": [],
+      "returncode": 0,
+      "seconds": 24.1,
+      "summary": "1069 passed, 2 skipped in 22.46s"
+    },
+    "solaceo_autonomous.general_benchmark_worlds:EvidenceSynthesisWorld.evaluate#shift_constant": {
+      "failing": [
+        "tests/test_evidence_synthesis_baseline.py",
+        "tests/test_evidence_synthesis_world.py"
+      ],
+      "returncode": 1,
+      "seconds": 25.7,
+      "summary": "4 failed, 1065 passed, 2 skipped in 23.51s"
+    },
+    "solaceo_autonomous.general_benchmark_worlds:ToolRecoveryWorld._primary_feasible#raise": {
+      "failing": [
+        "tests/test_general_benchmark.py",
+        "tests/test_general_runner_edges.py",
+        "tests/test_run_provenance.py"
+      ],
+      "returncode": 1,
+      "seconds": 30.3,
+      "summary": "4 failed, 1065 passed, 2 skipped in 26.45s"
+    },
+    "solaceo_autonomous.general_benchmark_worlds:_BaseWorld._record_confidence#raise": {
+      "failing": [
+        "tests/test_decision_diagnostics.py",
+        "tests/test_evidence_decisions.py",
+        "tests/test_evidence_synthesis_baseline.py",
+        "tests/test_evidence_synthesis_world.py",
+        "tests/test_evidence_world_contract.py",
+        "tests/test_frontier_and_specialists.py",
+        "tests/test_general_benchmark.py",
+        "tests/test_general_runner_edges.py",
+        "tests/test_run_provenance.py",
+        "tests/test_world_edge_contract.py"
+      ],
+      "returncode": 1,
+      "seconds": 25.1,
+      "summary": "39 failed, 1030 passed, 2 skipped in 23.23s"
+    },
+    "solaceo_autonomous.general_benchmark_worlds:_BaseWorld.evaluate#shift_constant": {
+      "failing": [
+        "tests/test_decision_diagnostics.py",
+        "tests/test_evidence_decisions.py",
+        "tests/test_evidence_synthesis_baseline.py",
+        "tests/test_evidence_synthesis_world.py",
+        "tests/test_general_benchmark.py",
+        "tests/test_world_edge_contract.py"
+      ],
+      "returncode": 1,
+      "seconds": 28.6,
+      "summary": "9 failed, 1060 passed, 2 skipped in 25.83s"
+    },
+    "solaceo_autonomous.general_benchmark_worlds:_BaseWorld.initial_observation#raise": {
+      "failing": [
+        "tests/test_decision_diagnostics.py",
+        "tests/test_evidence_decisions.py",
+        "tests/test_evidence_synthesis_baseline.py",
+        "tests/test_general_benchmark.py",
+        "tests/test_general_runner_edges.py",
+        "tests/test_run_provenance.py"
+      ],
+      "returncode": 1,
+      "seconds": 26.0,
+      "summary": "8 failed, 1061 passed, 2 skipped in 23.53s"
+    },
+    "solaceo_autonomous.general_benchmark_worlds:_min_goal_cost#raise": {
+      "failing": [
+        "tests/test_frontier_and_specialists.py",
+        "tests/test_general_benchmark.py",
+        "tests/test_general_runner_edges.py",
+        "tests/test_memory_learning_policy.py",
+        "tests/test_operating_loop_and_resume.py",
+        "tests/test_run_provenance.py"
+      ],
+      "returncode": 1,
+      "seconds": 27.3,
+      "summary": "42 failed, 1027 passed, 2 skipped in 25.15s"
+    },
+    "solaceo_autonomous.improvement_loop:_validate_eval_suite#flip_compare": {
+      "failing": [
+        "tests/test_improvement_loop.py",
+        "tests/test_operating_loop_and_resume.py"
+      ],
+      "returncode": 1,
+      "seconds": 21.5,
+      "summary": "16 failed, 1053 passed, 2 skipped in 19.33s"
+    },
+    "solaceo_autonomous.improvement_package:_check_patch#shift_constant": {
+      "failing": [
+        "tests/test_memory_learning_policy.py",
+        "tests/test_package_gate_contract.py"
+      ],
+      "returncode": 1,
+      "seconds": 31.8,
+      "summary": "4 failed, 1065 passed, 2 skipped in 29.54s"
+    },
+    "solaceo_autonomous.improvement_package:_validate_metadata#raise": {
+      "failing": [
+        "tests/test_approval_lifecycle.py",
+        "tests/test_durable_spend_and_pause.py",
+        "tests/test_improvement_package_lifecycle.py",
+        "tests/test_memory_learning_policy.py",
+        "tests/test_operating_loop_and_resume.py",
+        "tests/test_package_gate_contract.py",
+        "tests/test_run_provenance.py"
+      ],
+      "returncode": 1,
+      "seconds": 24.5,
+      "summary": "45 failed, 1024 passed, 2 skipped in 22.68s"
+    },
+    "solaceo_autonomous.improvement_package:_validate_path#shift_constant": {
+      "failing": [
+        "tests/test_approval_lifecycle.py",
+        "tests/test_candidate_path_policy.py",
+        "tests/test_repair_workflows.py"
+      ],
+      "returncode": 1,
+      "seconds": 25.6,
+      "summary": "26 failed, 1043 passed, 2 skipped in 23.82s"
+    },
+    "solaceo_autonomous.inventor:InventorPlanner._metric#flip_compare": {
+      "failing": [
+        "tests/test_inventor.py"
+      ],
+      "returncode": 1,
+      "seconds": 32.7,
+      "summary": "1 failed, 1068 passed, 2 skipped in 29.92s"
+    },
+    "solaceo_autonomous.inventor:InventorPlanner.mistakes#flip_compare": {
+      "failing": [
+        "tests/test_inventor.py"
+      ],
+      "returncode": 1,
+      "seconds": 20.9,
+      "summary": "10 failed, 1059 passed, 2 skipped in 19.59s"
+    },
+    "solaceo_autonomous.inventor:_invented#return_none": {
+      "failing": [
+        "tests/test_inventor.py"
+      ],
+      "returncode": 1,
+      "seconds": 29.2,
+      "summary": "3 failed, 1066 passed, 2 skipped in 27.41s"
+    },
+    "solaceo_autonomous.inventor:_plain#return_none": {
+      "failing": [
+        "tests/test_inventor.py"
+      ],
+      "returncode": 1,
+      "seconds": 26.2,
+      "summary": "1 failed, 1068 passed, 2 skipped in 24.09s"
+    },
+    "solaceo_autonomous.inventor:_traits#raise": {
+      "failing": [
+        "tests/test_inventor.py"
+      ],
+      "returncode": 1,
+      "seconds": 29.0,
+      "summary": "1 failed, 1068 passed, 2 skipped in 26.66s"
+    },
+    "solaceo_autonomous.inventor:lessons#shift_constant": {
+      "failing": [
+        "tests/test_inventor.py"
+      ],
+      "returncode": 1,
+      "seconds": 31.7,
+      "summary": "6 failed, 1063 passed, 2 skipped in 28.53s"
+    },
+    "solaceo_autonomous.judge:DryRunJudge.judge#shift_constant": {
+      "failing": [
+        "tests/test_judge.py"
+      ],
+      "returncode": 1,
+      "seconds": 24.3,
+      "summary": "1 failed, 1068 passed, 2 skipped in 22.66s"
+    },
+    "solaceo_autonomous.multitask_student:compute_class_weights#shift_constant": {
+      "failing": [],
+      "returncode": 0,
+      "seconds": 25.8,
+      "summary": "1069 passed, 2 skipped in 23.16s"
+    },
+    "solaceo_autonomous.multitask_student:extract_mechanisms#raise": {
+      "failing": [
+        "tests/test_leap.py"
+      ],
+      "returncode": 1,
+      "seconds": 19.5,
+      "summary": "2 failed, 1067 passed, 2 skipped in 18.33s"
+    },
+    "solaceo_autonomous.multitask_student:training_examples_with_confidence#raise": {
+      "failing": [
+        "tests/test_leap.py"
+      ],
+      "returncode": 1,
+      "seconds": 24.4,
+      "summary": "1 failed, 1068 passed, 2 skipped in 22.88s"
+    },
+    "solaceo_autonomous.neural_status:build_status#flip_compare": {
+      "failing": [],
+      "returncode": 0,
+      "seconds": 34.8,
+      "summary": "1069 passed, 2 skipped in 32.15s"
+    },
+    "solaceo_autonomous.operations:_dense_centroid_cv#raise": {
+      "failing": [
+        "tests/test_cycle.py"
+      ],
+      "returncode": 1,
+      "seconds": 25.9,
+      "summary": "2 failed, 1067 passed, 2 skipped in 24.29s"
+    },
+    "solaceo_autonomous.operations:_load_rows#shift_constant": {
+      "failing": [],
+      "returncode": 0,
+      "seconds": 23.9,
+      "summary": "1069 passed, 2 skipped in 22.32s"
+    },
+    "solaceo_autonomous.operations:_majority#raise": {
+      "failing": [
+        "tests/test_cycle.py"
+      ],
+      "returncode": 1,
+      "seconds": 27.1,
+      "summary": "2 failed, 1067 passed, 2 skipped in 25.37s"
+    },
+    "solaceo_autonomous.operations:_naive_bayes#shift_constant": {
+      "failing": [],
+      "returncode": 0,
+      "seconds": 22.5,
+      "summary": "1069 passed, 2 skipped in 20.99s"
+    },
+    "solaceo_autonomous.operations:embedding_centroid_v1#shift_constant": {
+      "failing": [
+        "tests/test_cycle.py"
+      ],
+      "returncode": 1,
+      "seconds": 31.1,
+      "summary": "2 failed, 1067 passed, 2 skipped in 27.75s"
+    },
+    "solaceo_autonomous.operations:group_holdout_benchmark_v1#raise": {
+      "failing": [
+        "tests/test_cycle.py"
+      ],
+      "returncode": 1,
+      "seconds": 26.4,
+      "summary": "2 failed, 1067 passed, 2 skipped in 24.63s"
+    },
+    "solaceo_autonomous.operations:hybrid_centroid_v1#return_none": {
+      "failing": [
+        "tests/test_cycle.py"
+      ],
+      "returncode": 1,
+      "seconds": 32.8,
+      "summary": "1 failed, 1068 passed, 2 skipped in 30.43s"
+    },
+    "solaceo_autonomous.operations:solaceo_router_eval_v1#shift_constant": {
+      "failing": [
+        "tests/test_cycle.py"
+      ],
+      "returncode": 1,
+      "seconds": 29.0,
+      "summary": "1 failed, 1068 passed, 2 skipped in 27.30s"
+    },
+    "solaceo_autonomous.pathway_router:PathwayRouter.classify#raise": {
+      "failing": [
+        "tests/test_pathway_router.py"
+      ],
+      "returncode": 1,
+      "seconds": 29.9,
+      "summary": "2 failed, 1067 passed, 2 skipped in 27.57s"
+    },
+    "solaceo_autonomous.pathway_router:PathwayRouter.to_json#raise": {
+      "failing": [
+        "tests/test_pathway_router.py"
+      ],
+      "returncode": 1,
+      "seconds": 27.0,
+      "summary": "4 failed, 1065 passed, 2 skipped in 24.65s"
+    },
+    "solaceo_autonomous.pathway_router:_similar#return_none": {
+      "failing": [
+        "tests/test_pathway_router.py"
+      ],
+      "returncode": 1,
+      "seconds": 24.8,
+      "summary": "3 failed, 1066 passed, 2 skipped in 23.28s"
+    },
+    "solaceo_autonomous.pathway_router:cross_validate#flip_compare": {
+      "failing": [],
+      "returncode": 0,
+      "seconds": 30.6,
+      "summary": "1069 passed, 2 skipped in 29.15s"
+    },
+    "solaceo_autonomous.pathway_router:main#raise": {
+      "failing": [
+        "tests/test_pathway_router.py"
+      ],
+      "returncode": 1,
+      "seconds": 22.1,
+      "summary": "1 failed, 1068 passed, 2 skipped in 20.43s"
+    },
+    "solaceo_autonomous.pathway_router:training_examples#return_none": {
+      "failing": [
+        "tests/test_pathway_router.py"
+      ],
+      "returncode": 1,
+      "seconds": 25.7,
+      "summary": "3 failed, 1066 passed, 2 skipped in 23.59s"
+    },
+    "solaceo_autonomous.pathway_router:user_turns#raise": {
+      "failing": [
+        "tests/test_failure_analysis.py",
+        "tests/test_pathway_router.py"
+      ],
+      "returncode": 1,
+      "seconds": 28.7,
+      "summary": "7 failed, 1062 passed, 2 skipped in 25.68s"
+    },
+    "solaceo_autonomous.perturb:shouting#raise": {
+      "failing": [
+        "tests/test_perturb.py"
+      ],
+      "returncode": 1,
+      "seconds": 26.3,
+      "summary": "2 failed, 1067 passed, 2 skipped in 24.20s"
+    },
+    "solaceo_autonomous.planner_provider:BoundedProposalProvider._check#return_none": {
+      "failing": [
+        "tests/test_coverage_gaps.py",
+        "tests/test_local_planner.py",
+        "tests/test_planner_provider.py"
+      ],
+      "returncode": 1,
+      "seconds": 26.8,
+      "summary": "14 failed, 1055 passed, 2 skipped in 24.87s"
+    },
+    "solaceo_autonomous.planner_provider:OllamaProposalProvider._request_text#shift_constant": {
+      "failing": [],
+      "returncode": 0,
+      "seconds": 29.7,
+      "summary": "1069 passed, 2 skipped in 27.65s"
+    },
+    "solaceo_autonomous.planner_provider:_evidence_choices#raise": {
+      "failing": [
+        "tests/test_coverage_gaps.py",
+        "tests/test_local_planner.py",
+        "tests/test_planner_provider.py"
+      ],
+      "returncode": 1,
+      "seconds": 21.0,
+      "summary": "11 failed, 1058 passed, 2 skipped in 19.71s"
+    },
+    "solaceo_autonomous.planner_provider:_narrowed_schema#flip_compare": {
+      "failing": [
+        "tests/test_local_planner.py"
+      ],
+      "returncode": 1,
+      "seconds": 32.9,
+      "summary": "1 failed, 1068 passed, 2 skipped in 30.27s"
+    },
+    "solaceo_autonomous.proposal_preflight:proposal_preflight#shift_constant": {
+      "failing": [],
+      "returncode": 0,
+      "seconds": 21.1,
+      "summary": "1069 passed, 2 skipped in 19.41s"
+    },
+    "solaceo_autonomous.quite_adapter:summarise#flip_compare": {
+      "failing": [],
+      "returncode": 0,
+      "seconds": 24.0,
+      "summary": "1069 passed, 2 skipped in 22.05s"
+    },
+    "solaceo_autonomous.reasoning_verifiers:_atoms#return_none": {
+      "failing": [
+        "tests/test_bbh_adapter.py",
+        "tests/test_claim_prompt.py",
+        "tests/test_claim_schema.py",
+        "tests/test_cycle_logic_claims.py",
+        "tests/test_reasoning_verifiers.py"
+      ],
+      "returncode": 1,
+      "seconds": 27.8,
+      "summary": "28 failed, 1041 passed, 2 skipped in 25.49s"
+    },
+    "solaceo_autonomous.reasoning_verifiers:_prob#raise": {
+      "failing": [
+        "tests/test_network_verifier.py",
+        "tests/test_quite_adapter.py"
+      ],
+      "returncode": 1,
+      "seconds": 26.3,
+      "summary": "7 failed, 1062 passed, 2 skipped in 24.28s"
+    },
+    "solaceo_autonomous.reasoning_verifiers:_worlds#return_none": {
+      "failing": [
+        "tests/test_bbh_adapter.py",
+        "tests/test_claim_prompt.py",
+        "tests/test_claim_schema.py",
+        "tests/test_cycle_logic_claims.py",
+        "tests/test_reasoning_verifiers.py"
+      ],
+      "returncode": 1,
+      "seconds": 27.2,
+      "summary": "28 failed, 1041 passed, 2 skipped in 25.38s"
+    },
+    "solaceo_autonomous.reasoning_verifiers:network_probability#shift_constant": {
+      "failing": [],
+      "returncode": 0,
+      "seconds": 26.3,
+      "summary": "1069 passed, 2 skipped in 24.20s"
+    },
+    "solaceo_autonomous.reply_tracks:_found#return_none": {
+      "failing": [
+        "tests/test_reply_tracks.py"
+      ],
+      "returncode": 1,
+      "seconds": 20.9,
+      "summary": "6 failed, 1063 passed, 2 skipped in 19.64s"
+    },
+    "solaceo_autonomous.reply_tracks:load_solaceo_reply_stack#flip_compare": {
+      "failing": [
+        "tests/test_reply_tracks.py"
+      ],
+      "returncode": 1,
+      "seconds": 26.6,
+      "summary": "1 failed, 1068 passed, 2 skipped in 25.22s"
+    },
+    "solaceo_autonomous.reply_tracks:score_personality#flip_compare": {
+      "failing": [
+        "tests/test_reply_tracks.py"
+      ],
+      "returncode": 1,
+      "seconds": 33.4,
+      "summary": "2 failed, 1067 passed, 2 skipped in 31.38s"
+    },
+    "solaceo_autonomous.repo_world_model:_find#raise": {
+      "failing": [
+        "tests/test_repo_world_model.py"
+      ],
+      "returncode": 1,
+      "seconds": 22.9,
+      "summary": "2 failed, 1067 passed, 2 skipped in 21.39s"
+    },
+    "solaceo_autonomous.repo_world_model:_qualname#return_none": {
+      "failing": [
+        "tests/test_repo_world_model.py"
+      ],
+      "returncode": 1,
+      "seconds": 27.8,
+      "summary": "2 failed, 1067 passed, 2 skipped in 25.85s"
+    },
+    "solaceo_autonomous.repo_world_model:_transitive#raise": {
+      "failing": [
+        "tests/test_repo_world_model.py"
+      ],
+      "returncode": 1,
+      "seconds": 26.2,
+      "summary": "4 failed, 1065 passed, 2 skipped in 24.22s"
+    },
+    "solaceo_autonomous.repo_world_model:build_graph#return_none": {
+      "failing": [
+        "tests/test_repo_world_model.py"
+      ],
+      "returncode": 1,
+      "seconds": 30.1,
+      "summary": "8 failed, 1061 passed, 2 skipped in 27.91s"
+    },
+    "solaceo_autonomous.repo_world_model:evaluate_mutants#raise": {
+      "failing": [
+        "tests/test_repo_world_model.py"
+      ],
+      "returncode": 1,
+      "seconds": 24.3,
+      "summary": "1 failed, 1068 passed, 2 skipped in 22.61s"
+    },
+    "solaceo_autonomous.repo_world_model:manifest#raise": {
+      "failing": [],
+      "returncode": 0,
+      "seconds": 23.6,
+      "summary": "1069 passed, 2 skipped in 22.01s"
+    },
+    "solaceo_autonomous.repo_world_model:sample_functions#raise": {
+      "failing": [
+        "tests/test_repo_world_model.py"
+      ],
+      "returncode": 1,
+      "seconds": 21.2,
+      "summary": "1 failed, 1068 passed, 2 skipped in 19.85s"
+    },
+    "solaceo_autonomous.repo_world_model:sample_mutants#raise": {
+      "failing": [
+        "tests/test_repo_world_model.py"
+      ],
+      "returncode": 1,
+      "seconds": 20.9,
+      "summary": "1 failed, 1068 passed, 2 skipped in 19.38s"
+    },
+    "solaceo_autonomous.review_packet:write_packet#raise": {
+      "failing": [
+        "tests/test_review_packet.py"
+      ],
+      "returncode": 1,
+      "seconds": 26.5,
+      "summary": "2 failed, 1067 passed, 2 skipped in 23.97s"
+    },
+    "solaceo_autonomous.run_provenance:_load_or_create_key#raise": {
+      "failing": [
+        "tests/test_decision_diagnostics.py",
+        "tests/test_durable_and_memory.py",
+        "tests/test_durable_spend_and_pause.py",
+        "tests/test_general_benchmark.py",
+        "tests/test_general_runner_edges.py",
+        "tests/test_operating_loop_and_resume.py",
+        "tests/test_repair_workflows.py",
+        "tests/test_run_provenance.py"
+      ],
+      "returncode": 1,
+      "seconds": 29.8,
+      "summary": "34 failed, 1035 passed, 2 skipped in 26.28s"
+    },
+    "solaceo_autonomous.safety_net:SafetyNet.__init__#return_none": {
+      "failing": [
+        "tests/test_safety_net.py"
+      ],
+      "returncode": 1,
+      "seconds": 21.7,
+      "summary": "15 failed, 1054 passed, 2 skipped in 20.14s"
+    },
+    "solaceo_autonomous.safety_net:_margin#flip_compare": {
+      "failing": [
+        "tests/test_safety_net.py"
+      ],
+      "returncode": 1,
+      "seconds": 24.2,
+      "summary": "9 failed, 1060 passed, 2 skipped in 22.41s"
+    },
+    "solaceo_autonomous.self_repair_agent:_validation_record#return_none": {
+      "failing": [
+        "tests/test_durable_and_memory.py",
+        "tests/test_durable_spend_and_pause.py",
+        "tests/test_operating_loop_and_resume.py",
+        "tests/test_repair_workflows.py"
+      ],
+      "returncode": 1,
+      "seconds": 28.1,
+      "summary": "17 failed, 1052 passed, 2 skipped in 26.59s"
+    },
+    "solaceo_autonomous.self_repair_agent:prepare#flip_compare": {
+      "failing": [
+        "tests/test_self_repair_contract.py"
+      ],
+      "returncode": 1,
+      "seconds": 22.6,
+      "summary": "1 failed, 1068 passed, 2 skipped in 20.80s"
+    },
+    "solaceo_autonomous.self_repair_agent:validate_patch#raise": {
+      "failing": [
+        "tests/test_candidate_path_policy.py",
+        "tests/test_durable_and_memory.py",
+        "tests/test_repair_workflows.py",
+        "tests/test_self_repair_contract.py"
+      ],
+      "returncode": 1,
+      "seconds": 24.3,
+      "summary": "59 failed, 1010 passed, 2 skipped in 21.65s"
+    },
+    "solaceo_autonomous.settings:openssl#raise": {
+      "failing": [
+        "tests/test_coverage_gaps.py",
+        "tests/test_read_only_research_feed.py"
+      ],
+      "returncode": 1,
+      "seconds": 23.0,
+      "summary": "4 failed, 1065 passed, 2 skipped in 20.97s"
+    },
+    "solaceo_autonomous.skill_review:review_evidence_skill#flip_compare": {
+      "failing": [
+        "tests/test_operating_loop_and_resume.py",
+        "tests/test_run_provenance.py",
+        "tests/test_skill_review.py"
+      ],
+      "returncode": 1,
+      "seconds": 36.9,
+      "summary": "6 failed, 1063 passed, 2 skipped in 32.42s"
+    },
+    "solaceo_autonomous.specialist_team:SpecialistBenchmarkAgent.act#return_none": {
+      "failing": [
+        "tests/test_sequential_roles.py"
+      ],
+      "returncode": 1,
+      "seconds": 27.8,
+      "summary": "3 failed, 1066 passed, 2 skipped in 25.24s"
+    },
+    "solaceo_autonomous.specialist_team:UnifiedAdaptiveAgent.__init__#raise": {
+      "failing": [
+        "tests/test_evidence_decisions.py",
+        "tests/test_frontier_and_specialists.py",
+        "tests/test_sequential_roles.py"
+      ],
+      "returncode": 1,
+      "seconds": 26.9,
+      "summary": "4 failed, 1061 passed, 2 skipped, 4 errors in 25.71s"
+    },
+    "solaceo_autonomous.specialist_team:UnifiedAdaptiveAgent.act#raise": {
+      "failing": [
+        "tests/test_evidence_decisions.py",
+        "tests/test_frontier_and_specialists.py",
+        "tests/test_sequential_roles.py"
+      ],
+      "returncode": 1,
+      "seconds": 23.8,
+      "summary": "8 failed, 1061 passed, 2 skipped in 22.18s"
+    },
+    "solaceo_autonomous.spelling:_distance_one#raise": {
+      "failing": [
+        "tests/test_spelling.py"
+      ],
+      "returncode": 1,
+      "seconds": 30.7,
+      "summary": "5 failed, 1064 passed, 2 skipped in 28.48s"
+    },
+    "solaceo_autonomous.spelling_evaluation:review#raise": {
+      "failing": [
+        "tests/test_spelling_evaluation.py"
+      ],
+      "returncode": 1,
+      "seconds": 26.6,
+      "summary": "4 failed, 1065 passed, 2 skipped in 24.94s"
+    },
+    "solaceo_autonomous.test_set_ledger:as_markdown#flip_compare": {
+      "failing": [
+        "tests/test_test_set_ledger.py"
+      ],
+      "returncode": 1,
+      "seconds": 29.8,
+      "summary": "1 failed, 1068 passed, 2 skipped in 26.96s"
+    }
+  },
+  "schema": "solaceo-world-model-result-v2",
+  "scores": {
+    "base_rate": {
+      "auc": 0.5,
+      "brier": 0.02205,
+      "log_loss": 0.1079,
+      "n": 5100,
+      "positives": 115,
+      "precision": 0.0,
+      "recall": 0.0
+    },
+    "coverage_rule": {
+      "auc": 0.9944,
+      "brier": 0.00922,
+      "log_loss": 0.0374,
+      "n": 5100,
+      "positives": 115,
+      "precision": 0.6725,
+      "recall": 1.0
+    },
+    "learned": {
+      "auc": 0.9981,
+      "brier": 0.00549,
+      "log_loss": 0.0169,
+      "n": 5100,
+      "positives": 115,
+      "precision": 0.8115,
+      "recall": 0.8609
+    },
+    "learned_v1": {
+      "auc": 0.9663,
+      "brier": 0.01384,
+      "log_loss": 0.0511,
+      "n": 5100,
+      "positives": 115,
+      "precision": 0.5926,
+      "recall": 0.2783
+    },
+    "predict_all": {
+      "auc": 0.5,
+      "brier": 0.97745,
+      "log_loss": 13.504,
+      "n": 5100,
+      "positives": 115,
+      "precision": 0.0225,
+      "recall": 1.0
+    },
+    "static": {
+      "auc": 0.9321,
+      "brier": 0.04164,
+      "log_loss": 0.1353,
+      "n": 5100,
+      "positives": 115,
+      "precision": 0.1361,
+      "recall": 0.9043
+    }
+  },
+  "test_files": 85,
+  "train_mutants": 60
+}

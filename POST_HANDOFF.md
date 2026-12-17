@@ -462,3 +462,6 @@ experiments, since ledger status alone does not exclude v9 and everyday-v2.
 - Phase 3, first slice: repository world model (`repo_world_model.py`, `scripts/modal/world_model_runner.py`).
   It ran 80 mutants with seed 0 on Modal CPU. Learned beat static on held-out mutants: Brier
   0.020 vs 0.058, AUC 0.967 vs 0.919. See `docs/PHASE3_RESULTS.md`.
+- Phase 3, iteration 2: 120 mutants (seed 1, four kinds). The learned model with coverage and
+  mutation kind beat every other predictor (Brier 0.0055 vs 0.0092 coverage rule, 0.0416 static).
+  Tuning on this slice stopped. Next: use it in the self-repair loop. See `docs/PHASE3_RESULTS.md`.

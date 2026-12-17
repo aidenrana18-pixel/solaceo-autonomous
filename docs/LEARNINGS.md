@@ -143,3 +143,13 @@ before scoring. Do not promote them. No live setting or strict score changed.
   and were dropped from scoring. Handle them as "all importers break" next time.
 - **Exposure.** The seed 0 held-out set is exposed. Use a new seed for the next comparison.
   Details in `docs/PHASE3_RESULTS.md`.
+
+## 17 Dec 2026 · Phase 3 iteration 2: observed coverage + mutation kind is the best test-impact model
+
+- **Result.** On 60 held-out mutants of four kinds (seed 1, functions not used before), the
+  learned model with coverage and mutation kind scored Brier 0.0055. That beats the hand-set
+  coverage rule (0.0092), iteration 1's features (0.0138) and the static prior (0.0416). The
+  bootstrap 95% CIs of its improvement all exclude 0.
+- **Where it helps most.** Shifted-constant mutants, where tests run the code but half the
+  mutants break nothing. Learned scores 0.012 there against 0.027 for the coverage rule.
+- **Exposure.** The seed 0 and seed 1 held-out sets are both exposed.
