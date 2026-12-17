@@ -1,0 +1,25 @@
+{
+  "seed": 20261218,
+  "pack_sha256": "40f97f2bf970d1ff300c463ba28690c809354fa31245c0048890f3e148e79256",
+  "plus_sha256": "272720b90ac375502c8ed23cd791c2a93dfb22a911641a494da74a426c09f101",
+  "frozen_sha256": "6b4304d0b1760dccc6d1760e1aa5dbe490235d2613ea95d0609a321d389c9970",
+  "task_ids": [
+    "Python/142",
+    "Python/79",
+    "Python/127",
+    "Python/16",
+    "Python/122",
+    "Python/93",
+    "Python/151",
+    "Python/33",
+    "Python/105",
+    "Python/19",
+    "Python/158",
+    "Python/153"
+  ],
+  "preflight_excluded": {
+    "no_reproducible_bug": 5,
+    "reference_test_failure": 1,
+    "insufficient_serializable_cases": 1
+  }
+}

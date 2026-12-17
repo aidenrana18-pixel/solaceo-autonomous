@@ -800,15 +800,27 @@ remaining gap in the development tests.
 Dataset SHA-256 `bc133d06cfcc690a62d2e7f9cc82930520b7be39b18e7c609fb3ea05c888d5a7`.
 Frozen blind manifest SHA-256 `9d1cb882571d5ab5c1be95be76a526ab06d07023e18f3d64c2a54e6d310bc4cd`.
 
+## 18 December 2026 · Claude: full Modal suite on #142, miniF2F and HumanEvalFix pilots
+
+- Full Modal suite on `c4b1061`: 1,738 passed, 0 failed, 2 skipped, 95.2% coverage, all safety floors met.
+- miniF2F pilot (public, exposure unknown, n = 12, seed 20261218): Haiku direct 5/12 verified by
+  Lean, portfolio 3/12, hybrid 5/12. 5 failures were output-limit with no proof. Spend $0.0149.
+- HumanEvalFix pilot (public, exposure unknown, n = 12, seed 20261218): one-shot 12/12, loop
+  12/12, saturated. Spend $0.0081.
+- Details and artifacts: `docs/reports/pilots-20261218/`.
+- Unpushed Codex work found on the Mac was pushed to `codex-wip/*` branches (see that report's thread).
+
 ## 18 December 2026 · Claude: miniF2F with 16k output cap, blind vs Lean-feedback retries
 
 Fresh disjoint sample, n = 24, seed 20261219, public set (exposure unknown), predeclared in `a107faa`.
 Haiku direct 17/24; with 2 blind retries 22/24; with 2 Lean-feedback retries 22/24 (no discordant
 theorems, p = 1). Truncations 0/44 calls (pilot at 4k: 5/12). Spend $0.039. Details:
 `docs/reports/minif2f-feedback-20261218/`. Phase 2 rating unchanged at Aiden's request.
-## 18 December 2026 · Claude: Phase 2 rating proposed at 8 (pending Aiden)
+
+## 18 December 2026 · Claude: Phase 2 rating 8/10 (proposed, then confirmed by Aiden)
 
 Aiden chose to lift Phase 2 above its miniF2F cap of 7 without naming a number. I propose 8 in
 `docs/reports/PHASE2_RATING_2026-12-18.md`: deduction has a replicated gain (ProofWriter 149/150 ×2);
 formal maths is measured (miniF2F 22/24 with retries, public, n = 24) but below the 95% target and
-Lean feedback gave no gain over blind retries. Not applied to the campaign-1 report until confirmed.
+Lean feedback gave no gain over blind retries. Aiden confirmed 8 the same day ("yes 8"); the campaign-1
+report row is amended to match.
