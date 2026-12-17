@@ -30,7 +30,11 @@ def test_case(case_id, source, entry):
 
 def prepare(pack, plus, seed, sandbox):
     rng = Random(seed)
-    selected = sorted(k for k, row in pack.items() if row["bug_type"] == "missing logic" and k in plus)
+    selected = sorted(
+        k for k, row in pack.items()
+        if k.startswith("Python/") and row["bug_type"] == "missing logic"
+        and ("HumanEval/" + k.removeprefix("Python/")) in plus
+    )
     rng.shuffle(selected)
     prepared = []
     rejected = Counter()
@@ -39,7 +43,7 @@ def prepare(pack, plus, seed, sandbox):
         return sandbox.run(job, 90)[0]
 
     for task_id in selected:
-        row, extended = pack[task_id], plus[task_id]
+        row, extended = pack[task_id], plus["HumanEval/" + task_id.removeprefix("Python/")]
         name = row["entry_point"]
         if not name.isidentifier() or name != extended["entry_point"]:
             rejected["signature"] += 1
