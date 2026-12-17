@@ -632,3 +632,45 @@ ran exact comparisons in an isolated CPU worker after a local-path startup fix.
 - Phase 3, iteration 2: 120 mutants (seed 1, four kinds). The learned model with coverage and
   mutation kind beat every other predictor (Brier 0.0055 vs 0.0092 coverage rule, 0.0416 static).
   Tuning on this slice stopped. Next: use it in the self-repair loop. See `docs/PHASE3_RESULTS.md`.
+
+## 18 December 2026 · Campaign coverage and paired SymPy repair
+
+The campaign validation branch was integrated against `origin/main` at
+`3626b9b27994a5506bc38086d41d285bbec61604`. Boundary tests exercise sandbox
+dispatch, budget limits, model failures, label visibility, development-test
+feedback, and promotion decisions. Both repair benchmarks now use the same
+bounded draft/test/feedback controller in `campaign/quixbugs.py`.
+
+[The Modal pilot](https://modal.com/apps/abhirana2402/main/ap-4au4YUcPyV5LX5D0613XMU)
+used seven mathematical correctness issues from
+[SWE-bench Verified](https://huggingface.co/datasets/princeton-nlp/SWE-bench_Verified).
+Of eight chosen before inference, issue 18199's public reproducer already passed
+on the frozen base and was excluded. All seven remaining base revisions failed
+the official resolution check and all seven reference patches passed it. Both
+arms received the same source context, issue, and public reproducer. Only the
+loop could run the public reproducer and ask for up to two more drafts.
+Official test patches and grading statuses were available only during grading.
+These are public benchmark issues and may have appeared in model training.
+
+| Arm | Resolved | Model calls | Recorded model spend | Newly failing official regression checks |
+| --- | ---: | ---: | ---: | ---: |
+| One-shot Haiku | 5/7 | 7 | $0.0105264 | 0 |
+| Campaign repair loop | 6/7 | 11 | $0.0184112 | 0 |
+
+The loop alone solved issue 24562 on its first draft. One-shot produced no
+usable patch for that issue. Both arms missed 17630. Exact paired McNemar
+`p = 1.0` on one discordant pair. The single win came before feedback, so
+the effect of execution feedback remains unresolved. Model spend is for scored-arm receipts. An initial Modal
+file-writing API error interrupted inference after some calls, and the
+unrecorded responses from that attempt are outside the spend total.
+
+Reproduction uses `scripts/sympy_repair_pilot.py` (Python 3.12, SWE-bench
+4.1.0), seed `723115`, and the filtered dataset response with SHA-256
+`bc133d06cfcc690a62d2e7f9cc82930520b7be39b18e7c609fb3ea05c888d5a7`.
+The frozen blind manifest SHA-256 was
+`e6c40662b45e4cb4091b99d8cf19efe38223ecc353b629acf0d2ceff7c9ad9dd`.
+
+[Full Modal validation](https://modal.com/apps/abhirana2402/main/ap-sr56EqyJg9DFDdcdSz8qbf)
+on code and tests at `043372a` passed with 1,738 passed, 2 skipped, and 95.16%
+statement coverage (15,997 of 16,810). The existing overall 95% floor and
+every safety-module floor passed.
