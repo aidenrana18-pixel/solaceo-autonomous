@@ -218,3 +218,13 @@ allowance and previous proposal. Only one arm receives execution results.
 Use the same final-patch selection policy. Freeze the issues and check
 definitions before inference, then score official resolution and regressions
 on Modal. Complete one cohort and report the discordant pairs and costs.
+
+## 18 Dec 2026 · Cover observable contracts missed by SymPy development tests
+
+Use the five previously scored false passes as development fixtures. Check
+surfaces such as alternate renderers, binding and grouping, sibling object
+types, standalone output contracts, and symbolic parameters. Replay each saved
+patch and its reference against the new probes. Apply the same test-selection
+principles to a disjoint cohort of public issues. Keep the shared recovery and
+matched two-call retry procedure, score one frozen cohort, and report paired
+results and remaining false passes.

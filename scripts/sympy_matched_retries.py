@@ -17,6 +17,7 @@ import modal
 
 import sympy_repair_pilot as pilot
 from sympy_feedback_cases import CASES
+from sympy_contract_cases import DIAGNOSTIC_PROBES, FRESH_CASES
 from sympy_shared_draft import WORKERS, model_call
 from solaceo_autonomous.campaign import stats
 from solaceo_autonomous.campaign.core import write_json
@@ -89,11 +90,16 @@ def regression_candidates(sb, row, paths):
         yield path
 
 
-def checks(sb, task):
+def run_probes(sb, probes):
     output = {}
-    for name in ("reproducer", "edge"):
-        code, text = safe_run(sb, "env", "PYTHONHASHSEED=0", PYTHON, "-c", task[name], timeout=35)
+    for name, source in probes.items():
+        code, text = safe_run(sb, "env", "PYTHONHASHSEED=0", PYTHON, "-c", source, timeout=35)
         output[name] = {"passed": code == 0, "detail": text[-MAX_TEST_OUTPUT:]}
+    return output
+
+
+def checks(sb, task):
+    output = run_probes(sb, {"reproducer": task["reproducer"], "edge": task["edge"], **task.get("contracts", {})})
     if task["neighbor"]:
         code, text = regression(sb, task["neighbor"])
         total = len(PASSED_LINE.findall(text))
@@ -102,13 +108,14 @@ def checks(sb, task):
     return output
 
 
-def build_task(app, row, case, order):
+def build_task(app, row, case, order, contracts):
     paths, setup, reproduction, edge = case
     identifier = row["instance_id"]
     task = {"id": identifier, "base_commit": row["base_commit"], "image": pilot.image_reference(row),
             "issue": row["problem_statement"], "order": order,
             "reproducer": development_script(setup, reproduction), "edge": development_script(setup, edge),
-            "neighbor": None, "source": {}}
+            "neighbor": None, "source": {},
+            "contracts": {name: development_script(setup, expectation) for name, expectation in contracts.items()}}
     task["dev"] = task["reproducer"]
     with pilot.checkout(app, task) as sb:
         for filename in paths.split():
@@ -143,31 +150,33 @@ def build_task(app, row, case, order):
     return task
 
 
-def prepare(app, dataset, root):
+def prepare(app, dataset, root, cohort):
     rows = pilot.load_rows(dataset)
     rng = Random(SEED)
+    cases = FRESH_CASES if cohort == "contracts" else {number: (case, {}) for number, case in CASES.items()}
 
     def prepare_case(number):
         identifier = f"sympy__sympy-{number}"
         path = root / f"{identifier}-prepared.json"
         if path.exists():
             return json.loads(path.read_text())
-        record = build_task(app, rows[identifier], CASES[number], orders[number])
+        case, contracts = cases[number]
+        record = build_task(app, rows[identifier], case, orders[number], contracts)
         write_json(path, record)
         print(identifier, record.get("excluded", record.get("neighbor")), flush=True)
         return record
 
     orders = {}
-    for number in CASES:
+    for number in cases:
         order = list(ARMS)
         rng.shuffle(order)
         orders[number] = order
     with ThreadPoolExecutor(max_workers=WORKERS) as pool:
-        records = list(pool.map(prepare_case, CASES))
+        records = list(pool.map(prepare_case, cases))
     tasks = [item for item in records if "excluded" not in item]
     excluded = [item for item in records if "excluded" in item]
     write_json(root / "blind.json", {"dataset_sha256": sha256(dataset.read_bytes()).hexdigest(),
-                                    "seed": SEED, "tasks": tasks, "excluded": excluded})
+                                    "seed": SEED, "cohort": cohort, "tasks": tasks, "excluded": excluded})
     print(f"Prepared {len(tasks)} matched cases from {len(records)} candidates", flush=True)
 
 
@@ -203,7 +212,8 @@ def validate_draft(app, task, patch):
             return checks(sb, task), None
     except TIMEOUTS:
         return {name: {"passed": False, "detail": "Development checks timed out."}
-                for name in ("reproducer", "edge", "upstream") if task.get("neighbor") or name != "upstream"}, None
+                for name in ("reproducer", "edge", "upstream", *task.get("contracts", {}))
+                if task.get("neighbor") or name != "upstream"}, None
 
 
 def materialize(app, task, row, cache):
@@ -239,6 +249,8 @@ def infer_task(app, task, model, root):
         return
     base = (pilot.prompt_for(task) + "\n\nNEIGHBORING BEHAVIOR CHECK\n" + task["edge"]
             + f"\n\nThe unchanged upstream regression file is {task['neighbor']}.")
+    for name, source in task.get("contracts", {}).items():
+        base += f"\n\nDEVELOPMENT CONTRACT ({name})\n" + source
     cache = {}
     first = result_for(root, identifier, "initial", model, base)
     initial = materialize(app, task, first, cache)
@@ -342,7 +354,8 @@ def grade(app, study, dataset, root):
         totals = {arm: sum((Decimal(r["arms"][arm]["usd"]) for r in cohort), Decimal(0)) for arm in ARMS}
         return stats.paired_summary(resolved["blind"], resolved["feedback"], totals["blind"], totals["feedback"])
 
-    report = {"selected": len(study["tasks"]) + len(study["excluded"]), "scored": len(valid),
+    report = {"cohort": study.get("cohort", "matched"), "selected": len(study["tasks"]) + len(study["excluded"]),
+              "scored": len(valid),
               "preflight_excluded": study["excluded"], "dataset_sha256": study["dataset_sha256"],
               "blind_sha256": sha256((root / "blind.json").read_bytes()).hexdigest(),
               "shared_resolved": sum(row["outcomes"]["shared"]["resolved"] for row in valid),
@@ -353,9 +366,47 @@ def grade(app, study, dataset, root):
                      indent=2), flush=True)
 
 
+def diagnose(app, dataset, prior, root):
+    previous = json.loads((prior / "blind.json").read_text())
+    if previous["dataset_sha256"] != sha256(dataset.read_bytes()).hexdigest():
+        raise ValueError("diagnostic dataset differs from the frozen study")
+    tasks = {task["id"]: task for task in previous["tasks"]}
+    rows = pilot.load_rows(dataset)
+
+    def replay(number):
+        identifier = f"sympy__sympy-{number}"
+        task = tasks[identifier]
+        receipt = json.loads((prior / f"{identifier}-predictions.json").read_text())
+        saved = receipt["shared"]["patch"]
+        if sha256(saved.encode()).hexdigest() != receipt["shared_sha256"]:
+            raise ValueError(f"{identifier}: saved patch digest mismatch")
+        cases = {}
+        for name, patch in (("saved", saved), ("reference", rows[identifier]["patch"])):
+            with pilot.checkout(app, task) as sb:
+                code, detail = pilot.apply(sb, patch)
+                if code:
+                    raise RuntimeError(f"{identifier}: {name} patch could not apply: {detail[-250:]}")
+                cases[name] = run_probes(sb, DIAGNOSTIC_PROBES[number])
+        row = {"id": identifier, "saved_sha256": receipt["shared_sha256"], **cases}
+        print(identifier, {arm: {key: result["passed"] for key, result in checks.items()}
+                           for arm, checks in cases.items()}, flush=True)
+        return row
+
+    with ThreadPoolExecutor(max_workers=len(DIAGNOSTIC_PROBES)) as pool:
+        replays = list(pool.map(replay, DIAGNOSTIC_PROBES))
+    valid = [row["id"] for row in replays if all(x["passed"] for x in row["reference"].values())
+             and any(not x["passed"] for x in row["saved"].values())]
+    write_json(root / "diagnosis.json", {"detected": valid, "cases": replays})
+    if len(valid) != len(DIAGNOSTIC_PROBES):
+        raise RuntimeError(f"Diagnostic probes distinguished {len(valid)} of {len(DIAGNOSTIC_PROBES)} fixtures")
+
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=["prepare", "infer", "grade"])
+    parser.add_argument("operation", choices=["diagnose", "prepare", "infer", "grade"])
+    parser.add_argument("--cohort", choices=["matched", "contracts"], default="matched")
+    parser.add_argument("--prior", type=Path)
     parser.add_argument("--study", type=Path, required=True)
     parser.add_argument("--dataset", type=Path)
     parser.add_argument("--env", type=Path)
@@ -363,8 +414,10 @@ def main():
     args.study.mkdir(mode=0o700, parents=True, exist_ok=True)
     app = modal.App(f"solaceo-sympy-matched-{args.operation}")
     with modal.enable_output(), app.run():
-        if args.operation == "prepare":
-            prepare(app, args.dataset, args.study)
+        if args.operation == "diagnose":
+            diagnose(app, args.dataset, args.prior, args.study)
+        elif args.operation == "prepare":
+            prepare(app, args.dataset, args.study, args.cohort)
         else:
             study = json.loads((args.study / "blind.json").read_text())
             if args.operation == "grade":
