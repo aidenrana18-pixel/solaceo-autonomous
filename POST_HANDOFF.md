@@ -800,6 +800,12 @@ remaining gap in the development tests.
 Dataset SHA-256 `bc133d06cfcc690a62d2e7f9cc82930520b7be39b18e7c609fb3ea05c888d5a7`.
 Frozen blind manifest SHA-256 `9d1cb882571d5ab5c1be95be76a526ab06d07023e18f3d64c2a54e6d310bc4cd`.
 
+## 18 December 2026 · Claude: miniF2F with 16k output cap, blind vs Lean-feedback retries
+
+Fresh disjoint sample, n = 24, seed 20261219, public set (exposure unknown), predeclared in `a107faa`.
+Haiku direct 17/24; with 2 blind retries 22/24; with 2 Lean-feedback retries 22/24 (no discordant
+theorems, p = 1). Truncations 0/44 calls (pilot at 4k: 5/12). Spend $0.039. Details:
+`docs/reports/minif2f-feedback-20261218/`. Phase 2 rating unchanged at Aiden's request.
 ## 18 December 2026 · Claude: Phase 2 rating proposed at 8 (pending Aiden)
 
 Aiden chose to lift Phase 2 above its miniF2F cap of 7 without naming a number. I propose 8 in

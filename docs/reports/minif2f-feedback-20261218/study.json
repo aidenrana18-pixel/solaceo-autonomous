@@ -1,0 +1,119 @@
+{
+  "seed": 20261219,
+  "source_sha256": "8e135204947654a6f5234ee3da830ea7b72337f33dc29229fd8be6c69ac1c0b7",
+  "population": 228,
+  "excluded": [
+    "amc12_2001_p5",
+    "amc12a_2008_p25",
+    "amc12a_2020_p15",
+    "imo_1974_p3",
+    "mathd_algebra_215",
+    "mathd_algebra_275",
+    "mathd_algebra_304",
+    "mathd_algebra_452",
+    "mathd_numbertheory_1124",
+    "mathd_numbertheory_207",
+    "mathd_numbertheory_618",
+    "numbertheory_exk2powkeqapb2mulbpa2_aeq1"
+  ],
+  "max_tokens": 16000,
+  "retries": 2,
+  "tasks": [
+    {
+      "id": "algebra_amgm_sumasqdivbgeqsuma",
+      "statement": "theorem algebra_amgm_sumasqdivbgeqsuma (a b c d : ℝ) (h₀ : 0 < a ∧ 0 < b ∧ 0 < c ∧ 0 < d) :\n    a ^ 2 / b + b ^ 2 / c + c ^ 2 / d + d ^ 2 / a ≥ a + b + c + d"
+    },
+    {
+      "id": "amc12b_2002_p7",
+      "statement": "theorem amc12b_2002_p7 (a b c : ℕ) (h₀ : 0 < a ∧ 0 < b ∧ 0 < c) (h₁ : b = a + 1) (h₂ : c = b + 1)\n    (h₃ : a * b * c = 8 * (a + b + c)) : a ^ 2 + (b ^ 2 + c ^ 2) = 77"
+    },
+    {
+      "id": "mathd_numbertheory_296",
+      "statement": "theorem mathd_numbertheory_296 : IsLeast {n : ℕ | 2 ≤ n ∧ ∃ x, x ^ 3 = n ∧ ∃ t, t ^ 4 = n} 4096"
+    },
+    {
+      "id": "mathd_numbertheory_320",
+      "statement": "theorem mathd_numbertheory_320 (n : ℕ) (h₀ : n < 101) (h₁ : 101 ∣ 123456 - n) : n = 34"
+    },
+    {
+      "id": "mathd_algebra_342",
+      "statement": "theorem mathd_algebra_342 (a d : ℝ) (h₀ : ∑ k ∈ Finset.range 5, (a + k * d) = 70)\n    (h₁ : ∑ k ∈ Finset.range 10, (a + k * d) = 210) : a = 42 / 5"
+    },
+    {
+      "id": "amc12a_2002_p6",
+      "statement": "theorem amc12a_2002_p6 (n : ℕ) (h₀ : 0 < n) : ∃ m, m > n ∧ ∃ p, m * p ≤ m + p"
+    },
+    {
+      "id": "mathd_numbertheory_229",
+      "statement": "theorem mathd_numbertheory_229 : 5 ^ 30 % 7 = 1"
+    },
+    {
+      "id": "mathd_algebra_412",
+      "statement": "theorem mathd_algebra_412 (x y : ℝ) (h₀ : x + y = 25) (h₁ : x - y = 11) : x = 18"
+    },
+    {
+      "id": "mathd_algebra_484",
+      "statement": "theorem mathd_algebra_484 : Real.log 27 / Real.log 3 = 3"
+    },
+    {
+      "id": "mathd_numbertheory_345",
+      "statement": "theorem mathd_numbertheory_345 : (2000 + 2001 + 2002 + 2003 + 2004 + 2005 + 2006) % 7 = 0"
+    },
+    {
+      "id": "numbertheory_3pow2pownm1mod2pownp3eq2pownp2",
+      "statement": "theorem numbertheory_3pow2pownm1mod2pownp3eq2pownp2 (n : ℕ) (h₀ : 0 < n) :\n    (3 ^ 2 ^ n - 1) % 2 ^ (n + 3) = 2 ^ (n + 2)"
+    },
+    {
+      "id": "algebra_amgm_sum1toneqn_prod1tonleq1",
+      "statement": "theorem algebra_amgm_sum1toneqn_prod1tonleq1 (a : ℕ → NNReal) (n : ℕ)\n    (h₀ : ∑ x ∈ Finset.range n, a x = n) : ∏ x ∈ Finset.range n, a x ≤ 1"
+    },
+    {
+      "id": "algebra_sqineq_at2malt1",
+      "statement": "theorem algebra_sqineq_at2malt1 (a : ℝ) : a * (2 - a) ≤ 1"
+    },
+    {
+      "id": "mathd_numbertheory_175",
+      "statement": "theorem mathd_numbertheory_175 : 2 ^ 2010 % 10 = 4"
+    },
+    {
+      "id": "imo_1981_p6",
+      "statement": "theorem imo_1981_p6 (f : ℕ → ℕ → ℕ) (h₀ : ∀ y, f 0 y = y + 1) (h₁ : ∀ x, f (x + 1) 0 = f x 1)\n    (h₂ : ∀ x y, f (x + 1) (y + 1) = f x (f (x + 1) y)) : ∀ y, f 4 (y + 1) = 2 ^ (f 4 y + 3) - 3"
+    },
+    {
+      "id": "mathd_algebra_17",
+      "statement": "theorem mathd_algebra_17 (a : ℝ)\n    (h₀ : Real.sqrt (4 + Real.sqrt (16 + 16 * a)) + Real.sqrt (1 + Real.sqrt (1 + a)) = 6) :\n    a = 8"
+    },
+    {
+      "id": "mathd_numbertheory_150",
+      "statement": "theorem mathd_numbertheory_150 : IsLeast {n | ¬Nat.Prime (7 + 30 * n)} 6"
+    },
+    {
+      "id": "mathd_numbertheory_233",
+      "statement": "theorem mathd_numbertheory_233 (b : ZMod (11 ^ 2)) (h₀ : b = 24⁻¹) : b = 116"
+    },
+    {
+      "id": "amc12a_2021_p9",
+      "statement": "theorem amc12a_2021_p9 : ∏ k ∈ Finset.range 7, (2 ^ 2 ^ k + 3 ^ 2 ^ k) = 3 ^ 128 - 2 ^ 128"
+    },
+    {
+      "id": "mathd_numbertheory_341",
+      "statement": "theorem mathd_numbertheory_341 (a b c : ℕ) (h₀ : a ≤ 9 ∧ b ≤ 9 ∧ c ≤ 9)\n    (h₁ : Nat.digits 10 (5 ^ 100 % 1000) = [c, b, a]) : a + b + c = 13"
+    },
+    {
+      "id": "mathd_algebra_148",
+      "statement": "theorem mathd_algebra_148 (c : ℝ) (f : ℝ → ℝ) (h₀ : ∀ x, f x = c * x ^ 3 - 9 * x + 3)\n    (h₁ : f 2 = 9) : c = 3"
+    },
+    {
+      "id": "imo_1997_p5",
+      "statement": "theorem imo_1997_p5 :\n    {(x, y) | (x : ℕ) (y : ℕ) (h₀ : 0 < x ∧ 0 < y) (h₁ : x ^ y ^ 2 = y ^ x) }\n      = {(1, 1), (16, 2), (27, 3)}"
+    },
+    {
+      "id": "mathd_algebra_392",
+      "statement": "theorem mathd_algebra_392 (n : ℕ) (h₀ : Even n)\n    (h₁ : (↑n - 2) ^ 2 + ↑n ^ 2 + (↑n + 2) ^ 2 = (12296 : ℤ)) :\n    (↑n - 2) * ↑n * (↑n + 2) / 8 = (32736 : ℤ)"
+    },
+    {
+      "id": "mathd_algebra_142",
+      "statement": "theorem mathd_algebra_142 (m b : ℝ) (h₀ : m * 7 + b = -1) (h₁ : m * -1 + b = 7) : m + b = 5"
+    }
+  ]
+}
