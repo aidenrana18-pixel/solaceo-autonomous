@@ -107,21 +107,19 @@ def _fake_app(root: Path) -> None:
         (app / name).write_text(body)
 
 
-def test_reply_stack_loads_a_pinned_checkout(tmp_path: Path, monkeypatch) -> None:
+def test_reply_stack_loads_a_pinned_checkout(tmp_path: Path, monkeypatch, isolated_app_modules) -> None:
     from solaceo_autonomous import operations
     monkeypatch.setattr(operations, "verify_model_files", lambda repo, lock: "c0ffee1234")
     _fake_app(tmp_path)
-    for name in [m for m in sys.modules if m == "app" or m.startswith("app.")]:
-        monkeypatch.delitem(sys.modules, name)
     stack = rt.load_solaceo_reply_stack(tmp_path)
     assert stack.commit == "c0ffee1234" and stack.system_version == "v-test"
     assert stack.handoff(["I am in crisis"]) is True and stack.handoff(["hello"]) is False
     assert str(tmp_path.resolve()) not in sys.path
     for name in [m for m in sys.modules if m == "app" or m.startswith("app.")]:
-        monkeypatch.delitem(sys.modules, name)
+        del sys.modules[name]
     other = type(sys)("app")
     other.__file__ = str(tmp_path / "elsewhere" / "app" / "__init__.py")
-    monkeypatch.setitem(sys.modules, "app", other)
+    sys.modules["app"] = other
     with pytest.raises(ValueError, match="different 'app' package"):
         rt.load_solaceo_reply_stack(tmp_path)
 

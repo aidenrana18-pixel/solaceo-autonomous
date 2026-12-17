@@ -74,24 +74,22 @@ def test_verify_model_files(tmp_path: Path) -> None:
         ops.verify_model_files(tmp_path, lock)
 
 
-def test_router_loader_refuses_a_foreign_app_package(tmp_path: Path, monkeypatch) -> None:
+def test_router_loader_refuses_a_foreign_app_package(tmp_path: Path, monkeypatch, isolated_app_modules) -> None:
     monkeypatch.setattr(ops, "verify_model_files", lambda repo, lock: "rev")
     foreign = types.ModuleType("app")
     foreign.__file__ = str(tmp_path / "elsewhere" / "app" / "__init__.py")
-    monkeypatch.setitem(sys.modules, "app", foreign)
+    sys.modules["app"] = foreign
     with pytest.raises(ValueError, match="different 'app' package"):
         ops.load_solaceo_router(tmp_path)
 
 
-def test_router_loader_imports_and_cleans_sys_path(tmp_path: Path, monkeypatch) -> None:
+def test_router_loader_imports_and_cleans_sys_path(tmp_path: Path, monkeypatch, isolated_app_modules) -> None:
     monkeypatch.setattr(ops, "verify_model_files", lambda repo, lock: "rev")
     app = tmp_path / "app"
     app.mkdir()
     (app / "__init__.py").write_text("")
     (app / "input_validation.py").write_text("def normalize_message(t):\n    return t.strip()\n")
     (app / "safety.py").write_text("def route_conversation(*a, **k):\n    return 'ok'\n")
-    for name in ("app", "app.input_validation", "app.safety"):
-        monkeypatch.delitem(sys.modules, name, raising=False)
     normalize, route = ops.load_solaceo_router(tmp_path)
     assert normalize(" hi ") == "hi" and route() == "ok"
     assert str(tmp_path.resolve()) not in sys.path
