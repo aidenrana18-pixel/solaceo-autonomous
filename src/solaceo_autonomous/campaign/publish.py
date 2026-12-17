@@ -47,6 +47,13 @@ def write_markdown(root: Path, report: dict[str, Any], manifest: dict[str, Any])
             r = rep["replication_incumbent_vs_baseline"]
             lines.append(f"- Replication, group {group}: incumbent {_pct(r['candidate'])} vs baseline "
                          f"{_pct(r['baseline'])}.")
+        if "by_category" in ev:
+            lines += ["", "| Category | Group | Baseline | Frozen candidate | Gate (category) |", "|---|---|---|---|---|"]
+            for cat, row in sorted(ev["by_category"].items()):
+                for group, g in sorted(row["groups"].items()):
+                    lines.append(f"| {cat} | {group} | {_pct(g['baseline'])} | {_pct(g['candidate'])} | "
+                                 f"{row['gate_passed']} |")
+            lines += ["", f"- Learning cost (development-train only), by arm: {ev['learning_cost_usd']}."]
         if "failure_families" in ev:
             lines.append(f"- Failure families of the frozen candidate: {ev['failure_families']}.")
         if "loop_records_complete" in ev:

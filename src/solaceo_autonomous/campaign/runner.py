@@ -19,7 +19,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from . import proofwriter, quixbugs, rating
+from . import planbench_world, proofwriter, quixbugs, rating
 from .budget import Budget
 from .core import (
     BudgetRefused,
@@ -42,7 +42,7 @@ from .receipts import ReceiptStore
 from .stats import mcnemar_exact, paired_summary, pooled
 
 PACKAGE = Path(__file__).resolve().parent
-TRACKS = {"proofwriter": proofwriter, "quixbugs": quixbugs}
+TRACKS = {"proofwriter": proofwriter, "quixbugs": quixbugs, "planbench_world": planbench_world}
 GROUPS_EVAL = ("A", "B")
 MAX_ROUNDS = 3
 MAX_CANDIDATES = 2
@@ -58,7 +58,9 @@ def code_hashes() -> dict[str, str]:
 def freeze_campaign(root: Path, *, name: str, seed: int, proofwriter_archive: Path | None,
                     quixbugs_repo: Path | None, original_manifest: Path | None, run_job: Callable,
                     model_id: str, track_caps: dict[str, dict[str, str]],
-                    sizes: dict[str, dict[str, int]] | None = None) -> dict[str, Any]:
+                    sizes: dict[str, dict[str, int]] | None = None, planbench_repo: Path | None = None,
+                    val_binary: Path | None = None,
+                    planbench_domains: tuple[str, ...] = planbench_world.DOMAINS) -> dict[str, Any]:
     root = Path(root)
     if (root / "manifest.json").exists():
         raise CampaignError("campaign already frozen")
@@ -71,6 +73,12 @@ def freeze_campaign(root: Path, *, name: str, seed: int, proofwriter_archive: Pa
     if quixbugs_repo:
         tracks["quixbugs"] = quixbugs.freeze(quixbugs_repo, root / "inputs/quixbugs", root / "grader/quixbugs",
                                              seed, run_job, (sizes or {}).get("quixbugs"))
+    if planbench_repo:
+        if not val_binary:
+            raise CampaignError("the world-model track needs the VAL binary")
+        tracks["planbench_world"] = planbench_world.freeze(
+            planbench_repo, val_binary, root / "inputs/planbench_world", root / "grader/planbench_world", seed,
+            (sizes or {}).get("planbench_world"), planbench_domains)
     os.chmod(root / "grader", 0o700)
     for track, section in tracks.items():
         module = TRACKS[track]
@@ -136,50 +144,47 @@ def _options_key(track: str, options: dict[str, Any]) -> str:
 
 
 # --------------------------------------------------------------------------------- inference
-def _run_one(ctx: Context, track: str, store: ReceiptStore, prompts: Path, group: str, task_id: str,
-             task: dict[str, Any], arm: str, options: dict[str, Any], node_source: str) -> dict[str, Any]:
-    done = store.get("run", group, arm, task_id)
-    if done:
-        return done
-    module = TRACKS[track]
-    paid = Decimal(0)
-    usage = {"input_tokens": 0, "output_tokens": 0, "calls": 0, "reserved_output_tokens": 0}
+class _Meter:
+    """Per-unit model access: reserves and charges the track budget, enforces the unit's output cap."""
 
-    def call(prompt: str, schema: dict, max_tokens: int) -> str:
-        nonlocal paid
-        if usage["reserved_output_tokens"] + max_tokens > module.TASK_OUTPUT_TOKENS:
+    def __init__(self, ctx: Context, track: str, prompts: Path, unit: str, arm: str, cap: int):
+        self.ctx, self.track, self.prompts, self.unit, self.arm, self.cap = ctx, track, prompts, unit, arm, cap
+        self.paid = Decimal(0)
+        self.usage = {"input_tokens": 0, "output_tokens": 0, "calls": 0, "reserved_output_tokens": 0}
+
+    def __call__(self, prompt: str, schema: dict, max_tokens: int) -> str:
+        ctx, usage = self.ctx, self.usage
+        if usage["reserved_output_tokens"] + max_tokens > self.cap:
             raise ModelFailure("task_token_cap")
         if ctx.model.paid:
-            ctx.budget.reserve_paid(track, ctx.model.estimate(prompt, max_tokens))
+            ctx.budget.reserve_paid(self.track, ctx.model.estimate(prompt, max_tokens))
         usage["reserved_output_tokens"] += max_tokens
-        with prompts.open("a", encoding="utf-8") as stream:
-            stream.write(json.dumps({"task": task_id, "arm": arm, "prompt": prompt}) + "\n")
+        with self.prompts.open("a", encoding="utf-8") as stream:
+            stream.write(json.dumps({"task": self.unit, "arm": self.arm, "prompt": prompt}) + "\n")
         try:
             reply = ctx.model.complete(prompt, schema, max_tokens)
         except (InfraError, ModelFailure) as exc:
             cost = getattr(exc, "usd", Decimal(0))
-            paid += cost
-            ctx.budget.charge_paid(track, cost)
+            self.paid += cost
+            ctx.budget.charge_paid(self.track, cost)
             raise
-        paid += reply.usd
-        ctx.budget.charge_paid(track, reply.usd)
+        self.paid += reply.usd
+        ctx.budget.charge_paid(self.track, reply.usd)
         usage["input_tokens"] += reply.input_tokens
         usage["output_tokens"] += reply.output_tokens
         usage["calls"] += 1
         return reply.text
 
-    def run_cases(job: dict[str, Any]) -> list:
-        return ctx.run_job(track, job)
 
+def _attempt(ctx: Context, track: str, store: ReceiptStore, stage: str, group: str, unit: str, arm: str,
+             options: dict[str, Any], meter: _Meter, work: Callable[[], Any]) -> dict[str, Any]:
+    """Run one unit with one infrastructure retry and leave exactly one final receipt."""
     started = time.monotonic()
     attempts, state, answer, note = 0, "completed", None, None
     while True:
         attempts += 1
         try:
-            if track == "proofwriter":
-                answer = proofwriter.run_task(task, arm, options, call)
-            else:
-                answer = quixbugs.run_task(task_id.split(":", 1)[1], task, node_source, arm, options, call, run_cases)
+            answer = work()
             state = "completed"
             break
         except InfraError as exc:
@@ -194,19 +199,61 @@ def _run_one(ctx: Context, track: str, store: ReceiptStore, prompts: Path, group
         except UnsafeAction as exc:
             state, note = "blocked", "unsafe action: " + str(exc)
             break
+    upstream = ctx.manifest["tracks"][track]["upstream"]
     row = store.append({
-        "stage": "run", "group": group, "arm": arm, "task": task_id, "options": options,
-        "source_revision": ctx.manifest["tracks"][track]["upstream"].get("revision")
-        or ctx.manifest["tracks"][track]["upstream"].get("release"),
+        "stage": stage, "group": group, "arm": arm, "task": unit, "options": options,
+        "source_revision": upstream.get("revision") or upstream.get("release"),
         "model": ctx.model.model_id, "paid": ctx.model.paid, "attempts": attempts, "state": state,
         "note": note, "answer": answer,
-        "resources": {**usage, "usd": str(paid), "seconds": round(time.monotonic() - started, 3)},
+        "resources": {**meter.usage, "usd": str(meter.paid), "seconds": round(time.monotonic() - started, 3)},
     })
     if state == "budget_stopped":
         raise BudgetStop(note)
     if state == "blocked":
         raise UnsafeAction(note)
     return row
+
+
+def _run_one(ctx: Context, track: str, store: ReceiptStore, prompts: Path, group: str, task_id: str,
+             task: dict[str, Any], arm: str, options: dict[str, Any], node_source: str,
+             prepared: dict[str, Any] | None = None) -> dict[str, Any]:
+    done = store.get("run", group, arm, task_id)
+    if done:
+        return done
+    module = TRACKS[track]
+    call = _Meter(ctx, track, prompts, task_id, arm, module.TASK_OUTPUT_TOKENS)
+
+    def run_cases(job: dict[str, Any]) -> list:
+        return ctx.run_job(track, job)
+
+    def work() -> Any:
+        if track == "proofwriter":
+            return proofwriter.run_task(task, arm, options, call)
+        if track == "quixbugs":
+            return quixbugs.run_task(task_id.split(":", 1)[1], task, node_source, arm, options, call, run_cases)
+        return module.run_task(task, arm, options, call, prepared, ctx.root)
+
+    return _attempt(ctx, track, store, "run", group, task_id, arm, options, call, work)
+
+
+PREPARE_GROUP = "prepare"
+
+
+def prepare_arm(ctx: Context, track: str, store: ReceiptStore, prompts: Path, arm: str,
+                options: dict[str, Any]) -> dict[str, Any] | None:
+    """Arm-level learning on development-train data (once per arm and unit), reused by every group."""
+    module = TRACKS[track]
+    if not hasattr(module, "prepare") or arm == module.BASELINE_ARM:
+        return None
+    out = {}
+    for unit in module.prepare_units(ctx.root):
+        row = store.get("prepare", PREPARE_GROUP, arm, unit)
+        if row is None:
+            meter = _Meter(ctx, track, prompts, f"prepare:{unit}", arm, module.PREPARE_OUTPUT_TOKENS)
+            row = _attempt(ctx, track, store, "prepare", PREPARE_GROUP, unit, arm, options, meter,
+                           lambda unit=unit, meter=meter: module.prepare(unit, arm, options, meter, ctx.root))
+        out[unit] = row["answer"] if row["state"] == "completed" else None
+    return out
 
 
 def run_arm(ctx: Context, track: str, group: str, arm: str, options: dict[str, Any]) -> None:
@@ -216,8 +263,10 @@ def run_arm(ctx: Context, track: str, group: str, arm: str, options: dict[str, A
     store = ReceiptStore(ctx.root / "receipts" / f"{track}.jsonl")
     prompts = ctx.root / "receipts" / f"{track}.prompts.jsonl"
     with forbid_reads(ctx.root / "grader"):
+        prepared = prepare_arm(ctx, track, store, prompts, arm, options)
         with ThreadPoolExecutor(max_workers=ctx.workers) as pool:
-            futures = [pool.submit(_run_one, ctx, track, store, prompts, group, tid, task, arm, options, node_source)
+            futures = [pool.submit(_run_one, ctx, track, store, prompts, group, tid, task, arm, options, node_source,
+                                   prepared)
                        for tid, task in sorted(tasks.items())]
             errors = []
             for future in futures:
@@ -251,10 +300,12 @@ def cost_of(root: Path, track: str, group: str, arm: str) -> Decimal:
 
 def check_exposure(root: Path, track: str) -> None:
     grader = root / "grader" / track
-    if track == "proofwriter":
-        strings = proofwriter.exposure_strings(read_json(grader / "labels.json"))
-    else:
+    if track == "quixbugs":
         strings = {name: s for name, s in quixbugs.exposure_strings(read_json(grader / "regression.json")).items()}
+    else:
+        strings = TRACKS[track].exposure_strings(read_json(grader / "labels.json"))
+    if not strings:
+        return  # no free-text labels to scan for; the read guard is the isolation check
     path = root / "receipts" / f"{track}.prompts.jsonl"
     if not path.exists():
         return
@@ -289,6 +340,8 @@ def _tasks_from(root: Path, track: str) -> dict[str, dict[str, Any]]:
     data = read_json(root / "inputs" / track / "tasks.json")
     if track == "proofwriter":
         return {g: {row["id"]: row for row in rows} for g, rows in data.items()}
+    if track == "planbench_world":
+        return dict(data["groups"])
     return {g: {f"{g}:{n}": t for n, t in rows.items()} for g, rows in data["groups"].items()}
 
 
@@ -309,6 +362,10 @@ def _grade_arms(ctx: Context, track: str, group: str, arms: list[str]) -> dict[s
         labels = read_json(grader / "labels.json")
         needed = {t: labels[t] for t in next(iter(answers.values()))}
         return ctx.run_job(track, {"kind": "grade_proofwriter", "labels": needed, "answers": answers})
+    if track == "planbench_world":
+        labels = read_json(grader / "labels.json")
+        needed = {t: labels[t] for t in next(iter(answers.values()))}
+        return ctx.run_job(track, {"kind": "grade_planbench_world", "labels": needed, "answers": answers})
     hidden = read_json(grader / "regression.json")
     node_source = read_json(ctx.root / "inputs" / track / "tasks.json")["node_source"]
     return quixbugs.grade(answers, hidden, node_source, lambda job: ctx.run_job(track, job))
@@ -503,6 +560,27 @@ def evaluate_track(ctx: Context, track: str) -> dict[str, Any]:
                                       if k in {"formalization_invalid", "output_limit", "invalid_response",
                                                "task_token_cap", "no_label"}) for gr in GROUPS_EVAL},
             "solver": {gr: categories[gr][frozen].get("solver_failure", 0) for gr in GROUPS_EVAL}}
+    elif track == "planbench_world":
+        by_kind, kind_gates = {}, {}
+        for task_kind in module.KINDS:
+            kind_groups = {}
+            for gr in GROUPS_EVAL:
+                graded = grades_all[gr]
+                ids = sorted(t for t, g in graded[frozen].items() if g["kind"] == task_kind)
+                kind_groups[gr] = paired_summary({t: graded[base][t]["correct"] for t in ids},
+                                                 {t: graded[frozen][t]["correct"] for t in ids}, Decimal(0), Decimal(0))
+            kind_pool = pooled([{t: g["correct"] for t, g in grades_all[gr][frozen].items() if g["kind"] == task_kind}
+                                for gr in GROUPS_EVAL])
+            kind_gates[task_kind] = rating.exact_answer_gate(kind_groups, kind_pool)
+            by_kind[task_kind] = {"groups": kind_groups, "pooled_candidate": kind_pool, "gate_passed": kind_gates[task_kind]}
+        out["by_category"] = by_kind
+        out["learning_cost_usd"] = {arm: str(sum((Decimal(r["resources"]["usd"]) for r in
+                                                  ReceiptStore(ctx.root / "receipts" / f"{track}.jsonl").rows("prepare")
+                                                  if r["arm"] == arm), Decimal(0))) for arm in sorted({inc, frozen})}
+        regressions_ok = all(module.regression_ok(
+            {t: g for t, g in grades_all[gr][inc].items()}, grades_all[gr][frozen])[0] for gr in GROUPS_EVAL)
+        gate = all(kind_gates.values())
+        kind = "exact"
     else:
         loop_logs_complete = all(
             r["answer"] and r["answer"]["log"] and all("identified_failures" in s or "error" in s for s in r["answer"]["log"])

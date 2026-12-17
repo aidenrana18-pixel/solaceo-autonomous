@@ -93,6 +93,9 @@ def handle(job: dict[str, Any]) -> Any:
     if kind == "grade_proofwriter":
         from .proofwriter import grade_in_worker
         return grade_in_worker(job)
+    if kind == "grade_planbench_world":
+        from .planbench_world import grade_in_worker as grade_world
+        return grade_world(job)
     if kind == "probe_network":
         import socket
         try:
