@@ -710,3 +710,45 @@ model spend for feedback was $0.0128652, including all attempted tasks.
 
 Dataset SHA-256 `bc133d06cfcc690a62d2e7f9cc82930520b7be39b18e7c609fb3ea05c888d5a7`.
 Frozen blind manifest SHA-256 `121a92ff71d4d3a4e40c9f7d0e9f2e7e515f7418648a8468467b8a387671a297`.
+
+## 18 December 2026 · Stronger SymPy development checks and matched retry budgets
+
+The [matched-retry runner](scripts/sympy_matched_retries.py) tested
+symbolic mathematics issues from SWE-bench Verified. Each development bundle
+contained the public reproducer, a neighboring behavioral check, and an
+upstream regression file outside the official grading commands and test names.
+The [preflight](https://modal.com/apps/abhirana2402/main/ap-BtnyXfmxZPbY8ldRIY8CMu)
+selected 20 of 23 new issues. One reproducer already passed on the base, one
+case lacked an eligible passing upstream file within the search limit, and one
+reference patch failed the new checks. The 20 selected bundles covered 17
+distinct local test files and 592 base test executions. All 20 official controls
+passed.
+
+A shared recovery call used the validation error and the previous response
+when exact edit compilation or application failed. The synthetic Modal smoke
+covered formatting normalization, path restrictions, recovery, and identical
+retry counts. Live recovery produced usable patches on two of three attempts and
+one of those passed the official grader. The shared draft and its recovery were
+identical for both arms. On each of the four issues where the shared patch
+failed development checks, each arm had two 4,000-output-token calls and the
+same patch-selection rule. Only the feedback arm saw execution results during
+revisions.
+
+| Arm | Official resolutions | Resolved on the four retry-eligible issues | Additional model spend |
+| --- | ---: | ---: | ---: |
+| Shared draft and recovery | 11/20 | 1/4 | $0 |
+| Blind retries | 11/20 | 1/4 | $0.0140090 |
+| Test-guided retries | 11/20 | 1/4 | $0.0161624 |
+
+On issue 20801 the upstream check caught a regression after both examples
+passed. Guided retries fixed the upstream regression and preserved the official
+resolution. The blind arm retained the initial patch. Five shared patches
+passed the entire development bundle and still missed official resolution.
+No official win, loss, or new regression separated the arms. Shared inference
+and recovery cost $0.0339387, with total model spend of $0.0641101.
+
+- [Modal smoke](https://modal.com/apps/abhirana2402/main/ap-7lCB4tC7kvixDvSGVDybv1)
+- [Modal inference](https://modal.com/apps/abhirana2402/main/ap-ib7iYhrTmIK0RqYBqVmUDK)
+- [Modal grading](https://modal.com/apps/abhirana2402/main/ap-qRHbcRLxA7sM5ggdB1xSjd)
+- Dataset SHA-256 `bc133d06cfcc690a62d2e7f9cc82930520b7be39b18e7c609fb3ea05c888d5a7`.
+- Frozen blind manifest SHA-256 `8d1e317e94abdf231de4a65bb44cdc52ebb7b8e89ea6d83fe891aafa9c39c1cc`.
