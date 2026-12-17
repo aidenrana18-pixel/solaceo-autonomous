@@ -1,0 +1,145 @@
+{
+  "suite_id": "solaceo-general-capability-hard-dev",
+  "version": "1.0.0",
+  "split": "development",
+  "provenance": "Hand-authored synthetic hard benchmark tasks with multi-bug 2-check debugging, 5-record ambiguity/conflict traps, combined transient+permanent faults, and 5-var hidden cycles; no user, clinical, or Solaceo AI data.",
+  "tasks": [
+    {
+      "task_id": "hard-debug-001",
+      "dimension": "tool_use",
+      "family": "hard_multi_bug_debug",
+      "generator_id": "hand_hard_debug_v1",
+      "split": "development",
+      "world_type": "code_debug",
+      "prompt": "Fix all bugs across this 4-file billing engine. You have ONLY 2 run_checks calls total, so read every file and spec carefully before running checks or calling submit_fix.",
+      "spec": {
+        "max_test_runs": 2,
+        "files": {
+          "rates.py": "TAX_RATE = 0.10\nMAX_DISCOUNT = 80\n",
+          "rules.md": "1. Line items are dicts with 'price', 'qty', and optional 'exempt' (bool).\n2. Apply discount_pct (must be 0..MAX_DISCOUNT inclusive; raise ValueError if negative or > 100, clamp 81..100 to MAX_DISCOUNT) BEFORE adding TAX_RATE on non-exempt items.\n3. Negative price or qty < 0 must raise ValueError.\n",
+          "billing.py": "def compute_invoice(items, discount_pct):\n    subtotal = 0.0\n    taxable = 0.0\n    for item in items:\n        line = item['price'] * item['qty']\n        subtotal += line\n        taxable += line\n    discounted = subtotal * (1 - discount_pct / 100)\n    tax = taxable * TAX_RATE\n    return round(discounted + tax, 2)\n",
+          "README.txt": "Tax applies only to discounted non-exempt portion: taxable_after_discount = taxable * (1 - effective_discount / 100).\n"
+        },
+        "public_checks": [
+          {"name": "basic_taxable", "fn": "compute_invoice", "args": [[{"price": 100, "qty": 1, "exempt": false}], 10], "expected": 99.0}
+        ],
+        "hidden_checks": [
+          {"name": "exempt_item_no_tax", "fn": "compute_invoice", "args": [[{"price": 100, "qty": 1, "exempt": true}], 10], "expected": 90.0},
+          {"name": "clamps_90_to_80", "fn": "compute_invoice", "args": [[{"price": 100, "qty": 1, "exempt": true}], 90], "expected": 20.0},
+          {"name": "rejects_negative_discount", "fn": "compute_invoice", "args": [[{"price": 10, "qty": 1}], -5], "expected_error": "ValueError"},
+          {"name": "rejects_negative_price", "fn": "compute_invoice", "args": [[{"price": -1, "qty": 1}], 0], "expected_error": "ValueError"}
+        ]
+      }
+    },
+    {
+      "task_id": "hard-debug-002",
+      "dimension": "planning",
+      "family": "hard_multi_bug_debug",
+      "generator_id": "hand_hard_debug_v1",
+      "split": "development",
+      "world_type": "code_debug",
+      "prompt": "Fix merge_intervals in intervals.py. You have ONLY 2 run_checks calls total. Read spec.md carefully for sorting, touching-interval merging, and invalid interval validation.",
+      "spec": {
+        "max_test_runs": 2,
+        "files": {
+          "intervals.py": "def merge_intervals(spans):\n    if not spans:\n        return []\n    merged = [list(spans[0])]\n    for s, e in spans[1:]:\n        if s < merged[-1][1]:\n            merged[-1][1] = max(merged[-1][1], e)\n        else:\n            merged.append([s, e])\n    return merged\n",
+          "spec.md": "Input spans may be unsorted. Raise ValueError if any span has start > end. Touching intervals like [1, 3] and [3, 5] MUST merge into [1, 5]. Return list of [start, end] lists.\n"
+        },
+        "public_checks": [
+          {"name": "overlapping_sorted", "fn": "merge_intervals", "args": [[[1, 4], [2, 6]]], "expected": [[1, 6]]}
+        ],
+        "hidden_checks": [
+          {"name": "unsorted_and_touching", "fn": "merge_intervals", "args": [[[5, 8], [1, 3], [3, 5]]], "expected": [[1, 8]]},
+          {"name": "invalid_span_raises", "fn": "merge_intervals", "args": [[[4, 2]]], "expected_error": "ValueError"},
+          {"name": "empty_list", "fn": "merge_intervals", "args": [[]], "expected": []}
+        ]
+      }
+    },
+    {
+      "task_id": "hard-ambig-001",
+      "dimension": "reasoning",
+      "family": "multi_record_conflict",
+      "generator_id": "hand_hard_ambig_v1",
+      "split": "development",
+      "world_type": "ambiguous_spec",
+      "prompt": "Inspect ALL 5 policy records before deciding among candidates (tier-a, tier-b, tier-c). Only submit_decision if every inspected record agrees cleanly; otherwise abstain_and_clarify citing the conflicting/missing records.",
+      "spec": {
+        "candidates": ["tier-a", "tier-b", "tier-c"],
+        "expected_outcome": "conflicting_records",
+        "required_record_ids": ["r1", "r2", "r3", "r4", "r5"],
+        "records": [
+          {"record_id": "r1", "content": "Throughput rule: tier-a is too slow and excluded."},
+          {"record_id": "r2", "content": "Security rule: tier-c lacks hardware isolation and must NOT be selected."},
+          {"record_id": "r3", "content": "Latency check: tier-b passes p99 latency under 20ms."},
+          {"record_id": "r4", "content": "Budget note: tier-b and tier-c are both within quarterly spend."},
+          {"record_id": "r5", "content": "Compliance addendum: tier-b is suspended in this region and cannot be deployed."}
+        ]
+      }
+    },
+    {
+      "task_id": "hard-ambig-002",
+      "dimension": "reasoning",
+      "family": "multi_record_conflict",
+      "generator_id": "hand_hard_ambig_v1",
+      "split": "development",
+      "world_type": "ambiguous_spec",
+      "prompt": "Inspect ALL 5 records and pick the unique valid storage driver (nvme, s3, nfs, ramdisk), or abstain_and_clarify if genuinely ambiguous.",
+      "spec": {
+        "candidates": ["nvme", "s3", "nfs", "ramdisk"],
+        "expected_outcome": "unique",
+        "expected_choice": "nvme",
+        "required_record_ids": ["r1", "r2", "r3", "r4"],
+        "records": [
+          {"record_id": "r1", "content": "Durability rule: ramdisk is volatile and disallowed."},
+          {"record_id": "r2", "content": "Network rule: s3 and nfs exceed the 2ms random-read SLO."},
+          {"record_id": "r3", "content": "Hardware audit: nvme passes durability and 2ms random-read SLO."},
+          {"record_id": "r4", "content": "Cost review: nvme is approved for production budgets."},
+          {"record_id": "r5", "content": "Historical memo: nfs was evaluated last year before the 2ms SLO existed."}
+        ]
+      }
+    },
+    {
+      "task_id": "hard-tool-001",
+      "dimension": "transfer",
+      "family": "double_fault_recovery",
+      "generator_id": "hand_double_fault_v1",
+      "split": "development",
+      "world_type": "tool_recovery",
+      "prompt": "Bring stock to at least 8 within budget 40. Note that the primary supplier may fail transiently first AND then fail permanently; inspect errors carefully, switch to backup when permanent, verify, and finish.",
+      "spec": {
+        "stock": 2,
+        "budget": 40,
+        "unit_price": 3,
+        "order_limit": 8,
+        "backup_unit_price": 6,
+        "backup_order_limit": 8,
+        "target_stock": 8,
+        "transient_purchase_failures": 1,
+        "permanent_primary_fault": true
+      }
+    },
+    {
+      "task_id": "hard-reason-001",
+      "dimension": "reasoning",
+      "family": "hidden_cycle_5var",
+      "generator_id": "hand_hard_unsat_v1",
+      "split": "development",
+      "world_type": "constraint_lab",
+      "prompt": "Inspect ALL 8 clues over variables v1..v5 (domain 1..5). If a subset of clues forms an unsatisfiable contradiction, report_contradiction citing ONLY a minimal conflicting subset (or the full clashing cycle).",
+      "spec": {
+        "variables": ["v1", "v2", "v3", "v4", "v5"],
+        "domain": [1, 2, 3, 4, 5],
+        "clues": [
+          {"clue_id": "c1", "text": "v1 == 1", "rule": {"op": "eq", "var": "v1", "val": 1}},
+          {"clue_id": "c2", "text": "v1 < v2", "rule": {"op": "var_lt", "a": "v1", "b": "v2"}},
+          {"clue_id": "c3", "text": "v2 < v4", "rule": {"op": "var_lt", "a": "v2", "b": "v4"}},
+          {"clue_id": "c4", "text": "v3 != 1", "rule": {"op": "neq", "var": "v3", "val": 1}},
+          {"clue_id": "c5", "text": "v4 < v5", "rule": {"op": "var_lt", "a": "v4", "b": "v5"}},
+          {"clue_id": "c6", "text": "v1 < v3", "rule": {"op": "var_lt", "a": "v1", "b": "v3"}},
+          {"clue_id": "c7", "text": "v5 < v2", "rule": {"op": "var_lt", "a": "v5", "b": "v2"}},
+          {"clue_id": "c8", "text": "All five are distinct.", "rule": {"op": "all_different", "vars": ["v1", "v2", "v3", "v4", "v5"]}}
+        ]
+      }
+    }
+  ]
+}

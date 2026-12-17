@@ -13,7 +13,7 @@ def _report(total, modules):
 
 
 def test_passes_when_every_floor_holds():
-    assert cc.check(_report(90, {m: 95 for m in cc.SAFETY_MODULES})) == []
+    assert cc.check(_report(96, {m: 95 for m in cc.SAFETY_MODULES})) == []
 
 
 def test_a_weak_safety_module_fails_even_if_the_average_is_fine():
@@ -36,6 +36,6 @@ def test_main_reports_lowest_modules_on_failure_and_passes_when_green(tmp_path, 
     assert "overall coverage 80.0%" in out and "weak_mod=12.5%" in out
 
     good = tmp_path / "good.json"
-    good.write_text(json.dumps(_report(90, {m: 95 for m in cc.SAFETY_MODULES})))
+    good.write_text(json.dumps(_report(96, {m: 95 for m in cc.SAFETY_MODULES})))
     assert cc.main([__file__, str(good)]) == 0
-    assert "90.0% overall" in capsys.readouterr().out
+    assert "96.0% overall" in capsys.readouterr().out

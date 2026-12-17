@@ -1,0 +1,26 @@
+{
+  "source": "https://github.com/boschresearch/quite-emnlp24",
+  "commit": "2d5197b867452da937ab9cd44091ec962da8a0b4",
+  "paths": {
+    "quite-corpus.zip": "data/quite-corpus.zip",
+    "README.md": "README.md",
+    "CITATION.cff": "CITATION.cff"
+  },
+  "license": "Dataset CC BY 4.0 (per the source README); code AGPL-3.0 (not used)",
+  "fetched_utc": "2026-12-16",
+  "status": "external, public, possibly in model training data",
+  "files": {
+    "quite-corpus.zip": {
+      "sha256": "9ca7c73f225f7801ce09cfe03be1154e652e0afe60969700a364c49afd6d6d18",
+      "bytes": 325969
+    },
+    "README.md": {
+      "sha256": "358ab34f3391f4a04726231f7a789224e9d57b43b0f0fbdc4c90d468d4f5a6a1",
+      "bytes": 10888
+    },
+    "CITATION.cff": {
+      "sha256": "9d3338ec500a980b5d08c22dd32345f28aba324512066a19cf31ccf347768764",
+      "bytes": 676
+    }
+  }
+}

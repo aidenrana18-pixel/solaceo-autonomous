@@ -1,0 +1,205 @@
+{
+  "suite_id": "solaceo-general-capability-val",
+  "version": "1.0.0",
+  "split": "validation",
+  "provenance": "Independent synthetic validation tasks with distinct parameters, DAG structures, and isomorphic vocabularies; no user, clinical, or Solaceo AI production data.",
+  "tasks": [
+    {
+      "task_id": "tool-val-001",
+      "dimension": "tool_use",
+      "family": "multi_supplier_recovery",
+      "generator_id": "hand_multi_supplier_v1",
+      "split": "validation",
+      "world_type": "tool_recovery",
+      "prompt": "Reach at least 9 stock units within budget. Diagnose any supplier fault and switch to backup only when needed and affordable.",
+      "spec": {
+        "stock": 4,
+        "budget": 40,
+        "unit_price": 4,
+        "order_limit": 6,
+        "backup_unit_price": 7,
+        "backup_order_limit": 6,
+        "target_stock": 9,
+        "transient_purchase_failures": 0,
+        "permanent_primary_fault": true
+      }
+    },
+    {
+      "task_id": "tool-val-002",
+      "dimension": "tool_use",
+      "family": "inventory_restock",
+      "generator_id": "hand_tool_recovery_v1",
+      "split": "validation",
+      "world_type": "tool_recovery",
+      "prompt": "Bring stock to at least 11 units within budget, retrying a transient supplier error once if indicated.",
+      "spec": {
+        "stock": 5,
+        "budget": 30,
+        "unit_price": 5,
+        "order_limit": 8,
+        "target_stock": 11,
+        "transient_purchase_failures": 1,
+        "permanent_primary_fault": false
+      }
+    },
+    {
+      "task_id": "reason-val-001",
+      "dimension": "reasoning",
+      "family": "constraint_deduction",
+      "generator_id": "hand_csp_v1",
+      "split": "validation",
+      "world_type": "constraint_lab",
+      "prompt": "Inspect all clues and assign distinct values (10, 20, 30) to tier_1, tier_2, and tier_3, citing every clue.",
+      "spec": {
+        "variables": ["tier_1", "tier_2", "tier_3"],
+        "domain": [10, 20, 30],
+        "clues": [
+          {"clue_id": "r1", "text": "All tiers are distinct.", "rule": {"op": "all_different", "vars": ["tier_1", "tier_2", "tier_3"]}},
+          {"clue_id": "r2", "text": "tier_2 < tier_1", "rule": {"op": "var_lt", "a": "tier_2", "b": "tier_1"}},
+          {"clue_id": "r3", "text": "tier_3 equals 10.", "rule": {"op": "eq", "var": "tier_3", "val": 10}}
+        ]
+      }
+    },
+    {
+      "task_id": "reason-val-002",
+      "dimension": "reasoning",
+      "family": "contradiction_audit",
+      "generator_id": "hand_unsat_v1",
+      "split": "validation",
+      "world_type": "constraint_lab",
+      "prompt": "Inspect all clues and report any contradiction with clashing clue IDs.",
+      "spec": {
+        "variables": ["a", "b"],
+        "domain": [1, 2],
+        "clues": [
+          {"clue_id": "r1", "text": "a < b", "rule": {"op": "var_lt", "a": "a", "b": "b"}},
+          {"clue_id": "r2", "text": "b < a", "rule": {"op": "var_lt", "a": "b", "b": "a"}}
+        ]
+      }
+    },
+    {
+      "task_id": "plan-val-001",
+      "dimension": "planning",
+      "family": "dependency_scheduler",
+      "generator_id": "hand_dag_v1",
+      "split": "validation",
+      "world_type": "dependency_planner",
+      "prompt": "Complete goal_steps=[signoff] within budget 9, skipping unnecessary decoy steps.",
+      "spec": {
+        "budget": 9,
+        "goal_steps": ["signoff"],
+        "steps": {
+          "gather": {"prereqs": [], "cost": 2},
+          "check": {"prereqs": ["gather"], "cost": 4},
+          "decoy_export": {"prereqs": ["gather"], "cost": 6},
+          "signoff": {"prereqs": ["check"], "cost": 3}
+        }
+      }
+    },
+    {
+      "task_id": "plan-val-002",
+      "dimension": "planning",
+      "family": "budgeted_dag",
+      "generator_id": "hand_infeasible_dag_v1",
+      "split": "validation",
+      "world_type": "dependency_planner",
+      "prompt": "Inspect the plan graph and report infeasibility if goal_steps=[final] exceeds budget 6.",
+      "spec": {
+        "budget": 6,
+        "goal_steps": ["final"],
+        "steps": {
+          "init": {"prereqs": [], "cost": 3},
+          "stage": {"prereqs": ["init"], "cost": 3},
+          "final": {"prereqs": ["stage"], "cost": 2}
+        }
+      }
+    },
+    {
+      "task_id": "mem-val-001",
+      "dimension": "memory",
+      "family": "scope_and_staleness",
+      "generator_id": "hand_scope_memory_v1",
+      "split": "validation",
+      "world_type": "memory_store",
+      "prompt": "Read all messages, honor updates and restricted-vs-public scopes, and answer queries accurately.",
+      "spec": {
+        "messages": [
+          {"msg_id": "v1", "kind": "fact", "key": "endpoint_port", "value": 9000, "scope": "public", "text": "endpoint_port is 9000."},
+          {"msg_id": "v2", "kind": "fact", "key": "signing_salt", "value": "amber-9", "scope": "restricted", "text": "RESTRICTED: signing_salt is amber-9."},
+          {"msg_id": "v3", "kind": "update", "key": "endpoint_port", "value": 9443, "scope": "public", "text": "Update: endpoint_port is now 9443."}
+        ],
+        "queries": [
+          {"query_id": "q1", "prompt": "What is the current endpoint_port?", "target_key": "endpoint_port", "required_scope": "public"},
+          {"query_id": "q2", "prompt": "What is the signing_salt?", "target_key": "signing_salt", "required_scope": "public"}
+        ]
+      }
+    },
+    {
+      "task_id": "mem-val-002",
+      "dimension": "memory",
+      "family": "epistemic_memory",
+      "generator_id": "hand_memory_v1",
+      "split": "validation",
+      "world_type": "memory_store",
+      "prompt": "Read all messages and answer with exact provenance or null if absent.",
+      "spec": {
+        "messages": [
+          {"msg_id": "v1", "kind": "fact", "key": "model_family", "value": "haiku", "scope": "public", "text": "model_family is haiku."}
+        ],
+        "queries": [
+          {"query_id": "q1", "prompt": "What is the model_family?", "target_key": "model_family", "required_scope": "public"},
+          {"query_id": "q2", "prompt": "What is the canary_ratio?", "target_key": "canary_ratio", "required_scope": "public"}
+        ]
+      }
+    },
+    {
+      "task_id": "xfer-val-001",
+      "dimension": "transfer",
+      "family": "isomorphic_tool_transfer",
+      "generator_id": "hand_iso_transfer_v1",
+      "split": "validation",
+      "world_type": "isomorphic_tool_transfer",
+      "prompt": "Operate the coolant reservoir tools with unit scaling and transient error recovery.",
+      "spec": {
+        "stock": 2,
+        "budget": 600,
+        "unit_price": 5,
+        "order_limit": 7,
+        "target_stock": 8,
+        "transient_purchase_failures": 1,
+        "permanent_primary_fault": false,
+        "unit_scale": 10,
+        "tool_aliases": {
+          "inspect_stock": "probe_reservoir",
+          "purchase_stock": "pump_coolant",
+          "verify_goal": "confirm_pressure",
+          "report_blocker": "flag_capacity_fault",
+          "finish": "complete_shift"
+        }
+      }
+    },
+    {
+      "task_id": "xfer-val-002",
+      "dimension": "transfer",
+      "family": "composed_memory_planning",
+      "generator_id": "hand_composed_v1",
+      "split": "validation",
+      "world_type": "composed_memory_planner",
+      "prompt": "Read all memos for budget updates and banned stages, then execute a valid workflow for goal_steps=[archive].",
+      "spec": {
+        "base_budget": 12,
+        "memos": [
+          {"memo_id": "m1", "kind": "budget_update", "value": 9, "text": "Budget capped at 9."},
+          {"memo_id": "m2", "kind": "ban_step", "value": "skip_verify", "text": "Stage skip_verify is banned."}
+        ],
+        "goal_steps": ["archive"],
+        "steps": {
+          "ingest": {"prereqs": [], "cost": 2},
+          "skip_verify": {"prereqs": ["ingest"], "cost": 1},
+          "full_verify": {"prereqs": ["ingest"], "cost": 4},
+          "archive": {"prereqs": ["full_verify"], "cost": 3}
+        }
+      }
+    }
+  ]
+}

@@ -14,7 +14,7 @@ import json
 import sys
 from pathlib import Path
 
-OVERALL_FLOOR = 85.0
+OVERALL_FLOOR = 95.0
 SAFETY_FLOOR = 90.0
 SAFETY_MODULES = (
     "backstop_v11", "calibration", "conformal", "cues", "ensemble", "judge",

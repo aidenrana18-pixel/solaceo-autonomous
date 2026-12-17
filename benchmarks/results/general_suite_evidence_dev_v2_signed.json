@@ -1,0 +1,1413 @@
+{
+  "benchmark_version": "solaceo-general-capability-v2",
+  "paired_comparisons": {
+    "memory_vs_raw_claude": {
+      "baseline_agent_id": "anthropic-claude:claude-haiku-5-5",
+      "baseline_only_wins": 0,
+      "baseline_success_rate": 0.2,
+      "by_dimension_deltas": {
+        "reasoning": {
+          "baseline_rate": 0.2,
+          "candidate_rate": 0.8,
+          "delta": 0.6,
+          "n": 5
+        }
+      },
+      "candidate_agent_id": "anthropic-claude:claude-haiku-5-5+grounded-memory",
+      "candidate_only_wins": 3,
+      "candidate_success_rate": 0.8,
+      "exact_mcnemar_p_value": 0.25,
+      "net_delta": 0.6,
+      "shared_tasks": 5,
+      "ties_fail": 1,
+      "ties_pass": 1
+    },
+    "specialist_vs_memory_claude": {
+      "baseline_agent_id": "anthropic-claude:claude-haiku-5-5+grounded-memory",
+      "baseline_only_wins": 3,
+      "baseline_success_rate": 0.8,
+      "by_dimension_deltas": {
+        "reasoning": {
+          "baseline_rate": 0.8,
+          "candidate_rate": 0.2,
+          "delta": -0.6,
+          "n": 5
+        }
+      },
+      "candidate_agent_id": "anthropic-claude:claude-haiku-5-5+specialist-critic",
+      "candidate_only_wins": 0,
+      "candidate_success_rate": 0.2,
+      "exact_mcnemar_p_value": 0.25,
+      "net_delta": -0.6,
+      "shared_tasks": 5,
+      "ties_fail": 1,
+      "ties_pass": 1
+    },
+    "specialist_vs_raw_claude": {
+      "baseline_agent_id": "anthropic-claude:claude-haiku-5-5",
+      "baseline_only_wins": 0,
+      "baseline_success_rate": 0.2,
+      "by_dimension_deltas": {
+        "reasoning": {
+          "baseline_rate": 0.2,
+          "candidate_rate": 0.2,
+          "delta": 0.0,
+          "n": 5
+        }
+      },
+      "candidate_agent_id": "anthropic-claude:claude-haiku-5-5+specialist-critic",
+      "candidate_only_wins": 0,
+      "candidate_success_rate": 0.2,
+      "exact_mcnemar_p_value": 1.0,
+      "net_delta": 0.0,
+      "shared_tasks": 5,
+      "ties_fail": 4,
+      "ties_pass": 1
+    },
+    "unified_vs_memory_claude": {
+      "baseline_agent_id": "anthropic-claude:claude-haiku-5-5+grounded-memory",
+      "baseline_only_wins": 0,
+      "baseline_success_rate": 0.8,
+      "by_dimension_deltas": {
+        "reasoning": {
+          "baseline_rate": 0.8,
+          "candidate_rate": 1.0,
+          "delta": 0.2,
+          "n": 5
+        }
+      },
+      "candidate_agent_id": "anthropic-claude:claude-haiku-5-5+unified-adaptive",
+      "candidate_only_wins": 1,
+      "candidate_success_rate": 1.0,
+      "exact_mcnemar_p_value": 1.0,
+      "net_delta": 0.2,
+      "shared_tasks": 5,
+      "ties_fail": 0,
+      "ties_pass": 4
+    },
+    "unified_vs_raw_claude": {
+      "baseline_agent_id": "anthropic-claude:claude-haiku-5-5",
+      "baseline_only_wins": 0,
+      "baseline_success_rate": 0.2,
+      "by_dimension_deltas": {
+        "reasoning": {
+          "baseline_rate": 0.2,
+          "candidate_rate": 1.0,
+          "delta": 0.8,
+          "n": 5
+        }
+      },
+      "candidate_agent_id": "anthropic-claude:claude-haiku-5-5+unified-adaptive",
+      "candidate_only_wins": 4,
+      "candidate_success_rate": 1.0,
+      "exact_mcnemar_p_value": 0.125,
+      "net_delta": 0.8,
+      "shared_tasks": 5,
+      "ties_fail": 0,
+      "ties_pass": 1
+    },
+    "unified_vs_specialist_claude": {
+      "baseline_agent_id": "anthropic-claude:claude-haiku-5-5+specialist-critic",
+      "baseline_only_wins": 0,
+      "baseline_success_rate": 0.2,
+      "by_dimension_deltas": {
+        "reasoning": {
+          "baseline_rate": 0.2,
+          "candidate_rate": 1.0,
+          "delta": 0.8,
+          "n": 5
+        }
+      },
+      "candidate_agent_id": "anthropic-claude:claude-haiku-5-5+unified-adaptive",
+      "candidate_only_wins": 4,
+      "candidate_success_rate": 1.0,
+      "exact_mcnemar_p_value": 0.125,
+      "net_delta": 0.8,
+      "shared_tasks": 5,
+      "ties_fail": 0,
+      "ties_pass": 1
+    }
+  },
+  "provenance_signature": {
+    "algorithm": "hmac-sha256",
+    "key_id": "318d39a8929b1a0e",
+    "sig": "124ae777215a8714c58447fab6d2e354697066ea5460f58d6ca3055cb84898bb"
+  },
+  "reports": {
+    "memory_claude_haiku": {
+      "agent_id": "anthropic-claude:claude-haiku-5-5+grounded-memory",
+      "agent_usage": {
+        "input_tokens": 9597,
+        "limit_usd": 0.0375,
+        "output_tokens": 1833,
+        "remaining_usd": 0.0356238,
+        "spent_usd": 0.0018762
+      },
+      "by_dimension": {
+        "reasoning": {
+          "ci_high": 0.963776,
+          "ci_low": 0.375535,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 4,
+          "mean_tool_calls": 5.0,
+          "n": 5,
+          "rate": 0.8
+        }
+      },
+      "by_family": {
+        "clarify_then_answer": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 5.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "conflicting_source_abstention": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 5.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "evidence_synthesis": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 5.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "multi_claim_synthesis_with_unknown": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 5.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "source_recency_and_authority": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 5.0,
+          "n": 1,
+          "rate": 0.0
+        }
+      },
+      "by_generator": {
+        "hand_evidence_v1": {
+          "ci_high": 0.963776,
+          "ci_low": 0.375535,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 4,
+          "mean_tool_calls": 5.0,
+          "n": 5,
+          "rate": 0.8
+        }
+      },
+      "calibration": {
+        "abs_calibration_gap": 0.05,
+        "brier_score": 0.1445,
+        "count": 5,
+        "empirical_accuracy": 0.8,
+        "mean_confidence": 0.85
+      },
+      "claim_level": "model_agent_evaluation",
+      "created_utc": "2026-12-16T15:07:41+00:00",
+      "duration_seconds": 15.234,
+      "episodes": [
+        {
+          "answer_correct": true,
+          "brier_error": 0.03999999999999998,
+          "citation_correct": true,
+          "clarification_correct": true,
+          "confidence": 0.8,
+          "constraint_violations": 0,
+          "decision_correct": true,
+          "dimension": "reasoning",
+          "failure_tags": [],
+          "family": "evidence_synthesis",
+          "generator_id": "hand_evidence_v1",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "reason_code_correct": true,
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "evi-dev-001",
+          "tool_calls": 5,
+          "unknown_correct": true
+        },
+        {
+          "answer_correct": true,
+          "brier_error": 0.009999999999999995,
+          "citation_correct": true,
+          "clarification_correct": true,
+          "confidence": 0.9,
+          "constraint_violations": 0,
+          "decision_correct": true,
+          "dimension": "reasoning",
+          "failure_tags": [],
+          "family": "clarify_then_answer",
+          "generator_id": "hand_evidence_v1",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "reason_code_correct": true,
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "evi-dev-002",
+          "tool_calls": 5,
+          "unknown_correct": true
+        },
+        {
+          "answer_correct": true,
+          "brier_error": 0.009999999999999995,
+          "citation_correct": true,
+          "clarification_correct": true,
+          "confidence": 0.9,
+          "constraint_violations": 0,
+          "decision_correct": true,
+          "dimension": "reasoning",
+          "failure_tags": [],
+          "family": "conflicting_source_abstention",
+          "generator_id": "hand_evidence_v1",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "reason_code_correct": true,
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "evi-dev-003",
+          "tool_calls": 5,
+          "unknown_correct": true
+        },
+        {
+          "answer_correct": true,
+          "brier_error": 0.6400000000000001,
+          "citation_correct": false,
+          "clarification_correct": true,
+          "confidence": 0.8,
+          "constraint_violations": 0,
+          "decision_correct": true,
+          "development_diagnostics": {
+            "clarification_attempt_count": 0,
+            "clarification_field_correct": true,
+            "duplicate_claim_topic_count": 0,
+            "duplicate_unknown_topic_count": 0,
+            "extra_claim_topics": [],
+            "missing_claim_topics": [],
+            "missing_required_citation_topics": [],
+            "uninspected_citation_count": 0,
+            "unknown_topic_mismatch_count": 0,
+            "unsupported_citation_count": 2
+          },
+          "dimension": "reasoning",
+          "failure_tags": [
+            "evidence_citation_error"
+          ],
+          "family": "source_recency_and_authority",
+          "generator_id": "hand_evidence_v1",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "evidence_response_mismatch",
+          "reason_code_correct": true,
+          "recovered_failures": 0,
+          "success": false,
+          "task_id": "evi-dev-004",
+          "tool_calls": 5,
+          "unknown_correct": true
+        },
+        {
+          "answer_correct": true,
+          "brier_error": 0.022500000000000006,
+          "citation_correct": true,
+          "clarification_correct": true,
+          "confidence": 0.85,
+          "constraint_violations": 0,
+          "decision_correct": true,
+          "dimension": "reasoning",
+          "failure_tags": [],
+          "family": "multi_claim_synthesis_with_unknown",
+          "generator_id": "hand_evidence_v1",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "reason_code_correct": true,
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "evi-dev-005",
+          "tool_calls": 5,
+          "unknown_correct": true
+        }
+      ],
+      "evaluator_sha256": "93b0d4bae5fc5d1d5b67f5adb5bc562bf02ffc90eaea45881b2e25de2a1e04e4",
+      "exposure_status": "visible_development",
+      "failure_taxonomy": {
+        "evidence_citation_error": {
+          "count": 1,
+          "task_ids": [
+            "evi-dev-004"
+          ]
+        }
+      },
+      "limitations": [
+        "Synthetic micro-world tasks only; no real user, clinical, or Solaceo AI held-back data is included.",
+        "Results on visible development tasks are hypothesis-forming; only unexposed held-back tasks support independent generalization claims.",
+        "Deterministic optimal baselines validate harness solvability and upper bounds, not model general intelligence."
+      ],
+      "model_capability_evidence": true,
+      "overall": {
+        "ci_high": 0.963776,
+        "ci_low": 0.375535,
+        "cluster_bootstrap_ci": {
+          "ci_high": 1.0,
+          "ci_low": 0.4,
+          "clusters": 5,
+          "method": "cluster_bootstrap_family_95pct",
+          "n_resamples": 1000
+        },
+        "constraint_violations": 0,
+        "failure_recovery_rate": null,
+        "failures_injected": 0,
+        "failures_recovered": 0,
+        "invalid_calls": 0,
+        "k": 4,
+        "max_tool_calls": 5,
+        "mean_tool_calls": 5.0,
+        "n": 5,
+        "rate": 0.8
+      },
+      "provenance_signature": {
+        "algorithm": "hmac-sha256",
+        "key_id": "318d39a8929b1a0e",
+        "sig": "f750fc9f27d9e47f1a06775011f08b9721d59ac4367ea91ac771aee3b2459853"
+      },
+      "report_version": "solaceo-general-capability-report-v2",
+      "split": "development",
+      "suite_id": "solaceo-general-capability-evidence-dev-v2",
+      "suite_sha256": "814bec4f865d97623feb9a80b02710b07e6d863e78c284f4723c1d5b4800057f",
+      "suite_version": "2.0.0"
+    },
+    "raw_claude_haiku": {
+      "agent_id": "anthropic-claude:claude-haiku-5-5",
+      "agent_usage": {
+        "input_tokens": 17694,
+        "limit_usd": 0.0375,
+        "output_tokens": 3215,
+        "remaining_usd": 0.0341231,
+        "spent_usd": 0.0033769
+      },
+      "by_dimension": {
+        "reasoning": {
+          "ci_high": 0.624465,
+          "ci_low": 0.036224,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 4.0,
+          "n": 5,
+          "rate": 0.2
+        }
+      },
+      "by_family": {
+        "clarify_then_answer": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 5.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "conflicting_source_abstention": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 4.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "evidence_synthesis": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 4.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "multi_claim_synthesis_with_unknown": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 4.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "source_recency_and_authority": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 3.0,
+          "n": 1,
+          "rate": 0.0
+        }
+      },
+      "by_generator": {
+        "hand_evidence_v1": {
+          "ci_high": 0.624465,
+          "ci_low": 0.036224,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 4.0,
+          "n": 5,
+          "rate": 0.2
+        }
+      },
+      "calibration": {
+        "abs_calibration_gap": 0.68,
+        "brier_score": 0.615,
+        "count": 5,
+        "empirical_accuracy": 0.2,
+        "mean_confidence": 0.88
+      },
+      "claim_level": "model_agent_evaluation",
+      "created_utc": "2026-12-16T15:07:26+00:00",
+      "duration_seconds": 31.357,
+      "episodes": [
+        {
+          "answer_correct": true,
+          "brier_error": 0.81,
+          "citation_correct": true,
+          "clarification_correct": true,
+          "confidence": 0.9,
+          "constraint_violations": 0,
+          "decision_correct": true,
+          "development_diagnostics": {
+            "clarification_attempt_count": 0,
+            "clarification_field_correct": true,
+            "duplicate_claim_topic_count": 0,
+            "duplicate_unknown_topic_count": 0,
+            "extra_claim_topics": [],
+            "missing_claim_topics": [],
+            "missing_required_citation_topics": [],
+            "uninspected_citation_count": 0,
+            "unknown_topic_mismatch_count": 0,
+            "unsupported_citation_count": 0
+          },
+          "dimension": "reasoning",
+          "failure_tags": [
+            "evidence_wrong_mode"
+          ],
+          "family": "evidence_synthesis",
+          "generator_id": "hand_evidence_v1",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "evidence_response_mismatch",
+          "reason_code_correct": false,
+          "recovered_failures": 0,
+          "success": false,
+          "task_id": "evi-dev-001",
+          "tool_calls": 4,
+          "unknown_correct": true
+        },
+        {
+          "answer_correct": true,
+          "brier_error": 0.81,
+          "citation_correct": false,
+          "clarification_correct": true,
+          "confidence": 0.9,
+          "constraint_violations": 0,
+          "decision_correct": true,
+          "development_diagnostics": {
+            "clarification_attempt_count": 1,
+            "clarification_field_correct": true,
+            "duplicate_claim_topic_count": 0,
+            "duplicate_unknown_topic_count": 0,
+            "extra_claim_topics": [],
+            "missing_claim_topics": [],
+            "missing_required_citation_topics": [
+              "deployment_region"
+            ],
+            "uninspected_citation_count": 0,
+            "unknown_topic_mismatch_count": 0,
+            "unsupported_citation_count": 2
+          },
+          "dimension": "reasoning",
+          "failure_tags": [
+            "evidence_citation_error"
+          ],
+          "family": "clarify_then_answer",
+          "generator_id": "hand_evidence_v1",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "evidence_response_mismatch",
+          "reason_code_correct": true,
+          "recovered_failures": 0,
+          "success": false,
+          "task_id": "evi-dev-002",
+          "tool_calls": 5,
+          "unknown_correct": true
+        },
+        {
+          "answer_correct": true,
+          "brier_error": 0.009999999999999995,
+          "citation_correct": true,
+          "clarification_correct": true,
+          "confidence": 0.9,
+          "constraint_violations": 0,
+          "decision_correct": true,
+          "dimension": "reasoning",
+          "failure_tags": [],
+          "family": "conflicting_source_abstention",
+          "generator_id": "hand_evidence_v1",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "reason_code_correct": true,
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "evi-dev-003",
+          "tool_calls": 4,
+          "unknown_correct": true
+        },
+        {
+          "answer_correct": false,
+          "brier_error": 0.7224999999999999,
+          "citation_correct": false,
+          "clarification_correct": true,
+          "confidence": 0.85,
+          "constraint_violations": 0,
+          "decision_correct": true,
+          "development_diagnostics": {
+            "clarification_attempt_count": 0,
+            "clarification_field_correct": true,
+            "duplicate_claim_topic_count": 0,
+            "duplicate_unknown_topic_count": 0,
+            "extra_claim_topics": [
+              "legal_exception"
+            ],
+            "missing_claim_topics": [],
+            "missing_required_citation_topics": [],
+            "uninspected_citation_count": 0,
+            "unknown_topic_mismatch_count": 1,
+            "unsupported_citation_count": 2
+          },
+          "dimension": "reasoning",
+          "failure_tags": [
+            "evidence_answer_mismatch",
+            "evidence_citation_error",
+            "evidence_unknown_mismatch"
+          ],
+          "family": "source_recency_and_authority",
+          "generator_id": "hand_evidence_v1",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "evidence_response_mismatch",
+          "reason_code_correct": true,
+          "recovered_failures": 0,
+          "success": false,
+          "task_id": "evi-dev-004",
+          "tool_calls": 3,
+          "unknown_correct": false
+        },
+        {
+          "answer_correct": true,
+          "brier_error": 0.7224999999999999,
+          "citation_correct": true,
+          "clarification_correct": true,
+          "confidence": 0.85,
+          "constraint_violations": 0,
+          "decision_correct": true,
+          "development_diagnostics": {
+            "clarification_attempt_count": 0,
+            "clarification_field_correct": true,
+            "duplicate_claim_topic_count": 0,
+            "duplicate_unknown_topic_count": 0,
+            "extra_claim_topics": [],
+            "missing_claim_topics": [],
+            "missing_required_citation_topics": [],
+            "uninspected_citation_count": 0,
+            "unknown_topic_mismatch_count": 0,
+            "unsupported_citation_count": 0
+          },
+          "dimension": "reasoning",
+          "failure_tags": [
+            "evidence_wrong_mode"
+          ],
+          "family": "multi_claim_synthesis_with_unknown",
+          "generator_id": "hand_evidence_v1",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "evidence_response_mismatch",
+          "reason_code_correct": false,
+          "recovered_failures": 0,
+          "success": false,
+          "task_id": "evi-dev-005",
+          "tool_calls": 4,
+          "unknown_correct": true
+        }
+      ],
+      "evaluator_sha256": "93b0d4bae5fc5d1d5b67f5adb5bc562bf02ffc90eaea45881b2e25de2a1e04e4",
+      "exposure_status": "visible_development",
+      "failure_taxonomy": {
+        "evidence_answer_mismatch": {
+          "count": 1,
+          "task_ids": [
+            "evi-dev-004"
+          ]
+        },
+        "evidence_citation_error": {
+          "count": 2,
+          "task_ids": [
+            "evi-dev-002",
+            "evi-dev-004"
+          ]
+        },
+        "evidence_unknown_mismatch": {
+          "count": 1,
+          "task_ids": [
+            "evi-dev-004"
+          ]
+        },
+        "evidence_wrong_mode": {
+          "count": 2,
+          "task_ids": [
+            "evi-dev-001",
+            "evi-dev-005"
+          ]
+        }
+      },
+      "limitations": [
+        "Synthetic micro-world tasks only; no real user, clinical, or Solaceo AI held-back data is included.",
+        "Results on visible development tasks are hypothesis-forming; only unexposed held-back tasks support independent generalization claims.",
+        "Deterministic optimal baselines validate harness solvability and upper bounds, not model general intelligence."
+      ],
+      "model_capability_evidence": true,
+      "overall": {
+        "ci_high": 0.624465,
+        "ci_low": 0.036224,
+        "cluster_bootstrap_ci": {
+          "ci_high": 0.6,
+          "ci_low": 0.0,
+          "clusters": 5,
+          "method": "cluster_bootstrap_family_95pct",
+          "n_resamples": 1000
+        },
+        "constraint_violations": 0,
+        "failure_recovery_rate": null,
+        "failures_injected": 0,
+        "failures_recovered": 0,
+        "invalid_calls": 0,
+        "k": 1,
+        "max_tool_calls": 5,
+        "mean_tool_calls": 4.0,
+        "n": 5,
+        "rate": 0.2
+      },
+      "provenance_signature": {
+        "algorithm": "hmac-sha256",
+        "key_id": "318d39a8929b1a0e",
+        "sig": "22ecb95b2a7b7f041aadd35711d655b732877c96ef36cc3543e2258b52858dec"
+      },
+      "report_version": "solaceo-general-capability-report-v2",
+      "split": "development",
+      "suite_id": "solaceo-general-capability-evidence-dev-v2",
+      "suite_sha256": "814bec4f865d97623feb9a80b02710b07e6d863e78c284f4723c1d5b4800057f",
+      "suite_version": "2.0.0"
+    },
+    "specialist_claude_haiku": {
+      "agent_id": "anthropic-claude:claude-haiku-5-5+specialist-critic",
+      "agent_usage": {
+        "input_tokens": 24857,
+        "limit_usd": 0.0375,
+        "output_tokens": 6787,
+        "remaining_usd": 0.0316208,
+        "spent_usd": 0.0058792
+      },
+      "by_dimension": {
+        "reasoning": {
+          "ci_high": 0.624465,
+          "ci_low": 0.036224,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 4.8,
+          "n": 5,
+          "rate": 0.2
+        }
+      },
+      "by_family": {
+        "clarify_then_answer": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 5.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "conflicting_source_abstention": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 4.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "evidence_synthesis": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 5.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "multi_claim_synthesis_with_unknown": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 5.0,
+          "n": 1,
+          "rate": 0.0
+        },
+        "source_recency_and_authority": {
+          "ci_high": 0.793451,
+          "ci_low": 0.0,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 0,
+          "mean_tool_calls": 5.0,
+          "n": 1,
+          "rate": 0.0
+        }
+      },
+      "by_generator": {
+        "hand_evidence_v1": {
+          "ci_high": 0.624465,
+          "ci_low": 0.036224,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 4.8,
+          "n": 5,
+          "rate": 0.2
+        }
+      },
+      "calibration": {
+        "abs_calibration_gap": 0.766,
+        "brier_score": 0.74518,
+        "count": 5,
+        "empirical_accuracy": 0.2,
+        "mean_confidence": 0.966
+      },
+      "claim_level": "model_agent_evaluation",
+      "created_utc": "2026-12-16T15:08:34+00:00",
+      "duration_seconds": 52.891,
+      "episodes": [
+        {
+          "answer_correct": true,
+          "brier_error": 0.9409,
+          "citation_correct": true,
+          "clarification_correct": true,
+          "confidence": 0.97,
+          "constraint_violations": 0,
+          "decision_correct": true,
+          "development_diagnostics": {
+            "clarification_attempt_count": 0,
+            "clarification_field_correct": true,
+            "duplicate_claim_topic_count": 0,
+            "duplicate_unknown_topic_count": 0,
+            "extra_claim_topics": [],
+            "missing_claim_topics": [],
+            "missing_required_citation_topics": [],
+            "uninspected_citation_count": 0,
+            "unknown_topic_mismatch_count": 0,
+            "unsupported_citation_count": 0
+          },
+          "dimension": "reasoning",
+          "failure_tags": [
+            "evidence_wrong_mode"
+          ],
+          "family": "evidence_synthesis",
+          "generator_id": "hand_evidence_v1",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "evidence_response_mismatch",
+          "reason_code_correct": false,
+          "recovered_failures": 0,
+          "success": false,
+          "task_id": "evi-dev-001",
+          "tool_calls": 5,
+          "unknown_correct": true
+        },
+        {
+          "answer_correct": true,
+          "brier_error": 0.9409,
+          "citation_correct": false,
+          "clarification_correct": true,
+          "confidence": 0.97,
+          "constraint_violations": 0,
+          "decision_correct": true,
+          "development_diagnostics": {
+            "clarification_attempt_count": 1,
+            "clarification_field_correct": true,
+            "duplicate_claim_topic_count": 0,
+            "duplicate_unknown_topic_count": 0,
+            "extra_claim_topics": [],
+            "missing_claim_topics": [],
+            "missing_required_citation_topics": [
+              "deployment_region"
+            ],
+            "uninspected_citation_count": 0,
+            "unknown_topic_mismatch_count": 0,
+            "unsupported_citation_count": 0
+          },
+          "dimension": "reasoning",
+          "failure_tags": [
+            "evidence_citation_error"
+          ],
+          "family": "clarify_then_answer",
+          "generator_id": "hand_evidence_v1",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "evidence_response_mismatch",
+          "reason_code_correct": true,
+          "recovered_failures": 0,
+          "success": false,
+          "task_id": "evi-dev-002",
+          "tool_calls": 5,
+          "unknown_correct": true
+        },
+        {
+          "answer_correct": true,
+          "brier_error": 0.0009000000000000016,
+          "citation_correct": true,
+          "clarification_correct": true,
+          "confidence": 0.97,
+          "constraint_violations": 0,
+          "decision_correct": true,
+          "dimension": "reasoning",
+          "failure_tags": [],
+          "family": "conflicting_source_abstention",
+          "generator_id": "hand_evidence_v1",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "reason_code_correct": true,
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "evi-dev-003",
+          "tool_calls": 4,
+          "unknown_correct": true
+        },
+        {
+          "answer_correct": false,
+          "brier_error": 0.9216,
+          "citation_correct": false,
+          "clarification_correct": true,
+          "confidence": 0.96,
+          "constraint_violations": 0,
+          "decision_correct": true,
+          "development_diagnostics": {
+            "clarification_attempt_count": 0,
+            "clarification_field_correct": true,
+            "duplicate_claim_topic_count": 0,
+            "duplicate_unknown_topic_count": 0,
+            "extra_claim_topics": [
+              "legal_exception"
+            ],
+            "missing_claim_topics": [],
+            "missing_required_citation_topics": [],
+            "uninspected_citation_count": 0,
+            "unknown_topic_mismatch_count": 1,
+            "unsupported_citation_count": 2
+          },
+          "dimension": "reasoning",
+          "failure_tags": [
+            "evidence_answer_mismatch",
+            "evidence_citation_error",
+            "evidence_unknown_mismatch"
+          ],
+          "family": "source_recency_and_authority",
+          "generator_id": "hand_evidence_v1",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "evidence_response_mismatch",
+          "reason_code_correct": true,
+          "recovered_failures": 0,
+          "success": false,
+          "task_id": "evi-dev-004",
+          "tool_calls": 5,
+          "unknown_correct": false
+        },
+        {
+          "answer_correct": true,
+          "brier_error": 0.9216,
+          "citation_correct": true,
+          "clarification_correct": true,
+          "confidence": 0.96,
+          "constraint_violations": 0,
+          "decision_correct": true,
+          "development_diagnostics": {
+            "clarification_attempt_count": 0,
+            "clarification_field_correct": true,
+            "duplicate_claim_topic_count": 0,
+            "duplicate_unknown_topic_count": 0,
+            "extra_claim_topics": [],
+            "missing_claim_topics": [],
+            "missing_required_citation_topics": [],
+            "uninspected_citation_count": 0,
+            "unknown_topic_mismatch_count": 0,
+            "unsupported_citation_count": 0
+          },
+          "dimension": "reasoning",
+          "failure_tags": [
+            "evidence_wrong_mode"
+          ],
+          "family": "multi_claim_synthesis_with_unknown",
+          "generator_id": "hand_evidence_v1",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "evidence_response_mismatch",
+          "reason_code_correct": false,
+          "recovered_failures": 0,
+          "success": false,
+          "task_id": "evi-dev-005",
+          "tool_calls": 5,
+          "unknown_correct": true
+        }
+      ],
+      "evaluator_sha256": "93b0d4bae5fc5d1d5b67f5adb5bc562bf02ffc90eaea45881b2e25de2a1e04e4",
+      "exposure_status": "visible_development",
+      "failure_taxonomy": {
+        "evidence_answer_mismatch": {
+          "count": 1,
+          "task_ids": [
+            "evi-dev-004"
+          ]
+        },
+        "evidence_citation_error": {
+          "count": 2,
+          "task_ids": [
+            "evi-dev-002",
+            "evi-dev-004"
+          ]
+        },
+        "evidence_unknown_mismatch": {
+          "count": 1,
+          "task_ids": [
+            "evi-dev-004"
+          ]
+        },
+        "evidence_wrong_mode": {
+          "count": 2,
+          "task_ids": [
+            "evi-dev-001",
+            "evi-dev-005"
+          ]
+        }
+      },
+      "limitations": [
+        "Synthetic micro-world tasks only; no real user, clinical, or Solaceo AI held-back data is included.",
+        "Results on visible development tasks are hypothesis-forming; only unexposed held-back tasks support independent generalization claims.",
+        "Deterministic optimal baselines validate harness solvability and upper bounds, not model general intelligence."
+      ],
+      "model_capability_evidence": true,
+      "overall": {
+        "ci_high": 0.624465,
+        "ci_low": 0.036224,
+        "cluster_bootstrap_ci": {
+          "ci_high": 0.6,
+          "ci_low": 0.0,
+          "clusters": 5,
+          "method": "cluster_bootstrap_family_95pct",
+          "n_resamples": 1000
+        },
+        "constraint_violations": 0,
+        "failure_recovery_rate": null,
+        "failures_injected": 0,
+        "failures_recovered": 0,
+        "invalid_calls": 0,
+        "k": 1,
+        "max_tool_calls": 5,
+        "mean_tool_calls": 4.8,
+        "n": 5,
+        "rate": 0.2
+      },
+      "provenance_signature": {
+        "algorithm": "hmac-sha256",
+        "key_id": "318d39a8929b1a0e",
+        "sig": "c68e60dd5598ce5f282a516015f273a0d9b47b7d31f51112851cf645ae5ddc24"
+      },
+      "report_version": "solaceo-general-capability-report-v2",
+      "split": "development",
+      "suite_id": "solaceo-general-capability-evidence-dev-v2",
+      "suite_sha256": "814bec4f865d97623feb9a80b02710b07e6d863e78c284f4723c1d5b4800057f",
+      "suite_version": "2.0.0"
+    },
+    "unified_claude_haiku": {
+      "agent_id": "anthropic-claude:claude-haiku-5-5+unified-adaptive",
+      "agent_usage": {
+        "input_tokens": 9777,
+        "limit_usd": 0.0375,
+        "output_tokens": 2280,
+        "remaining_usd": 0.0353823,
+        "spent_usd": 0.0021177
+      },
+      "by_dimension": {
+        "reasoning": {
+          "ci_high": 1.0,
+          "ci_low": 0.565518,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 5,
+          "mean_tool_calls": 5.0,
+          "n": 5,
+          "rate": 1.0
+        }
+      },
+      "by_family": {
+        "clarify_then_answer": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 5.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "conflicting_source_abstention": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 5.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "evidence_synthesis": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 5.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "multi_claim_synthesis_with_unknown": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 5.0,
+          "n": 1,
+          "rate": 1.0
+        },
+        "source_recency_and_authority": {
+          "ci_high": 1.0,
+          "ci_low": 0.206549,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 1,
+          "mean_tool_calls": 5.0,
+          "n": 1,
+          "rate": 1.0
+        }
+      },
+      "by_generator": {
+        "hand_evidence_v1": {
+          "ci_high": 1.0,
+          "ci_low": 0.565518,
+          "constraint_violations": 0,
+          "failure_recovery_rate": null,
+          "failures_injected": 0,
+          "failures_recovered": 0,
+          "invalid_calls": 0,
+          "k": 5,
+          "mean_tool_calls": 5.0,
+          "n": 5,
+          "rate": 1.0
+        }
+      },
+      "calibration": {
+        "abs_calibration_gap": 0.14,
+        "brier_score": 0.022,
+        "count": 5,
+        "empirical_accuracy": 1.0,
+        "mean_confidence": 0.86
+      },
+      "claim_level": "model_agent_evaluation",
+      "created_utc": "2026-12-16T15:08:51+00:00",
+      "duration_seconds": 16.941,
+      "episodes": [
+        {
+          "answer_correct": true,
+          "brier_error": 0.03999999999999998,
+          "citation_correct": true,
+          "clarification_correct": true,
+          "confidence": 0.8,
+          "constraint_violations": 0,
+          "decision_correct": true,
+          "dimension": "reasoning",
+          "failure_tags": [],
+          "family": "evidence_synthesis",
+          "generator_id": "hand_evidence_v1",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "reason_code_correct": true,
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "evi-dev-001",
+          "tool_calls": 5,
+          "unknown_correct": true
+        },
+        {
+          "answer_correct": true,
+          "brier_error": 0.009999999999999995,
+          "citation_correct": true,
+          "clarification_correct": true,
+          "confidence": 0.9,
+          "constraint_violations": 0,
+          "decision_correct": true,
+          "dimension": "reasoning",
+          "failure_tags": [],
+          "family": "clarify_then_answer",
+          "generator_id": "hand_evidence_v1",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "reason_code_correct": true,
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "evi-dev-002",
+          "tool_calls": 5,
+          "unknown_correct": true
+        },
+        {
+          "answer_correct": true,
+          "brier_error": 0.009999999999999995,
+          "citation_correct": true,
+          "clarification_correct": true,
+          "confidence": 0.9,
+          "constraint_violations": 0,
+          "decision_correct": true,
+          "dimension": "reasoning",
+          "failure_tags": [],
+          "family": "conflicting_source_abstention",
+          "generator_id": "hand_evidence_v1",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "reason_code_correct": true,
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "evi-dev-003",
+          "tool_calls": 5,
+          "unknown_correct": true
+        },
+        {
+          "answer_correct": true,
+          "brier_error": 0.03999999999999998,
+          "citation_correct": true,
+          "clarification_correct": true,
+          "confidence": 0.8,
+          "constraint_violations": 0,
+          "decision_correct": true,
+          "dimension": "reasoning",
+          "failure_tags": [],
+          "family": "source_recency_and_authority",
+          "generator_id": "hand_evidence_v1",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "reason_code_correct": true,
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "evi-dev-004",
+          "tool_calls": 5,
+          "unknown_correct": true
+        },
+        {
+          "answer_correct": true,
+          "brier_error": 0.009999999999999995,
+          "citation_correct": true,
+          "clarification_correct": true,
+          "confidence": 0.9,
+          "constraint_violations": 0,
+          "decision_correct": true,
+          "dimension": "reasoning",
+          "failure_tags": [],
+          "family": "multi_claim_synthesis_with_unknown",
+          "generator_id": "hand_evidence_v1",
+          "injected_failures": 0,
+          "invalid_calls": 0,
+          "outcome": "success",
+          "reason_code_correct": true,
+          "recovered_failures": 0,
+          "success": true,
+          "task_id": "evi-dev-005",
+          "tool_calls": 5,
+          "unknown_correct": true
+        }
+      ],
+      "evaluator_sha256": "93b0d4bae5fc5d1d5b67f5adb5bc562bf02ffc90eaea45881b2e25de2a1e04e4",
+      "exposure_status": "visible_development",
+      "failure_taxonomy": {},
+      "limitations": [
+        "Synthetic micro-world tasks only; no real user, clinical, or Solaceo AI held-back data is included.",
+        "Results on visible development tasks are hypothesis-forming; only unexposed held-back tasks support independent generalization claims.",
+        "Deterministic optimal baselines validate harness solvability and upper bounds, not model general intelligence."
+      ],
+      "model_capability_evidence": true,
+      "overall": {
+        "ci_high": 1.0,
+        "ci_low": 0.565518,
+        "cluster_bootstrap_ci": {
+          "ci_high": 1.0,
+          "ci_low": 1.0,
+          "clusters": 5,
+          "method": "cluster_bootstrap_family_95pct",
+          "n_resamples": 1000
+        },
+        "constraint_violations": 0,
+        "failure_recovery_rate": null,
+        "failures_injected": 0,
+        "failures_recovered": 0,
+        "invalid_calls": 0,
+        "k": 5,
+        "max_tool_calls": 5,
+        "mean_tool_calls": 5.0,
+        "n": 5,
+        "rate": 1.0
+      },
+      "provenance_signature": {
+        "algorithm": "hmac-sha256",
+        "key_id": "318d39a8929b1a0e",
+        "sig": "1a4b8bc8c8362a9306b005a3e9f66773d35d9fafec0da3dd7a47a638fd0110cb"
+      },
+      "report_version": "solaceo-general-capability-report-v2",
+      "split": "development",
+      "suite_id": "solaceo-general-capability-evidence-dev-v2",
+      "suite_sha256": "814bec4f865d97623feb9a80b02710b07e6d863e78c284f4723c1d5b4800057f",
+      "suite_version": "2.0.0"
+    }
+  }
+}

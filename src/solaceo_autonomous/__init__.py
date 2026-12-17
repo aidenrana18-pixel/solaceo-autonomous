@@ -1,1 +1,1 @@
-"""Solaceo Autonomous: governed self-improvement engine for Solaceo AI."""
+"""Solaceo Autonomous: an early, governed general intelligence research program."""

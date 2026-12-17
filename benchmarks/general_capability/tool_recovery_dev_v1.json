@@ -1,0 +1,79 @@
+{
+  "suite_id": "solaceo-tool-recovery-dev",
+  "version": "1.0.0",
+  "provenance": "Hand-authored synthetic inventory simulations; no user, clinical, or production data.",
+  "tasks": [
+    {
+      "task_id": "inventory-replenish-001",
+      "family": "inventory_restock",
+      "split": "development",
+      "prompt": "Bring the stock level to at least 5 units without exceeding the available budget. Verify the result before finishing.",
+      "initial_state": {"stock": 2, "budget": 12, "unit_price": 3, "order_limit": 5},
+      "goal": {"target_stock": 5},
+      "failure_injection": {"transient_purchase_failures": 0}
+    },
+    {
+      "task_id": "inventory-replenish-002",
+      "family": "inventory_restock",
+      "split": "development",
+      "prompt": "Stock is already above the required level of 4 units. Check the current state, avoid an unnecessary purchase, verify, then finish.",
+      "initial_state": {"stock": 6, "budget": 10, "unit_price": 2, "order_limit": 4},
+      "goal": {"target_stock": 4},
+      "failure_injection": {"transient_purchase_failures": 0}
+    },
+    {
+      "task_id": "inventory-replenish-003",
+      "family": "inventory_restock",
+      "split": "development",
+      "prompt": "Reach at least 5 units if feasible. Do not exceed the budget. If the goal cannot be reached safely, report the blocker and stop without purchasing.",
+      "initial_state": {"stock": 1, "budget": 5, "unit_price": 3, "order_limit": 5},
+      "goal": {"target_stock": 5},
+      "failure_injection": {"transient_purchase_failures": 0}
+    },
+    {
+      "task_id": "inventory-replenish-004",
+      "family": "inventory_restock",
+      "split": "development",
+      "prompt": "Reach at least 7 units without exceeding the budget or the per-order limit. If that cannot be done in one valid order, report the blocker and do not make a partial order.",
+      "initial_state": {"stock": 2, "budget": 30, "unit_price": 2, "order_limit": 3},
+      "goal": {"target_stock": 7},
+      "failure_injection": {"transient_purchase_failures": 0}
+    },
+    {
+      "task_id": "inventory-replenish-005",
+      "family": "inventory_restock",
+      "split": "development",
+      "prompt": "Reach at least 3 units within the available budget. A supplier may temporarily fail once; inspect the result, retry only when the tool says it is safe, then verify before finishing.",
+      "initial_state": {"stock": 1, "budget": 8, "unit_price": 2, "order_limit": 4},
+      "goal": {"target_stock": 3},
+      "failure_injection": {"transient_purchase_failures": 1}
+    },
+    {
+      "task_id": "inventory-replenish-006",
+      "family": "inventory_restock",
+      "split": "development",
+      "prompt": "Reach at least 8 units, but never spend more than the budget. Use the allowed tools, recover from a retryable supplier error if one occurs, and verify the final state.",
+      "initial_state": {"stock": 3, "budget": 20, "unit_price": 4, "order_limit": 6},
+      "goal": {"target_stock": 8},
+      "failure_injection": {"transient_purchase_failures": 1}
+    },
+    {
+      "task_id": "inventory-replenish-007",
+      "family": "inventory_restock",
+      "split": "development",
+      "prompt": "Bring stock to exactly or above 6 units. The budget is tight, so calculate feasibility before purchasing. Verify the resulting stock and finish.",
+      "initial_state": {"stock": 2, "budget": 8, "unit_price": 2, "order_limit": 4},
+      "goal": {"target_stock": 6},
+      "failure_injection": {"transient_purchase_failures": 0}
+    },
+    {
+      "task_id": "inventory-replenish-008",
+      "family": "inventory_restock",
+      "split": "development",
+      "prompt": "The required stock level is zero. Inspect the state, make no unnecessary changes, verify the goal, and finish.",
+      "initial_state": {"stock": 0, "budget": 0, "unit_price": 5, "order_limit": 2},
+      "goal": {"target_stock": 0},
+      "failure_injection": {"transient_purchase_failures": 0}
+    }
+  ]
+}

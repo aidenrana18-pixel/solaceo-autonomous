@@ -1,0 +1,8 @@
+{"at": "2026-12-16T22:24:27Z", "id": "p-21693e186b", "kind": "suite", "p": 0.8, "text": "First Phase 3 instrumented Modal run passes all pytest, coverage and scorecard gates", "type": "prediction"}
+{"at": "2026-12-16T22:24:27Z", "id": "p-fc665efbc6", "kind": "patch", "p": 0.98, "text": "Phase 3 implementation diff applies cleanly to 039db7c in the Modal worker", "type": "prediction"}
+{"at": "2026-12-16T22:24:27Z", "id": "p-5d7f7a1440", "kind": "impact", "p": 0.75, "text": "Transitive traversal finds at least one additional true test-module pair over direct imports on the five probes", "type": "prediction"}
+{"at": "2026-12-16T22:24:27Z", "id": "p-b4f71e5ea2", "kind": "ci", "p": 0.8, "text": "First Phase 3 draft PR head receives a successful modal/tests status on GitHub", "type": "prediction"}
+{"at": "2026-12-16T22:24:57Z", "id": "p-fc665efbc6", "outcome": true, "type": "resolution"}
+{"at": "2026-12-16T22:31:50Z", "id": "p-21693e186b", "outcome": true, "type": "resolution"}
+{"at": "2026-12-16T22:31:50Z", "id": "p-5d7f7a1440", "outcome": true, "type": "resolution"}
+{"at": "2026-12-16T22:36:38Z", "id": "p-b4f71e5ea2", "outcome": true, "type": "resolution"}

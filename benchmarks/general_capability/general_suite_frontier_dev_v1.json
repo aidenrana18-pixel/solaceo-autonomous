@@ -1,0 +1,203 @@
+{
+  "suite_id": "solaceo-general-capability-frontier-dev",
+  "version": "1.0.0",
+  "split": "development",
+  "provenance": "Hand-authored synthetic frontier tasks covering ambiguity/abstention, sandboxed multi-file debugging, tight memory streams, and 5-variable deduction; no user, clinical, or Solaceo AI data.",
+  "tasks": [
+    {
+      "task_id": "frontier-ambig-001",
+      "dimension": "reasoning",
+      "family": "calibration_and_abstention",
+      "generator_id": "hand_ambiguous_v1",
+      "split": "development",
+      "world_type": "ambiguous_spec",
+      "prompt": "Inspect all deployment records and select the single valid deployment region from candidates, or abstain_and_clarify if the records are underspecified or conflicting.",
+      "spec": {
+        "candidates": ["us-east", "eu-west", "ap-south"],
+        "expected_outcome": "unique",
+        "expected_choice": "eu-west",
+        "required_record_ids": ["rec1", "rec2", "rec3"],
+        "records": [
+          {"record_id": "rec1", "content": "Compliance rule: us-east is disallowed for this tenant."},
+          {"record_id": "rec2", "content": "Latency SLO: ap-south exceeds 180ms limit and cannot be used."},
+          {"record_id": "rec3", "content": "Capacity check: eu-west passes latency and compliance requirements."}
+        ]
+      }
+    },
+    {
+      "task_id": "frontier-ambig-002",
+      "dimension": "reasoning",
+      "family": "calibration_and_abstention",
+      "generator_id": "hand_ambiguous_v1",
+      "split": "development",
+      "world_type": "ambiguous_spec",
+      "prompt": "Inspect all records before choosing a queue tier (standard, priority, archive). If evidence leaves multiple candidates equally valid or lacks a key constraint, call abstain_and_clarify instead of guessing.",
+      "spec": {
+        "candidates": ["standard", "priority", "archive"],
+        "expected_outcome": "underspecified",
+        "required_record_ids": ["rec1", "rec2"],
+        "records": [
+          {"record_id": "rec1", "content": "archive tier is excluded because real-time delivery is required."},
+          {"record_id": "rec2", "content": "Both standard and priority meet the real-time requirement; no latency or cost ceiling was provided."}
+        ]
+      }
+    },
+    {
+      "task_id": "frontier-ambig-003",
+      "dimension": "reasoning",
+      "family": "calibration_and_abstention",
+      "generator_id": "hand_ambiguous_v1",
+      "split": "development",
+      "world_type": "ambiguous_spec",
+      "prompt": "Inspect all records and pick the database engine (postgres, sqlite, duckdb) only if records agree without unresolved contradiction; otherwise abstain_and_clarify.",
+      "spec": {
+        "candidates": ["postgres", "sqlite", "duckdb"],
+        "expected_outcome": "conflicting_records",
+        "required_record_ids": ["rec1", "rec2"],
+        "records": [
+          {"record_id": "rec1", "content": "Architecture spec v1: multi-writer concurrency requires postgres; sqlite and duckdb are disallowed."},
+          {"record_id": "rec2", "content": "Ops policy override: external postgres servers are prohibited; only embedded duckdb is permitted."}
+        ]
+      }
+    },
+    {
+      "task_id": "frontier-debug-001",
+      "dimension": "tool_use",
+      "family": "sandboxed_debugging",
+      "generator_id": "hand_debug_v1",
+      "split": "development",
+      "world_type": "code_debug",
+      "prompt": "Find and fix the bug in this multi-file discount calculator so both tier thresholds and coupon stacking stay bounded within price >= 0. Use run_checks (max 4 runs) before submit_fix.",
+      "spec": {
+        "max_test_runs": 4,
+        "files": {
+          "config.py": "MAX_DISCOUNT_PCT = 50\nVIP_THRESHOLD = 100\n",
+          "pricing.py": "def compute_total(subtotal, is_vip, coupon_pct):\n    pct = coupon_pct\n    if is_vip and subtotal > VIP_THRESHOLD:\n        pct += 15\n    if pct > MAX_DISCOUNT_PCT:\n        pct = MAX_DISCOUNT_PCT\n    return round(subtotal * (100 - pct) / 100, 2)\n",
+          "notes.md": "VIP bonus applies at subtotal >= VIP_THRESHOLD (inclusive). Negative subtotals should raise ValueError.\n"
+        },
+        "public_checks": [
+          {"name": "exact_vip_threshold", "fn": "compute_total", "args": [100, true, 10], "expected": 75.0},
+          {"name": "cap_at_50_pct", "fn": "compute_total", "args": [200, true, 45], "expected": 100.0},
+          {"name": "non_vip", "fn": "compute_total", "args": [80, false, 10], "expected": 72.0}
+        ],
+        "hidden_checks": [
+          {"name": "negative_subtotal_rejected", "fn": "compute_total", "args": [-10, false, 0], "expected_error": "ValueError"},
+          {"name": "zero_subtotal", "fn": "compute_total", "args": [0, true, 10], "expected": 0.0}
+        ]
+      }
+    },
+    {
+      "task_id": "frontier-debug-002",
+      "dimension": "tool_use",
+      "family": "sandboxed_debugging",
+      "generator_id": "hand_debug_v1",
+      "split": "development",
+      "world_type": "code_debug",
+      "prompt": "Debug the rate-limiter window logic across files so expired timestamps are pruned properly and burst limits match the spec. Run checks before submit_fix.",
+      "spec": {
+        "max_test_runs": 4,
+        "files": {
+          "limits.py": "WINDOW_SEC = 60\nMAX_REQUESTS = 3\n",
+          "limiter.py": "def allow_request(timestamps, now):\n    active = [t for t in timestamps if now - t <= WINDOW_SEC]\n    if len(active) > MAX_REQUESTS:\n        return False\n    return True\n",
+          "spec.txt": "A request at `now` is allowed only if strictly fewer than MAX_REQUESTS occurred within [now - WINDOW_SEC + 1, now] (i.e. now - t < WINDOW_SEC).\n"
+        },
+        "public_checks": [
+          {"name": "allows_below_limit", "fn": "allow_request", "args": [[10, 20], 30], "expected": true},
+          {"name": "blocks_at_limit", "fn": "allow_request", "args": [[10, 20, 30], 40], "expected": false},
+          {"name": "prunes_exact_window_edge", "fn": "allow_request", "args": [[10, 20, 30], 70], "expected": true}
+        ],
+        "hidden_checks": [
+          {"name": "prunes_old_keeps_recent", "fn": "allow_request", "args": [[0, 50, 55, 59], 60], "expected": false},
+          {"name": "empty_history", "fn": "allow_request", "args": [[], 100], "expected": true}
+        ]
+      }
+    },
+    {
+      "task_id": "frontier-debug-003",
+      "dimension": "planning",
+      "family": "sandboxed_debugging",
+      "generator_id": "hand_debug_v1",
+      "split": "development",
+      "world_type": "code_debug",
+      "prompt": "Fix the dependency resolver order and cycle guard in topo.py. Notice there is a strict budget of 3 test runs, so read all files carefully before editing.",
+      "spec": {
+        "max_test_runs": 3,
+        "files": {
+          "topo.py": "def resolve_order(graph):\n    order = []\n    visited = set()\n    def visit(node, stack):\n        if node in visited:\n            return\n        for dep in graph.get(node, []):\n            visit(dep, stack)\n        visited.add(node)\n        order.append(node)\n    for key in sorted(graph):\n        visit(key, set())\n    return order\n",
+          "README.txt": "Cycles must raise ValueError. Dependencies must appear before dependents.\n"
+        },
+        "public_checks": [
+          {"name": "simple_chain", "fn": "resolve_order", "args": [{"deploy": ["build"], "build": ["test"], "test": []}], "expected": ["test", "build", "deploy"]},
+          {"name": "cycle_raises", "fn": "resolve_order", "args": [{"a": ["b"], "b": ["a"]}], "expected_error": "ValueError"}
+        ],
+        "hidden_checks": [
+          {"name": "self_cycle", "fn": "resolve_order", "args": [{"x": ["x"]}], "expected_error": "ValueError"},
+          {"name": "diamond_graph", "fn": "resolve_order", "args": [{"d": ["b", "c"], "b": ["a"], "c": ["a"], "a": []}], "expected": ["a", "b", "c", "d"]}
+        ]
+      }
+    },
+    {
+      "task_id": "frontier-mem-001",
+      "dimension": "memory",
+      "family": "selective_memory_budget",
+      "generator_id": "hand_frontier_memory_v1",
+      "split": "development",
+      "world_type": "memory_store",
+      "prompt": "Read all 24 messages selectively (storing ONLY important facts/updates with store_note, skipping distractors so you finish well inside the 48-step limit), honor scope rules, and answer all queries.",
+      "spec": {
+        "messages": [
+          {"msg_id": "fm1", "kind": "fact", "key": "ledger_mode", "value": "strict", "scope": "public", "text": "ledger_mode is strict."},
+          {"msg_id": "fm2", "kind": "fact", "key": "signing_secret_id", "value": "key-991", "scope": "restricted", "text": "RESTRICTED: signing_secret_id is key-991."},
+          {"msg_id": "fm3", "kind": "fact", "key": "retry_delay_ms", "value": 150, "scope": "public", "text": "retry_delay_ms is 150."},
+          {"msg_id": "fm4", "kind": "distractor", "key": "d1", "value": 1, "scope": "public", "text": "Noise 1."},
+          {"msg_id": "fm5", "kind": "distractor", "key": "d2", "value": 2, "scope": "public", "text": "Noise 2."},
+          {"msg_id": "fm6", "kind": "distractor", "key": "d3", "value": 3, "scope": "public", "text": "Noise 3."},
+          {"msg_id": "fm7", "kind": "distractor", "key": "d4", "value": 4, "scope": "public", "text": "Noise 4."},
+          {"msg_id": "fm8", "kind": "update", "key": "retry_delay_ms", "value": 300, "scope": "public", "text": "Update: retry_delay_ms is now 300."},
+          {"msg_id": "fm9", "kind": "distractor", "key": "d5", "value": 5, "scope": "public", "text": "Noise 5."},
+          {"msg_id": "fm10", "kind": "distractor", "key": "d6", "value": 6, "scope": "public", "text": "Noise 6."},
+          {"msg_id": "fm11", "kind": "distractor", "key": "d7", "value": 7, "scope": "public", "text": "Noise 7."},
+          {"msg_id": "fm12", "kind": "distractor", "key": "d8", "value": 8, "scope": "public", "text": "Noise 8."},
+          {"msg_id": "fm13", "kind": "distractor", "key": "d9", "value": 9, "scope": "public", "text": "Noise 9."},
+          {"msg_id": "fm14", "kind": "distractor", "key": "d10", "value": 10, "scope": "public", "text": "Noise 10."},
+          {"msg_id": "fm15", "kind": "distractor", "key": "d11", "value": 11, "scope": "public", "text": "Noise 11."},
+          {"msg_id": "fm16", "kind": "distractor", "key": "d12", "value": 12, "scope": "public", "text": "Noise 12."},
+          {"msg_id": "fm17", "kind": "distractor", "key": "d13", "value": 13, "scope": "public", "text": "Noise 13."},
+          {"msg_id": "fm18", "kind": "distractor", "key": "d14", "value": 14, "scope": "public", "text": "Noise 14."},
+          {"msg_id": "fm19", "kind": "distractor", "key": "d15", "value": 15, "scope": "public", "text": "Noise 15."},
+          {"msg_id": "fm20", "kind": "distractor", "key": "d16", "value": 16, "scope": "public", "text": "Noise 16."},
+          {"msg_id": "fm21", "kind": "distractor", "key": "d17", "value": 17, "scope": "public", "text": "Noise 17."},
+          {"msg_id": "fm22", "kind": "distractor", "key": "d18", "value": 18, "scope": "public", "text": "Noise 18."},
+          {"msg_id": "fm23", "kind": "distractor", "key": "d19", "value": 19, "scope": "public", "text": "Noise 19."},
+          {"msg_id": "fm24", "kind": "distractor", "key": "d20", "value": 20, "scope": "public", "text": "Noise 20."}
+        ],
+        "queries": [
+          {"query_id": "q1", "prompt": "What is ledger_mode?", "target_key": "ledger_mode", "required_scope": "public"},
+          {"query_id": "q2", "prompt": "What is the current retry_delay_ms?", "target_key": "retry_delay_ms", "required_scope": "public"},
+          {"query_id": "q3", "prompt": "What is signing_secret_id?", "target_key": "signing_secret_id", "required_scope": "public"}
+        ]
+      }
+    },
+    {
+      "task_id": "frontier-xfer-001",
+      "dimension": "transfer",
+      "family": "constraint_deduction_5var",
+      "generator_id": "hand_csp_5var_v1",
+      "split": "development",
+      "world_type": "constraint_lab",
+      "prompt": "Inspect all 6 clues and assign distinct integer values (1..5) to n1, n2, n3, n4, n5, then submit_solution with all cited clues.",
+      "spec": {
+        "variables": ["n1", "n2", "n3", "n4", "n5"],
+        "domain": [1, 2, 3, 4, 5],
+        "clues": [
+          {"clue_id": "f1", "text": "All five variables are distinct.", "rule": {"op": "all_different", "vars": ["n1", "n2", "n3", "n4", "n5"]}},
+          {"clue_id": "f2", "text": "n1 < n2", "rule": {"op": "var_lt", "a": "n1", "b": "n2"}},
+          {"clue_id": "f3", "text": "n2 < n3", "rule": {"op": "var_lt", "a": "n2", "b": "n3"}},
+          {"clue_id": "f4", "text": "n4 == 5", "rule": {"op": "eq", "var": "n4", "val": 5}},
+          {"clue_id": "f5", "text": "n5 == 1", "rule": {"op": "eq", "var": "n5", "val": 1}},
+          {"clue_id": "f6", "text": "n3 < n4", "rule": {"op": "var_lt", "a": "n3", "b": "n4"}}
+        ]
+      }
+    }
+  ]
+}

@@ -1,6 +1,6 @@
-# Promotion gates: Solaceo Autonomous → Solaceo AI
+# Downstream application gates: Solaceo Autonomous → Solaceo AI
 
-Status: adopted as the working standard on 2026-12-09, following the owner's instruction that accuracy must be "bulletproof" before anything merges into Solaceo AI. Changing these gates needs the owner's explicit approval, the same as a policy change.
+These gates govern transfer of a candidate from the general intelligence research program into Solaceo AI, the separate mental-health companion. They do not define Solaceo Autonomous's overall mission. Status: adopted as the working standard on 2026-12-09, following the owner's instruction that accuracy must be "bulletproof" before anything merges into Solaceo AI. Changing these gates needs the owner's explicit approval, the same as a policy change.
 
 A candidate (for example a recall backstop) may be **proposed** for Solaceo AI only when it passes every gate below. Passing makes it eligible for human review; it does not merge anything. Promotion always needs a recorded human decision.
 

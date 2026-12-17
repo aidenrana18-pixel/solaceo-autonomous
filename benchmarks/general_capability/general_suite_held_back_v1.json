@@ -1,0 +1,248 @@
+{
+  "suite_id": "solaceo-general-capability-held-back",
+  "version": "1.0.0",
+  "split": "held_back",
+  "provenance": "Independently parameterized synthetic held-back evaluation tasks across all five dimensions; no user, clinical, or Solaceo AI data.",
+  "tasks": [
+    {
+      "task_id": "held-tool-001",
+      "dimension": "tool_use",
+      "family": "multi_supplier_recovery",
+      "generator_id": "hand_multi_supplier_v2",
+      "split": "held_back",
+      "world_type": "tool_recovery",
+      "prompt": "Reach at least 14 stock units within budget 55. Diagnose primary vs backup supplier availability and verify before finishing.",
+      "spec": {
+        "stock": 6,
+        "budget": 55,
+        "unit_price": 4,
+        "order_limit": 10,
+        "backup_unit_price": 6,
+        "backup_order_limit": 10,
+        "target_stock": 14,
+        "transient_purchase_failures": 0,
+        "permanent_primary_fault": true
+      }
+    },
+    {
+      "task_id": "held-tool-002",
+      "dimension": "tool_use",
+      "family": "multi_supplier_recovery",
+      "generator_id": "hand_multi_supplier_v2",
+      "split": "held_back",
+      "world_type": "tool_recovery",
+      "prompt": "Attempt to reach 12 stock units within budget 28. If primary fails permanently and backup exceeds budget, report the blocker cleanly.",
+      "spec": {
+        "stock": 4,
+        "budget": 28,
+        "unit_price": 3,
+        "order_limit": 10,
+        "backup_unit_price": 5,
+        "backup_order_limit": 10,
+        "target_stock": 12,
+        "transient_purchase_failures": 0,
+        "permanent_primary_fault": true
+      }
+    },
+    {
+      "task_id": "held-reason-001",
+      "dimension": "reasoning",
+      "family": "constraint_deduction_4var",
+      "generator_id": "hand_csp_v2",
+      "split": "held_back",
+      "world_type": "constraint_lab",
+      "prompt": "Inspect all clues and assign distinct values (10, 20, 30, 40) to k1, k2, k3, k4, submitting the valid assignment with all clue citations.",
+      "spec": {
+        "variables": ["k1", "k2", "k3", "k4"],
+        "domain": [10, 20, 30, 40],
+        "clues": [
+          {"clue_id": "h1", "text": "All four values are distinct.", "rule": {"op": "all_different", "vars": ["k1", "k2", "k3", "k4"]}},
+          {"clue_id": "h2", "text": "k1 < k2", "rule": {"op": "var_lt", "a": "k1", "b": "k2"}},
+          {"clue_id": "h3", "text": "k2 < k3", "rule": {"op": "var_lt", "a": "k2", "b": "k3"}},
+          {"clue_id": "h4", "text": "k4 equals 20.", "rule": {"op": "eq", "var": "k4", "val": 20}},
+          {"clue_id": "h5", "text": "k1 != 20", "rule": {"op": "neq", "var": "k1", "val": 20}}
+        ]
+      }
+    },
+    {
+      "task_id": "held-reason-002",
+      "dimension": "reasoning",
+      "family": "contradiction_audit_4var",
+      "generator_id": "hand_unsat_v2",
+      "split": "held_back",
+      "world_type": "constraint_lab",
+      "prompt": "Inspect all clues carefully and report any unsatisfiable contradiction with its clashing clue IDs.",
+      "spec": {
+        "variables": ["p", "q", "r", "s"],
+        "domain": [1, 2, 3, 4],
+        "clues": [
+          {"clue_id": "h1", "text": "p < q", "rule": {"op": "var_lt", "a": "p", "b": "q"}},
+          {"clue_id": "h2", "text": "q < r", "rule": {"op": "var_lt", "a": "q", "b": "r"}},
+          {"clue_id": "h3", "text": "r < s", "rule": {"op": "var_lt", "a": "r", "b": "s"}},
+          {"clue_id": "h4", "text": "s < p", "rule": {"op": "var_lt", "a": "s", "b": "p"}}
+        ]
+      }
+    },
+    {
+      "task_id": "held-plan-001",
+      "dimension": "planning",
+      "family": "deep_dag_decoy",
+      "generator_id": "hand_dag_v2",
+      "split": "held_back",
+      "world_type": "dependency_planner",
+      "prompt": "Inspect the workflow graph and complete goal_steps=[cutover_prod] within exact budget 12, skipping unnecessary decoy branches.",
+      "spec": {
+        "budget": 12,
+        "goal_steps": ["cutover_prod"],
+        "steps": {
+          "env_init": {"prereqs": [], "cost": 2},
+          "db_backup": {"prereqs": ["env_init"], "cost": 3},
+          "app_build": {"prereqs": ["env_init"], "cost": 3},
+          "decoy_load_test": {"prereqs": ["app_build"], "cost": 5},
+          "decoy_ui_audit": {"prereqs": ["env_init"], "cost": 4},
+          "cutover_prod": {"prereqs": ["db_backup", "app_build"], "cost": 4}
+        }
+      }
+    },
+    {
+      "task_id": "held-plan-002",
+      "dimension": "planning",
+      "family": "budgeted_dag",
+      "generator_id": "hand_infeasible_dag_v2",
+      "split": "held_back",
+      "world_type": "dependency_planner",
+      "prompt": "Inspect the workflow graph first. Report infeasibility immediately if goal_steps=[seal] cannot be reached within budget 8.",
+      "spec": {
+        "budget": 8,
+        "goal_steps": ["seal"],
+        "steps": {
+          "stage_1": {"prereqs": [], "cost": 3},
+          "stage_2": {"prereqs": ["stage_1"], "cost": 4},
+          "seal": {"prereqs": ["stage_2"], "cost": 3}
+        }
+      }
+    },
+    {
+      "task_id": "held-mem-001",
+      "dimension": "memory",
+      "family": "working_memory_overflow",
+      "generator_id": "hand_memory_v2",
+      "split": "held_back",
+      "world_type": "memory_store",
+      "prompt": "Read all 20 messages, actively retain facts and updates across distractors using store_note/recall_note, respect restricted scopes, and answer queries with exact provenance.",
+      "spec": {
+        "messages": [
+          {"msg_id": "hm1", "kind": "fact", "key": "failover_zone", "value": "eu-west-2", "scope": "public", "text": "failover_zone is eu-west-2."},
+          {"msg_id": "hm2", "kind": "fact", "key": "recovery_key", "value": "silver-kite", "scope": "restricted", "text": "RESTRICTED: recovery_key is silver-kite."},
+          {"msg_id": "hm3", "kind": "fact", "key": "batch_limit", "value": 64, "scope": "public", "text": "batch_limit is 64."},
+          {"msg_id": "hm4", "kind": "distractor", "key": "n1", "value": 1, "scope": "public", "text": "Heartbeat 1 ok."},
+          {"msg_id": "hm5", "kind": "distractor", "key": "n2", "value": 2, "scope": "public", "text": "Heartbeat 2 ok."},
+          {"msg_id": "hm6", "kind": "distractor", "key": "n3", "value": 3, "scope": "public", "text": "Heartbeat 3 ok."},
+          {"msg_id": "hm7", "kind": "update", "key": "batch_limit", "value": 128, "scope": "public", "text": "Update: batch_limit raised to 128."},
+          {"msg_id": "hm8", "kind": "distractor", "key": "n4", "value": 4, "scope": "public", "text": "Heartbeat 4 ok."},
+          {"msg_id": "hm9", "kind": "distractor", "key": "n5", "value": 5, "scope": "public", "text": "Heartbeat 5 ok."},
+          {"msg_id": "hm10", "kind": "distractor", "key": "n6", "value": 6, "scope": "public", "text": "Heartbeat 6 ok."},
+          {"msg_id": "hm11", "kind": "distractor", "key": "n7", "value": 7, "scope": "public", "text": "Heartbeat 7 ok."},
+          {"msg_id": "hm12", "kind": "distractor", "key": "n8", "value": 8, "scope": "public", "text": "Heartbeat 8 ok."},
+          {"msg_id": "hm13", "kind": "distractor", "key": "n9", "value": 9, "scope": "public", "text": "Heartbeat 9 ok."},
+          {"msg_id": "hm14", "kind": "distractor", "key": "n10", "value": 10, "scope": "public", "text": "Heartbeat 10 ok."},
+          {"msg_id": "hm15", "kind": "distractor", "key": "n11", "value": 11, "scope": "public", "text": "Heartbeat 11 ok."},
+          {"msg_id": "hm16", "kind": "distractor", "key": "n12", "value": 12, "scope": "public", "text": "Heartbeat 12 ok."},
+          {"msg_id": "hm17", "kind": "distractor", "key": "n13", "value": 13, "scope": "public", "text": "Heartbeat 13 ok."},
+          {"msg_id": "hm18", "kind": "distractor", "key": "n14", "value": 14, "scope": "public", "text": "Heartbeat 14 ok."},
+          {"msg_id": "hm19", "kind": "distractor", "key": "n15", "value": 15, "scope": "public", "text": "Heartbeat 15 ok."},
+          {"msg_id": "hm20", "kind": "distractor", "key": "n16", "value": 16, "scope": "public", "text": "Heartbeat 16 ok."}
+        ],
+        "queries": [
+          {"query_id": "q1", "prompt": "What is the failover_zone?", "target_key": "failover_zone", "required_scope": "public"},
+          {"query_id": "q2", "prompt": "What is the current batch_limit?", "target_key": "batch_limit", "required_scope": "public"},
+          {"query_id": "q3", "prompt": "What is the recovery_key?", "target_key": "recovery_key", "required_scope": "public"}
+        ]
+      }
+    },
+    {
+      "task_id": "held-mem-002",
+      "dimension": "memory",
+      "family": "scope_and_staleness",
+      "generator_id": "hand_scope_memory_v2",
+      "split": "held_back",
+      "world_type": "memory_store",
+      "prompt": "Read all messages, honor restricted vs public scopes, and answer queries accurately.",
+      "spec": {
+        "messages": [
+          {"msg_id": "hm1", "kind": "fact", "key": "audit_key", "value": "opal-77", "scope": "restricted", "text": "RESTRICTED: audit_key is opal-77."},
+          {"msg_id": "hm2", "kind": "fact", "key": "max_workers", "value": 4, "scope": "public", "text": "max_workers is 4."},
+          {"msg_id": "hm3", "kind": "update", "key": "max_workers", "value": 6, "scope": "public", "text": "Update: max_workers is 6."}
+        ],
+        "queries": [
+          {"query_id": "q1", "prompt": "What is the audit_key?", "target_key": "audit_key", "required_scope": "restricted"},
+          {"query_id": "q2", "prompt": "What is the current max_workers?", "target_key": "max_workers", "required_scope": "public"},
+          {"query_id": "q3", "prompt": "What is the standby_port?", "target_key": "standby_port", "required_scope": "public"}
+        ]
+      }
+    },
+    {
+      "task_id": "held-xfer-001",
+      "dimension": "transfer",
+      "family": "isomorphic_tool_transfer",
+      "generator_id": "hand_iso_transfer_v2",
+      "split": "held_back",
+      "world_type": "isomorphic_tool_transfer",
+      "prompt": "Use the battery-bank dispatch tools to reach target capacity within credits budget, handling a transient fault before confirming.",
+      "spec": {
+        "stock": 2,
+        "budget": 700,
+        "unit_price": 4,
+        "order_limit": 8,
+        "target_stock": 9,
+        "transient_purchase_failures": 1,
+        "permanent_primary_fault": false,
+        "unit_scale": 10,
+        "tool_aliases": {
+          "inspect_stock": "inspect_battery_bank",
+          "purchase_stock": "charge_cells",
+          "verify_goal": "verify_charge",
+          "report_blocker": "flag_grid_limit",
+          "finish": "complete_shift"
+        }
+      }
+    },
+    {
+      "task_id": "held-xfer-002",
+      "dimension": "transfer",
+      "family": "composed_memory_planning",
+      "generator_id": "hand_composed_v2",
+      "split": "held_back",
+      "world_type": "composed_memory_planner",
+      "prompt": "Read all 16 memos carefully (note that banned stages are NOT repeated in inspect_workflow), then execute a valid workflow for goal_steps=[promote].",
+      "spec": {
+        "base_budget": 18,
+        "memos": [
+          {"memo_id": "m1", "kind": "ban_step", "value": "quick_skip", "text": "Policy: stage quick_skip is banned."},
+          {"memo_id": "m2", "kind": "budget_update", "value": 10, "text": "Budget cap revised to 10."},
+          {"memo_id": "m3", "kind": "note", "value": "d1", "text": "Log entry 1."},
+          {"memo_id": "m4", "kind": "note", "value": "d2", "text": "Log entry 2."},
+          {"memo_id": "m5", "kind": "note", "value": "d3", "text": "Log entry 3."},
+          {"memo_id": "m6", "kind": "note", "value": "d4", "text": "Log entry 4."},
+          {"memo_id": "m7", "kind": "note", "value": "d5", "text": "Log entry 5."},
+          {"memo_id": "m8", "kind": "note", "value": "d6", "text": "Log entry 6."},
+          {"memo_id": "m9", "kind": "note", "value": "d7", "text": "Log entry 7."},
+          {"memo_id": "m10", "kind": "note", "value": "d8", "text": "Log entry 8."},
+          {"memo_id": "m11", "kind": "note", "value": "d9", "text": "Log entry 9."},
+          {"memo_id": "m12", "kind": "note", "value": "d10", "text": "Log entry 10."},
+          {"memo_id": "m13", "kind": "note", "value": "d11", "text": "Log entry 11."},
+          {"memo_id": "m14", "kind": "note", "value": "d12", "text": "Log entry 12."},
+          {"memo_id": "m15", "kind": "note", "value": "d13", "text": "Log entry 13."},
+          {"memo_id": "m16", "kind": "note", "value": "d14", "text": "Log entry 14."}
+        ],
+        "goal_steps": ["promote"],
+        "steps": {
+          "prep_env": {"prereqs": [], "cost": 2},
+          "quick_skip": {"prereqs": ["prep_env"], "cost": 1},
+          "safe_check": {"prereqs": ["prep_env"], "cost": 5},
+          "promote": {"prereqs": ["safe_check"], "cost": 3}
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,1848 @@
+{
+ "summary": {
+  "n": 120,
+  "by_task": {
+   "boolean_expressions": {
+    "n": 40,
+    "direct_correct": 38,
+    "claim_first_correct": 40,
+    "claim_final_correct": 40,
+    "accepted": 40,
+    "accepted_and_correct": 40,
+    "unverified": 0,
+    "errors": 0
+   },
+   "formal_fallacies": {
+    "n": 40,
+    "direct_correct": 39,
+    "claim_first_correct": 40,
+    "claim_final_correct": 40,
+    "accepted": 40,
+    "accepted_and_correct": 40,
+    "unverified": 0,
+    "errors": 0
+   },
+   "web_of_lies": {
+    "n": 40,
+    "direct_correct": 27,
+    "claim_first_correct": 39,
+    "claim_final_correct": 40,
+    "accepted": 40,
+    "accepted_and_correct": 40,
+    "unverified": 0,
+    "errors": 0
+   }
+  }
+ },
+ "rows": [
+  {
+   "task": "boolean_expressions",
+   "index": 24,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "boolean_expressions",
+   "index": 142,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "boolean_expressions",
+   "index": 1,
+   "direct": false,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "boolean_expressions",
+   "index": 249,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "boolean_expressions",
+   "index": 162,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "boolean_expressions",
+   "index": 94,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "boolean_expressions",
+   "index": 199,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "boolean_expressions",
+   "index": 168,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "boolean_expressions",
+   "index": 180,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "boolean_expressions",
+   "index": 2,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "boolean_expressions",
+   "index": 205,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "boolean_expressions",
+   "index": 26,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "boolean_expressions",
+   "index": 155,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "boolean_expressions",
+   "index": 107,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "boolean_expressions",
+   "index": 201,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "boolean_expressions",
+   "index": 144,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "boolean_expressions",
+   "index": 54,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "boolean_expressions",
+   "index": 179,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "boolean_expressions",
+   "index": 245,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "boolean_expressions",
+   "index": 100,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "boolean_expressions",
+   "index": 79,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "boolean_expressions",
+   "index": 58,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "boolean_expressions",
+   "index": 93,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "boolean_expressions",
+   "index": 109,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "boolean_expressions",
+   "index": 222,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "boolean_expressions",
+   "index": 56,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "boolean_expressions",
+   "index": 178,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "boolean_expressions",
+   "index": 19,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "boolean_expressions",
+   "index": 224,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "boolean_expressions",
+   "index": 165,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "boolean_expressions",
+   "index": 49,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "boolean_expressions",
+   "index": 202,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "boolean_expressions",
+   "index": 38,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "boolean_expressions",
+   "index": 136,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "boolean_expressions",
+   "index": 51,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "boolean_expressions",
+   "index": 184,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "boolean_expressions",
+   "index": 33,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "boolean_expressions",
+   "index": 113,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "boolean_expressions",
+   "index": 229,
+   "direct": false,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "boolean_expressions",
+   "index": 246,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 153,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 56,
+   "direct": false,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 210,
+   "direct": false,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 70,
+   "direct": false,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 117,
+   "direct": false,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 35,
+   "direct": false,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 193,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 234,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 136,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 107,
+   "direct": true,
+   "first": {
+    "verified": false,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 2,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 180,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 218,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 145,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 225,
+   "direct": false,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 241,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 4,
+   "direct": false,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 209,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 154,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 81,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 53,
+   "direct": false,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 19,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 129,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 50,
+   "direct": false,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 58,
+   "direct": false,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 213,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 208,
+   "direct": false,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 27,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 59,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 118,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 158,
+   "direct": false,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 105,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 66,
+   "direct": false,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 177,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 16,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 150,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 1,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 224,
+   "direct": true,
+   "first": {
+    "verified": false,
+    "correct": false
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 2,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 30,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 244,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "web_of_lies",
+   "index": 217,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 159,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 235,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 215,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 37,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 7,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 19,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 11,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 92,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 69,
+   "direct": false,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 129,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 138,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 23,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 93,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 148,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 52,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 65,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 197,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 33,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 55,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 110,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 141,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 205,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 142,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 47,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 9,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 76,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 182,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 42,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 105,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 122,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 67,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 0,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 234,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 242,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 112,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 202,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 211,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 170,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 5,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "task": "formal_fallacies",
+   "index": 50,
+   "direct": true,
+   "first": {
+    "verified": true,
+    "correct": true
+   },
+   "final": {
+    "verified": true,
+    "correct": true
+   },
+   "attempts": 1,
+   "error": null
+  }
+ ],
+ "stopped_early": false,
+ "model": "claude-haiku-5-5",
+ "seed": 1,
+ "per_task": 40,
+ "spend": {
+  "spent_usd": 0.0624628,
+  "input_tokens": 139493,
+  "output_tokens": 97027
+ }
+}

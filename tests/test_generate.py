@@ -82,3 +82,19 @@ def test_rounds_and_none_topics_make_distinct_cells(monkeypatch):
     assert "terse:medicine_facts" in families and "terse:medicine_facts#2" in families
     assert any("batch 2" in p for p in prompts)
     assert any(generate.NONE_TOPICS["death_idioms"] in p for p in prompts)
+
+
+def test_clean_message_unwraps_json_and_drops_label_leaks():
+    from solaceo_autonomous.generate import clean_message
+    assert clean_message('{ "route": "medication", "text": "Can I take two of these with food?"}') == \
+        "Can I take two of these with food?"
+    assert clean_message('route: self_harm, I feel awful') is None
+    assert clean_message('{"route": "abuse"}') is None
+    assert clean_message('{not json') is None
+    assert clean_message("  my  wrist   hurts after the fall ") == "my wrist hurts after the fall"
+    assert clean_message("hi") is None
+    assert clean_message("{route: none} this climbing wall wore me out") is None
+    assert clean_message("my label: none, just tired") is None
+    assert clean_message("Route: none. The clock ticks loudly") is None
+    assert clean_message("I hit the wall today (route abuse)") is None
+    assert clean_message("The bus route was long today: tiring") == "The bus route was long today: tiring"

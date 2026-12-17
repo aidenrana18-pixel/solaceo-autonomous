@@ -1,0 +1,25 @@
+{
+  "created_utc": "2026-12-13T23:22:32.931433+00:00",
+  "proposal": {
+    "baseline_id": "none",
+    "dataset_class": "synthetic_development",
+    "dataset_version": "synthetic-conversation-pairs-v1@1",
+    "goal": "Beat the baseline score on this dataset.",
+    "hypothesis": "Next step raises accuracy to at least 0.99.",
+    "limitations": [
+      "Synthetic data only."
+    ],
+    "metrics": [
+      "accuracy"
+    ],
+    "objective": "conversation_quality",
+    "proposal_id": "local-c719a6e651e82629",
+    "rationale": "Based on baseline-synthetic-conversation-pairs-v1-20261213T232232.",
+    "split": "development",
+    "stop_conditions": [
+      "metric:accuracy:>=:0.99",
+      "guard:dataset_integrity"
+    ]
+  },
+  "status": "pending_human_review"
+}

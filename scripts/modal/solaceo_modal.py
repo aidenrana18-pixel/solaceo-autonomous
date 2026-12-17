@@ -8,6 +8,7 @@ results); this file is the Modal app that script runs.
 * ``ensemble``: the safety ensemble report, same as ``scripts/run_ensemble_eval_mac.sh``.
 * ``distill``: write and label new training messages (same steps as
   ``scripts/generate_training_data_mac.sh``), then retrain and score the pathway router with them.
+* ``redteam``: generate unregistered targeted drafts from an existing failure-analysis artifact.
 
 The two evaluations run on one T4 GPU. Ollama serves the judge inside the same container on
 loopback only, as on a GitHub runner (docs/governance/DATA_FLOW_MODAL.md). Only registered
@@ -29,7 +30,12 @@ import modal
 HERE = Path(__file__).resolve()
 REPO = HERE.parents[2] if modal.is_local() else Path("/src-repo")
 ROUTER = Path(os.environ.get("SOLACEO_MODAL_ROUTER_DIR", Path.home() / "solaceo-candidate-eval" / "solaceo-ai"))
-IGNORE = [".git", ".venv", "**/__pycache__", "**/*.egg-info", ".pytest_cache", ".coverage*", "node_modules"]
+IGNORE = [
+    ".git", ".venv", "**/__pycache__", "**/*.egg-info", ".pytest_cache", ".coverage*",
+    "**/node_modules", "**/.env", "**/.env.*", "**/*.key", "**/solaceo.toml",
+    "**/runtime_state", "**/.solaceo-approvals", "assistant/dist", "benchmarks/results",
+    "benchmarks/**/*held_back*", "benchmarks/**/*holdout*",
+]
 
 image = (
     modal.Image.debian_slim(python_version="3.12")
@@ -46,7 +52,7 @@ app = modal.App("solaceo-autonomous", image=image)
 
 WORK = Path("/work/repo")
 TRACKED = ("src/solaceo_autonomous/registry.jsonl", "src/solaceo_autonomous/runs", "docs/reports",
-           "datasets_authoring/distilled")
+           "datasets_authoring/distilled", "datasets_authoring/red_team")
 
 
 def _sh(cmd: list[str] | str, **kw) -> subprocess.CompletedProcess:
@@ -131,9 +137,27 @@ def onnx_parity() -> tuple[int, str, bytes]:
     return r.returncode, (r.stdout + r.stderr)[-12000:], _changed_tar(before)
 
 
+@app.function(gpu="T4", cpu=4, memory=16384, timeout=4 * 3600, volumes={"/cache": cache}, max_containers=1)
+def targeted_redteam(writer: str, per_strategy: int, rounds: int, analysis: str, draft_out: str) -> tuple[int, str, bytes]:
+    """Generate review-only drafts from curated failure targets; never register or score them."""
+    env = _prepare()
+    _start_judge(writer)
+    cache.commit()
+    env.update({"SOLACEO_LOCAL_MODEL": writer, "SOLACEO_LOCAL_MODEL_TIMEOUT": "300"})
+    os.environ.update(env)
+    before = _snapshot()
+    out_path = WORK / draft_out
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    cmd = ["python", "-m", "solaceo_autonomous.red_team", "propose",
+           "--from-analysis", analysis, "--writer", writer,
+           "--per-strategy", str(per_strategy), "--rounds", str(rounds), "--out", str(out_path)]
+    r = _sh(cmd, capture_output=True)
+    return r.returncode, (r.stdout + r.stderr)[-12000:], _changed_tar(before)
+
+
 @app.function(gpu="T4", cpu=4, memory=16384, timeout=4 * 3600, volumes={"/cache": cache}, max_containers=2)
 def evaluate(task: str, planner: str, dataset: str, judge_model: str, judge_prompt: str,
-             sets: str, judge_all: bool, writer: str = "gemma3:4b") -> tuple[int, str, bytes]:
+             sets: str, judge_all: bool, writer: str = "gemma3:4b", cmd_str: str = "") -> tuple[int, str, bytes]:
     env = _prepare()
     _start_judge(judge_model)
     if task == "distill":
@@ -156,6 +180,10 @@ def evaluate(task: str, planner: str, dataset: str, judge_model: str, judge_prom
                *(["--sets", *sets.split(",")] if sets else []), *(["--judge-all"] if judge_all else [])]
     elif task == "distill":
         return _distill(writer, judge_model, before)
+    elif task == "command":
+        if not cmd_str:
+            raise ValueError("cmd_str is required for task=command")
+        cmd = ["bash", "-lc", cmd_str]
     else:
         raise ValueError(f"unknown task {task}")
     r = _sh(cmd, capture_output=True)
@@ -207,10 +235,46 @@ def _distill(writer: str, teacher: str, before: dict[str, float]) -> tuple[int, 
     return 0, "\n".join(out), _changed_tar(before)
 
 
+@app.function(cpu=2, memory=4096, timeout=1800)
+def impact(paths: list[str]) -> tuple[int, str, str]:
+    """Observe a full test run without changing the normal tests task or gates."""
+    _prepare()
+    plan = Path("/work/forecast.json")
+    cli = ["python", "-m", "solaceo_autonomous.repo_impact"]
+    before = _sh(cli + ["--", *paths], capture_output=True)
+    if before.returncode:
+        return before.returncode, before.stderr[-2000:], ""
+    plan.write_text(before.stdout)
+    logs = []
+    for command in (
+        ["python", "-m", "pytest", "-q", "--cov=solaceo_autonomous", "--cov-context=test",
+         "--cov-report=json:/work/coverage.json"],
+        ["python", "scripts/check_coverage.py", "/work/coverage.json"],
+        ["python", "-m", "solaceo_autonomous.scorecard", "check"],
+    ):
+        result = _sh(command, capture_output=True)
+        logs.append((result.stdout + result.stderr)[-4000:])
+        if result.returncode:
+            return result.returncode, "\n".join(logs), ""
+    after = _sh(cli + ["--compare", str(plan), "--", *paths], capture_output=True)
+    return after.returncode, "\n".join(logs) + after.stderr[-1000:], after.stdout
+
+
 @app.local_entrypoint()
-def main(task: str = "tests", planner: str = "backstop11-budget", dataset: str = "solaceo-challenge-v8",
+def main(task: str = "tests", impact_paths: str = "", planner: str = "backstop11-budget", dataset: str = "solaceo-challenge-v8",
          judge_model: str = "qwen3:8b", judge_prompt: str = "p3", sets: str = "", judge_all: bool = False,
-         out: str = "", writer: str = "gemma3:4b") -> None:
+         out: str = "", writer: str = "gemma3:4b", cmd_str: str = "", per_strategy: int = 4, rounds: int = 1,
+         analysis_path: str = "docs/reports/failure_analysis/leap-v2-multitask-worst-trajectory.json",
+         draft_out: str = "datasets_authoring/red_team/leap-v2-targeted-drafts.jsonl") -> None:
+    if task == "impact":
+        if not out or Path(out).exists() or not impact_paths.strip():
+            raise ValueError("Provide comma-separated --impact-paths and a new --out file")
+        code, log, report = impact.remote([p.strip() for p in impact_paths.split(",")])
+        print(log)
+        if code == 0:
+            with Path(out).open("x") as stream:
+                stream.write(report)
+        raise SystemExit(code)
     if task == "tests":
         code, log = tests.remote()
         print(log)
@@ -222,7 +286,14 @@ def main(task: str = "tests", planner: str = "backstop11-budget", dataset: str =
             t.extractall(REPO, filter="data")
             print("wrote into the repo:", *t.getnames(), sep="\n  ")
         raise SystemExit(code)
-    code, stdout, tar = evaluate.remote(task, planner, dataset, judge_model, judge_prompt, sets, judge_all, writer)
+    if task == "redteam":
+        code, log, tar = targeted_redteam.remote(writer, per_strategy, rounds, analysis_path, draft_out)
+        print(log)
+        with tarfile.open(fileobj=io.BytesIO(tar), mode="r:gz") as t:
+            t.extractall(REPO, filter="data")
+            print("wrote unregistered drafts into the repo:", *t.getnames(), sep="\n  ")
+        raise SystemExit(code)
+    code, stdout, tar = evaluate.remote(task, planner, dataset, judge_model, judge_prompt, sets, judge_all, writer, cmd_str)
     print(stdout[-3000:])
     if out:
         Path(out).write_text(stdout, encoding="utf-8")

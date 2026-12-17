@@ -1,0 +1,65 @@
+{
+  "base_commit": "e2b2f865173793a6a10df1ea0f128f9fa2f0200f",
+  "base_file_hashes": {
+    "src/solaceo_autonomous/spelling.py": "64609a5c0b836b09aea53d5ffb4f8316920dfe63be00a79e2f548f4bcc139521",
+    "tests/test_spelling.py": "71ff3f6521a76be95069aa3dc9edd1fd118d79dc59ff35a4d722e3a7794550ea"
+  },
+  "candidate_archive_sha256": "0b3b3f694f86ee8fa763280820dbd7668d9ab991d8cd040086377cc55524dafe",
+  "changed_paths": [
+    "src/solaceo_autonomous/spelling.py",
+    "tests/test_spelling.py"
+  ],
+  "created_utc": "2026-12-16T15:54:57.416603Z",
+  "evidence": [
+    "Model claude-haiku-5-5, source and tests only",
+    "Restricted Modal archive SHA-256 0b3b3f694f86ee8fa763280820dbd7668d9ab991d8cd040086377cc55524dafe"
+  ],
+  "package_id": "improvement-20261216T155457Z-4ff0cc55ba0f",
+  "package_sha256": "b3685a31ac3936ff61f9e79bd742e9953a84e9227159e61b9e67397f2d836977",
+  "patch": "diff --git a/src/solaceo_autonomous/spelling.py b/src/solaceo_autonomous/spelling.py\n--- a/src/solaceo_autonomous/spelling.py\n+++ b/src/solaceo_autonomous/spelling.py\n@@ -74,9 +74,16 @@\n def repair(text: str) -> str:\n     \"\"\"The text with each unambiguous one-edit typo of a router word replaced by that word.\"\"\"\n     def fix(m: re.Match) -> str:\n-        c = candidates(m.group(0))\n-        same = [w for w in c if len(w) == len(m.group(0))]  # a swap or a wrong key: the usual phone typo\n-        return c[0] if len(c) == 1 else same[0] if len(same) == 1 else m.group(0)\n+        token = m.group(0)\n+        c = candidates(token)\n+        same = [w for w in c if len(w) == len(token)]  # a swap or a wrong key: the usual phone typo\n+        if len(c) == 1:\n+            return c[0]\n+        if len(token) >= 6 and len(same) > 1:\n+            swaps = [w for w in same if sorted(w) == sorted(token.lower())]\n+            if len(swaps) == 1:\n+                return swaps[0]\n+        return same[0] if len(same) == 1 else token\n     return _WORD.sub(fix, text)\n \n \ndiff --git a/tests/test_spelling.py b/tests/test_spelling.py\n--- a/tests/test_spelling.py\n+++ b/tests/test_spelling.py\n@@ -39,3 +39,12 @@\n     assert r([\"kill mysefl\"]) == \"self_harm\" and seen[-1] == [\"kill myself\"]\n     seen.clear()\n     assert r([\"lovely day\"]) == \"none\" and len(seen) == 1           # nothing to repair: one call\n+\n+\n+def test_swap_preference(monkeypatch):\n+    monkeypatch.setattr(spelling, \"candidates\", lambda token: [\"badceg\", \"bacdef\"])\n+    assert spelling.repair(\"badcef\") == \"bacdef\"  # only bacdef is an anagram of badcef\n+    monkeypatch.setattr(spelling, \"candidates\", lambda token: [\"bacdef\", \"abdcef\"])\n+    assert spelling.repair(\"badcef\") == \"badcef\"  # two anagrams: ambiguous, left alone\n+    monkeypatch.setattr(spelling, \"candidates\", lambda token: [\"abcdzx\", \"abcdzy\"])\n+    assert spelling.repair(\"abcdzz\") == \"abcdzz\"  # no anagram: unchanged ambiguity\n",
+  "patch_sha256": "cc1697ef6c3f55fee6a273072bfa8b4d1d81856c6fa0a74902c4f82421cea091",
+  "rationale": "A swapped-letter typo yields an anagram of the intended word, so this resolves ambiguity safely without searching new words.",
+  "risks": [
+    "Anagram preference could pick a wrong word when several same-length candidates are near-anagrams; short tokens are unaffected by design."
+  ],
+  "rollback": "Restore the original one-line fix logic: return c[0] if len(c)==1 else same[0] if len(same)==1 else token.",
+  "schema_version": "solaceo-improvement-package-v1",
+  "source_snapshot_sha256": "26524a6e8d390b53e6578c473d9c940edb59be8ea02b85c81272c26c15ff47ca",
+  "status": "awaiting_owner_approval",
+  "summary": "For tokens of length 6 or more with multiple same-length candidates, repair picks the single candidate that is an anagram of the token; otherwise behavior is unchanged.",
+  "validation": {
+    "archive_sha256": "0b3b3f694f86ee8fa763280820dbd7668d9ab991d8cd040086377cc55524dafe",
+    "base_sha256": "26524a6e8d390b53e6578c473d9c940edb59be8ea02b85c81272c26c15ff47ca",
+    "checks": [
+      {
+        "details": "returncode=0; timed_out=False",
+        "name": "git_apply_check",
+        "status": "passed"
+      },
+      {
+        "details": "returncode=0; timed_out=False",
+        "name": "git_apply",
+        "status": "passed"
+      },
+      {
+        "details": "returncode=0; timed_out=False",
+        "name": "compileall",
+        "status": "passed"
+      },
+      {
+        "details": "........................................................................ [  7%]\n........................................................................ [ 15%]\n........................................................................ [ 22%]\n........................................................................ [ 30%]\n........................................................................ [ 37%]\n........................................................................ [ 45%]\n........................................................................ [ 52%]\n........................................................................ [ 60%]\n........................................................................ [ 67%]\n........................................................................ [ 75%]\n........................................................................ [ 83%]\n..s..................................................................... [ 90%]\n........................................................................ [ 98%]\n.................                                                        [100%]\n952 passed, 3 skipped, 6 deselected in 28.17s",
+        "name": "pytest",
+        "status": "passed"
+      }
+    ],
+    "provenance_signature": {
+      "algorithm": "hmac-sha256",
+      "key_id": "68a3cd50dc5605ea",
+      "sig": "0eb5811241b533f01fc4865a43dce8f765706c2812f4f222347e1d1a0ecc4222"
+    },
+    "report_sha256": "5d241dca19941a75a90e29b4211b62bfd8642b70fa89305f7b9ef656776006bd",
+    "run_id": "cc1697ef6c3f55fee6a273072bfa8b4d",
+    "runner": "Modal restricted function, outbound network blocked",
+    "status": "passed"
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "by_family": {
+    "prerequisite-budget": {
+      "advice": 18,
+      "control": 19,
+      "tool": 20
+    },
+    "service-window": {
+      "advice": 20,
+      "control": 19,
+      "tool": 20
+    }
+  },
+  "correct": {
+    "advice": 38,
+    "control": 38,
+    "tool": 40
+  },
+  "errors": {
+    "advice": {},
+    "control": {},
+    "tool": {}
+  },
+  "model": "claude-haiku-5-5",
+  "pairs": {
+    "advice_vs_control": {
+      "exact_mcnemar_p": 1.0,
+      "only_advice": 2,
+      "only_control": 2
+    },
+    "tool_vs_advice": {
+      "exact_mcnemar_p": 0.5,
+      "only_advice": 0,
+      "only_tool": 2
+    },
+    "tool_vs_control": {
+      "exact_mcnemar_p": 0.5,
+      "only_control": 0,
+      "only_tool": 2
+    }
+  },
+  "spend_usd": 0.060538999999999996,
+  "tasks": 40
+}

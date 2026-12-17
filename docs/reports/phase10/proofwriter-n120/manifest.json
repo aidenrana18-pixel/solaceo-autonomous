@@ -1,0 +1,495 @@
+{
+  "author": "Oyvind Tafjord, Bhavana Dalvi and Peter Clark (AI2)",
+  "authorship": "independent",
+  "excluded_theories": 18,
+  "exposure": "held_aside",
+  "labels_sha256": "e7592f75efdeb989351c8d86a4549b9f19e59bd462d57e188e49a426bfcbbfa2",
+  "per_label": 40,
+  "questions_sha256": "6211803e8702600b996f3cdd8e9c72817d08f9875fe32eb71e6de30ecf5ff496",
+  "schema": "solaceo-capability-v1",
+  "seed": 2155104907772885869,
+  "source": "ProofWriter V2020.12.3 OWA/depth-5/meta-test.jsonl",
+  "source_sha256": "c09fad796aaf546d6fcbfc77ecf91f935ffed3c936c2b0e96f4aa57211fad842",
+  "tasks": [
+    {
+      "dimension": "reasoning",
+      "id": "RelNeg-OWA-D5-25/Q7"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNoneg-OWA-D5-644/Q18"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNoneg-OWA-D5-1107/Q16"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNeg-OWA-D5-496/Q7"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNeg-OWA-D5-679/Q10"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNeg-OWA-D5-633/Q7"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNoneg-OWA-D5-377/Q9"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNeg-OWA-D5-370/Q18"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNeg-OWA-D5-877/Q15"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNeg-OWA-D5-861/Q11"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNeg-OWA-D5-136/Q9"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNeg-OWA-D5-832/Q21"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNeg-OWA-D5-174/Q12"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNoneg-OWA-D5-1016/Q13"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNeg-OWA-D5-901/Q21"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNeg-OWA-D5-280/Q22"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNeg-OWA-D5-458/Q14"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNoneg-OWA-D5-740/Q9"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNeg-OWA-D5-552/Q10"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNoneg-OWA-D5-209/Q9"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNeg-OWA-D5-575/Q10"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNoneg-OWA-D5-1166/Q22"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNeg-OWA-D5-889/Q16"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNoneg-OWA-D5-256/Q10"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNeg-OWA-D5-604/Q11"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNoneg-OWA-D5-787/Q21"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNoneg-OWA-D5-744/Q9"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNeg-OWA-D5-169/Q15"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNoneg-OWA-D5-989/Q7"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNoneg-OWA-D5-361/Q12"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNoneg-OWA-D5-281/Q11"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNoneg-OWA-D5-375/Q7"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNoneg-OWA-D5-460/Q11"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNoneg-OWA-D5-175/Q9"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNeg-OWA-D5-339/Q12"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNeg-OWA-D5-1043/Q8"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNoneg-OWA-D5-272/Q10"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNeg-OWA-D5-81/Q21"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNeg-OWA-D5-1052/Q12"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNeg-OWA-D5-669/Q11"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNeg-OWA-D5-875/Q10"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNeg-OWA-D5-22/Q11"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNoneg-OWA-D5-184/Q16"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNoneg-OWA-D5-271/Q20"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNoneg-OWA-D5-660/Q7"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNoneg-OWA-D5-1105/Q8"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNoneg-OWA-D5-1353/Q11"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNoneg-OWA-D5-1026/Q12"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNoneg-OWA-D5-626/Q15"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNeg-OWA-D5-937/Q8"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNoneg-OWA-D5-452/Q10"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNoneg-OWA-D5-1314/Q9"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNoneg-OWA-D5-1275/Q11"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNoneg-OWA-D5-1426/Q8"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNeg-OWA-D5-206/Q7"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNeg-OWA-D5-263/Q12"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNoneg-OWA-D5-709/Q10"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNeg-OWA-D5-466/Q10"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNeg-OWA-D5-91/Q8"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNoneg-OWA-D5-343/Q10"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNeg-OWA-D5-1054/Q10"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNeg-OWA-D5-118/Q11"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNeg-OWA-D5-1061/Q7"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNeg-OWA-D5-644/Q8"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNoneg-OWA-D5-22/Q9"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNoneg-OWA-D5-547/Q7"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNeg-OWA-D5-57/Q9"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNoneg-OWA-D5-3/Q10"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNeg-OWA-D5-1040/Q11"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNeg-OWA-D5-648/Q22"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNeg-OWA-D5-198/Q7"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNeg-OWA-D5-1028/Q11"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNeg-OWA-D5-670/Q18"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNoneg-OWA-D5-159/Q8"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNoneg-OWA-D5-642/Q12"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNeg-OWA-D5-571/Q8"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNeg-OWA-D5-268/Q23"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNeg-OWA-D5-476/Q8"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNeg-OWA-D5-656/Q10"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNoneg-OWA-D5-924/Q22"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNeg-OWA-D5-1213/Q19"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNoneg-OWA-D5-881/Q9"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNeg-OWA-D5-56/Q8"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNoneg-OWA-D5-134/Q8"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNoneg-OWA-D5-40/Q9"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNoneg-OWA-D5-228/Q10"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNoneg-OWA-D5-87/Q16"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNoneg-OWA-D5-482/Q16"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNoneg-OWA-D5-347/Q8"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNoneg-OWA-D5-323/Q17"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNoneg-OWA-D5-811/Q11"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNeg-OWA-D5-975/Q24"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNeg-OWA-D5-1003/Q11"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNeg-OWA-D5-378/Q14"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNeg-OWA-D5-1038/Q15"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNoneg-OWA-D5-362/Q16"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNoneg-OWA-D5-71/Q19"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNoneg-OWA-D5-120/Q8"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNeg-OWA-D5-755/Q14"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNeg-OWA-D5-130/Q18"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNeg-OWA-D5-546/Q7"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNeg-OWA-D5-394/Q21"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNoneg-OWA-D5-372/Q13"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNoneg-OWA-D5-138/Q22"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNoneg-OWA-D5-858/Q14"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNoneg-OWA-D5-556/Q9"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNoneg-OWA-D5-262/Q8"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNoneg-OWA-D5-486/Q14"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNoneg-OWA-D5-928/Q13"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNeg-OWA-D5-373/Q7"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNeg-OWA-D5-214/Q9"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNoneg-OWA-D5-640/Q10"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNeg-OWA-D5-416/Q7"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNeg-OWA-D5-750/Q8"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNeg-OWA-D5-351/Q12"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNoneg-OWA-D5-548/Q20"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNoneg-OWA-D5-394/Q19"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "AttNeg-OWA-D5-382/Q12"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNoneg-OWA-D5-955/Q8"
+    },
+    {
+      "dimension": "reasoning",
+      "id": "RelNeg-OWA-D5-28/Q9"
+    }
+  ]
+}

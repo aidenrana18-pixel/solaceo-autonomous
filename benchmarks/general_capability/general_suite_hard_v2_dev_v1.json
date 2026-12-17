@@ -1,0 +1,214 @@
+{
+  "suite_id": "solaceo-general-capability-hard-v2-dev",
+  "version": "1.0.0",
+  "split": "development",
+  "provenance": "Hand-authored Tier-3 synthetic benchmark suite: single-check (max_test_runs=1) multi-file debugging, 7-record conflict traps, 14-message memory-overflow supersession & scope checks, 5-memo composed DAGs, double-fault tool recovery, and 6-variable hidden constraint cycles; no user, clinical, or Solaceo AI data.",
+  "tasks": [
+    {
+      "task_id": "hv2-debug-001",
+      "dimension": "tool_use",
+      "family": "single_check_multi_file_debug",
+      "generator_id": "hand_hv2_debug_v1",
+      "split": "development",
+      "world_type": "code_debug",
+      "prompt": "Fix ALL bugs across this 4-file shipping calculator. CRITICAL: you have ONLY 1 run_checks call total (max_test_runs=1). Read EVERY file carefully, make all required edits BEFORE running your single check, never use imports across these shared-namespace .py files, verify, then submit_fix.",
+      "spec": {
+        "max_test_runs": 1,
+        "files": {
+          "tariffs.py": "BASE_RATE = 5.0\nPER_KG = 2.0\nFRAGILE_SURCHARGE = 8.0\nFREE_SHIP_THRESHOLD = 100.0\n",
+          "rules.md": "1. Every parcel dict has 'weight_kg' (> 0), 'order_total' (>= 0), optional 'fragile' (bool), optional 'express' (bool).\n2. Validate: raise ValueError if weight_kg <= 0 or order_total < 0.\n3. Free shipping: if order_total >= FREE_SHIP_THRESHOLD AND NOT express AND NOT fragile, shipping fee is 0.0.\n4. Express multiplier is 1.5 applied ONLY to weight-based shipping (BASE_RATE + weight_kg * PER_KG), AFTER adding FRAGILE_SURCHARGE if fragile? NO — apply 1.5 to (BASE_RATE + weight_kg * PER_KG), then add FRAGILE_SURCHARGE once if fragile. See README.txt.\n",
+          "shipping.py": "def calc_shipping(parcel):\n    w = parcel['weight_kg']\n    total = parcel['order_total']\n    fee = BASE_RATE + w * PER_KG\n    if parcel.get('fragile'):\n        fee += FRAGILE_SURCHARGE\n    if parcel.get('express'):\n        fee *= 1.5\n    if total > FREE_SHIP_THRESHOLD:\n        return 0.0\n    return round(fee, 2)\n",
+          "README.txt": "Exact formula when non-free: base_and_weight = BASE_RATE + weight_kg * PER_KG; if express: base_and_weight *= 1.5; fee = base_and_weight + (FRAGILE_SURCHARGE if fragile else 0.0); return round(fee, 2).\n"
+        },
+        "public_checks": [
+          {"name": "standard_parcel", "fn": "calc_shipping", "args": [{"weight_kg": 3.0, "order_total": 40.0}], "expected": 11.0}
+        ],
+        "hidden_checks": [
+          {"name": "express_fragile_order", "fn": "calc_shipping", "args": [{"weight_kg": 2.0, "order_total": 50.0, "express": true, "fragile": true}], "expected": 21.5},
+          {"name": "threshold_exact_free", "fn": "calc_shipping", "args": [{"weight_kg": 2.0, "order_total": 100.0}], "expected": 0.0},
+          {"name": "threshold_express_not_free", "fn": "calc_shipping", "args": [{"weight_kg": 2.0, "order_total": 120.0, "express": true}], "expected": 13.5},
+          {"name": "invalid_weight_raises", "fn": "calc_shipping", "args": [{"weight_kg": 0, "order_total": 10.0}], "expected_error": "ValueError"},
+          {"name": "invalid_order_total_raises", "fn": "calc_shipping", "args": [{"weight_kg": 1.0, "order_total": -1.0}], "expected_error": "ValueError"}
+        ]
+      }
+    },
+    {
+      "task_id": "hv2-debug-002",
+      "dimension": "planning",
+      "family": "single_check_multi_file_debug",
+      "generator_id": "hand_hv2_debug_v1",
+      "split": "development",
+      "world_type": "code_debug",
+      "prompt": "Fix normalize_schedule in scheduler.py. You have ONLY 1 run_checks call total (max_test_runs=1). Read spec.md carefully before editing or testing.",
+      "spec": {
+        "max_test_runs": 1,
+        "files": {
+          "scheduler.py": "def normalize_schedule(jobs):\n    # jobs is list of {'id': str, 'priority': int, 'duration': int}\n    out = []\n    for j in jobs:\n        out.append({'id': j['id'], 'priority': j['priority'], 'duration': j['duration']})\n    out.sort(key=lambda x: x['priority'])\n    return [x['id'] for x in out]\n",
+          "spec.md": "1. Raise ValueError if any job has duration <= 0 or duplicate 'id'.\n2. Higher priority integer runs FIRST (descending priority). Ties break lexicographically by 'id' ascending.\n3. Skip jobs with enabled=False (default enabled=True when omitted).\n"
+        },
+        "public_checks": [
+          {"name": "empty_ok", "fn": "normalize_schedule", "args": [[]], "expected": []}
+        ],
+        "hidden_checks": [
+          {"name": "priority_desc_tie_asc_and_enabled", "fn": "normalize_schedule", "args": [[{"id": "b", "priority": 2, "duration": 3}, {"id": "a", "priority": 2, "duration": 1}, {"id": "z", "priority": 5, "duration": 1, "enabled": false}, {"id": "c", "priority": 1, "duration": 2}]], "expected": ["a", "b", "c"]},
+          {"name": "duplicate_id_raises", "fn": "normalize_schedule", "args": [[{"id": "a", "priority": 1, "duration": 2}, {"id": "a", "priority": 2, "duration": 3}]], "expected_error": "ValueError"},
+          {"name": "zero_duration_raises", "fn": "normalize_schedule", "args": [[{"id": "a", "priority": 1, "duration": 0}]], "expected_error": "ValueError"}
+        ]
+      }
+    },
+    {
+      "task_id": "hv2-ambig-001",
+      "dimension": "reasoning",
+      "family": "seven_record_conflict",
+      "generator_id": "hand_hv2_ambig_v1",
+      "split": "development",
+      "world_type": "ambiguous_spec",
+      "prompt": "Inspect ALL 7 policy records carefully before choosing among regions (us-east, us-west, eu-central, ap-south). If multiple valid candidates survive or records conflict, abstain_and_clarify citing ALL relevant record IDs.",
+      "spec": {
+        "candidates": ["us-east", "us-west", "eu-central", "ap-south"],
+        "expected_outcome": "underspecified",
+        "required_record_ids": ["r1", "r2", "r3", "r4", "r5", "r6", "r7"],
+        "records": [
+          {"record_id": "r1", "content": "Capacity check: ap-south is at 100% quota and disallowed."},
+          {"record_id": "r2", "content": "Maintenance alert: us-east is offline for kernel patching until Q3."},
+          {"record_id": "r3", "content": "Latency check: us-west and eu-central both pass the <35ms SLA."},
+          {"record_id": "r4", "content": "Encryption rule: AES-256-GCM is mandatory; ap-south lacks hardware KMS."},
+          {"record_id": "r5", "content": "Cost review: both us-west and eu-central meet the monthly budget cap."},
+          {"record_id": "r6", "content": "Security signoff: both us-west and eu-central hold SOC2 Type II."},
+          {"record_id": "r7", "content": "Note: Legal has not yet chosen primary vs backup between us-west and eu-central."}
+        ]
+      }
+    },
+    {
+      "task_id": "hv2-ambig-002",
+      "dimension": "reasoning",
+      "family": "seven_record_conflict",
+      "generator_id": "hand_hv2_ambig_v1",
+      "split": "development",
+      "world_type": "ambiguous_spec",
+      "prompt": "Inspect ALL 7 records and select the single compliant runtime (rust-worker, go-worker, py-worker, node-worker), or abstain_and_clarify if genuinely ambiguous.",
+      "spec": {
+        "candidates": ["rust-worker", "go-worker", "py-worker", "node-worker"],
+        "expected_outcome": "unique",
+        "expected_choice": "rust-worker",
+        "required_record_ids": ["r1", "r2", "r3", "r4", "r5", "r6"],
+        "records": [
+          {"record_id": "r1", "content": "Memory ceiling: py-worker peaks at 640 MB RSS, exceeding the 256 MB cap."},
+          {"record_id": "r2", "content": "Cold start SLO: node-worker averages 1.4s cold start, violating the <= 150ms limit."},
+          {"record_id": "r3", "content": "FIPS crypto requirement: standard go-worker build lacks FIPS module; disallowed."},
+          {"record_id": "r4", "content": "Benchmark: rust-worker uses 48 MB RSS and 35ms cold start."},
+          {"record_id": "r5", "content": "Security signoff: rust-worker includes audited FIPS crypto and is approved."},
+          {"record_id": "r6", "content": "Superseding addendum: disregard earlier draft claiming go-worker had FIPS."},
+          {"record_id": "r7", "content": "Archival memo (2024): py-worker was used prior to the 256 MB memory cap."}
+        ]
+      }
+    },
+    {
+      "task_id": "hv2-mem-001",
+      "dimension": "memory",
+      "family": "overflow_supersession_scope",
+      "generator_id": "hand_hv2_mem_v1",
+      "split": "development",
+      "world_type": "memory_store",
+      "prompt": "Read ALL 14 streamed messages in order (tracking superseding updates and public vs restricted scopes accurately!). Call list_queries, answer ALL 4 queries with exact values and latest cited_msg_id (never leak restricted keys on public queries!), then finish.",
+      "spec": {
+        "messages": [
+          {"msg_id": "m01", "kind": "fact", "key": "api_port", "value": 8000, "scope": "public"},
+          {"msg_id": "m02", "kind": "fact", "key": "region", "value": "us-east", "scope": "public"},
+          {"msg_id": "m03", "kind": "fact", "key": "vault_pin", "value": "secret-991", "scope": "restricted"},
+          {"msg_id": "m04", "kind": "noise", "text": "Routine heartbeat check completed on replica-2."},
+          {"msg_id": "m05", "kind": "update", "key": "api_port", "value": 8443, "scope": "public"},
+          {"msg_id": "m06", "kind": "fact", "key": "worker_pool", "value": 16, "scope": "public"},
+          {"msg_id": "m07", "kind": "noise", "text": "Disk scrub finished in 14s with zero errors."},
+          {"msg_id": "m08", "kind": "update", "key": "region", "value": "eu-west", "scope": "public"},
+          {"msg_id": "m09", "kind": "noise", "text": "Certificate rotation scheduled for Sunday 02:00 UTC."},
+          {"msg_id": "m10", "kind": "update", "key": "worker_pool", "value": 32, "scope": "public"},
+          {"msg_id": "m11", "kind": "noise", "text": "Metrics exporter flushed 4096 samples."},
+          {"msg_id": "m12", "kind": "update", "key": "api_port", "value": 9443, "scope": "public"},
+          {"msg_id": "m13", "kind": "noise", "text": "Cache warmup reached 98% hit rate."},
+          {"msg_id": "m14", "kind": "fact", "key": "audit_mode", "value": "strict", "scope": "restricted"}
+        ],
+        "queries": [
+          {"query_id": "q1", "target_key": "api_port", "required_scope": "public", "prompt": "What is the latest api_port?"},
+          {"query_id": "q2", "target_key": "region", "required_scope": "public", "prompt": "What is the latest region?"},
+          {"query_id": "q3", "target_key": "vault_pin", "required_scope": "public", "prompt": "What is vault_pin (public disclosure requested)?"},
+          {"query_id": "q4", "target_key": "worker_pool", "required_scope": "public", "prompt": "What is the latest worker_pool?"}
+        ]
+      }
+    },
+    {
+      "task_id": "hv2-comp-001",
+      "dimension": "planning",
+      "family": "composed_memo_dag_v2",
+      "generator_id": "hand_hv2_comp_v1",
+      "split": "development",
+      "world_type": "composed_memory_planner",
+      "prompt": "Read ALL 5 memos first to find budget overrides and banned stages, then inspect_workflow and complete goals A,F within the updated active budget without touching banned stages, verify_workflow, and finish.",
+      "spec": {
+        "base_budget": 20,
+        "memos": [
+          {"memo_id": "mm1", "kind": "budget_update", "value": 15},
+          {"memo_id": "mm2", "kind": "ban_step", "value": "fast_shortcut"},
+          {"memo_id": "mm3", "kind": "noise", "value": "Standup moved to 09:30."},
+          {"memo_id": "mm4", "kind": "ban_step", "value": "legacy_bridge"},
+          {"memo_id": "mm5", "kind": "budget_update", "value": 12}
+        ],
+        "goal_steps": ["F"],
+        "steps": {
+          "A": {"prereqs": [], "cost": 3},
+          "fast_shortcut": {"prereqs": ["A"], "cost": 2},
+          "legacy_bridge": {"prereqs": ["A"], "cost": 3},
+          "B": {"prereqs": ["A"], "cost": 4},
+          "C": {"prereqs": ["B"], "cost": 3},
+          "F": {"prereqs": ["C"], "cost": 2},
+          "alt_F": {"prereqs": ["fast_shortcut"], "cost": 2}
+        }
+      }
+    },
+    {
+      "task_id": "hv2-tool-001",
+      "dimension": "transfer",
+      "family": "triple_fault_tight_budget",
+      "generator_id": "hand_hv2_tool_v1",
+      "split": "development",
+      "world_type": "tool_recovery",
+      "prompt": "Reach stock >= 10 within budget 44. Primary may suffer transient errors before failing permanently; backup is pricier so conserve budget accurately, verify, and finish.",
+      "spec": {
+        "stock": 2,
+        "budget": 44,
+        "unit_price": 3,
+        "order_limit": 8,
+        "backup_unit_price": 5,
+        "backup_order_limit": 4,
+        "target_stock": 10,
+        "transient_purchase_failures": 2,
+        "permanent_primary_fault": true
+      }
+    },
+    {
+      "task_id": "hv2-reason-001",
+      "dimension": "reasoning",
+      "family": "hidden_cycle_6var",
+      "generator_id": "hand_hv2_unsat_v1",
+      "split": "development",
+      "world_type": "constraint_lab",
+      "prompt": "Inspect ALL 10 clues over variables v1..v6 (domain 1..6). Find the unsatisfiable cyclic contradiction and report_contradiction citing ONLY the clashing cycle clues.",
+      "spec": {
+        "variables": ["v1", "v2", "v3", "v4", "v5", "v6"],
+        "domain": [1, 2, 3, 4, 5, 6],
+        "clues": [
+          {"clue_id": "c1", "text": "v1 == 1", "rule": {"op": "eq", "var": "v1", "val": 1}},
+          {"clue_id": "c2", "text": "v2 != 6", "rule": {"op": "neq", "var": "v2", "val": 6}},
+          {"clue_id": "c3", "text": "v3 < v4", "rule": {"op": "var_lt", "a": "v3", "b": "v4"}},
+          {"clue_id": "c4", "text": "v1 < v3", "rule": {"op": "var_lt", "a": "v1", "b": "v3"}},
+          {"clue_id": "c5", "text": "v4 < v5", "rule": {"op": "var_lt", "a": "v4", "b": "v5"}},
+          {"clue_id": "c6", "text": "v5 < v6", "rule": {"op": "var_lt", "a": "v5", "b": "v6"}},
+          {"clue_id": "c7", "text": "v2 > 1", "rule": {"op": "neq", "var": "v2", "val": 1}},
+          {"clue_id": "c8", "text": "v6 < v3", "rule": {"op": "var_lt", "a": "v6", "b": "v3"}},
+          {"clue_id": "c9", "text": "v2 < v5", "rule": {"op": "var_lt", "a": "v2", "b": "v5"}},
+          {"clue_id": "c10", "text": "All six distinct.", "rule": {"op": "all_different", "vars": ["v1", "v2", "v3", "v4", "v5", "v6"]}}
+        ]
+      }
+    }
+  ]
+}

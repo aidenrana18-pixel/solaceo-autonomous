@@ -1,4 +1,8 @@
-# Measurement plan: response quality, tone and memory
+# Downstream application plan: Solaceo AI response quality, tone and memory
+
+Scope: this measures Solaceo AI, the separate mental-health companion. It is one
+application track for Solaceo Autonomous and does not define the general intelligence
+program's overall objectives.
 
 Status: plan, 2026-12-09. Items 1 and 3 are now built as the reply tracks (memory, reply quality, empathy and tone, personality) with free local models only: see `docs/governance/REPLY_TRACKS_PROPOSAL.md`. Nothing here runs yet. Every new operation still needs an explicit "add to policy.json" approval. Each area gets its own held-back sets, written before any method is built, and its own promotion gates modelled on `docs/governance/PROMOTION_GATES.md`.
 

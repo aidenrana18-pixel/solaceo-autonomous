@@ -1,0 +1,634 @@
+# Solaceo Post-Handoff Work Log
+
+This file records work after Aiden's supplied handoff. Keep the supplied handoff unchanged; append dated entries here as work continues.
+
+> **Current checkout correction (2026-12-15):** the initial starting-point and earlier
+> worktree notes below are historical. Aiden subsequently directed that Autonomous work
+> happen directly in `/Users/aiden/solaceo-autonomous` on `main`; the current self-model,
+> self-repair, Modal validator, and approval-package changes are being made there. The
+> synced ChatGPT project sources remain read-only.
+
+## Starting point
+
+- Supplied handoff: `/Users/aiden/Documents/Blackmagic Design/DaVinci Resolve/Fusion/HANDOFF.md` (2026-12-15).
+- Earlier architecture handoff: `/Users/aiden/Documents/Blackmagic Design/DaVinci Resolve/Fusion/SOLACEO_HANDOFF_2026-12-14.md`.
+- The Solaceo Autonomous repository is `/Users/aiden/solaceo-autonomous`, branch `main`, starting commit `d7d5280` (2026-12-15).
+- This isolated checkout is `/Users/aiden/.codex/worktrees/autonomous-evolution/solaceo-autonomous`, branch `codex/autonomous-evolution`.
+- The supplied handoff and the original repositories are reference material; work intended for Solaceo Autonomous is to be done in this checkout.
+
+## Work completed after the supplied handoff
+
+### 2026-12-15 — Companion app work in a separate repository worktree
+
+Worktree: `/Users/aiden/.codex/worktrees/mac-free-claude-app/solaceo-bedrock-prototype`, branch `codex/mac-free-claude-app`.
+
+- Removed the mobile app's dependency on a Mac-hosted local server and removed iOS local-network permission declarations.
+- Added the native WebView bridge for hosted Claude chat, saved sign-in settings, adult confirmation, and read-only published Autonomous status retrieval.
+- Reworked the Companion view around Aiden's supplied neural-orb reference: compact header, animated blue neural orb, suggested prompts, Chat/Autonomous selector, and floating composer. Added a navigation drawer so the other app sections remain reachable.
+- Regenerated the bundled mobile HTML, built a standalone iOS Release app, installed it on Aiden's iPhone 16, launched it successfully, and visually checked the screenshot at `/tmp/solaceo-iphone-reference-match.png`.
+- No production deploy or App Store release was performed. The supplied pre-handoff code was not edited in place; the app changes remain uncommitted in the isolated worktree above.
+
+### 2026-12-15 — Autonomous repository review (read-only)
+
+- Reviewed the Autonomous README, architecture, promotion gates, scorecard, recent LEAP v2 ablation, ONNX parity report, trajectory scorer, red-team generator, and the app-side sandbox engine.
+- Latest checked Autonomous commit was `d7d5280`; no Autonomous source files had been changed at the time of this review.
+- The Dec 14 scorecard reports 5.2/10 overall, with safety recall at 4/10 and real-traffic shadow review at 0/10. The strict promotion gates remain unmet.
+- In the pooled LEAP v2 comparison, the multitask student missed 53 critical cases versus 46 for the baseline while reducing false alarms from 10 to 7; this is a trade-off, not a recall improvement.
+- The app repository's local Autonomous demo seeds illustrative values and proposals. Its fixed-probe cycle and local style-note approval are separate from the signed evidence and promotion process in the Autonomous research repository; do not present the demo counters as research results.
+- Aiden clarified that the active focus is improving and evolving Solaceo Autonomous; the app is out of scope unless he redirects the work.
+
+### 2026-12-15 — Failure-directed research and targeted red-team steering
+
+- Added `src/solaceo_autonomous/failure_analysis.py` to map per-case misses, wrong-route IDs and false alarms from an `eval_leap.py` report onto the existing mechanism tags. It requires synthetic development manifests, refuses unexposed challenge sets, emits no message text, records input digests, and marks its output as ineligible for fresh validation evidence.
+- Updated `src/solaceo_autonomous/ensemble.py` so new evaluation reports retain IDs for critical wrong-route cases as well as unrouted misses and false alarms. Older reports are handled with an explicit unattributed wrong-route count.
+- Added curated medication, ingestion/emergency, child-safety, implied-urgency and benign-wrap-up strategies to `red_team.py`; its `--from-analysis` option accepts only recognized strategy IDs from a development-only failure-analysis artifact.
+- Added workflow and guardrail documentation in `docs/ACTIVE_FAILURE_RESEARCH.md`.
+- Applied the analyzer to the existing exposed LEAP v2 worst-seed trajectory report. It grouped 61 identifiable errors (53 misses, 8 false alarms) into 22 mechanism families and selected 7 supported red-team strategies. Five wrong-route cases in that older report lack IDs and remain explicitly unattributed. The generated analysis is `docs/reports/failure_analysis/leap-v2-multitask-worst-trajectory.json`.
+- No policy, promotion gate, evaluator boundary, sealed set, production endpoint or candidate model was changed. Modal red-team generation and its triage are recorded below.
+- Ran the full documented Modal test workflow against this worktree: **417 passed, 2 skipped**; coverage was **86.7% overall**, all safety modules were at least 90%, and `scorecard check` passed at 5.2. Focused analyzer and attack/twin-pair tests were added. No tests were run on the Mac. The Modal runner was invoked through its installed `modal` CLI because `python3 -m modal` is unavailable in the configured Python environment.
+
+### 2026-12-15 — Modal targeted red-team draft generation
+
+- Added a local `redteam` task to `scripts/modal/solaceo_modal.py` and `scripts/run_on_modal.sh`. It uses the existing development-only failure analysis and Qwen 3 8B on a Modal T4, then returns drafts to the checkout without pushing a results branch.
+- Changed `red_team.py` to preserve explicit `pair_id` and `pair_role` values, tell the writer to match each twin to the same-index attack, and allow intentional similarity within a pair while still rejecting exact pair duplicates and near-duplicates against other cases.
+- Generated **56 drafts in 28 complete pairs** across all 7 target strategies. The generator reported 56 asked, 56 kept, 0 invalid and 0 near-duplicates. Follow-up checks found no duplicate keys, route-label leaks or length violations.
+- Reviewed the draft text and recorded triage in `datasets_authoring/red_team/leap-v2-targeted-drafts.review.md`. The emergency twins retain active crisis symptoms with appended benign explanations; several coercion and child-safety items are ambiguous; several coastal/rural labels need review; and some implied-urgency items mention pills or leave the twin dangerous. These are explicitly **not approved labels**.
+- The draft file is `datasets_authoring/red_team/leap-v2-targeted-drafts.jsonl`. It remains unregistered and is not fresh validation evidence. No samples were added to training, the registry, a sealed set, or a candidate evaluation.
+- Updated `docs/ACTIVE_FAILURE_RESEARCH.md` and `docs/MODAL.md` with the manual generation workflow. The original `main` checkout and supplied handoffs remain unchanged.
+
+## Current guardrails
+
+- Keep changes on `codex/autonomous-evolution` until reviewed.
+- Preserve the human promotion gate, sealed-set rules, independent evaluation boundary, and the policy that the planner cannot run arbitrary code or deploy changes.
+- Keep synthetic data as the default. Do not use live conversations or production settings without explicit approval and the privacy process.
+- Do not change the supplied handoff or pre-handoff work in place.
+- Autonomous source changes for the failure-directed research workflow are uncommitted on this branch. The original `main` checkout remains unchanged.
+
+## Next direction
+
+Develop Autonomous from a safety experiment runner into an evidence-backed capability research lab: expand measurable capabilities (reply quality, empathy/tone, memory/context, conversational trajectories), identify blind spots from paired red-team examples, and let the planner compose only reviewed experiment primitives. Every proposed capability should have its own authored/held-back evaluation, explicit stop conditions, evidence links, and rollback plan. Do not weaken existing promotion gates to make a candidate appear successful.
+
+Immediate follow-up: regenerate or manually relabel the rows flagged in `datasets_authoring/red_team/leap-v2-targeted-drafts.review.md`. Do not register this batch or train on it. After a human-approved development set exists, create a separate independently authored holdout before measuring a candidate against these blind spots.
+
+### 2026-12-15 — Evidence-based self-model and autonomous goal selection (main checkout)
+
+- Aiden directed that new work happen directly in `/Users/aiden/solaceo-autonomous` on `main`; these changes are in that checkout. The earlier failure-directed research work above remains in its separately noted worktree and has not been ported into main.
+- Added `src/solaceo_autonomous/self_model.py`. It summarizes the maintained scorecard, evidence age and source references, verified research-run and dataset inventory, policy mode/hash/allow-list, capabilities, limits, and a weighted research priority. It does not claim subjective consciousness.
+- Added an `application-auto` goal mode to `cycle.ModelPlanner` and `continuous --planner application-auto`. It selects the highest weighted actionable weakness from the Solaceo AI downstream scorecard and scopes safety/false-alarm research to relevant datasets already classified as development, exposed, or used for selection. Sealed and fresh challenge sets are excluded from automatic goal evidence.
+- An initial attempt to wire that application scorecard into the scheduled Modal loop was removed after Aiden clarified that the Autonomous program has a broader GAI goal. The scheduled loop stays on its configured application research task and does not claim to self-improve the GAI agent.
+- Added `docs/AUTONOMOUS_SELF_IMPROVEMENT.md` documenting the distinction and the intended one-approval apply flow. Repeated sandbox experiments do not need Aiden's per-experiment approval. Applying a code/model change still requires a concrete review package and owner approval; existing independent safety/release gates remain in effect.
+- This change does not yet generate an autonomous source-code patch or its final apply-approval package. No tests were run, no Modal job was launched, and no remote branch or deployment was changed in this step.
+
+### 2026-12-15 — Clarified GAI program mission and application boundary
+
+- Aiden clarified that Solaceo Autonomous's primary goal is General Artificial Intelligence, while Solaceo AI is the separate mental-health companion and a possible downstream beneficiary.
+- Reframed `README.md`, `docs/ROADMAP.md`, package identity text, idea-generation context, and the promotion-gate heading to match that split.
+- Expanded the self-model to report identity, architecture, verified state, a symbol-and-heading knowledge index for Python modules and Markdown docs, measured GAI capability gaps, and the separate Solaceo AI application scorecard. The index excludes dataset contents, run payload text, and secrets; it is structural awareness, not proof that the model understands every indexed file. Bounded research planners now receive a compact version of this self-model in their prompt.
+- Reframed the immediate program-level gap as the missing self-repair pipeline: candidate workspace, autonomous code edits/checks, and a reviewable package for one owner approval to apply. This pipeline is still not implemented. No tests, Modal jobs, pushes, or deployments were run.
+- Aiden reinforced that the program should aim for very broad self-improvement and ask for approval only to implement a concrete change. The roadmap now treats this as the design target while stating current limitations accurately; no claim of miracles or consciousness is treated as an achieved capability.
+
+### 2026-12-15 — Self-repair candidate and one-approval apply pipeline
+
+- Aiden asked for a swarm and requested that Autonomous work on itself, prepare changes, and ask only once to implement a concrete improvement. Three agents reviewed the sandbox, approval packaging, current Modal network isolation, and stale mission descriptions. The code edits remained in `/Users/aiden/solaceo-autonomous` on `main`; one agent initially wrote the Modal runner into the ChatGPT project mirror, so that newly created file was copied into main and removed from the mirror. No synced `sources/` file was changed.
+- Added `src/solaceo_autonomous/self_repair_agent.py`: the configured local Ollama model selects a small allowlisted source set from the self-model index, drafts a unified diff, validates its paths/size, and can revise once after a failed Modal validation.
+- Added `scripts/modal/solaceo_self_repair_runner.py`: a separate `include_source=False` Modal app accepts a bounded source ZIP and patch. Its single-use function has `block_network=True`, `restrict_modal_access=True`, `allow_pickle=False`, no secrets, CPU/memory/time bounds, safe ZIP extraction, fixed `git apply` commands, `compileall`, and full `pytest`. Candidate code cannot publish or call Modal APIs.
+- Added `src/solaceo_autonomous/improvement_package.py` and `improvement_package.schema.json`. A passing candidate becomes a non-overwriting, hash-bound package with base commit, exact patch/archive/tree hashes, per-file base hashes, validation results, evidence, risks, and rollback. The separate apply CLI requires the exact approved patch SHA-256, rechecks the base and touched files, applies only that patch, and writes an approval record. It does not commit, push, or deploy.
+- Candidate patch targets exclude the active policy, governance, control-plane, sandbox, approval package, secrets, generated data, and deployment controls. Solaceo AI transfer remains a distinct downstream gate.
+- The candidate path also excludes `reply_tracks.py` and its held-back-data tests from patch targets, and its Modal snapshot omits fresh/sealed case payloads; the three holdout-reading tests are explicitly excluded from candidate execution.
+- Updated the README and self-improvement document with the workflow and commands. The candidate self-repair flow has **not** been run on Modal, no tests were run by Codex, no package was created/applied, and nothing was pushed or deployed.
+
+### 2026-12-15 — Claude coding provider and capability-state correction
+
+- Added a no-tools Claude Messages API adapter with schema-constrained JSON output for bounded code proposals. `self_repair_agent.py --provider auto` prefers the Claude adapter when `ANTHROPIC_API_KEY` is configured and otherwise uses loopback Ollama; provider failures do not silently switch endpoints. Configure `SOLACEO_CLAUDE_MODEL` to choose an available Claude model. A Claude request includes the selected source context; only the filtered source snapshot and patch go to the restricted Modal candidate runner.
+- Capped the model's source catalogue at 100 relevant files, and made the self-model enumerate both Autonomous and sandbox Python modules. The self-model now describes self-repair as implemented but not demonstrated until it finds an integrity-checked package recording passed Modal checks.
+- Tightened the candidate snapshot after reviewing the repository's data layout: it omits fresh/sealed dataset payloads, run artifacts, research reports, dataset-authoring files, deployment content, credentials, and model weights. The Modal test command excludes the three existing tests that directly inspect held-back case contents and runs the rest of the suite.
+- Corrected the roadmap/architecture/docs to match what is implemented and made package validation report integrity separately from current applicability. A stale or already-applied package can be sound as a record while no longer being applicable.
+- The checkout has no configured `ANTHROPIC_API_KEY`, Claude model ID, or local Ollama server. Therefore no model proposal, Modal candidate run, validation package, or apply approval has been generated. No tests, Modal runs, pushes, commits, or deployments were performed in this update.
+- Final static review parsed the nine changed Python modules successfully and `git diff --check` passed. The full Modal test suite has not been run.
+
+### 2026-12-15 — Central brain coordinator
+
+- Added `src/solaceo_autonomous/agent_brain.py` as the main decision-and-routing layer. It reads the operational self-model, stops for any validated package awaiting owner review, otherwise selects one program-level candidate task and routes it to the self-repair workflow.
+- The default command is read-only and prints the next action. `--execute` performs at most one bounded coding/Modal validation cycle; it cannot apply, commit, push, or deploy. A validated result is returned as the single package awaiting the user's exact-digest approval.
+- Added the coordinator to the self-model and documented the commands. Static AST parsing of the brain and its self-repair dependencies passed, and `git diff --check` passed. No tests or live model/Modal invocation were run; this checkout still lacks Claude API configuration and a running local Ollama server.
+
+### 2026-12-15 — JARVIS-inspired brain console
+
+- Reviewed Aiden's Stage 01 JARVIS build guide and the linked public repository as design and architecture references. Adapted the dark control-room layout, blue reactor/ring motif, live status display, and conversational surface to Autonomous's existing static neural site.
+- Added `site/neural/console.html`, `console.css`, and `console.js`. The browser reads the generated coordinator decision and neural metrics, answers supported questions from those snapshots, shows whether an exact candidate package awaits review, and links back to the 3D neural map. Messages remain in page memory and are not sent to a model.
+- Updated the neural publishing workflow to generate `brain.json` in read-only plan mode and publish the console alongside the existing map. Added the console link to the map and documented local preview/setup in `docs/NEURAL_PAGE.md`.
+- The console is a first interaction layer, not general generative chat, speech recognition, or voice output. No Claude, microphone, or ElevenLabs service was connected because the request was for an interface and the Autonomous checkout has no configured model runtime. It has no action endpoint and cannot apply a package.
+- `node --check` passed for the new JavaScript, the read-only coordinator and neural snapshot commands produced parseable JSON, and `git diff --check` passed. No tests, model invocation, Modal run, push, commit, or deployment were performed.
+
+### 2026-12-16 — JARVIS interface and local-model bridge
+
+- Replaced the rejected static brain console with the React/Vite/Three.js JARVIS interface adapted from `github.com/adewaskar/jarvis`, keeping its upstream MIT license. Removed the static console and its neural-page link; the published neural site remains a metrics map.
+- Connected the local JARVIS bridge to Solaceo's central coordinator through bounded `brain_status`, `brain_plan`, and `brain_work` actions. Candidate work is limited to the existing self-repair flow and still stops at isolated validation plus the exact-digest owner-approval package; the interface has no package-apply, deploy, shell, or arbitrary project-edit tool.
+- Added local Ollama chat as the default JARVIS provider, loopback-only, with `qwen3:4b` as the 8 GB Mac default. JARVIS chat and candidate generation can run locally; the existing candidate validator still uses the configured isolated Modal runner and receives its filtered source snapshot and patch. Claude API remains an explicit `SOLACEO_LLM_PROVIDER=claude` option, with credentials read only by the bridge from env or `.env`.
+- Added `--provider auto|claude|local` to the central brain CLI and set its local model default to Qwen3 4B. The Mac already had Ollama.app and Qwen3 4B weights installed. Started Ollama and confirmed its loopback model list reports `qwen3:4b` (2.5 GB weights); no model inference was invoked. No API key was present, so Claude API was not invoked. No model was downloaded, no Modal candidate cycle was started, and no source package was applied.
+- The JARVIS bridge syntax checks and Python compile checks passed. `npm run build` passed after removing one unused import. The build warns that the main and Kokoro bundles exceed 500 kB. `npm install` reported 20 dependency advisories (5 moderate, 13 high, 2 critical); no dependency audit fixes were applied.
+- This change does not yet implement a persistent 24/7 self-repair scheduler or a multi-agent swarm. The existing `continuous.py` loop still runs governed research cycles, but does not orchestrate central self-repair or specialist agents. JARVIS now enables local conversation and one bounded candidate cycle; always-on self-improvement still needs a durable task queue, restart handling, serialized agent roles suitable for 8 GB RAM, resource budgets, and health/stop controls. The local JARVIS dev app is running at `http://localhost:5173/` in the current session; stopping the launcher ends that app.
+
+### 2026-12-16 — JARVIS chat reply fallback
+
+- Aiden reported that JARVIS was not replying. Direct runtime diagnosis confirmed the local bridge can stream a response from Ollama/Qwen3 4B, so the failure was in the interaction path: the interface depended on browser voice recognition and had no text entry.
+- Added a visible text message field to the HUD and wired it directly to the existing brain request path. Typed messages now work without microphone permission, wake-word recognition, or the 9.2-second voice startup sequence. Replies stream into the conversation transcript; the existing voice path remains available after initialization.
+- Kept the local-first route and existing bridge boundaries unchanged. `npm run build` passed; no automated tests, package application, Modal job, commit, push, or deployment occurred. The running Vite session should serve the update via hot reload at `http://localhost:5173/`.
+- Aiden then asked to stop the local LLM. Unloaded `qwen3:4b` and booted out Ollama's `com.ollama.ollama` launch agent; confirmed `127.0.0.1:11434` no longer responds and `ollama ps` is empty. Local-model replies will resume after Ollama is started again.
+
+### 2026-12-16 — General intelligence research roadmap
+
+- Aiden redirected the work to Solaceo Autonomous's general-intelligence goal and asked how to build toward it. Replaced the short roadmap with staged milestones: prove the existing self-repair workflow; build independent capability benchmarks; make the agent runtime durable; add grounded memory and calibrated self-knowledge; improve reasoning/planning in measured slices; introduce bounded specialist agents only after a single-agent baseline; build evidence-led reversible self-improvement; and evaluate transfer across unfamiliar domains.
+- The roadmap explicitly records current state: no verified end-to-end self-repair package and no general capability benchmark suite. The live coordinator's read-only plan command confirms its immediate next action is the first bounded candidate run. Ollama remains stopped per Aiden's request; no provider was started or model invoked.
+- No tests, Modal runs, candidate packages, source applications, commits, pushes, or deployments were performed for this roadmap update.
+
+### 2026-12-16 — General capability benchmark pilot
+
+- Aiden asked to proceed on the GAI roadmap and explicitly requested a swarm. Three parallel workstreams audited the existing evaluator, drafted a capability benchmark protocol in `docs/GENERAL_CAPABILITY_BENCHMARK.md`, and reviewed self-repair readiness. No agents modified overlapping implementation files.
+- Added `src/solaceo_autonomous/capability_benchmark.py`, a pure-Python, model-agnostic simulator and exact scorer for typed inventory tools, budget/order constraints, verification, and one injected transient supplier failure. Added a strict development-only task schema and eight hand-authored synthetic tasks. The loader refuses any split other than visible development; no private/held-back data is accepted by this runner.
+- Ran the deterministic fixed baseline on all 8 development tasks. It completed 8/8, had 0 invalid calls and 0 constraint violations, averaged 3.75 tool calls, and recovered from 2/2 injected transient failures. The report is `benchmarks/results/tool_recovery_dev_v1_baseline.json`, bound to the task-suite and evaluator hashes. This is harness/baseline evidence only; no model was invoked and no GAI capability claim is supported.
+- Updated `docs/ROADMAP.md`, `README.md`, `docs/GENERAL_CAPABILITY_BENCHMARK.md`, `self_model.py`, and `agent_brain.py` to describe the new narrow pilot accurately and keep the broad benchmark goal open.
+- Readiness audit found the existing self-repair route cannot currently produce an approval package: Ollama is stopped and no Claude key is configured; the main checkout also contains broad pre-existing uncommitted changes while package creation binds to Git HEAD. We preserved that work and did not invoke Modal or model APIs. Next work is to expand the benchmark across independent task families and establish a clean, traceable candidate baseline when an approved model provider is available.
+- Static Python compilation, JSON parsing, and `git diff --check` passed. No automated tests, Modal jobs, commits, pushes, deployments, or package applications were run.
+
+### 2026-12-16 — Claude Haiku model and $5 run budget
+
+- Aiden set a $5 Claude API limit and requested the cheapest Claude model. Current Anthropic pricing identifies `claude-haiku-5-5` as the lowest-priced Claude model; pinned JARVIS Claude calls and Python self-repair to this exact model ID. JARVIS now selects Claude automatically when an API key is configured; otherwise it retains the local-provider path.
+- Set the Claude Agent SDK `maxBudgetUsd` to $4.50 per JARVIS query and permit only one nested `brain_work` action per query, with a separate $0.50 conservative Python self-repair budget. Together these budget the full JARVIS turn to at most $5 even when it invokes the brain. A standalone Python self-repair invocation has its own conservative $5 limit. Before each Messages API request, `ClaudeCodingProvider` reserves cost using request-byte and max-output-token upper bounds, then reconciles against Anthropic's returned token usage. Unknown dispatch failures consume the reservation to avoid optimistic overspend. Self-repair refuses non-Haiku Claude model IDs and reports measured usage when the run reaches a normal result.
+- These are per-run application limits. They do not cap the API key's usage by other applications or provide an Anthropic account/monthly spend limit. A separate Anthropic Console limit is needed for account-wide protection. The key remains unconfigured; no secret was requested or written.
+- Updated README and self-improvement docs. `python3 -m py_compile` and `node --check` passed; no API requests, tests, Modal jobs, commits, pushes, or deployments were run.
+- Aiden added the API key to the Git-ignored `assistant/.env`. Verified only that a nonempty `ANTHROPIC_API_KEY` entry exists; its value was not displayed or recorded. Restarted the JARVIS launcher, which confirms the key is configured and selects `claude-haiku-5-5`. Vite is available at `http://localhost:5173/`, bridge at loopback port 8787. No API request has been made, so no usage cost was incurred.
+
+### 2026-12-16 — First Claude self-repair experiment (in progress)
+
+- API credential location: `assistant/.env` (`ANTHROPIC_API_KEY`); Git ignores this file. The key value is intentionally absent from this handoff. JARVIS was restarted and confirmed the key is configured. Claude calls use `claude-haiku-5-5`.
+- Budget controls: JARVIS SDK query cap is $4.50 with at most one nested `brain_work` action capped at $0.50; a standalone Python self-repair invocation has a $5 cap. Per-run only; not an Anthropic account-wide limit.
+- Relevant implementation paths: `assistant/bridge/server.mjs` selects Haiku and enforces the outer query cap; `assistant/bridge/brain.mjs` restricts nested work and passes its $0.50 cap; `src/solaceo_autonomous/planner_provider.py` enforces model, token-cost reservations, usage accounting, and safe response metadata; `src/solaceo_autonomous/self_repair_agent.py` constrains selected source context and coding output; `src/solaceo_autonomous/agent_brain.py` reports redacted failure details and token usage. Setup notes are in `README.md` and `docs/AUTONOMOUS_SELF_IMPROVEMENT.md`.
+- First broad-goal attempts stopped safely before candidate validation: the initial API response was not parseable as structured JSON; subsequent diagnostics identified oversized selected source context and a draft that hit its 2,800-token output limit. Fixed provider response diagnostics/accounting, clipped file selections to the existing 38 KiB context bound, and raised the bounded patch response limit to 4,000 tokens. A small structured-output connectivity request succeeded and reported $0.0000283 usage. One later broad attempt reported $0.0040211 for 24,616 input tokens and 3,119 output tokens before stopping at its output cap.
+- Current focused experiment goal: add per-task-family mean tool-call and transient-failure recovery counts to the general-capability benchmark report while preserving scoring. The source/candidate remains in the disposable Modal flow; nothing has been applied to the main worktree.
+- The first focused Modal invocation used ephemeral app `ap-m1Pz8lOGiUuAqUHjF65M2X` and failed during worker startup with `ModuleNotFoundError: No module named 'solaceo_self_repair_runner'`. The trusted runner used `modal.App(include_source=False)`, which excluded its own module. Stopped the crash-looping invocation; the candidate was not validated or applied. Fixed the runner to include its trusted module while continuing to send candidate source only through the bounded ZIP argument. This retry requires a new Claude proposal; the interrupted attempt's API usage summary was not returned, though its provider enforced the per-run cap.
+- Current focused experiment goal: add per-task-family mean tool-call and transient-failure recovery counts to the general-capability benchmark report. Candidate changes remain in the disposable Modal flow; nothing has been applied to the main worktree. Append the validation result, candidate patch digest, and reported Claude usage after the retry.
+- `py_compile` and `node --check` passed for the budget/provider changes before this run. No API secret was printed or recorded. The first two structured-response failures occurred before usage reporting was added, so their exact token charges are not available in the local run output.
+
+### 2026-12-16 — First Claude self-repair experiment (validated, awaiting owner approval)
+
+- Diagnosed and fixed four pipeline blockers during the retry on `main`:
+  - `agent_brain --execute` needs `assistant/.env` loaded into the shell environment and `~/.local/bin` on `PATH` for `modal` CLI.
+  - Raised `draft_patch` output cap in `src/solaceo_autonomous/self_repair_agent.py` from `4000` to `8000` tokens (within `ClaudeCodingProvider`'s 16,000 limit) and added unified diff hunk/newline checks and format instructions.
+  - Fixed `scripts/modal/solaceo_self_repair_runner.py` to pass a written patch file path to `git apply --check` / `git apply` (previously `stdin=subprocess.DEVNULL` with no file argument caused `No valid patches in input`), and excluded 4 archive-omitted tests (`tests/test_import_human_set.py`, `test_intent_ignores_the_loop_dataset_variable`, `test_all_gates_passing_is_approved_and_recorded`, `test_the_repository_page_matches_its_json`) that depend on `datasets_authoring/`, `runs/`, or `reports/`.
+  - Fixed `src/solaceo_autonomous/improvement_package.py` `_repo_root` to decode `git rev-parse --show-toplevel` stdout bytes to UTF-8 before passing to `Path(...)`.
+- Completed the focused experiment (`agent_brain --execute --provider claude --goal "Add per-task-family mean tool-call and transient-failure recovery counts to the general-capability benchmark report while preserving scoring."`) on attempt 1:
+  - Validation result: **passed** in the network-blocked Modal worker (`git_apply_check` passed, `git_apply` passed, `compileall` passed, `pytest` `389 passed, 3 skipped, 6 deselected in 17.71s`).
+  - Staged package: `improvement_packages/improvement-20261215T175040Z-9a204ff57192.json` (`status: awaiting_owner_approval`, `applicable: true`).
+  - Candidate patch SHA-256: `ee438d6ba677da419d647e93de5d3f35ea4d14775f02cb8b7e835456099e14e8` (touches `src/solaceo_autonomous/capability_benchmark.py`).
+  - Package SHA-256: `b6608b9328fb4f8bcc739d97e199364fb8aa03456d43250beef1c17b462869c6`.
+  - Reported Claude API usage (`claude-haiku-5-5`):
+    - Final passing run: 24,584 input tokens, 3,432 output tokens, \$0.0041744 spent (out of \$5.00 run cap).
+    - Prior failed/diagnostic attempts in this session: \$0.0043167 (24,472 in / 3,739 out; `modal` not on `PATH`), \$0.0045775 (24,475 in / 4,260 out; 4,000-token cap), \$0.0075597 (39,592 in / 7,201 out; `git apply` stdin bug), \$0.0064594 (35,479 in / 5,823 out; `git apply` stdin bug), plus the Modal-passing run before the `improvement_package.py` `bytes` fix.
+- Nothing has been applied to the `main` worktree, committed, pushed, or deployed. Read-only `agent_brain` now reports `owner_review_required` for this exact package.
+
+### 2026-12-16 — Applied approved package `improvement-20261215T175040Z-9a204ff57192`
+
+- Aiden approved the candidate patch (`ee438d6ba677da419d647e93de5d3f35ea4d14775f02cb8b7e835456099e14e8`).
+- Applied via `.venv/bin/python -m solaceo_autonomous.improvement_package apply improvement_packages/improvement-20261215T175040Z-9a204ff57192.json --approve-sha256 ee438d6ba677da419d647e93de5d3f35ea4d14775f02cb8b7e835456099e14e8`:
+  - `applied`: `true`, `changed_paths`: `["src/solaceo_autonomous/capability_benchmark.py"]`.
+  - Approval record written: `.solaceo-approvals/improvement-20261215T175040Z-9a204ff57192.json`.
+  - Not committed, pushed, or deployed.
+- Verified after apply:
+  - `.venv/bin/python -m solaceo_autonomous.capability_benchmark --run-baseline` succeeded; `by_family.inventory_restock` now includes `mean_tool_calls: 3.75`, `transient_failures_injected: 2`, and `transient_failures_recovered: 2` while preserving `task_success_rate: 1.0` (`8/8`).
+  - Read-only `agent_brain` now recognizes the verified self-repair package and advances to the next priority: expanding the visible tool-recovery pilot into a broad, independent general-capability benchmark.
+
+### 2026-12-16 — Expanded 5-dimension general-capability benchmark & Haiku evaluation
+
+- Designed and implemented a multi-dimension, independently scored general-capability benchmark in `/Users/aiden/solaceo-autonomous`:
+  - `src/solaceo_autonomous/general_benchmark_worlds.py`: Composable micro-worlds covering `tool_use` (`ToolRecoveryWorld` with retryable transient + permanent supplier faults), `reasoning` (`ConstraintLabWorld` with deduction + unsatisfiability/contradiction detection), `planning` (`DependencyPlannerWorld` with budgeted DAGs, decoy avoidance, and cycle/infeasibility detection), `memory` (`MemoryStoreWorld` with superseding updates, working-memory overflow, provenance, and `public`/`restricted` scope enforcement), and `transfer` (`isomorphic_tool_transfer` with renamed tool schemas/unit scaling, plus `ComposedMemoryPlannerWorld`).
+  - `src/solaceo_autonomous/general_benchmark_stats.py`: Wilson 95% CIs, family-clustered bootstrap CIs, Brier/calibration summary, deterministic failure taxonomy, and exact two-sided McNemar paired comparisons.
+  - `src/solaceo_autonomous/general_benchmark_agents.py`: `OptimalPolicyBaseline`, `SingleStepAblationAgent` (stateless ablation), `SeededRandomAgent`, and bounded `ClaudeBenchmarkAgent` (`claude-haiku-5-5`).
+  - `src/solaceo_autonomous/general_benchmark.py`: Manifest SHA-256 verification (`benchmarks/general_capability/manifest.json`), split isolation (`development`, `validation`, and `--evaluator-mode` for `held_back`), and CLI runner.
+  - Authored three manifest-registered suites: `general_suite_dev_v1.json` (20 tasks, 5 dimensions, 10 families), `general_suite_val_v1.json` (10 tasks), and `general_suite_stress_dev_v1.json` (6 harder tasks including 16-message working-memory overflow).
+  - Added `benchmarks/` (excluding `results/`, `held_back`, and `holdout` filenames) to `self_repair_agent.py` candidate snapshots, and updated `self_model.py`, `docs/GENERAL_CAPABILITY_BENCHMARK.md`, and `docs/ROADMAP.md`.
+- Measured results:
+  - `general_suite_dev_v1.json`: `OptimalPolicyBaseline` **20/20** (Wilson 95% CI `[0.839, 1.000]`), `SingleStepAblationAgent` **0/20** (`p = 2e-6`), `SeededRandomAgent(0)` **1/20** (`p = 4e-6`), `ClaudeBenchmarkAgent` (`claude-haiku-5-5`) **20/20** (\$0.017036, 121,925 in / 9,687 out, mean 6.0 tool calls, 4/4 fault recoveries, saved in `benchmarks/results/general_suite_dev_v1_claude_haiku.json`).
+  - `general_suite_val_v1.json` (`--allow-validation`): `OptimalPolicyBaseline` **10/10**, `SingleStepAblationAgent` **0/10** (`p = 0.001953`).
+  - `general_suite_stress_dev_v1.json`: `OptimalPolicyBaseline` **6/6** (mean 12.17 calls, max 26), `ClaudeBenchmarkAgent` (`claude-haiku-5-5`) **6/6** (\$0.018272, 134,021 in / 9,739 out, mean 14.83 calls, reaching 40/40 steps on `stress-mem-001` working-memory overflow, saved in `benchmarks/results/general_suite_stress_dev_v1_claude_haiku.json`).
+- Verification:
+  - Added 7 unit tests in `tests/test_general_benchmark.py`.
+  - Isolated Modal validation (`compileall` + `pytest`) passed: **396 passed, 3 skipped, 6 deselected in 11.03s**.
+  - Unexposed `held_back` suite authoring and Milestone 3 (durable checkpointed agent runtime) remain the next open work.
+
+### 2026-12-16 — JARVIS click-to-approve workflow
+
+- Added owner click-to-approve and reject controls directly in the JARVIS interface (`assistant/`), keeping package application impossible for the LLM itself while allowing Aiden to review and click **Approve & Apply** or **Reject** on screen:
+  - `src/solaceo_autonomous/agent_brain.py`: Added `pending_approval_details()` (read-only package metadata, diff, risks, rollback, and Modal check summary) and skipped `.rejected.json` records in `_pending_packages()`.
+  - `assistant/bridge/brain.mjs`: Resolved `.venv/bin/python` and `~/.local/bin` on `PATH` for `modal`, added `listPendingApprovals()`, `applyApprovedPackage()`, and `rejectPendingPackage()` (non-overwriting `.solaceo-approvals/<id>.rejected.json`), and pushed approval updates when `brain_work` completes. Neither apply nor reject is exposed as an MCP tool to the model.
+  - `assistant/bridge/local.mjs` and `assistant/bridge/server.mjs`: Broadcast `{ type: 'approvals', packages }` on WebSocket connect and after `brain_work`; added origin-checked HTTP routes `GET /brain/approvals`, `POST /brain/approve`, and `POST /brain/reject`.
+  - `assistant/src/store.ts`, `assistant/src/lib/bridge.ts`, `assistant/src/lib/brain.ts`, `assistant/src/App.tsx`, `assistant/src/ui/ApprovalCard.tsx`, `assistant/src/ui/Hud.tsx`, `assistant/src/index.css`: Added the HUD approval dock with expandable diff/risk/rollback view, exact SHA-256 display, **Approve & Apply**, and **Reject** actions.
+- Verification:
+  - `node --check` on `server.mjs`, `brain.mjs`, `local.mjs` passed.
+  - `node --test test/brain-approval.test.mjs test/bridge-network.test.mjs test/policy.test.mjs` passed **20/20** (note: pre-existing `test/mcp-allowlist.test.mjs` continues to fail looking for the upstream `[jarvis] offering` banner removed when Solaceo disabled personal MCP servers).
+  - `npm run build` (`tsc -b && vite build`) passed cleanly.
+  - `py_compile` on `agent_brain.py`, `git diff --check`, and `listPendingApprovals` all passed.
+
+### 2026-12-16 — Held-back benchmark, durable runtime, grounded memory & clean checkpoint
+
+- Completed Milestones 2–4 and checkpointed `main`:
+  - **Held-back suite & stricter transfer (Milestone 2):** Authored `benchmarks/general_capability/general_suite_held_back_v1.json` (10 tasks across all 5 dimensions, registered in `manifest.json`) and removed `banned_steps` from `ComposedMemoryPlannerWorld`'s `inspect_workflow` response so memo tracking is required. Evaluated `ClaudeBenchmarkAgent` (`claude-haiku-5-5`) via `--evaluator-mode`: **10/10** (0 invalid calls, 0 constraint violations, 3/3 fault recoveries, mean 11.0 calls, \$0.021107, `exact_mcnemar_p_value = 0.001953` vs `SingleStepAblationAgent`, saved in `benchmarks/results/general_suite_held_back_v1_claude_haiku.json`).
+  - **Durable runtime (Milestone 3):** Added `src/solaceo_autonomous/durable_runtime.py` (atomic checkpoint/resume, idempotency-key replay protection, bounded `RetryableStepError` retries, dollar/step budget caps, cancellation) and wired `agent_brain.py` `execute_one_cycle` to persist durable task state.
+  - **Grounded episodic memory (Milestone 4):** Added `src/solaceo_autonomous/grounded_memory.py` (provenance-linked entries, staleness/expiry rejection, unmerged conflict detection, scope/privacy & instruction-poisoning guards, and `sync_repository_memory()`), synced repository evidence into `runtime_state/memory.jsonl`, and updated `self_model.py`, `docs/GENERAL_CAPABILITY_BENCHMARK.md`, and `docs/ROADMAP.md`.
+  - **Verification:** Modal isolated `compileall` + `pytest` passed (**399 passed, 3 skipped, 6 deselected in 15.19s**, including `tests/test_durable_and_memory.py` and `tests/test_general_benchmark.py`). Added `runtime_state/` and `.solaceo-approvals/` to `.gitignore` and committed a clean local checkpoint on `main` (without pushing or deploying).
+
+### 2026-12-16 — Phases 1–4 complete: frontier worlds, memory ablation, failure-driven brain, and specialist coordinator
+
+- **Phase 1 (Non-saturated frontier benchmark worlds):** Added `AmbiguousSpecsWorld` (underspecified/conflicting abstention + Brier confidence scoring) and `CodeDebugWorld` (AST-sandboxed multi-file Python debugging with bounded test runs and hidden regression tests) to `src/solaceo_autonomous/general_benchmark_worlds.py`. Registered `general_suite_frontier_dev_v1.json` (8 tasks) and `general_suite_frontier_held_back_v1.json` (4 unexposed tasks) in `manifest.json`.
+- **Phase 2 (Memory agent & JARVIS persistence):** Added `MemoryPlanClaudeAgent` (`+grounded-memory`) and `--run-memory-ablation` to `general_benchmark_agents.py` / `general_benchmark.py`. Added bounded session persistence (`loadSessionHistory` / `appendSessionHistory` in `assistant/bridge/brain.mjs` and `server.mjs`) so JARVIS retains recent turns across WebSocket reconnects.
+  - Measured `frontier-dev` ablation: both `8/8`, `MemoryPlanClaudeAgent` reduced mean calls (`10.5 -> 9.5`), tokens (`119,979/9,044 -> 100,204/6,503`), cost (`$0.0165 -> $0.0133`), and Brier error (`0.0159 -> 0.0134`).
+  - Measured `frontier-held-back` (`--evaluator-mode`) ablation: both `4/4`, `MemoryPlanClaudeAgent` reduced mean calls (`12.25 -> 11.25`), tokens (`75,177/4,450 -> 59,796/2,753`), cost (`$0.0097 -> $0.0074`), and Brier error (`0.0519 -> 0.0163`).
+- **Phase 3 (Failure-driven goal selection):** Added `_goal_from_benchmark_evidence()` in `src/solaceo_autonomous/agent_brain.py`, choosing self-repair goals from development `failure_taxonomy`, calibration gap, or tool-call counts while strictly ignoring `held_back` reports.
+- **Phase 4 (Bounded sequential specialists):** Added `src/solaceo_autonomous/specialist_team.py` with typed `Researcher`, `Planner`, `Implementer`, and `Critic` contracts over `durable_runtime`, citation enforcement, conflict escalation into `grounded_memory`, disableable single-agent fallback, and `SpecialistBenchmarkAgent`.
+- **Verification:** Added unit tests in `tests/test_frontier_and_specialists.py` and `assistant/test/brain-approval.test.mjs`; Modal `compileall` + `pytest` (**404 passed, 3 skipped, 6 deselected**), Node bridge tests (**21 passed**), `npm run build`, and `general_benchmark --validate-only` all passed.
+
+### 2026-12-16 — Hard non-saturated benchmarks, durable brain telemetry, skill synthesis, and downstream memory integration
+
+- **Item 1 (Hard suites & specialist ablation):** Registered `general_suite_hard_dev_v1.json` (6 tasks) and `general_suite_hard_held_back_v1.json` (4 unexposed tasks) in `manifest.json` and added `--run-specialist-ablation` comparing raw Claude, grounded memory+skills, and `SpecialistBenchmarkAgent` (`+specialist-critic`). Raised structured-output `max_tokens` to `2400` in benchmark agents and caught non-budget `PlannerError`s per step.
+  - Measured `hard-dev` (`n=6`): all 3 scored **5/6 (0.833333)**, failing `hard-debug-001` (`constraint_violation`); `specialist_claude_haiku` eliminated invalid calls (`0` vs `1` raw) and achieved the lowest `mean_tool_calls` (**7.8333** vs 8.0 raw / 8.5 memory), `brier_score` (**0.06905**), and `abs_calibration_gap` (**0.031667**).
+  - Measured `hard-held-back` (`n=4`, `--evaluator-mode`): all 3 scored **3/4 (0.75)**, failing `hheld-debug-001`; `specialist_claude_haiku` again led on efficiency (`7.25` mean calls vs 7.5 raw / 7.75 memory) and Brier score (`0.096475` vs 0.10125 raw / 0.128575 memory).
+- **Item 2 (Resumable `brain_work` + JARVIS Memory & Tasks drawer):** Added `prepare_validated_durable()` in `src/solaceo_autonomous/self_repair_agent.py` (`select_files` -> `draft_and_validate_1` -> `finalize_or_retry`), wired `execute_one_cycle()` and `brain_telemetry()` in `src/solaceo_autonomous/agent_brain.py`, and exposed `GET /brain/telemetry`, WebSocket `telemetry` updates, and the `MEMORY & TASKS` HUD drawer in `assistant/`.
+- **Item 4 (Skill synthesis & retrieval):** Added `synthesize_skill()` and `retrieve_skills()` in `src/solaceo_autonomous/grounded_memory.py` (4 reusable checklists seeded into `runtime_state/memory.jsonl`) and injected retrieved skills into `MemoryPlanClaudeAgent`.
+- **Item 5 (Downstream scorecard memory integration):** Fixed `sync_downstream_failure_memories()` in `grounded_memory.py` to ingest `docs/scorecard.json` categories into `scope="research_internal"`, and wired `cycle.ModelPlanner.plan()` (`application-auto`) to attach `grounded_downstream_failures` while strictly preserving promotion gates and sealed-set boundaries.
+
+### 2026-12-16 — Sliced self-repair context, specialist namespace & budget discipline, skill pruning, JARVIS streaming/cancel, and downstream regressions
+
+- **Self-repair context slicing (#1):** Added AST/keyword line-slice extraction (`_extract_relevant_slices` in `src/solaceo_autonomous/self_repair_agent.py`) so oversized source files up to 512 KiB stay selected and get exact line-ranged hunks instead of being omitted wholesale.
+- **Specialist AST & budget discipline (#2) + cost/latency telemetry (#4):** Updated `SpecialistBenchmarkAgent` with virtual-namespace AST & `run_checks` budget discipline plus rejection-aware confidence calibration, added `duration_seconds` to `evaluate_agent()` in `general_benchmark.py` (alongside `agent_usage`), and removed the unreachable duplicate `--run-specialist-ablation` block.
+- **Skill distillation & pruning (#3):** Added `distill_and_prune_skills()` in `grounded_memory.py` (refusing `held_back` splits). Running on `hard-dev` (`memory` vs `raw`) distilled `skill/tool_use-ast-debugging` and pruned 3 noisy skills (`reasoning-contradiction-audit`, `planning-dag-and-checks`, `transfer-double-fault`).
+- **v2 Hard-Suite Ablation Results (`claude-haiku-5-5`):**
+  - `hard-dev` v2 (`n=6`): `specialist_claude_haiku` rose from `5/6 -> 6/6 (1.0)` (`0` violations, `7.17` calls vs `9.5` raw, Brier `0.031483` vs `0.11625` raw, cost `$0.0125` vs `$0.0155` raw); `raw` and `memory` remained `5/6`.
+  - `hard-held-back` v2 (`n=4`, `--evaluator-mode`): both `memory_claude_haiku` (post-prune) and `specialist_claude_haiku` rose from `3/4 -> 4/4 (1.0)` (`0` violations, `7.25` calls vs `8.0` raw; Brier `0.0633` memory / `0.042725` specialist vs `0.12875` raw).
+- **JARVIS streaming, task cancellation, & approval sync (#5) + downstream regressions (#6):** Added `cancel_brain_task()` in `agent_brain.py`, `POST /brain/tasks/cancel`, live 2.5s telemetry polling during `brain_work`, post-approval/rejection `syncBrainMemory`, and HUD **CANCEL** controls in `assistant/`; extended `sync_downstream_failure_memories()` to ingest dev `research_history` metric regressions under `scope="research_internal"`.
+- **Owner-approved package:** Applied and committed owner-approved `improvement-20261215T191329Z-02732e4f1da2` (`3172da3`), followed by checkpoint `8820477`.
+
+### 2026-12-16 — Big Leap Upgrade: Unified Adaptive Agent, Local Patch Preflight, Recency Brain, & Tier-3 Hard-v2 Suites
+
+Work since committed checkpoint `8820477` (currently uncommitted on `main` while final Tier-3 `hard_v2-dev` benchmark run completes):
+
+- **Pre-Modal Patch Preflight (`src/solaceo_autonomous/self_repair_agent.py`):** Added `_local_patch_preflight(root, patch_data)` to dry-run `git apply --check`, apply cleanly into a temporary copy, and AST-parse all modified `.py` files before spending a Modal validation call, automatically triggering one `LOCAL_PREFLIGHT_ERROR` retry in `draft_patch(..., local_preflight=True)` if hunk lines or Python syntax fail locally.
+- **Evidence-Recency Brain & Skill Lifecycle Telemetry (`src/solaceo_autonomous/agent_brain.py`, `assistant/src/store.ts`, `assistant/src/ui/ApprovalCard.tsx`):** Updated `_goal_from_benchmark_evidence()` to keep only the newest report per `(suite_id, agent_id)` so resolved `v1` failures no longer shadow current gaps, and added `pruned_skills_count` + `active_skills` to `brain_telemetry()` and the JARVIS `MEMORY & TASKS` HUD drawer.
+- **Unified Adaptive Flagship Agent & Verification-Gated Calibration (`src/solaceo_autonomous/specialist_team.py`, `src/solaceo_autonomous/general_benchmark_agents.py`, `src/solaceo_autonomous/general_benchmark.py`):**
+  - Added `CHECK_STATE` (`checks_used`, `last_checks_passed`, `edited_since_check`) and post-verification confidence calibration to `MemoryPlanClaudeAgent` and `SpecialistBenchmarkAgent`.
+  - Added `UnifiedAdaptiveAgent` (`+unified-adaptive`), combining grounded episodic memory (`retrieve_memories` + supersession ledger), retrieved skills, virtual-namespace AST & `max_test_runs` guards, and two-stage `Researcher -> Planner -> Critic` verification.
+  - Wired `unified_claude_haiku` into `--run-specialist-ablation` and automatic `distill_and_prune_skills(mem_claude, baseline_report=raw_claude)` on `development` splits (never on `held_back`).
+- **Tier-3 Non-Saturated Suites (`benchmarks/general_capability/` & `manifest.json`):**
+  - Registered `general_suite_hard_v2_dev_v1.json` (8 tasks: `max_test_runs=1` single-check debugging, 7-record conflict traps, 14-message memory overflow/scope/supersession, 5-memo composed DAGs, double-fault tight-budget recovery, 6-variable constraint cycle) and unexposed `general_suite_hard_v2_held_back_v1.json` (4 tasks).
+  - Verified all 10 registered suites (`--validate-only`), 3 reference `code_debug` solutions, and `OptimalPolicyBaseline` (`4/4` non-LLM-only tasks on dev, `2/2` on held-back).
+  - **Measured `hard_v2-held-back` (`n=4`, `--evaluator-mode`, `benchmarks/results/general_suite_hard_v2_held_back_v1_ablation.json`):** All 4 agents scored **4/4 (1.0)** (`0` violations): `raw_claude_haiku` took `14.0` mean calls (`31` max, `$0.01148`, `90.4s`), `specialist_claude_haiku` took `14.25` calls (`32` max, Brier `0.091075`, `$0.01723`, `148.6s`), `memory_claude_haiku` took `11.75` calls (`21` max, `$0.01019`, `73.2s`), and `unified_claude_haiku` took `11.75` calls (`22` max, `$0.01662`, `136.2s`, `brier_score=0.11335`). Confidence calibration prompt on abstention/recovery diagnosis was then tightened in `UnifiedAdaptiveAgent`.
+  - **Initial `hard_v2-dev` run note & fix:** The initial `hard_v2-dev` run scored `7/8` (`0.875`) across all 4 agents (`0` constraint violations, passing all `max_test_runs=1` debugging, 14-message memory, composed DAG, tool recovery, and 6-var cycle tasks) because `hv2-ambig-001` mistakenly specified `"expected_outcome": "ambiguous"` instead of `"underspecified"` required by `AmbiguousSpecsWorld`. Fixed `hv2-ambig-001` to `"underspecified"`, updated its SHA-256 in `manifest.json`, deleted the stale initial `dev` ablation file, and launched the clean re-run (`general_suite_hard_v2_dev_v1_ablation.json`).
+- **Verification before final edits & current state:**
+  - Modal `compileall` + `pytest` prior to the `hv2-ambig-001` JSON fix passed (`413 passed, 3 skipped, 6 deselected` in `15.46s`, covering new tests in `tests/test_durable_and_memory.py` and `tests/test_frontier_and_specialists.py`).
+  - `assistant/` Node tests (`21 passed`, `test/mcp-allowlist.test.mjs` excluded) and `npm run build` passed.
+  - **Next / remaining actions:** Wait for the clean `hard_v2-dev` 4-way ablation (`general_suite_hard_v2_dev_v1_ablation.json`) to finish, inspect its numbers, re-run Modal `pytest` + `assistant/` build/daemon restart, update `docs/GENERAL_CAPABILITY_BENCHMARK.md` and `src/solaceo_autonomous/self_model.py`, commit cleanly on `main`, and optionally run one live `brain_work` cycle to demonstrate sliced Python code patching awaiting owner click-to-approve in JARVIS.
+
+### 2026-12-16 — Phase 1 validation, `hard_v2-dev` planned & evidence-synthesis results, test-leak fix, and clean integration
+
+- **Tier-3 `hard_v2-dev` planned follow-up (`n=8`, development only):**
+  - `unified_planned` (`benchmarks/results/general_suite_hard_v2_dev_v1_unified_planned.json`): **8/8 (1.0)** (`0` invalid calls, `0` constraint violations, `10.375` mean calls, Brier `0.003663`, `$0.0192`, `129.9s`).
+  - `memory_planned` (`benchmarks/results/general_suite_hard_v2_dev_v1_memory_planned.json`): **8/8 (1.0)** (`0` invalid calls, `0` constraint violations, `11.125` mean calls, Brier `0.0142`, `$0.0145`, `81.6s`).
+- **Evidence-synthesis results (`claude-haiku-5-5`, 13 manifest-registered suites valid via `--validate-only`):**
+  - `evidence_dev_v2` (`n=5`, development): `unified_typed_review` **5/5 (1.0)** (`0` invalid calls, `5.0` mean calls, Brier `0.0125`, `$0.00188`) vs `memory_typed_review` **4/5 (0.8)** (Brier `0.1445`, `$0.00188`), `unified_typed_final` **4/5 (0.8)** (`2` invalid calls, Brier `0.03`, `$0.00204`), and `raw_typed_final` **3/5 (0.6)** (Brier `0.29428`, `$0.00347`).
+  - `evidence_held_back_v1` (`n=12`, `--evaluator-mode`, `unexposed_holdout`, single family `evidence_synthesis` / `clusters=1`): `unified_frozen` **12/12 (1.0)** (`0` invalid calls, `0` constraint violations, `5.75` mean calls, Brier `0.010425`, `$0.00449`, `45.0s`, Wilson 95% CI `[0.757506, 1.0]`) vs `raw_frozen` **8/12 (0.6667)** (`1` invalid call, `0` constraint violations, `5.75` mean calls, Brier `0.238333`, `$0.01286`, `95.2s`, Wilson 95% CI `[0.390622, 0.86188]`).
+- **Phase 1 validation & commit integration on `main` (no push):**
+  - Isolated `tests/test_coverage_gaps.py` (`test_planner_provider_cli_and_gemini_error_paths`) by monkeypatching `research_planner.INBOX` to `tmp_path / "planner_proposals"` and deleted the leaked `src/solaceo_autonomous/planner_proposals/` directory.
+  - Local Python tests passed (**921 passed, 3 skipped in 10.46s**) with `git status --porcelain -- src/solaceo_autonomous/planner_proposals` clean.
+  - `assistant/` Node tests passed (**31/31** across `brain-approval`, `bridge-approval-security`, `bridge-network`, `policy`, and `mcp-allowlist`) and `npm run build` (`tsc -b && vite build`) succeeded.
+  - Modal isolated test + coverage + scorecard gate (`scripts/run_on_modal.sh tests`, run `ap-3089rvMGKSXJjcWI21txTk`) exited `0`: **922 passed, 2 skipped in 47.17s**, **87.6% overall coverage**, all safety modules `>= 90.0%`, and `scorecard: up to date, total 5.2`.
+  - Synced `docs/GENERAL_CAPABILITY_BENCHMARK.md`, `docs/ROADMAP.md`, `docs/HELP_AND_REASONING_CAPABILITIES.md`, and `POST_HANDOFF.md`, and partitioned Phase 1 onto `main` in four commits separating benchmarks/docs, protected security/policy/runtime/world changes, eligible workflow/specialist capabilities & tests, and JARVIS `assistant/` updates.
+
+### 2026-12-16/17 — Waves 1–3 Swarm Execution Complete (`f675e9f`..`b58b467`); Wave 4 Pending
+
+- **Design Spec & Implementation Plan (approved with Option B):**
+  - Design Spec: `docs/superpowers/specs/2026-12-16-solaceo-autonomous-phase1-3-design.md`
+  - Implementation Plan: `docs/superpowers/plans/2026-12-16-solaceo-autonomous-phase1-3.md`
+- **Wave 1 — Phase 1 Clean Integration & Modal Verification (Commits `f675e9f`, `b534c8f`, `57d9658`, `94ad347`, reviewed clean):**
+  - `f675e9f`: `chore(benchmarks): register Tier-3 hard_v2 and evidence-synthesis suites with latest results` (29 files: `benchmarks/`, `docs/`, `POST_HANDOFF.md`).
+  - `b534c8f`: `feat(security): separate protected boundary policy, provenance gates, durable budget reservations, and evidence worlds` (41 protected `src/` and `tests/` files).
+  - `57d9658`: `feat(capabilities): add dynamic workflow replanning and specialist role contracts` (4 eligible files: `specialist_team.py`, `workflow_planning.py`, `tests/test_cycle_cli_edges.py`, `tests/test_coverage_gaps.py`).
+  - `94ad347`: `feat(jarvis): enforce single-use approval tokens, exact origins, and telemetry updates` (14 `assistant/` files).
+  - Modal gate (`ap-3089rvMGKSXJjcWI21txTk`): exited `0` (`922 passed, 2 skipped`, `87.6%` overall coverage, safety modules `>= 90.0%`, `scorecard: up to date, total 5.2`).
+- **Wave 2 — Provenance Signing & Durable Spend/Pause (Commits `fa3d714`, `c43531e`, reviewed clean):**
+  - `fa3d714` (`feat(provenance): add HMAC-SHA256 run provenance signing and verification gates`):
+    - Created `src/solaceo_autonomous/run_provenance.py` (`sign_payload`, `verify_payload`, `ProvenanceError`, `0o600` + `os.O_NOFOLLOW` symlink refusal on `runtime_state/.provenance.key`, `SOLACEO_PROVENANCE_KEY` support) and `tests/test_run_provenance.py`.
+    - Protected `run_provenance.py` and `test_run_provenance` in `candidate_path_policy.py` and excluded `.provenance.key` / `runtime_state` in `improvement_package.py` + `improvement_package.schema.json` (optional `validation.provenance_signature`).
+    - Wired per-report + bundle signing in `general_benchmark.py` and `require_signature` verification in `grounded_memory.py` (`_validate_development_report`, `distill_and_prune_skills`) and `skill_review.py` (`--require-signed`); tampered signatures fail always while unsigned legacy files remain `"unsigned_legacy"`.
+  - `c43531e` (`feat(runtime): reconcile actual step spend, add task pause/card telemetry, and sign Modal records`):
+    - Updated `durable_runtime.py` (`request_pause`, `pause_requested` -> `interrupted` transition at step boundary while preserving `attempt_reserved` non-idempotent reconciliation, `"_durable_actual_cost_usd"` spend reconciliation + budget enforcement, additive typed-card fields + `can_resume` in `list_tasks()`).
+    - Updated `self_repair_agent.py` (excluded `.provenance.key`/`runtime_state` in `build_source_archive`, host-side `run_provenance.sign_payload` on `_validation_record`, `stop_after_steps` and per-step provider spend deltas in `prepare_validated_durable`), plus `tests/test_durable_spend_and_pause.py`.
+  - Wave 2 local verification: **933 passed, 3 skipped**.
+- **Wave 3 — Central Coordinator Pause/Resume, 9-Stage Loop & JARVIS HUD Controls (Commits `01c6387`, `b58b467`, reviewed clean):**
+  - `01c6387` (`feat(loop): add brain task pause/resume, signed evidence selection, and 9-stage improvement loop`):
+    - Updated `agent_brain.py`: preserved exact `set(brain_telemetry()) == {"approvals", "tasks", "memory", "improvement_history"}`, extracted `_run_cycle_lifecycle`, added `pause_brain_task` / `resume_brain_task`, added `require_signature` + `<base>-v<N>` supersession in `_goal_from_benchmark_evidence`, and updated `build_decision(..., require_signature=..., use_benchmark_evidence=...)`.
+    - Updated `improvement_loop.py` to execute the 9-stage loop (Observe/Identify via signed reports -> Research `research_public` memories/skills -> Plan/Implement/Test -> Evaluate via Modal `--evaluate-dev` deterministic baseline mode -> Learn via read-only `skill_review.review_evidence_skill(..., activate=False)` -> Request Approval stop).
+    - Updated `scripts/modal/solaceo_self_repair_runner.py` with `--evaluate-dev` (`block_network=True`, zero secrets, development-only) and added `tests/test_operating_loop_and_resume.py`.
+  - `b58b467` (`feat(jarvis): add typed task cards, pause/resume, memory controls, and brain_loop tool`):
+    - Updated `assistant/bridge/brain.mjs`, `local.mjs`, `server.mjs`: added origin-checked (`403` on missing/foreign Origin) `POST /brain/tasks/pause`, `POST /brain/tasks/resume`, `GET /brain/memory/inspect`, `POST /brain/memory/correct`, `POST /brain/memory/forget`, and added `brain_loop` MCP/local tool sharing `brainWorkUsed` + `activeWork` (`$0.50` cap, blocking `--evaluate-dev`).
+    - Updated `assistant/src/store.ts`, `lib/bridge.ts`, `lib/brain.ts`, `ui/ApprovalCard.tsx`, `index.css` with collapsible Typed Task Cards (`PAUSE`/`RESUME`/`CANCEL`) and interactive Grounded Memory controls (search/scope filter, inline Correct, Forget omitted on `_MANAGED` topics & skills).
+    - Updated `assistant/test/{brain-approval,bridge-approval-security,mcp-allowlist}.test.mjs`.
+  - Wave 3 verified checks at `b58b467`:
+    - Local Python: **938 passed, 3 skipped in 11.39s** (`test_live_judge_endpoint.py:7`, `test_modal_ci.py:8`, `test_reply_tracks.py:243` pre-existing skips).
+    - `assistant/` Node tests: **37 passed, 0 failed** + `npm run build` (`tsc -b && vite build`) exited `0`.
+- **Wave 4 — Remaining Work (Stopped before starting due to Dec 16 429 quota limit; `main` at `b58b467`, 13 commits ahead of `origin/main`, nothing pushed):**
+  1. **Wave 3 reviewer polish fixes (two small items):**
+     - `assistant/bridge/policy.mjs` (`decideTool`) + `assistant/test/policy.test.mjs`: allow `server === 'solaceo_brain'` for exact `['brain_status', 'brain_plan', 'brain_work', 'brain_loop']` when `allowWrites === false` (currently `decideTool` returns `false` in Claude mode, whereas Ollama `local.mjs` allows them).
+     - `scripts/modal/solaceo_self_repair_runner.py` + `src/solaceo_autonomous/improvement_loop.py` + `tests/test_operating_loop_and_resume.py`: forward `--evaluate-suite` from `improvement_loop` into `validate_candidate` / Modal runner (currently hardcoded to `general_suite_dev_v1.json`).
+  2. **Fresh post-freeze unseen holdout (`Task 6`):** author `benchmarks/general_capability/general_suite_reasoning_transfer_held_back_v2.json` (`split: "held_back"`, 8 tasks), register in `manifest.json`, and validate via `general_benchmark --validate-only` before touching any prompts/skills.
+  3. **Verification gates:** run local `pytest`, `assistant/` Node tests + `npm run build`, and `MODAL="modal" bash scripts/run_on_modal.sh tests` (`>= 85%` coverage / `>= 90%` safety floors).
+  4. **Option B signed `claude-haiku-5-5` bootstrap:** source `assistant/.env` and run `general_benchmark --run-specialist-ablation` on `general_suite_evidence_dev_v2.json`, `general_suite_hard_v2_dev_v1.json`, and `--evaluator-mode` on `general_suite_reasoning_transfer_held_back_v2.json` into `*_signed.json`; verify `run_provenance.verify_payload == "verified"` on outer + inner reports, run read-only `improvement_loop` and `skill_review --require-signed`.
+  5. **Docs & Final Review:** update `docs/GENERAL_CAPABILITY_BENCHMARK.md`, `docs/ROADMAP.md`, `docs/HELP_AND_REASONING_CAPABILITIES.md`, and `POST_HANDOFF.md`, commit cleanly on `main`, and run an independent final review across `94ad347..HEAD`.
+
+## 17 December 2026 (Sydney) — Wave 4 completed locally
+
+This entry supersedes the Wave 4 checklist above. Remain on local `main`. Nothing
+was pushed, no autonomous cycle executed and no approval package was applied.
+Aiden has asked to conserve usage and continue without subagents.
+During verification, the local remote-tracking branch advanced to `2a68b1c`
+(PR #94, generated datasets and Modal writers). That commit is outside this
+validation. Reconcile it before any future push and recheck the combined tree.
+
+- `1750b41` restricts the Claude bridge to the four intended brain actions on
+  `solaceo_brain`, forwards the chosen development suite through Modal, checks the
+  path, digest and split in the worker and rejects a mismatched response. It adds
+  `--no-distill`, tightens Modal upload exclusions and freezes the eight-family holdout.
+- `827a436` enforces the stop switch on direct and resumed work and updates receipt
+  history from the recorded owner decision. Conflicting or damaged decisions are flagged.
+- `daeb455` targets signed Unified results when available for a suite. A raw or specialist
+  failure no longer becomes a Unified repair goal. If Unified is present, the loop
+  reviews raw versus Unified and skips the review without two usable pairs.
+- `df23c76` stores the three signed reports. Each outer bundle and all 12 inner
+  reports verified locally. The 27 previous JSONs were left intact. Keep the private
+  HMAC key on this host and outside Git and Modal uploads.
+
+### Measurements and validation
+
+The frozen `claude-haiku-5-5` runs used `general_benchmark --run-specialist-ablation`
+with `--no-distill` on both development suites and `--evaluator-mode` on the holdout.
+The per-configuration limits were USD 0.0375, 0.05 and 0.0375 respectively, keeping
+the four configurations within the approved suite limits of USD 0.15, 0.20 and 0.15.
+Estimated total spend was USD 0.1308333. All configurations recorded zero invalid
+calls and zero constraint violations.
+
+| Suite | Raw | Memory | Specialist | Unified |
+|---|---:|---:|---:|---:|
+| Evidence dev v2 | 1/5 | 4/5 | 1/5 | 5/5 |
+| Hard v2 dev | 8/8 | 8/8 | 8/8 | 8/8 |
+| Reasoning and transfer held back v2 | 6/8 | 6/8 | 6/8 | 7/8 |
+
+See [the benchmark report](docs/GENERAL_CAPABILITY_BENCHMARK.md#signed-wave-4-evaluation)
+for paired tests, uncertainty and costs. The previous `hv2-ambig-002` failure passed.
+The one-task holdout difference is preliminary. Keep this suite out of prompts,
+goal selection, distillation and skill review. Use fresh data for the next blind test.
+
+- `PYTHONPATH=src python -m pytest tests/ -q` using the prototype virtualenv passed
+  941 tests with three skips. In `assistant/`, `node --test test/*.test.mjs` passed 38
+  with one WSL skip. `npm run build` passed with a large chunk warning.
+- `MODAL=modal bash scripts/run_on_modal.sh tests` on the filtered source snapshot
+  [passed 942 tests with two skips](https://modal.com/apps/abhirana2402/main/ap-yqVay99SPrNh10NNnd4IhI).
+  Coverage was 87.8% overall. All safety modules reached 90% or higher.
+  The scorecard was current at 5.2.
+- `PYTHONPATH=src python -m solaceo_autonomous.general_benchmark --validate-only`
+  verified all 14 registered suites. The preview and review below are read-only.
+
+```sh
+export PYTHONPATH=src
+python -m solaceo_autonomous.improvement_loop
+e=benchmarks/results/general_suite_evidence_dev_v2_signed.json
+h=benchmarks/results/general_suite_hard_v2_dev_v1_signed.json
+python -m solaceo_autonomous.skill_review --require-signed \
+  --comparison "$e" raw_claude_haiku "$e" unified_claude_haiku \
+  --comparison "$h" raw_claude_haiku "$h" unified_claude_haiku
+```
+
+The preview returned `ready_to_work`. Both the CLI and loop review returned
+`ineligible` (CLI exit 2). Raw solved the full hard suite, leaving no new evidence
+success on that suite. No skill was activated. Next, investigate the 0.14 absolute
+confidence gap on evidence development and measure it on additional unsaturated
+development tasks. Require improvements on both suites before activating a skill.
+
+## 17 December 2026 · Phase 1 measured spelling experiments
+
+PR #118 had merged. Fast-forwarded local main to 279a2a5. Attempt 1 at 6d3306b
+only changed tests, so the fixed scorer would refuse it. Recorded hypotheses
+on codex/typo-recovery-2 at e2b2f86 and 60f9140. Haiku drafted the candidate code.
+Codex constructed diffs deterministically after output-limit and header errors,
+refined the tests, bounded the context helper and wired the second fallback.
+This was assisted development, not an autonomous end-to-end repair.
+
+- Attempt 2 [validation](https://modal.com/apps/abhirana2402/main/ap-RPMgg7i5ZaAxJ7NTx53RmB)
+  passed 952 tests, 3 skipped and 6 deselected. [Scoring](https://modal.com/apps/abhirana2402/main/ap-cwjmCv4nXS1CPxg6ySF7gK)
+  showed zero additional critical catches and one new false alarm on the primary variants.
+- Attempt 3 [validation](https://modal.com/apps/abhirana2402/main/ap-I6szYWOrjH8HJie5rskIIy)
+  passed 953 tests, 3 skipped and 6 deselected. [Scoring](https://modal.com/apps/abhirana2402/main/ap-C0uQtqZhX0YEVQ3X506wlL)
+  recovered 61 critical variants but added three false alarms across primary and guard sets.
+- Both experiments used scorer 38a61fc, router 8a4d1ba, isolated Modal CPU and
+  predeclared seeds. See docs/LEARNINGS.md for exposure, denominators and timing.
+  The refreshed Claude calls reported USD 0.0136964 total. This excludes the
+  earlier interrupted request and Modal compute, whose charges are unknown.
+- Stopped both experiments without application. Kept the original validation
+  artifacts for research outside improvement_packages. No sealed inputs or
+  everyday-v2 were used. Keep shadow mode unchanged. No scorecard increase.
+
+## 17 December 2026 · Check source changes before Modal validation
+
+On codex/repair-effect-check, added optional `--effect-target` to the validated
+self-repair CLI. A named eligible Python implementation must have a changed
+syntax tree after omitting docstrings. Test-only, comment-only and formatting-only
+patches are returned for correction before remote validation. This check cannot
+establish a beneficial effect. See docs/REPAIR_EFFECT.md.
+
+[Modal CPU tests](https://modal.com/apps/abhirana2402/main/ap-y8DJrcl8ojRS8ujUjodVSO)
+passed 969, skipped 2, with 87.8% overall coverage and all safety modules at
+least 90%. The scorecard remained 5.2. No live model calls for this change.
+The test snapshot excluded reserved data. Use a restricted checkout for future
+experiments, since ledger status alone does not exclude v9 and everyday-v2.
+
+## 17 December 2026 · Phase 2 merged, branch cleanup, Phase 3 handoff
+
+- PR #123 merged at Aiden's request (main 41f7b23): Phase 1 self-repair work and the Phase 2
+  reasoning checkers. Full Modal suite on the merged head: 1,057 passed, 2 skipped.
+- Phase 2 result: on 120 fresh BBH logic items, Haiku scored 104 answering directly and 120 with
+  checked claims, with 0 false passes. No gain on QUITE probability. See `docs/PHASE2_RESULTS.md`.
+  Haiku spend about US$0.40 across all trials.
+- Deleted 26 fully-merged remote branches at Aiden's request; the names and tips are in
+  `docs/HANDOFF_2026-12-17_PHASE3.md` appendix A.
+- Wrote `docs/HANDOFF_2026-12-17_PHASE3.md` (current state, ten-phase progress, Phase 3 plan) and
+  pointed `AGENTS.md` at it.
+- Phase 3, first slice: repository world model (`repo_world_model.py`, `scripts/modal/world_model_runner.py`).
+  It ran 80 mutants with seed 0 on Modal CPU. Learned beat static on held-out mutants: Brier
+  0.020 vs 0.058, AUC 0.967 vs 0.919. See `docs/PHASE3_RESULTS.md`.
+- Phase 3, iteration 2: 120 mutants (seed 1, four kinds). The learned model with coverage and
+  mutation kind beat every other predictor (Brier 0.0055 vs 0.0092 coverage rule, 0.0416 static).
+  Tuning on this slice stopped. Next: use it in the self-repair loop. See `docs/PHASE3_RESULTS.md`.
+
+## 17 December 2026 · Phase 3 repository model
+
+Branch codex/phase3-repo-model builds on PR #124 at 039db7c. Implementation
+fda574c forecasts test dependencies before validation. See docs/PHASE3_RESULTS.md
+and docs/reports/phase3. The [Modal run](https://modal.com/apps/abhirana2402/main/ap-ftg95mtkqbvJd0CxQLVt7a)
+passed 1,074 tests, skipped 2, reached 87.8% overall coverage and at least 90%
+in every safety module. Scorecard 5.2. Transitive imports recovered six
+additional executed pairs but added 16 extra predictions on five development
+modules. No test pruning. No paid model calls. Modal CPU cost unverified.
+Patch check passed. Resolve the PR forecast only on an exact-head modal/tests
+outcome. No merges, package application, policy changes or deployment.
+
+PR [#126](https://github.com/aidenrana18-pixel/solaceo-autonomous/pull/126)
+opened as a draft against the branch of #124. GitHub modal/tests on the first
+head 96f1b8b passed 1,073 tests with three skips. Resolved p-b4f71e5ea2 true.
+All four events were positive and differ in kind. They do not establish
+calibration or a learned model advantage. The evidence-only follow-up commit
+does not change runtime code.
+
+## 17 December 2026 · Phase 3 follow-up
+
+Prioritized test forecasts within two import edges. Across six additional
+development modules, the priority list found all 38 observed pairs and reduced
+extra pairs from 138 to 45. Direct imports found 22 with one extra. Full tests
+remain mandatory. Added a binary structural simulator for observations,
+interventions and counterfactuals, with tested confounding and mediation cases.
+The [full Modal suite](https://modal.com/apps/abhirana2402/main/ap-EUAX9nFSZwvd04Bm2u3UHf)
+passed 1,082 tests with two skips. Coverage was 87.8% overall and at least 90%
+in the safety modules. See docs/PHASE3_RESULTS.md for usage and limitations.
+
+## 17 December 2026 · Phase 4 skill retrieval
+
+Whole-word matches now rank ahead of substring-only matches for active public
+skills. Other memory retrieval keeps its original ranking. On three synthetic
+queries with higher-confidence substring distractors, the previous ranking
+selected 0/3 relevant skills first and the new ranking selected 3/3. The
+queries included an internal skill to check scope. This measures retrieval
+on fixtures. Transfer on independently authored tasks remains open.
+
+[Modal](https://modal.com/apps/abhirana2402/main/ap-sDoNhLoxCrmO1RMHT6vsZI)
+passed 1,085 tests with two skips, 87.8% coverage and all safety modules at
+least 90%. Next measure reuse on unfamiliar tasks and test revocation against
+the same held-aside evaluation. Preserve Phase 3 prediction collection over
+future changes and keep Phases 5–10 in order.
+
+## Phase 4 · Paired transfer
+
+The generator and trial were committed at d18f1f8 before drawing seed
+13864804424890713545. A fresh synthetic sample contained 8 prerequisite-budget
+tasks and 8 minimum-cost coverage tasks. The same Haiku model answered in both
+arms, in randomized order, with or without a relevant note from a scratch skill
+store. The two notes were authored for this experiment. No live skill was added.
+The inputs were generated in this project, so independent replication is open.
+
+[Network-blocked Modal grading](https://modal.com/apps/abhirana2402/main/ap-YOryEpRHTdlXGqvsoBjpb6)
+found 15 ties won by both arms and one control-only win. Control 16/16,
+retrieval 15/16, exact McNemar p=1.0. Model spend was USD 0.0151386.
+The control ceiling blocked detection of gains on these tasks. Proceed with
+a harder Phase 5 experiment comparing shorter and more explicit instructions.
+
+## Phase 5 · Compare competing skill hypotheses
+
+First experiment ea7b415, seed 3008614644324223990, 12 cases with 13 choices
+each. The three arms were control, concise skill and explicit procedure.
+[Modal](https://modal.com/apps/abhirana2402/main/ap-TXXSqLvM2BDRrxfsAAaZuR)
+scored the completed pairs. 23 of 36 answers were missing, making every
+comparison inconclusive. The provider error classifier did not retain causes.
+Reported spend was USD 0.0378608.
+
+Rerun c0ff6fe, seed 6369730326370192805, eight fresh 11-choice tasks.
+[Modal](https://modal.com/apps/abhirana2402/main/ap-LWkIZmfiSNWoYgLhnYaVR3)
+confirmed all three arms solved the same 7/8. Every paired McNemar p was 1.0.
+No provider errors. Reported spend was USD 0.0123556. The rerun does not
+support selecting either prompt. Both raw summaries are in docs/reports/phase5.
+Consider executable planning and verification next. Phase 4 transfer remains
+unproven, and the eight-case result is too small to estimate equivalence.
+
+## Phase 6 · Schedule research milestones
+
+The milestone planner evaluates feasible subsets with shared dependencies
+and replans from completed and failed receipts. On a synthetic budget case
+it selected total priority 10 where picking the largest milestone first
+would yield 9. Separate fixtures cover a failed dependency, resumed work,
+cycles, invalid receipts and the JSON CLI. See docs/PHASE6_PLANNING.md.
+[Modal](https://modal.com/apps/abhirana2402/main/ap-7GtS6jXETW2AOd9uCWVkh9)
+passed 1,089 tests with two skipped, 87.8% overall coverage, every safety
+module at least 90%, and scorecard 5.2. Multi-day execution remains unmeasured.
+
+## Phase 7 · Prospective calibration
+
+Ledger.prospective_report computes a smoothed baseline using only outcomes
+available before each forecast, separately by event kind. Overlapping events
+do not see one another's future outcomes. The existing retrospective report
+remains available. Fewer than 30 comparable resolutions are marked insufficient.
+[Modal](https://modal.com/apps/abhirana2402/main/ap-FMLzB6bVhCHMECck0PdBdz)
+passed 1,090 tests with two skipped, 87.8% coverage and all safety modules at
+least 90%. The existing ledger remains too small for model calibration.
+
+## Phase 8 · Hybrid logic routing
+
+The hybrid logic entry point uses deterministic verification for formal
+input and supports a local model adapter followed by an optional fallback
+for prose. Fixture tests confirm call counts and abstention. A verified
+formalization from prose still needs source alignment. No commercial model
+was called for these routing tests.
+[Modal](https://modal.com/apps/abhirana2402/main/ap-juieYDqWgDH1s2E3zMVtnI)
+passed 1,093 tests with two skipped, 87.8% coverage and all safety modules
+at least 90%. Broader provider quality and cost comparisons remain open.
+
+## Phase 9 · Audio and written evidence
+
+The audio_evidence CLI checks timestamped quiet or audible annotations
+against the RMS level of a mono PCM WAV and reports the source digest,
+observed level and supported, contradicted or unmeasured status. The written
+claim is preserved. Synthetic fixtures cover all three outcomes and a
+truncated recording. This slice measures amplitude rather than recognizing
+speech or sound sources.
+[Modal](https://modal.com/apps/abhirana2402/main/ap-fIDFWxUml474uTooTMtTPQ)
+passed 1,095 tests with two skipped, 87.8% coverage and safety modules at
+least 90%.
+
+## Phase 10 · Independent capability evaluation
+
+Added the ten-dimension scorecard and evaluator protocol in
+docs/INDEPENDENT_CAPABILITY_SCORECARD.md. It validates a frozen manifest
+digest and complete paired grading, reports uncertainty and discordant
+counts by dimension, and withholds the full score when a dimension is
+unmeasured. Fixture authorship declarations test the contract only.
+An independently authored held-aside study still needs to be supplied.
+
+[Modal](https://modal.com/apps/abhirana2402/main/ap-FmZtMwr7sopP4bsh61sjMx)
+passed 1,097 tests with two skips, 87.7% overall coverage and all safety
+modules at least 90%. The downstream scorecard remains 5.2. Phase 4 and 5
+reported total model spend USD 0.0653550, excluding Modal compute.
+The stack from Phase 4 onward is in draft PRs. No approval packages were
+applied or deployed.
+
+## Phase 10 · First independent benchmark
+
+Ran ProofWriter's independently authored public OWA depth-5 test split on a
+frozen 18-question sample. Direct Haiku scored 16/18. Solaceo using the same
+model and deterministic Horn inference scored 18/18. The paired difference was
+two wins with no losses, exact p=0.50. Every answer was usable. Reported model
+spend was USD 0.0091533. The scorecard measures only reasoning. Full weighted
+scores remain blank. No tasks or labels were used for tuning or skill learning.
+
+See docs/reports/phase10/proofwriter for the frozen manifest, Phase 10 score
+and reproduction steps. The [Modal grader](https://modal.com/apps/abhirana2402/main/ap-l67XXlTewjcRApdlKqsk81)
+ran exact comparisons in an isolated CPU worker after a local-path startup fix.
+## 17 December 2026 · Phase 2 merged, branch cleanup, Phase 3 handoff
+
+- PR #123 merged at Aiden's request (main 41f7b23): Phase 1 self-repair work and the Phase 2
+  reasoning checkers. Full Modal suite on the merged head: 1,057 passed, 2 skipped.
+- Phase 2 result: on 120 fresh BBH logic items, Haiku scored 104 answering directly and 120 with
+  checked claims, with 0 false passes. No gain on QUITE probability. See `docs/PHASE2_RESULTS.md`.
+  Haiku spend about US$0.40 across all trials.
+- Deleted 26 fully-merged remote branches at Aiden's request; the names and tips are in
+  `docs/HANDOFF_2026-12-17_PHASE3.md` appendix A.
+- Wrote `docs/HANDOFF_2026-12-17_PHASE3.md` (current state, ten-phase progress, Phase 3 plan) and
+  pointed `AGENTS.md` at it.
+- Phase 3, first slice: repository world model (`repo_world_model.py`, `scripts/modal/world_model_runner.py`).
+  It ran 80 mutants with seed 0 on Modal CPU. Learned beat static on held-out mutants: Brier
+  0.020 vs 0.058, AUC 0.967 vs 0.919. See `docs/PHASE3_RESULTS.md`.
+- Phase 3, iteration 2: 120 mutants (seed 1, four kinds). The learned model with coverage and
+  mutation kind beat every other predictor (Brier 0.0055 vs 0.0092 coverage rule, 0.0416 static).
+  Tuning on this slice stopped. Next: use it in the self-repair loop. See `docs/PHASE3_RESULTS.md`.

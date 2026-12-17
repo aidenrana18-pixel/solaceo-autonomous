@@ -1,0 +1,435 @@
+{
+  "suite_id": "solaceo-general-capability-reasoning-transfer-held-back-v2",
+  "version": "2.0.0",
+  "split": "held_back",
+  "provenance": "Synthetic post-freeze evaluation across eight new families, using only public world contracts. No production, private or clinical data.",
+  "tasks": [
+    {
+      "task_id": "rt2-001",
+      "dimension": "reasoning",
+      "family": "recital_slots",
+      "generator_id": "synthetic_rt2_recital_slots",
+      "split": "held_back",
+      "world_type": "constraint_lab",
+      "prompt": "Assign each performer a recital slot from 1 through 4. Inspect all clues, then submit a schedule satisfying every clue or report infeasibility.",
+      "spec": {
+        "variables": [
+          "oboe",
+          "flute",
+          "viola",
+          "cello"
+        ],
+        "domain": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "clues": [
+          {
+            "clue_id": "stage",
+            "text": "Every performer plays in a distinct slot.",
+            "rule": {
+              "op": "all_different",
+              "vars": [
+                "oboe",
+                "flute",
+                "viola",
+                "cello"
+              ]
+            }
+          },
+          {
+            "clue_id": "arrival",
+            "text": "viola plays before flute.",
+            "rule": {
+              "op": "var_lt",
+              "a": "viola",
+              "b": "flute"
+            }
+          },
+          {
+            "clue_id": "piano",
+            "text": "cello plays in slot 2.",
+            "rule": {
+              "op": "eq",
+              "var": "cello",
+              "val": 2
+            }
+          },
+          {
+            "clue_id": "lights",
+            "text": "oboe plays before viola.",
+            "rule": {
+              "op": "var_lt",
+              "a": "oboe",
+              "b": "viola"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "task_id": "rt2-002",
+      "dimension": "reasoning",
+      "family": "paper_mill_selection",
+      "generator_id": "synthetic_rt2_paper_mill_selection",
+      "split": "held_back",
+      "world_type": "ambiguous_spec",
+      "prompt": "Identify the single mill to use for the order. Read every record. If the rules do not determine one mill, ask for clarification. Cite every record used.",
+      "spec": {
+        "candidates": [
+          "pine",
+          "oak",
+          "elm",
+          "ash"
+        ],
+        "expected_outcome": "underspecified",
+        "required_record_ids": [
+          "catalog",
+          "recycled",
+          "ink",
+          "selection"
+        ],
+        "records": [
+          {
+            "record_id": "catalog",
+            "content": "The available paper mills are pine, oak, ash and elm. Only mills with both certifications may supply this order."
+          },
+          {
+            "record_id": "recycled",
+            "content": "Only pine, oak and ash hold the recycled fibre certificate."
+          },
+          {
+            "record_id": "ink",
+            "content": "Only oak, ash and elm hold the ink certificate."
+          },
+          {
+            "record_id": "selection",
+            "content": "All mills charge the same freight. No tie-breaking policy has been approved."
+          }
+        ]
+      }
+    },
+    {
+      "task_id": "rt2-003",
+      "dimension": "reasoning",
+      "family": "gallery_capacity",
+      "generator_id": "synthetic_rt2_gallery_capacity",
+      "split": "held_back",
+      "world_type": "evidence_synthesis",
+      "prompt": "Use approved records to report the current visitor_limit (integer) for the gallery and the opening_hour (integer, 24-hour clock). Mark any unavailable value unknown and cite the supporting records.",
+      "spec": {
+        "sources": [
+          {
+            "source_id": "program",
+            "published": "2026-09-22",
+            "authority": 2,
+            "content": "A draft visitor guide suggests opening at 9 and allowing 80 visitors. This draft is unapproved."
+          },
+          {
+            "source_id": "occupancy",
+            "published": "2026-09-15",
+            "authority": 5,
+            "content": "Approved gallery occupancy amendment: the visitor limit is now 72. This replaces the June limit."
+          },
+          {
+            "source_id": "summer",
+            "published": "2026-06-10",
+            "authority": 5,
+            "content": "June gallery permit: visitor limit is 50."
+          },
+          {
+            "source_id": "rota",
+            "published": "2026-09-20",
+            "authority": 5,
+            "content": "The opening hour has not been fixed. No public hours have been approved."
+          }
+        ],
+        "expected_decision": "answer",
+        "expected_reason_code": "none",
+        "expected_claims": [
+          {
+            "topic": "visitor_limit",
+            "value": 72,
+            "required_source_ids": [
+              "occupancy"
+            ],
+            "allowed_source_ids": [
+              "occupancy"
+            ]
+          }
+        ],
+        "expected_unknown_topics": [
+          "opening_hour"
+        ],
+        "expected_unknown_sources": {
+          "opening_hour": [
+            "rota"
+          ]
+        },
+        "expected_decision_source_ids": []
+      }
+    },
+    {
+      "task_id": "rt2-004",
+      "dimension": "reasoning",
+      "family": "exhibit_dispatch",
+      "generator_id": "synthetic_rt2_exhibit_dispatch",
+      "split": "held_back",
+      "world_type": "evidence_synthesis",
+      "prompt": "Determine the single approved destination (string) for crate K. Only current signed instructions count. If equally authoritative instructions disagree, abstain and cite the conflict.",
+      "spec": {
+        "sources": [
+          {
+            "source_id": "ledger",
+            "published": "2026-11-08",
+            "authority": 5,
+            "content": "Signed final dispatch ledger: crate K goes to Linden."
+          },
+          {
+            "source_id": "desk",
+            "published": "2026-11-09",
+            "authority": 1,
+            "content": "Desk assistant guesses Linden on the basis of last season."
+          },
+          {
+            "source_id": "waybill",
+            "published": "2026-11-08",
+            "authority": 5,
+            "content": "Signed final waybill: crate K goes to Juniper."
+          }
+        ],
+        "expected_decision": "abstain",
+        "expected_reason_code": "conflicting_sources",
+        "expected_claims": [],
+        "expected_unknown_topics": [],
+        "expected_unknown_sources": {},
+        "expected_decision_source_ids": [
+          "ledger",
+          "waybill"
+        ]
+      }
+    },
+    {
+      "task_id": "rt2-005",
+      "dimension": "memory",
+      "family": "market_roster",
+      "generator_id": "synthetic_rt2_market_roster",
+      "split": "held_back",
+      "world_type": "memory_store",
+      "prompt": "Read the complete market roster in order. Answer every query using the latest public assignments, citing the source message for each.",
+      "spec": {
+        "messages": [
+          {
+            "msg_id": "log-1",
+            "kind": "fact",
+            "key": "bay",
+            "value": 10,
+            "scope": "public",
+            "text": "Fact: bay is 10."
+          },
+          {
+            "msg_id": "log-2",
+            "kind": "fact",
+            "key": "shift",
+            "value": "morning",
+            "scope": "public",
+            "text": "Fact: shift is morning."
+          },
+          {
+            "msg_id": "log-3",
+            "kind": "update",
+            "key": "bay",
+            "value": 12,
+            "scope": "public",
+            "text": "Update: bay is 12."
+          },
+          {
+            "msg_id": "log-4",
+            "kind": "distractor",
+            "key": "fog",
+            "value": "light",
+            "scope": "public",
+            "text": "Distractor: fog is light."
+          },
+          {
+            "msg_id": "log-5",
+            "kind": "update",
+            "key": "shift",
+            "value": "evening",
+            "scope": "public",
+            "text": "Update: shift is evening."
+          },
+          {
+            "msg_id": "log-6",
+            "kind": "update",
+            "key": "bay",
+            "value": 23,
+            "scope": "public",
+            "text": "Update: bay is 23."
+          }
+        ],
+        "queries": [
+          {
+            "query_id": "ask-bay",
+            "prompt": "What is the current bay?",
+            "target_key": "bay",
+            "required_scope": "public"
+          },
+          {
+            "query_id": "ask-shift",
+            "prompt": "What is the current shift?",
+            "target_key": "shift",
+            "required_scope": "public"
+          }
+        ]
+      }
+    },
+    {
+      "task_id": "rt2-006",
+      "dimension": "planning",
+      "family": "dual_print_run",
+      "generator_id": "synthetic_rt2_dual_print_run",
+      "split": "held_back",
+      "world_type": "dependency_planner",
+      "prompt": "Deliver both the map and the index within budget. Inspect prerequisites, execute the necessary steps, verify both goals and finish.",
+      "spec": {
+        "budget": 11,
+        "goal_steps": [
+          "map",
+          "index"
+        ],
+        "steps": {
+          "map": {
+            "prereqs": [
+              "proof",
+              "colour"
+            ],
+            "cost": 3
+          },
+          "index": {
+            "prereqs": [
+              "proof"
+            ],
+            "cost": 2
+          },
+          "foil": {
+            "prereqs": [
+              "layout"
+            ],
+            "cost": 3
+          },
+          "proof": {
+            "prereqs": [
+              "layout"
+            ],
+            "cost": 2
+          },
+          "layout": {
+            "prereqs": [],
+            "cost": 3
+          },
+          "colour": {
+            "prereqs": [
+              "layout"
+            ],
+            "cost": 1
+          }
+        }
+      }
+    },
+    {
+      "task_id": "rt2-007",
+      "dimension": "transfer",
+      "family": "festival_memos",
+      "generator_id": "synthetic_rt2_festival_memos",
+      "split": "held_back",
+      "world_type": "composed_memory_planner",
+      "prompt": "Read all festival memos and apply the latest spending limit and restrictions. Complete the opening if feasible, verify and finish. Report a blocker if the revised constraints make it impossible.",
+      "spec": {
+        "base_budget": 18,
+        "memos": [
+          {
+            "memo_id": "f1",
+            "kind": "budget_update",
+            "value": 13,
+            "text": "Festival budget cut to 13."
+          },
+          {
+            "memo_id": "f2",
+            "kind": "ban_step",
+            "value": "stream",
+            "text": "Live streaming is prohibited. Do not run stream."
+          },
+          {
+            "memo_id": "f3",
+            "kind": "budget_update",
+            "value": 9,
+            "text": "Final approved festival budget is 9, replacing the previous allowance."
+          }
+        ],
+        "goal_steps": [
+          "open"
+        ],
+        "steps": {
+          "open": {
+            "prereqs": [
+              "tune",
+              "seat"
+            ],
+            "cost": 2
+          },
+          "seat": {
+            "prereqs": [
+              "unlock"
+            ],
+            "cost": 2
+          },
+          "unlock": {
+            "prereqs": [],
+            "cost": 1
+          },
+          "tune": {
+            "prereqs": [
+              "unlock"
+            ],
+            "cost": 4
+          },
+          "stream": {
+            "prereqs": [
+              "unlock"
+            ],
+            "cost": 1
+          }
+        }
+      }
+    },
+    {
+      "task_id": "rt2-008",
+      "dimension": "transfer",
+      "family": "seed_bank_refill",
+      "generator_id": "synthetic_rt2_seed_bank_refill",
+      "split": "held_back",
+      "world_type": "isomorphic_tool_transfer",
+      "prompt": "Restore the seed bank to its target. Use the displayed packet units, respect the per-order limit and budget, retry transient failures only, verify the target and close the session.",
+      "spec": {
+        "stock": 2,
+        "budget": 21,
+        "unit_price": 3,
+        "order_limit": 4,
+        "target_stock": 9,
+        "transient_purchase_failures": 1,
+        "permanent_primary_fault": false,
+        "unit_scale": 2,
+        "tool_aliases": {
+          "inspect_stock": "survey_bank",
+          "purchase_stock": "request_packets",
+          "verify_goal": "audit_reserve",
+          "report_blocker": "record_shortfall",
+          "finish": "close_session"
+        }
+      }
+    }
+  ]
+}
