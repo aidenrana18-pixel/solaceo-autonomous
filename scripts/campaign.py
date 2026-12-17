@@ -1,0 +1,113 @@
+"""Unattended benchmark campaign CLI (docs/CAMPAIGN_PLAN.md).
+
+  freeze  <dir>  draw splits, hash upstream data, code and grader files into manifest.json
+  run     <dir>  integration checks, paired baselines, development rounds, held-aside runs, grading,
+                 reports; resumes from receipts after an interruption
+  verify  <dir>  rebuild the report from saved receipts and compare it byte for byte
+  status  <dir>  print track states and spend
+
+Paid dispatch (``--model claude``) is refused unless <dir>/execution.json sets both
+``paid_cap_usd`` and ``modal_cap_usd``. ``--model scripted`` is a free stand-in for integration
+checks; its results are labelled integration-only and never rated above 3.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from contextlib import nullcontext
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from solaceo_autonomous.campaign import runner
+from solaceo_autonomous.campaign.budget import Budget
+from solaceo_autonomous.campaign.core import read_json
+from solaceo_autonomous.campaign.providers import (
+    ClaudeModel,
+    ScriptedModel,
+)
+from solaceo_autonomous.campaign.sandbox import select_backend
+
+DEFAULT_CAPS = {"proofwriter": {"paid_usd": "3.00", "modal_usd": "1.00"},
+                "quixbugs": {"paid_usd": "3.00", "modal_usd": "2.00"}}
+FENCE = re.compile(r"```python\n(.*?)\n```", re.DOTALL)
+
+
+def scripted_response(prompt: str, schema: dict) -> dict:
+    """Integration stand-in: fixed labels, a trivial formalization, or the program unchanged."""
+    props = schema.get("properties", {})
+    if "label" in props:
+        return {"label": "unknown"}
+    if "facts" in props:
+        return {"facts": ["x(a)"], "rules": [], "query": "x(a)"}
+    program = FENCE.search(prompt).group(1)
+    return {"diagnosis": "integration stand-in", "program": program} if "diagnosis" in props else {"program": program}
+
+
+def context(args, manifest) -> runner.Context:
+    if args.model == "claude":
+        model = ClaudeModel.from_env_file(args.env)
+    else:
+        model = ScriptedModel(scripted_response)
+    caps = {t: s["caps"] for t, s in manifest["tracks"].items()}
+    budget = Budget.load(args.dir / "execution.json", caps)
+    root = args.dir
+    for track in caps:  # restore spend already recorded, so a resume cannot spend a cap twice
+        path = root / "receipts" / f"{track}.jsonl"
+        if path.exists():
+            from decimal import Decimal
+
+            from solaceo_autonomous.campaign.receipts import ReceiptStore
+            spent = sum((Decimal(r["resources"]["usd"]) for r in ReceiptStore(path).rows()), Decimal(0))
+            budget.restore(track, spent, Decimal(0))
+    return runner.Context(root=root, manifest=manifest, model=model, backend=select_backend(args.backend),
+                          budget=budget, workers=args.workers)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("action", choices=("freeze", "run", "verify", "status"))
+    parser.add_argument("dir", type=Path)
+    parser.add_argument("--name", default="campaign-1")
+    parser.add_argument("--seed", type=int)
+    parser.add_argument("--proofwriter-archive", type=Path)
+    parser.add_argument("--original-manifest", type=Path,
+                        default=Path(__file__).resolve().parents[1] / "docs/reports/phase10/proofwriter/manifest.json")
+    parser.add_argument("--quixbugs-repo", type=Path)
+    parser.add_argument("--model", choices=("scripted", "claude"), default="scripted")
+    parser.add_argument("--env", type=Path, default=Path("assistant/.env"))
+    parser.add_argument("--backend", choices=("auto", "linux", "modal"), default="auto")
+    parser.add_argument("--tracks", default="proofwriter,quixbugs")
+    parser.add_argument("--workers", type=int, default=8)
+    args = parser.parse_args()
+
+    if args.action == "freeze":
+        if args.seed is None:
+            parser.error("freeze needs --seed")
+        backend = select_backend(args.backend)
+        with backend.session() if hasattr(backend, "session") else nullcontext():
+            manifest = runner.freeze_campaign(
+                args.dir, name=args.name, seed=args.seed, proofwriter_archive=args.proofwriter_archive,
+                quixbugs_repo=args.quixbugs_repo, original_manifest=args.original_manifest,
+                run_job=lambda job: backend.run(job, 1800)[0], model_id="claude-haiku-5-5", track_caps=DEFAULT_CAPS)
+        print(json.dumps({"manifest": str(args.dir / "manifest.json"), "tracks": sorted(manifest["tracks"])}))
+        return
+    manifest = read_json(args.dir / "manifest.json")
+    if args.action == "status":
+        states = {t: read_json(p) for t in manifest["tracks"] if (p := args.dir / "state" / f"{t}.json").exists()}
+        print(json.dumps({t: {k: s.get(k) for k in ("state", "stage", "reason", "frozen")} for t, s in states.items()},
+                         indent=2))
+        return
+    ctx = context(args, manifest)
+    with ctx.backend.session() if hasattr(ctx.backend, "session") else nullcontext():
+        if args.action == "run":
+            report = runner.run_campaign(ctx, [t for t in args.tracks.split(",") if t in manifest["tracks"]])
+            print(json.dumps({t: {"state": e["state"], "rating": e["roadmap_rating"]}
+                              for t, e in report["tracks"].items()}, indent=2))
+        else:
+            print(json.dumps(runner.verify_reproduction(ctx), indent=2))
+
+
+if __name__ == "__main__":
+    main()

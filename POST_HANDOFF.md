@@ -632,3 +632,170 @@ ran exact comparisons in an isolated CPU worker after a local-path startup fix.
 - Phase 3, iteration 2: 120 mutants (seed 1, four kinds). The learned model with coverage and
   mutation kind beat every other predictor (Brier 0.0055 vs 0.0092 coverage rule, 0.0416 static).
   Tuning on this slice stopped. Next: use it in the self-repair loop. See `docs/PHASE3_RESULTS.md`.
+
+## 18 December 2026 · Campaign coverage and paired SymPy repair
+
+The campaign validation branch was integrated against `origin/main` at
+`3626b9b27994a5506bc38086d41d285bbec61604`. Boundary tests exercise sandbox
+dispatch, budget limits, model failures, label visibility, development-test
+feedback, and promotion decisions. Both repair benchmarks now use the same
+bounded draft/test/feedback controller in `campaign/quixbugs.py`.
+
+[The Modal pilot](https://modal.com/apps/abhirana2402/main/ap-4au4YUcPyV5LX5D0613XMU)
+used seven mathematical correctness issues from
+[SWE-bench Verified](https://huggingface.co/datasets/princeton-nlp/SWE-bench_Verified).
+Of eight chosen before inference, issue 18199's public reproducer already passed
+on the frozen base and was excluded. All seven remaining base revisions failed
+the official resolution check and all seven reference patches passed it. Both
+arms received the same source context, issue, and public reproducer. Only the
+loop could run the public reproducer and ask for up to two more drafts.
+Official test patches and grading statuses were available only during grading.
+These are public benchmark issues and may have appeared in model training.
+
+| Arm | Resolved | Model calls | Recorded model spend | Newly failing official regression checks |
+| --- | ---: | ---: | ---: | ---: |
+| One-shot Haiku | 5/7 | 7 | $0.0105264 | 0 |
+| Campaign repair loop | 6/7 | 11 | $0.0184112 | 0 |
+
+The loop alone solved issue 24562 on its first draft. One-shot produced no
+usable patch for that issue. Both arms missed 17630. Exact paired McNemar
+`p = 1.0` on one discordant pair. The single win came before feedback, so
+the effect of execution feedback remains unresolved. Model spend is for scored-arm receipts. An initial Modal
+file-writing API error interrupted inference after some calls, and the
+unrecorded responses from that attempt are outside the spend total.
+
+Reproduction uses `scripts/sympy_repair_pilot.py` (Python 3.12, SWE-bench
+4.1.0), seed `723115`, and the filtered dataset response with SHA-256
+`bc133d06cfcc690a62d2e7f9cc82930520b7be39b18e7c609fb3ea05c888d5a7`.
+The frozen blind manifest SHA-256 was
+`e6c40662b45e4cb4091b99d8cf19efe38223ecc353b629acf0d2ceff7c9ad9dd`.
+
+[Full Modal validation](https://modal.com/apps/abhirana2402/main/ap-sr56EqyJg9DFDdcdSz8qbf)
+on code and tests at `043372a` passed with 1,738 passed, 2 skipped, and 95.16%
+statement coverage (15,997 of 16,810). The existing overall 95% floor and
+every safety-module floor passed.
+
+## 18 December 2026 · SymPy repair from an identical first draft
+
+The follow-up selected 30 new symbolic-mathematics issues from SWE-bench
+Verified. It used only public issue descriptions to choose source paths and
+write development checks. Issues 13031 and 17318 were excluded before
+inference because their public reproducers passed on the buggy base. The trial
+froze the remaining 28 issues, pinned base commits and image digests, and
+separated inference from official grading. Both arms received the same first
+Haiku draft. The baseline kept it. The campaign loop could execute the public
+reproducer and make up to two additional calls with test feedback. If the
+initial patch was unusable, both arms recorded the same failure. If it passed
+the public check, both arms kept the same patch. Replay digests matched across
+all 25 usable initial patches.
+
+- [Study entry point](scripts/sympy_shared_draft.py) and [Modal preflight](https://modal.com/apps/abhirana2402/main/ap-11ihlsR0732FHZXwp67g0Y).
+- [Modal inference](https://modal.com/apps/abhirana2402/main/ap-7PYaFJjZ7JxMVKo3Q7OsZp).
+- [Modal grading](https://modal.com/apps/abhirana2402/main/ap-kVREpB19Fzcb7ST975A2g0)
+  found 27 valid pairs. The official reference for issue 17655 passed the
+  benchmark but failed the translated public reproducer, so that task was
+  excluded under the control rule.
+
+| Arm | Resolved | Model spend for the full run |
+| --- | ---: | ---: |
+| Shared first draft | 16/27 | $0.0420207 |
+| Shared draft plus test feedback | 16/27 | $0.0548859 |
+
+The initial patch failed the public check on four scored issues. Seven follow-up
+calls changed three patches. One revision passed the public check and still
+failed official grading. There were zero changes in official resolution and
+zero additional observed official regression failures. Three scored issues
+had no usable shared draft and counted as failures in both arms. The extra
+model spend for feedback was $0.0128652, including all attempted tasks.
+
+Dataset SHA-256 `bc133d06cfcc690a62d2e7f9cc82930520b7be39b18e7c609fb3ea05c888d5a7`.
+Frozen blind manifest SHA-256 `121a92ff71d4d3a4e40c9f7d0e9f2e7e515f7418648a8468467b8a387671a297`.
+
+## 18 December 2026 · Stronger SymPy development checks and matched retry budgets
+
+The [matched-retry runner](scripts/sympy_matched_retries.py) tested
+symbolic mathematics issues from SWE-bench Verified. Each development bundle
+contained the public reproducer, a neighboring behavioral check, and an
+upstream regression file outside the official grading commands and test names.
+The [preflight](https://modal.com/apps/abhirana2402/main/ap-BtnyXfmxZPbY8ldRIY8CMu)
+selected 20 of 23 new issues. One reproducer already passed on the base, one
+case lacked an eligible passing upstream file within the search limit, and one
+reference patch failed the new checks. The 20 selected bundles covered 17
+distinct local test files and 592 base test executions. All 20 official controls
+passed.
+
+A shared recovery call used the validation error and the previous response
+when exact edit compilation or application failed. The synthetic Modal smoke
+covered formatting normalization, path restrictions, recovery, and identical
+retry counts. Live recovery produced usable patches on two of three attempts and
+one of those passed the official grader. The shared draft and its recovery were
+identical for both arms. On each of the four issues where the shared patch
+failed development checks, each arm had two 4,000-output-token calls and the
+same patch-selection rule. Only the feedback arm saw execution results during
+revisions.
+
+| Arm | Official resolutions | Resolved on the four retry-eligible issues | Additional model spend |
+| --- | ---: | ---: | ---: |
+| Shared draft and recovery | 11/20 | 1/4 | $0 |
+| Blind retries | 11/20 | 1/4 | $0.0140090 |
+| Test-guided retries | 11/20 | 1/4 | $0.0161624 |
+
+On issue 20801 the upstream check caught a regression after both examples
+passed. Guided retries fixed the upstream regression and preserved the official
+resolution. The blind arm retained the initial patch. Five shared patches
+passed the entire development bundle and still missed official resolution.
+No official win, loss, or new regression separated the arms. Shared inference
+and recovery cost $0.0339387, with total model spend of $0.0641101.
+
+- [Modal smoke](https://modal.com/apps/abhirana2402/main/ap-7lCB4tC7kvixDvSGVDybv1)
+- [Modal inference](https://modal.com/apps/abhirana2402/main/ap-ib7iYhrTmIK0RqYBqVmUDK)
+- [Modal grading](https://modal.com/apps/abhirana2402/main/ap-qRHbcRLxA7sM5ggdB1xSjd)
+- Dataset SHA-256 `bc133d06cfcc690a62d2e7f9cc82930520b7be39b18e7c609fb3ea05c888d5a7`.
+- Frozen blind manifest SHA-256 `8d1e317e94abdf231de4a65bb44cdc52ebb7b8e89ea6d83fe891aafa9c39c1cc`.
+
+## 18 December 2026 · Contract probes for SymPy development false passes
+
+The five cases below came from the previous benchmark and were reserved for
+diagnosis. The [Modal replay](https://modal.com/apps/abhirana2402/main/ap-WWb5p2hSGD0NeoyHUBb0dA)
+rejected all five saved patches with the added probes. The official reference
+patch for each case passed all of its probes.
+
+| Issue | What the development bundle missed | Additional coverage |
+| --- | --- | --- |
+| 14248 | The patch handled signs in some matrix sums. The pretty printer and unary negative matrices still rendered incorrectly. | Check a different renderer, unary negation, and a larger negative coefficient. |
+| 18763 | A precedence check still omitted the required grouping for substituted products and powers. | Check the substitution delimiters on both expression shapes. |
+| 21930 | The patch fixed boson notation. Fermion and tensor formatting still failed in official grading. | Check a sibling operator class. |
+| 22080 | Wrapping every modulo expression repaired nested execution and changed the stable standalone printer output. | Check both the standalone output and execution under unary negation. |
+| 23950 | The generic boolean wrapper rejected multivariate expressions before the new conversion hook could run. | Convert membership in sets with symbolic elements and intervals with symbolic bounds. |
+
+The fresh cohort uses two additional contracts per issue alongside the public
+reproducer and neighboring example. When a disjoint upstream regression file
+is unavailable, it requires a contract that passes on the buggy base and the
+reference and gives that preservation check priority during patch selection.
+The diagnostic cases never enter the fresh cohort.
+
+The [fresh preflight](https://modal.com/apps/abhirana2402/main/ap-XFq9rbEFjWizdgRHD7w513)
+selected nine of 13 issues outside all earlier SymPy cohorts. Two references
+failed their proposed checks, one base already passed its reproducer, and one
+base reproducer could not be validated. Three admitted issues used passing
+behavioral controls in place of an upstream file. All nine official grading
+controls passed.
+
+| Arm | Official repairs | Repairs on the three issues that triggered retries | Model spend |
+| --- | ---: | ---: | ---: |
+| Shared draft, including common recovery | 4/9 | 0/3 | $0.0166433 |
+| Blind retries | 4/9 | 0/3 | $0.0132667 additional |
+| Test-guided retries | 4/9 | 0/3 | $0.0152351 additional |
+
+The [inference run](https://modal.com/apps/abhirana2402/main/ap-aEgF2UBCqCg14RkjKYv7YK)
+used six revision calls per arm, two on each eligible issue. The
+[official grader](https://modal.com/apps/abhirana2402/main/ap-8u8g14k0hNfTmVNrqyi6g9)
+found no arm-exclusive wins or additional regressions against the shared
+drafts. One fresh draft, issue 13091, passed the entire development bundle and
+failed official grading. Its change to generic equality covered the tested
+symbol path but missed number-specific mixed-type comparisons. Five official
+regression checks failed that passed on the unmodified checkout. This is a
+remaining gap in the development tests.
+
+Dataset SHA-256 `bc133d06cfcc690a62d2e7f9cc82930520b7be39b18e7c609fb3ea05c888d5a7`.
+Frozen blind manifest SHA-256 `9d1cb882571d5ab5c1be95be76a526ab06d07023e18f3d64c2a54e6d310bc4cd`.

@@ -45,6 +45,8 @@ def run() -> dict:
     r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "--tb=line",
                         "--cov=solaceo_autonomous", "--cov-report=json:/work/cov.json"],
                        cwd=work, env=env, text=True, capture_output=True)
+    gate = subprocess.run([sys.executable, "scripts/check_coverage.py", "/work/cov.json"],
+                          cwd=work, env=env, text=True, capture_output=True)
     data = json.loads(Path("/work/cov.json").read_text())
     files = {}
     for path, f in data["files"].items():
@@ -54,6 +56,8 @@ def run() -> dict:
             "branches": s.get("num_branches", 0), "partial": s.get("num_partial_branches", 0),
             "percent": round(s["percent_covered"], 2), "missing_lines": f["missing_lines"]}
     return {"summary": [l for l in r.stdout.splitlines() if " passed" in l or " failed" in l or l.startswith(("FAILED", "ERROR", "/"))][-12:],
+            "pytest_exit": r.returncode, "gate_exit": gate.returncode,
+            "gate_output": gate.stdout.splitlines() + gate.stderr.splitlines(),
             "totals": data["totals"], "files": files}
 
 
@@ -64,5 +68,7 @@ def main(out: str = "/tmp/coverage-map.json") -> None:
     t = result["totals"]
     print(result["summary"], "statement+branch coverage", round(t["percent_covered"], 2),
           "lines", t["covered_lines"], "/", t["num_statements"])
+    for line in result["gate_output"]:
+        print(line)
     for path, f in sorted(result["files"].items(), key=lambda kv: -kv[1]["missing"])[:60]:
         print(f'{f["percent"]:6.1f}%  miss {f["missing"]:4d}/{f["statements"]:4d}  {path}')

@@ -63,7 +63,11 @@ def test_only_intact_passed_packages_are_summarised(tmp_path: Path, monkeypatch)
         {"package_id": "improvement-1", "report_sha256": "a" * 64, "archive_sha256": "b" * 64}]
 
 
-def test_cli_goal_only_and_out(tmp_path: Path, capsys) -> None:
+def test_cli_goal_only_and_out(tmp_path: Path, capsys, monkeypatch) -> None:
+    from solaceo_autonomous import research_history
+
+    # Exercise the CLI independently of private or omitted archived datasets.
+    monkeypatch.setattr(research_history, "verified_completed_runs", lambda: [])
     assert sm.main(["--goal-only"]) == 0
     assert capsys.readouterr().out.strip()
     out = tmp_path / "x" / "model.json"
