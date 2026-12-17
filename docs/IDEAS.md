@@ -33,3 +33,12 @@ stop conditions on the same exposed and development sets. Treat this as
 exploratory because the prior aggregate result informed the new hypothesis.
 Stop this series after attempt 3. No individual evaluation messages or outcomes
 are supplied to the drafting model.
+
+## 17 December 2026 · Reason over paired outcomes
+
+A net change can conceal a lost catch or a new false alarm. Reconstruct gains
+and regressions independently from paired counts, including unchanged totals.
+Require the fixed comparison matrix and fail closed on missing or impossible
+observations. Check both archived experiments and synthetic counterexamples
+on Modal. Stop if an incomplete record or known adverse result gets a positive
+decision. The output is a research recommendation only.
