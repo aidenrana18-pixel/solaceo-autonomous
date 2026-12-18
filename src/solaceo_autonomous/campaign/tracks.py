@@ -31,6 +31,7 @@ from typing import Any
 from . import (
     bbh,
     clutrr,
+    minif2f,
     planbench_long,
     planbench_research,
     planbench_world,
@@ -323,6 +324,36 @@ class BBHTrack(Track):
     rating_cap = ProofWriterTrack.rating_cap  # Phase 2 stays capped until miniF2F is measured
 
 
+# ---------------------------------------------------------------------------------- miniF2F
+class MiniF2FTrack(Track):
+    """Lean checks run during the candidate stage (like QuixBugs' development tests) and again,
+    from scratch, at grading; each check is its own job so Modal can spread them out."""
+
+    sources = ("minif2f_test_lean",)
+    rating_cap = ProofWriterTrack.rating_cap
+
+    def run_unit(self, task_id, task, arm, options, call, *, prepared, root, node_source, run_cases):
+        return minif2f.run_task(task, arm, options, call, run_cases)
+
+    def grade(self, ctx, answers, grader):
+        from concurrent.futures import ThreadPoolExecutor
+        labels = read_json(grader / "labels.json")
+        units = [(arm, tid, answer) for arm, rows in answers.items() for tid, answer in rows.items()]
+
+        def one(unit):
+            arm, tid, answer = unit
+            job = {"kind": "grade_track", "track": self.name, "needs": "lean", "labels": {tid: labels[tid]},
+                   "answers": {arm: {tid: answer}}}
+            return ctx.run_job(self.name, job)[arm][tid]
+
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            results = list(pool.map(one, units))
+        out: dict[str, dict[str, Any]] = {arm: {} for arm in answers}
+        for (arm, tid, _), graded in zip(units, results):
+            out[arm][tid] = graded
+        return {arm: dict(sorted(rows.items())) for arm, rows in out.items()}
+
+
 # ------------------------------------------------------------------------------------ CLUTRR
 class ClutrrTrack(Track):
     sources = ("clutrr_dir",)
@@ -387,5 +418,5 @@ def register(track: Track) -> Track:
 
 for _track in (ProofWriterTrack(proofwriter), QuixBugsTrack(quixbugs), PlanBenchWorldTrack(planbench_world),
                PlanBenchLongTrack(planbench_long), PlanBenchResearchTrack(planbench_research), ClutrrTrack(clutrr),
-               BBHTrack(bbh)):
+               BBHTrack(bbh), MiniF2FTrack(minif2f)):
     register(_track)

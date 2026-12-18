@@ -12,6 +12,7 @@ import pytest
 from solaceo_autonomous.campaign import runner, tracks
 from solaceo_autonomous.campaign.budget import Budget
 from solaceo_autonomous.campaign.core import CampaignError, write_json
+from solaceo_autonomous.campaign.minif2f import lean_check as REAL_LEAN_CHECK
 from solaceo_autonomous.campaign.providers import ScriptedModel
 from solaceo_autonomous.campaign.worker import handle
 
@@ -369,3 +370,143 @@ def test_bbh_freeze_refuses_unpinned_data_and_grades_every_category(tmp_path, bb
     assert not bbh.regression_ok(graded, worse)[0]
     assert bbh.options_key(bbh.INCUMBENT) == "claims[incumbent]"
     assert bbh.options_key({**bbh.INCUMBENT, "retries": 2}) == "claims[retries=2]"
+
+
+# ---------------------------------------------------------------------------------- miniF2F
+def _fake_lean(statement, name, body, **_):
+    """Stands in for Lean: 'exact proved' verifies; anything else is rejected with an error."""
+    if not body.strip():
+        return {"status": "no_proof", "errors": "No proof was returned."}
+    if body.strip() == "exact proved":
+        return {"status": "verified", "errors": ""}
+    return {"status": "rejected", "errors": f"Proof.lean:6:2: error: unknown tactic in {name}"}
+
+
+def _minif2f_model(prompt, schema):
+    import re
+    name = re.search(r"theorem (thm_\d+)", prompt).group(1)
+    hard = int(name.rsplit("_", 1)[1]) % 3 == 0
+    if "Your previous attempt" in prompt or "attempt" in _minif2f_model.seen.get(name, ""):
+        return {"proof": "exact proved"}
+    _minif2f_model.seen[name] = "attempt"
+    return {"proof": "omega" if hard else "exact proved"}
+
+
+_minif2f_model.seen = {}
+
+
+@pytest.fixture()
+def minif2f_source(tmp_path, monkeypatch):
+    from hashlib import sha256
+
+    from solaceo_autonomous.campaign import minif2f
+    text = "".join(f"theorem thm_{i} (n : ℕ) (h : n = {i}) :\n  n + 0 = {i} := by\n  sorry\n\n" for i in range(150))
+    text += "theorem mathd_algebra_275 : True := by\n  sorry\n"  # seen by the 18 Dec pilot: excluded
+    path = tmp_path / "Test.lean"
+    path.write_text(text)
+    monkeypatch.setitem(minif2f.SOURCE, "sha256", sha256(path.read_bytes()).hexdigest())
+    monkeypatch.setattr(minif2f, "lean_check", _fake_lean)
+    _minif2f_model.seen.clear()
+    return path
+
+
+def test_minif2f_track_retries_with_lean_and_regrades_from_scratch(tmp_path, minif2f_source):
+    root = tmp_path / "c"
+    backend = InProcessBackend()
+    caps = {"minif2f": {"paid_usd": "1", "modal_usd": "1"}}
+    manifest = runner.freeze_campaign(
+        root, name="mf", seed=4, proofwriter_archive=None, quixbugs_repo=None, original_manifest=None,
+        run_job=lambda j: backend.run(j, 60)[0], model_id="claude-haiku-5-5", track_caps=caps,
+        sizes={"minif2f": {"dev": 6, "A": 30, "B": 30}}, extra_sources={"minif2f_test_lean": minif2f_source})
+    section = manifest["tracks"]["minif2f"]
+    assert "mathd_algebra_275" in section["excluded_seen"] and section["eligible"] == 150
+    ctx = runner.Context(root=root, manifest=manifest, model=ScriptedModel(_minif2f_model, model_id="claude-haiku-5-5"),
+                         backend=backend, budget=Budget({}, caps), workers=1)
+    ev = runner.run_campaign(ctx, ["minif2f"])["tracks"]["minif2f"]
+    assert ev["state"] == "completed", ev.get("reason")
+    for group in ("A", "B"):
+        assert ev["groups"][group]["candidate"]["k"] == 30
+        assert ev["groups"][group]["baseline"]["k"] < 30
+    assert ev["gate_passed"] and ev["regressions_ok"]
+    assert ev["roadmap_rating"] <= 7  # integration-only scripted run
+    assert runner.verify_reproduction(ctx)["byte_identical"]
+
+
+def test_minif2f_lean_check_paths_and_freeze_refusal(tmp_path, minif2f_source):
+    from solaceo_autonomous.campaign import minif2f
+    assert minif2f.lean_check is _fake_lean  # the fixture's stand-in; test the real one via its runner hook
+    real = REAL_LEAN_CHECK
+    stmt = "theorem t (n : ℕ) : n + 0 = n"
+    assert real(stmt, "t", "")["status"] == "no_proof"
+    assert real(stmt, "t", "x" * 9000)["status"] == "rejected"
+    assert "forbidden" in real(stmt, "t", "sorry")["errors"]
+    ok = "'evaluation_claim' depends on axioms: [propext]"
+    assert real(stmt, "t", "simp", runner=lambda c, d: (0, ok, ""))["status"] == "verified"
+    assert real(stmt, "t", "simp", runner=lambda c, d: (0, "'evaluation_claim' does not depend on any axioms",
+                                                         ""))["status"] == "verified"
+    assert real(stmt, "t", "simp", runner=lambda c, d: (0, "depends on axioms: [sorryAx]", ""))["status"] == "axioms"
+    bad = real(stmt, "t", "simp", runner=lambda c, d: (1, "", "/tmp/x/Proof.lean:6:2: error: nope"))
+    assert bad["status"] == "rejected" and "error" in bad["errors"]
+
+    def slow(c, d):
+        import subprocess
+        raise subprocess.TimeoutExpired(c, 190)
+    assert real(stmt, "t", "simp", runner=slow)["status"] == "timeout"
+    minif2f_source.write_text("changed")
+    with pytest.raises(CampaignError, match="pinned hash"):
+        minif2f.freeze({"minif2f_test_lean": minif2f_source}, tmp_path / "i", tmp_path / "g", 1)
+    graded = minif2f.grade_in_worker(
+        {"labels": {"x": {"name": "t", "statement": stmt, "kind": "formal_math"}},
+         "answers": {"a": {"x": {"state": "infra_failed"}}}}, check=_fake_lean)
+    assert graded["a"]["x"]["category"] == "infra_failed"
+    assert minif2f.options_key({**minif2f.INCUMBENT, "feedback": True}) == "lean[feedback=True]"
+    lost = minif2f.regression_ok({"x": {"correct": True}}, {"x": {"correct": False}})
+    assert not lost[0] and "lost x" in lost[1]
+
+
+def test_lean_jobs_never_run_in_the_linux_sandbox():
+    from solaceo_autonomous.campaign.sandbox import LinuxNamespaceBackend
+    try:
+        backend = LinuxNamespaceBackend()
+    except CampaignError:
+        pytest.skip("unshare not available")
+    with pytest.raises(CampaignError, match="Modal Lean worker"):
+        backend.run({"kind": "grade_track", "needs": "lean"}, 5)
+
+
+def test_minif2f_run_task_portfolio_feedback_and_failures():
+    from solaceo_autonomous.campaign import minif2f
+    from solaceo_autonomous.campaign.providers import ModelFailure
+    task = {"name": "thm_3", "statement": "theorem thm_3 : True"}
+    prompts = []
+
+    def checks(job):
+        body = job["items"][0]["body"]
+        ok = body == minif2f.PORTFOLIO or body == "exact proved"
+        return [{"status": "verified" if ok else "rejected", "errors": "" if ok else "line 6: error: no"}]
+
+    def model(replies):
+        it = iter(replies)
+
+        def call(prompt, schema, max_tokens):
+            prompts.append(prompt)
+            reply = next(it)
+            if isinstance(reply, Exception):
+                raise reply
+            return reply
+        return call
+
+    out = minif2f.run_task(task, "x", {**minif2f.INCUMBENT, "portfolio": True}, model([]), checks)
+    assert out["proof"] == minif2f.PORTFOLIO and out["log"][0]["source"] == "portfolio"
+
+    def no_portfolio(job):
+        return [{"status": "rejected", "errors": "e"}] if job["items"][0]["body"] == minif2f.PORTFOLIO else checks(job)
+    replies = [json.dumps({"proof": "omega"}), json.dumps({"proof": "exact proved"})]
+    out = minif2f.run_task(task, "x", {**minif2f.INCUMBENT, "portfolio": True, "feedback": True}, model(replies),
+                           no_portfolio)
+    assert out["proof"] == "exact proved" and "Your previous attempt was:\nomega" in prompts[-1]
+    replies = [ModelFailure("output_limit"), "not json", json.dumps({"proof": "simp"})]
+    out = minif2f.run_task(task, "x", {**minif2f.INCUMBENT, "retries": 2}, model(replies), checks)
+    assert [e.get("error") for e in out["log"]] == ["output_limit", "invalid_response", None]
+    assert minif2f.run_task(task, "direct", {}, model([ModelFailure("refusal")]), checks)["error_note"] == "refusal"
+    assert minif2f.check_job([])["needs"] == "lean"
