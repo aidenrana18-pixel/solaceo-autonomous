@@ -104,6 +104,18 @@ predictions (Brier against the always-guess-the-keep-rate Brier). Manifests with
 the old order (targeted failures, then cost), so earlier campaigns rebuild unchanged. Promotion gates and
 rating rules are untouched: the policy only changes which candidates are tried, and in what order.
 
+## Crash, restart and concurrency guarantees
+
+- One process at a time: `run` and `retry-infra` take an exclusive lock on `<campaign>/.campaign.lock`; a second
+  process stops with `CampaignBusy` before any call. The OS drops the lock if the holder dies.
+- Spend survives crashes: every paid and Modal charge is appended (fsync) to `receipts/spend.jsonl` before the call
+  returns. A call interrupted with no reply counts its whole reservation as spent. On resume the budget restores
+  from that ledger (or from receipts, for campaigns run before the ledger, whichever shows more).
+- Reservations are held until settled, so parallel workers cannot all pass the cap check and overshoot together.
+- A line torn by a crash (receipts or ledger) is skipped and terminated, so the next write is not swallowed.
+- These change the campaign code hash: a campaign frozen before them (campaign-4 at cd1f658) runs without them
+  unless it is refrozen at the new commit.
+
 ## Known limits (reported, not hidden)
 
 - **Paid runs need Aiden's tap on the Mac.** The API key exists only there and the Mac prompts per

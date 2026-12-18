@@ -100,17 +100,22 @@ def context(args, manifest) -> runner.Context:
     caps = {t: s["caps"] for t, s in manifest["tracks"].items()}
     budget = Budget.load(args.dir / "execution.json", caps)
     root = args.dir
-    for track in caps:  # restore spend already recorded, so a resume cannot spend a cap twice
-        from decimal import Decimal
+    # Restore spend already recorded, so a resume cannot spend a cap twice. The spend ledger holds every
+    # charge, including calls whose task crashed before its receipt; campaigns from before the ledger
+    # existed only have receipts, so a track gets whichever record shows more spend.
+    from decimal import Decimal
 
-        from solaceo_autonomous.campaign.receipts import ReceiptStore
+    from solaceo_autonomous.campaign.receipts import ReceiptStore
+    ledger = budget.attach_ledger(root / "receipts" / runner.SPEND_LEDGER)
+    for track in caps:
         spent = Decimal(0)
         for name in (f"{track}.jsonl", f"{track}.infra_retried.jsonl"):  # retried receipts still spent money
             path = root / "receipts" / name
             if path.exists():
                 spent += sum((Decimal(r["resources"]["usd"]) for r in ReceiptStore(path).rows()), Decimal(0))
-        if spent:
-            budget.restore(track, spent, Decimal(0))
+        missing = spent - ledger.get(track, {}).get("paid", Decimal(0))
+        if missing > 0:
+            budget.restore(track, missing, Decimal(0))
     return runner.Context(root=root, manifest=manifest, model=model, backend=select_backend(args.backend),
                           budget=budget, workers=args.workers, val_binary=args.val_binary)
 

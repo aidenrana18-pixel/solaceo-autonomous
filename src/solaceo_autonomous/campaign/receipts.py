@@ -26,7 +26,11 @@ class ReceiptStore:
         self._rows: dict[tuple[str, str, str, str], dict[str, Any]] = {}
         self.torn_lines = 0
         if self.path.exists():
-            for line in self.path.read_text(encoding="utf-8").splitlines():
+            text = self.path.read_text(encoding="utf-8", errors="replace")
+            if text and not text.endswith("\n"):
+                with self.path.open("a", encoding="utf-8") as stream:  # end a torn line, or the next row joins it
+                    stream.write("\n")
+            for line in text.splitlines():
                 if not line.strip():
                     continue
                 try:
