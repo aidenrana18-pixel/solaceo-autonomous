@@ -52,8 +52,13 @@ def write_markdown(root: Path, report: dict[str, Any], manifest: dict[str, Any])
             for cat, row in sorted(ev["by_category"].items()):
                 for group, g in sorted(row["groups"].items()):
                     lines.append(f"| {cat} | {group} | {_pct(g['baseline'])} | {_pct(g['candidate'])} | "
-                                 f"{row['gate_passed']} |")
-            lines += ["", f"- Learning cost (development-train only): {ev['learning_cost_usd']}."]
+                                 f"{row.get('gate_passed', 'n/a')} |")
+            if "learning_cost_usd" in ev:
+                lines += ["", f"- Learning cost (development-train only): {ev['learning_cost_usd']}."]
+        if "accuracy_by_chain_length" in ev:
+            lines.append(f"- Frozen candidate accuracy by chain length (A and B pooled): "
+                         f"{ev['accuracy_by_chain_length']}. Replicated learning gain over reset: "
+                         f"{ev['replicated_learning_gain']}. Earlier skills retained: {ev['earlier_skills_retained']}.")
         if "fixed_order_rounds" in ev:
             lines.append(f"- Research policy ran {ev['experiments']} development experiments; the fixed order "
                          f"`{ev['fixed_order_arm']}` ran the same number. Absolute completion of the research "

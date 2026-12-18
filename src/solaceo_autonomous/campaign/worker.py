@@ -96,6 +96,9 @@ def handle(job: dict[str, Any]) -> Any:
     if kind == "grade_planbench_world":
         from .planbench_world import grade_in_worker as grade_world
         return grade_world(job)
+    if kind == "grade_clutrr":
+        from .clutrr import grade_in_worker as grade_clutrr
+        return grade_clutrr(job)
     if kind == "grade_planbench_long":
         from .planbench_long import grade_in_worker as grade_long
         return grade_long(job)

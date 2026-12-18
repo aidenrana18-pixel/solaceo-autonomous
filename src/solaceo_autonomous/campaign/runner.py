@@ -63,6 +63,7 @@ def freeze_campaign(root: Path, *, name: str, seed: int, proofwriter_archive: Pa
                     val_binary: Path | None = None,
                     planbench_domains: tuple[str, ...] = planbench_world.DOMAINS,
                     planbench_tracks: tuple[str, ...] = PLANBENCH_TRACKS,
+                    clutrr_dir: Path | None = None,
                     extra_sources: dict[str, Any] | None = None) -> dict[str, Any]:
     root = Path(root)
     if (root / "manifest.json").exists():
@@ -70,7 +71,7 @@ def freeze_campaign(root: Path, *, name: str, seed: int, proofwriter_archive: Pa
     tracks: dict[str, Any] = {}
     sources = {"proofwriter_archive": proofwriter_archive, "original_manifest": original_manifest,
                "quixbugs_repo": quixbugs_repo, "planbench_repo": planbench_repo, "val_binary": val_binary,
-               "planbench_domains": planbench_domains, **(extra_sources or {})}
+               "planbench_domains": planbench_domains, "clutrr_dir": clutrr_dir, **(extra_sources or {})}
     wanted = [n for n, t in TRACKS.items() if t.sources and sources.get(t.sources[0])
               and (n not in PLANBENCH_TRACKS or n in planbench_tracks)]
     for track in wanted:
@@ -590,7 +591,7 @@ def build_report(ctx: Context, *, reproducible: bool) -> dict[str, Any]:
         cap = TRACKS[track].rating_cap
         if cap and rated > cap[0]:
             notes.append(cap[1])
-            ev["deduction_subtrack_rating"] = rated
+            ev[cap[2]] = rated
             rated = cap[0]
         ev["roadmap_rating"], ev["rating_notes"] = rated, notes
         tracks[track] = ev

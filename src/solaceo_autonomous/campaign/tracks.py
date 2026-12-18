@@ -29,6 +29,7 @@ from types import ModuleType
 from typing import Any
 
 from . import (
+    clutrr,
     planbench_long,
     planbench_research,
     planbench_world,
@@ -53,7 +54,7 @@ class Track:
     """Default behaviour for a benchmark track; subclasses override only what differs."""
 
     grade_job_kind: str | None = None
-    rating_cap: tuple[int, str] | None = None  # (cap, note) until a missing sub-track is measured
+    rating_cap: tuple[int, str, str] | None = None  # (cap, note, report key) until a sub-track is measured
 
     def __init__(self, module: ModuleType):
         self.module = module
@@ -147,7 +148,8 @@ def _by_kind(kinds: Iterable[str], grades_all: dict[str, Any], base: str, frozen
 class ProofWriterTrack(Track):
     sources = ("proofwriter_archive", "original_manifest")
     grade_job_kind = "grade_proofwriter"
-    rating_cap = (7, "Phase 2 capped at 7 until the formal-mathematics (miniF2F) sub-track is measured")
+    rating_cap = (7, "Phase 2 capped at 7 until the formal-mathematics (miniF2F) sub-track is measured",
+                  "deduction_subtrack_rating")
 
     def freeze(self, sources, inputs, grader, seed, size, run_job):
         original = sources.get("original_manifest")
@@ -314,6 +316,48 @@ class PlanBenchResearchTrack(PlanBenchPlanningTrack):
                                     for gr in GROUPS_EVAL}})
 
 
+# ------------------------------------------------------------------------------------ CLUTRR
+class ClutrrTrack(Track):
+    sources = ("clutrr_dir",)
+    grade_job_kind = "grade_clutrr"
+    rating_cap = (7, ("Phase 4 capped at 7 until LongMemEval's memory categories are measured with the pinned "
+                      "evaluator; this track covers the CLUTRR learning half only"), "learning_subtrack_rating")
+
+    def freeze(self, sources, inputs, grader, seed, size, run_job):
+        return clutrr.freeze(sources["clutrr_dir"], inputs, grader, seed, size)
+
+    def evaluate(self, ctx, state, groups, grades_all, categories, base, inc, frozen):
+        from .runner import GROUPS_EVAL
+        from .stats import paired_summary, pooled
+        by_kind = {}
+        for task_kind in self.module.KINDS:
+            kg = {}
+            for gr in GROUPS_EVAL:
+                graded = grades_all[gr]
+                ids = sorted(t for t, g in graded[frozen].items() if g["kind"] == task_kind)
+                kg[gr] = paired_summary({t: graded[base][t]["correct"] for t in ids},
+                                        {t: graded[frozen][t]["correct"] for t in ids}, Decimal(0), Decimal(0))
+            by_kind[task_kind] = {"groups": kg, "pooled_candidate": pooled(
+                [{t: g["correct"] for t, g in grades_all[gr][frozen].items() if g["kind"] == task_kind}
+                 for gr in GROUPS_EVAL])}
+        long_groups, ret_groups = by_kind["long"]["groups"], by_kind["retention"]["groups"]
+        learning_gain = all(g["candidate"]["k"] > g["baseline"]["k"] and g["candidate_only"] > g["baseline_only"]
+                            for g in long_groups.values())
+        retained = all(g["candidate"]["k"] >= g["baseline"]["k"]
+                       and (g["candidate"]["rate"] or 0) >= rating.EXACT_TARGET for g in ret_groups.values())
+        by_k: dict[str, dict[str, int]] = {}
+        for gr in GROUPS_EVAL:
+            for g in grades_all[gr][frozen].values():
+                row = by_k.setdefault(f"k{g['k']}", {"correct": 0, "n": 0})
+                row["n"] += 1
+                row["correct"] += g["correct"]
+        gate = learning_gain and retained and rating.exact_answer_gate(long_groups, by_kind["long"]["pooled_candidate"])
+        return Evaluation(gate, retained, "improvement", {
+            "by_category": by_kind,
+            "accuracy_by_chain_length": dict(sorted(by_k.items(), key=lambda kv: int(kv[0][1:]))),
+            "replicated_learning_gain": learning_gain, "earlier_skills_retained": retained})
+
+
 # ---------------------------------------------------------------------------------- registry
 TRACKS: dict[str, Track] = {}
 
@@ -335,5 +379,5 @@ def register(track: Track) -> Track:
 
 
 for _track in (ProofWriterTrack(proofwriter), QuixBugsTrack(quixbugs), PlanBenchWorldTrack(planbench_world),
-               PlanBenchLongTrack(planbench_long), PlanBenchResearchTrack(planbench_research)):
+               PlanBenchLongTrack(planbench_long), PlanBenchResearchTrack(planbench_research), ClutrrTrack(clutrr)):
     register(_track)
