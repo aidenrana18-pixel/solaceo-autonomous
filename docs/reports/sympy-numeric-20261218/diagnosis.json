@@ -1,0 +1,96 @@
+{
+  "cases": [
+    {
+      "id": "sympy__sympy-13091",
+      "official": {
+        "reference": {
+          "fail_to_pass": {
+            "failure": [],
+            "success": [
+              "test_equality",
+              "test_comparisons_with_unknown_type"
+            ]
+          },
+          "regressions": [],
+          "resolved": true,
+          "state": "scored"
+        },
+        "saved": {
+          "fail_to_pass": {
+            "failure": [
+              "test_comparisons_with_unknown_type"
+            ],
+            "success": [
+              "test_equality"
+            ]
+          },
+          "regressions": [
+            "test_Rational_cmp",
+            "test_Infinity_inequations",
+            "test_NaN",
+            "test_issue_10020",
+            "test_invert_numbers"
+          ],
+          "resolved": false,
+          "state": "scored"
+        }
+      },
+      "reference": {
+        "complex_infinity_traversal": {
+          "detail": "/testbed/sympy/core/basic.py:3: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n  from collections import Mapping, defaultdict\n/testbed/sympy/solvers/diophantine.py:3188: SyntaxWarning: \"is\" with a literal. Did you mean \"==\"?\n  if feasible is 1:  # it's prime and k == 2\n/testbed/sympy/plotting/plot.py:28: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n  from collections import Callable\n",
+          "passed": true
+        },
+        "finite_infinite_order": {
+          "detail": "/testbed/sympy/core/basic.py:3: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n  from collections import Mapping, defaultdict\n/testbed/sympy/solvers/diophantine.py:3188: SyntaxWarning: \"is\" with a literal. Did you mean \"==\"?\n  if feasible is 1:  # it's prime and k == 2\n/testbed/sympy/plotting/plot.py:28: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n  from collections import Callable\n",
+          "passed": true
+        },
+        "irrational_inverse": {
+          "detail": "/testbed/sympy/core/basic.py:3: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n  from collections import Mapping, defaultdict\n/testbed/sympy/solvers/diophantine.py:3188: SyntaxWarning: \"is\" with a literal. Did you mean \"==\"?\n  if feasible is 1:  # it's prime and k == 2\n/testbed/sympy/plotting/plot.py:28: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n  from collections import Callable\n",
+          "passed": true
+        },
+        "mixed_real_order": {
+          "detail": "/testbed/sympy/core/basic.py:3: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n  from collections import Mapping, defaultdict\n/testbed/sympy/solvers/diophantine.py:3188: SyntaxWarning: \"is\" with a literal. Did you mean \"==\"?\n  if feasible is 1:  # it's prime and k == 2\n/testbed/sympy/plotting/plot.py:28: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n  from collections import Callable\n",
+          "passed": true
+        },
+        "nan_ordering": {
+          "detail": "/testbed/sympy/core/basic.py:3: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n  from collections import Mapping, defaultdict\n/testbed/sympy/solvers/diophantine.py:3188: SyntaxWarning: \"is\" with a literal. Did you mean \"==\"?\n  if feasible is 1:  # it's prime and k == 2\n/testbed/sympy/plotting/plot.py:28: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n  from collections import Callable\n",
+          "passed": true
+        },
+        "reflected_numeric_equality": {
+          "detail": "/testbed/sympy/core/basic.py:3: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n  from collections import Mapping, defaultdict\n/testbed/sympy/solvers/diophantine.py:3188: SyntaxWarning: \"is\" with a literal. Did you mean \"==\"?\n  if feasible is 1:  # it's prime and k == 2\n/testbed/sympy/plotting/plot.py:28: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n  from collections import Callable\n",
+          "passed": true
+        }
+      },
+      "saved": {
+        "complex_infinity_traversal": {
+          "detail": "/testbed/sympy/core/basic.py:3: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n  from collections import Mapping, defaultdict\n/testbed/sympy/solvers/diophantine.py:3188: SyntaxWarning: \"is\" with a literal. Did you mean \"==\"?\n  if feasible is 1:  # it's prime and k == 2\n/testbed/sympy/plotting/plot.py:28: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n  from collections import Callable\n/testbed/sympy/core/basic.py:1180: DeprecationWarning: NotImplemented should not be used in a boolean context\n  return any(match(arg) for arg in preorder_traversal(self))\nTraceback (most recent call last):\n  File \"<string>\", line 5, in <module>\nAssertionError\n",
+          "passed": false
+        },
+        "finite_infinite_order": {
+          "detail": "/testbed/sympy/core/basic.py:3: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n  from collections import Mapping, defaultdict\n/testbed/sympy/solvers/diophantine.py:3188: SyntaxWarning: \"is\" with a literal. Did you mean \"==\"?\n  if feasible is 1:  # it's prime and k == 2\n/testbed/sympy/plotting/plot.py:28: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n  from collections import Callable\n/testbed/sympy/core/basic.py:1180: DeprecationWarning: NotImplemented should not be used in a boolean context\n  return any(match(arg) for arg in preorder_traversal(self))\nTraceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n  File \"/testbed/sympy/core/expr.py\", line 321, in __lt__\n    raise TypeError(\"Invalid comparison of complex %s\" % me)\nTypeError: Invalid comparison of complex exp(-2)\n",
+          "passed": false
+        },
+        "irrational_inverse": {
+          "detail": " it will stop working\n  from collections import Mapping, defaultdict\n/testbed/sympy/solvers/diophantine.py:3188: SyntaxWarning: \"is\" with a literal. Did you mean \"==\"?\n  if feasible is 1:  # it's prime and k == 2\n/testbed/sympy/plotting/plot.py:28: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n  from collections import Callable\n/testbed/sympy/core/basic.py:1180: DeprecationWarning: NotImplemented should not be used in a boolean context\n  return any(match(arg) for arg in preorder_traversal(self))\nTraceback (most recent call last):\n  File \"/testbed/sympy/core/compatibility.py\", line 334, in as_int\n    raise TypeError\nTypeError\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"/testbed/sympy/core/numbers.py\", line 481, in mod_inverse\n    a, m = as_int(a), as_int(m)\n  File \"/testbed/sympy/core/compatibility.py\", line 336, in as_int\n    raise ValueError('%s is not an integer' % (n,))\nValueError: sqrt(3) is not an integer\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n  File \"/testbed/sympy/core/expr.py\", line 3174, in invert\n    return mod_inverse(self, g)\n  File \"/testbed/sympy/core/numbers.py\", line 497, in mod_inverse\n    big = (m > 1)\n  File \"/testbed/sympy/core/expr.py\", line 299, in __gt__\n    raise TypeError(\"Invalid comparison of complex %s\" % me)\nTypeError: Invalid comparison of complex sqrt(5)\n",
+          "passed": false
+        },
+        "mixed_real_order": {
+          "detail": "/testbed/sympy/core/basic.py:3: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n  from collections import Mapping, defaultdict\n/testbed/sympy/solvers/diophantine.py:3188: SyntaxWarning: \"is\" with a literal. Did you mean \"==\"?\n  if feasible is 1:  # it's prime and k == 2\n/testbed/sympy/plotting/plot.py:28: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n  from collections import Callable\n/testbed/sympy/core/basic.py:1180: DeprecationWarning: NotImplemented should not be used in a boolean context\n  return any(match(arg) for arg in preorder_traversal(self))\nTraceback (most recent call last):\n  File \"<string>\", line 5, in <module>\n  File \"/testbed/sympy/core/expr.py\", line 299, in __gt__\n    raise TypeError(\"Invalid comparison of complex %s\" % me)\nTypeError: Invalid comparison of complex sqrt(3)\n",
+          "passed": false
+        },
+        "nan_ordering": {
+          "detail": "/testbed/sympy/core/basic.py:3: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n  from collections import Mapping, defaultdict\n/testbed/sympy/solvers/diophantine.py:3188: SyntaxWarning: \"is\" with a literal. Did you mean \"==\"?\n  if feasible is 1:  # it's prime and k == 2\n/testbed/sympy/plotting/plot.py:28: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n  from collections import Callable\n/testbed/sympy/core/basic.py:1180: DeprecationWarning: NotImplemented should not be used in a boolean context\n  return any(match(arg) for arg in preorder_traversal(self))\nTraceback (most recent call last):\n  File \"<string>\", line 4, in <module>\nAssertionError\n",
+          "passed": false
+        },
+        "reflected_numeric_equality": {
+          "detail": "/testbed/sympy/core/basic.py:3: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n  from collections import Mapping, defaultdict\n/testbed/sympy/solvers/diophantine.py:3188: SyntaxWarning: \"is\" with a literal. Did you mean \"==\"?\n  if feasible is 1:  # it's prime and k == 2\n/testbed/sympy/plotting/plot.py:28: DeprecationWarning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n  from collections import Callable\nTraceback (most recent call last):\n  File \"<string>\", line 11, in <module>\nAssertionError\n",
+          "passed": false
+        }
+      },
+      "saved_sha256": "3b13cda236ba8baf176ecdf9a561ff3bd3c122eff1b4e9cbc65f3757abcfc399"
+    }
+  ],
+  "detected": [
+    "sympy__sympy-13091"
+  ]
+}

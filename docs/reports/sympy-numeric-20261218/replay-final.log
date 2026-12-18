@@ -1,0 +1,7 @@
+/private/tmp/solaceo-sympy-study/venv/lib/python3.12/site-packages/modal/config.py:393: UserWarning: The Modal config file at `/Users/aiden/.modal.toml` can be accessed by other users on this machine. We recommend setting restrictive permissions on this file, which typically contains API credentials.
+  warnings.warn(
+✓ Initialized. View run at https://modal.com/apps/abhirana2402/main/ap-UVNvmzSxKzaQpXUdoSz42L
+✓ Created objects.
+sympy__sympy-13091 {'saved': {'reflected_numeric_equality': False, 'mixed_real_order': False, 'finite_infinite_order': False, 'nan_ordering': False, 'irrational_inverse': False, 'complex_infinity_traversal': False}, 'reference': {'reflected_numeric_equality': True, 'mixed_real_order': True, 'finite_infinite_order': True, 'nan_ordering': True, 'irrational_inverse': True, 'complex_infinity_traversal': True}}
+Stopping app - local entrypoint completed.
+✓ App completed. View run at https://modal.com/apps/abhirana2402/main/ap-UVNvmzSxKzaQpXUdoSz42L

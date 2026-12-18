@@ -1,0 +1,110 @@
+/private/tmp/solaceo-sympy-study/venv/lib/python3.12/site-packages/modal/config.py:393: UserWarning: The Modal config file at `/Users/aiden/.modal.toml` can be accessed by other users on this machine. We recommend setting restrictive permissions on this file, which typically contains API credentials.
+  warnings.warn(
+✓ Initialized. View run at https://modal.com/apps/abhirana2402/main/ap-qe1YA2xiSewznDp2M4Aq6F
+✓ Created objects.
+sympy__sympy-13177 unmodified scored False
+sympy__sympy-12428 unmodified scored False
+sympy__sympy-11818 unmodified scored False
+sympy__sympy-13429 unmodified scored False
+sympy__sympy-11862 unmodified scored False
+sympy__sympy-12428 reference scored True
+sympy__sympy-13177 reference scored False
+sympy__sympy-11818 reference scored False
+sympy__sympy-12454 unmodified scored False
+sympy__sympy-13429 reference scored True
+sympy__sympy-11862 reference scored True
+sympy__sympy-12428 shared scored True
+sympy__sympy-12906 unmodified scored False
+sympy__sympy-13177 shared scored False
+sympy__sympy-11818 shared scored False
+sympy__sympy-13429 shared scored False
+sympy__sympy-11862 shared scored False
+sympy__sympy-14333 unmodified scored False
+sympy__sympy-13581 unmodified scored False
+sympy__sympy-12454 reference scored True
+sympy__sympy-11818 blind scored False
+sympy__sympy-18030 unmodified scored False
+sympy__sympy-16437 unmodified scored False
+sympy__sympy-14333 reference scored True
+sympy__sympy-13581 reference scored True
+sympy__sympy-11818 feedback scored False
+sympy__sympy-12906 reference scored True
+sympy__sympy-12906 shared no_patch False
+sympy__sympy-18030 reference scored True
+sympy__sympy-14333 shared scored True
+sympy__sympy-16437 reference scored True
+sympy__sympy-18109 unmodified scored False
+sympy__sympy-12454 shared scored False
+sympy__sympy-18030 shared scored False
+sympy__sympy-13581 shared scored False
+sympy__sympy-16437 shared scored False
+sympy__sympy-18109 reference scored True
+sympy__sympy-18650 unmodified scored False
+sympy__sympy-18030 blind scored False
+sympy__sympy-21313 unmodified scored False
+sympy__sympy-18109 shared scored False
+sympy__sympy-21286 unmodified scored False
+sympy__sympy-18030 feedback scored False
+sympy__sympy-18650 reference scored True
+sympy__sympy-21313 reference scored True
+sympy__sympy-21286 reference scored True
+sympy__sympy-21313 shared scored False
+sympy__sympy-18650 shared scored False
+sympy__sympy-21286 shared scored False
+sympy__sympy-18168 unmodified scored False
+sympy__sympy-18168 reference scored True
+sympy__sympy-18168 shared scored False
+{
+  "paired": {
+    "n": 14,
+    "baseline": {
+      "k": 2,
+      "n": 14,
+      "rate": 0.142857,
+      "ci_low": 0.040094,
+      "ci_high": 0.399414
+    },
+    "candidate": {
+      "k": 2,
+      "n": 14,
+      "rate": 0.142857,
+      "ci_low": 0.040094,
+      "ci_high": 0.399414
+    },
+    "candidate_only": 0,
+    "baseline_only": 0,
+    "exact_mcnemar_p": 1.0,
+    "baseline_cost_usd": "0.0196807",
+    "candidate_cost_usd": "0.0204542",
+    "baseline_cost_per_success_usd": "0.0098404",
+    "candidate_cost_per_success_usd": "0.0102271"
+  },
+  "triggered_paired": {
+    "n": 5,
+    "baseline": {
+      "k": 0,
+      "n": 5,
+      "rate": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.434482
+    },
+    "candidate": {
+      "k": 0,
+      "n": 5,
+      "rate": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.434482
+    },
+    "candidate_only": 0,
+    "baseline_only": 0,
+    "exact_mcnemar_p": 1.0,
+    "baseline_cost_usd": "0.0196807",
+    "candidate_cost_usd": "0.0204542",
+    "baseline_cost_per_success_usd": null,
+    "candidate_cost_per_success_usd": null
+  },
+  "shared_resolved": 2,
+  "shared_usd": "0.0331937"
+}
+Stopping app - local entrypoint completed.
+✓ App completed. View run at https://modal.com/apps/abhirana2402/main/ap-qe1YA2xiSewznDp2M4Aq6F

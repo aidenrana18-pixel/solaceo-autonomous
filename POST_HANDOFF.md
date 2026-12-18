@@ -799,3 +799,24 @@ remaining gap in the development tests.
 
 Dataset SHA-256 `bc133d06cfcc690a62d2e7f9cc82930520b7be39b18e7c609fb3ea05c888d5a7`.
 Frozen blind manifest SHA-256 `9d1cb882571d5ab5c1be95be76a526ab06d07023e18f3d64c2a54e6d310bc4cd`.
+
+## 18 December 2026 · Cross-type numeric comparison replay and fresh full-benchmark cohort
+
+The [fixed-seed replay](https://modal.com/apps/abhirana2402/main/ap-zJQYripSETeR4dbDxOn9mb)
+reproduced all five official regressions from the saved issue 13091 patch.
+The patch returned `NotImplemented` from generic comparison paths whose
+internal callers still treated the result as a boolean, including expression
+traversal. It failed probes for reflected equality, mixed real ordering,
+finite-to-infinite ordering, NaN, irrational inversion, and complex-infinity
+traversal. The reference passed all six probes and the official grader.
+An earlier replay with an uncontrolled seed saw an unrelated square-root
+error on the reference. The fixed replay used the seed from the earlier
+successful reference run and fixed Python hashing for both patches.
+
+The fresh study selected 18 public SymPy issues from
+[SWE-bench Full](https://huggingface.co/datasets/princeton-nlp/SWE-bench).
+The selection excluded every issue in Verified and kept the prior
+matched-retry procedure. The development checks include numeric preservation
+probes that pass on both the pinned base and the reference. Official grading
+uses the same fixed test seed and Python hash seed across the two arms and
+the controls.

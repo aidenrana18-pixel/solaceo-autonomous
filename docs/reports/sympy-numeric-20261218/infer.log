@@ -1,0 +1,37 @@
+/private/tmp/solaceo-sympy-study/venv/lib/python3.12/site-packages/modal/config.py:393: UserWarning: The Modal config file at `/Users/aiden/.modal.toml` can be accessed by other users on this machine. We recommend setting restrictive permissions on this file, which typically contains API credentials.
+  warnings.warn(
+✓ Initialized. View run at https://modal.com/apps/abhirana2402/main/ap-FBvz0WssI4Lmba2r58NPT4
+✓ Created objects.
+<unknown>:182: SyntaxWarning: invalid escape sequence '\ '
+<unknown>:1598: SyntaxWarning: invalid escape sequence '\{'
+<unknown>:904: SyntaxWarning: invalid escape sequence '\*'
+<unknown>:3594: SyntaxWarning: invalid escape sequence '\m'
+<unknown>:3594: SyntaxWarning: invalid escape sequence '\m'
+<unknown>:182: SyntaxWarning: invalid escape sequence '\ '
+<unknown>:1603: SyntaxWarning: invalid escape sequence '\{'
+sympy__sympy-12454 triggered=False recovery=False retries=0/0
+sympy__sympy-13177 triggered=False recovery=False retries=0/0
+sympy__sympy-12428 triggered=False recovery=False retries=0/0
+sympy__sympy-11862 triggered=False recovery=False retries=0/0
+<unknown>:182: SyntaxWarning: invalid escape sequence '\ '
+<unknown>:1610: SyntaxWarning: invalid escape sequence '\{'
+sympy__sympy-12906 triggered=False recovery=True retries=0/0
+sympy__sympy-13581 triggered=False recovery=False retries=0/0
+sympy__sympy-14333 triggered=False recovery=False retries=0/0
+sympy__sympy-16437 triggered=False recovery=False retries=0/0
+<unknown>:182: SyntaxWarning: invalid escape sequence '\ '
+<unknown>:1610: SyntaxWarning: invalid escape sequence '\{'
+sympy__sympy-13429 triggered=True recovery=False retries=2/2
+<unknown>:182: SyntaxWarning: invalid escape sequence '\ '
+<unknown>:1602: SyntaxWarning: invalid escape sequence '\{'
+sympy__sympy-18168 triggered=False recovery=True retries=0/0
+sympy__sympy-21286 triggered=False recovery=False retries=0/0
+sympy__sympy-18109 triggered=True recovery=False retries=2/2
+<unknown>:182: SyntaxWarning: invalid escape sequence '\ '
+<unknown>:1602: SyntaxWarning: invalid escape sequence '\{'
+sympy__sympy-11818 triggered=True recovery=False retries=2/2
+sympy__sympy-18030 triggered=True recovery=False retries=2/2
+sympy__sympy-21313 triggered=True recovery=True retries=2/2
+sympy__sympy-18650 triggered=True recovery=False retries=2/2
+Stopping app - local entrypoint completed.
+✓ App completed. View run at https://modal.com/apps/abhirana2402/main/ap-FBvz0WssI4Lmba2r58NPT4
