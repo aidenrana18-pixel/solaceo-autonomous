@@ -37,7 +37,8 @@ DEFAULT_CAPS = {"proofwriter": {"paid_usd": "3.00", "modal_usd": "1.00"},
                 "clutrr": {"paid_usd": "3.00", "modal_usd": "1.00"},
                 "bbh_logic": {"paid_usd": "2.00", "modal_usd": "0.50"},
                 "minif2f": {"paid_usd": "3.00", "modal_usd": "3.00"},
-                "mmlu_pro_calibration": {"paid_usd": "3.00", "modal_usd": "0.50"}}
+                "mmlu_pro_calibration": {"paid_usd": "3.00", "modal_usd": "0.50"},
+                "bfcl": {"paid_usd": "3.00", "modal_usd": "1.00"}}
 FENCE = re.compile(r"```python\n(.*?)\n```", re.DOTALL)
 
 
@@ -54,6 +55,8 @@ def scripted_response(prompt: str, schema: dict) -> dict:
         return {"added": [], "deleted": []}
     if "plan" in props:
         return {"plan": []}
+    if "calls" in props:
+        return {"calls": []}
     if "confidence" in props:
         return {"reasoning": "integration stand-in", "answer": "A", "confidence": 0.5}
     if "proof" in props:
@@ -110,6 +113,7 @@ def main() -> None:
     parser.add_argument("--clutrr-data", type=Path, help="CLUTRR_huggingface_dataset/gen_train234_test2to10")
     parser.add_argument("--bbh-data", type=Path, help="BIG-Bench-Hard bbh/ directory at the pinned commit")
     parser.add_argument("--minif2f-test", type=Path, help="miniF2F MiniF2F/Test.lean at the pinned revision")
+    parser.add_argument("--bfcl-dir", type=Path, help="gorilla/berkeley-function-call-leaderboard at the pinned commit")
     parser.add_argument("--mmlu-pro-dir", type=Path, help="directory holding MMLU-Pro's pinned test parquet")
     parser.add_argument("--planbench-repo", type=Path, help="LLMs-Planning checkout (PlanBench)")
     parser.add_argument("--val-binary", type=Path, help="VAL's Validate binary, built from a pinned checkout")
@@ -132,7 +136,8 @@ def main() -> None:
                 planbench_repo=args.planbench_repo, val_binary=args.val_binary, clutrr_dir=args.clutrr_data,
                 extra_sources={k: v for k, v in (("bbh_dir", args.bbh_data),
                                                   ("minif2f_test_lean", args.minif2f_test),
-                                                  ("mmlu_pro_dir", args.mmlu_pro_dir)) if v},
+                                                  ("mmlu_pro_dir", args.mmlu_pro_dir),
+                                                  ("bfcl_dir", args.bfcl_dir)) if v},
                 run_job=lambda job: backend.run(job, 1800)[0], model_id="claude-haiku-5-5", track_caps=DEFAULT_CAPS)
         print(json.dumps({"manifest": str(args.dir / "manifest.json"), "tracks": sorted(manifest["tracks"])}))
         return
