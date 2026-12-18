@@ -1,0 +1,546 @@
+{
+ "campaigns": [
+  {
+   "campaign": "campaign-1",
+   "manifest_sha256": "49970648288cef53776c07b3f8fae1fa22ef69b23c0d25b4fdfee6a337ee8a8f"
+  },
+  {
+   "campaign": "campaign-2",
+   "manifest_sha256": "4d62bf1ba4facd1f2af6cfd2f513c39e7d43b95014a478326518a0405e18a32e"
+  },
+  {
+   "campaign": "campaign-3-minif2f",
+   "manifest_sha256": "f65e3b8bdacb029c6d1c70a8289345c05bafcc111a5e9f01109b46fd0643ab90"
+  }
+ ],
+ "experiments": [
+  {
+   "accepted": false,
+   "campaign": "campaign-1",
+   "contradicted": false,
+   "cost_usd": "0.0260212",
+   "dev_after": 60,
+   "dev_before": 59,
+   "kept": true,
+   "losses": 0,
+   "option": "vocabulary",
+   "predicted_keep_probability": null,
+   "promoted": true,
+   "replicated": null,
+   "round": 1,
+   "targeted_failures": 1,
+   "track": "proofwriter",
+   "wins": 1
+  },
+  {
+   "accepted": true,
+   "campaign": "campaign-1",
+   "contradicted": false,
+   "cost_usd": "0.0237188",
+   "dev_after": 60,
+   "dev_before": 59,
+   "kept": true,
+   "losses": 0,
+   "option": "coverage_check",
+   "predicted_keep_probability": null,
+   "promoted": true,
+   "replicated": true,
+   "round": 1,
+   "targeted_failures": 1,
+   "track": "proofwriter",
+   "wins": 1
+  },
+  {
+   "accepted": false,
+   "campaign": "campaign-2",
+   "contradicted": false,
+   "cost_usd": "0.0168821",
+   "dev_after": 3,
+   "dev_before": 5,
+   "kept": false,
+   "losses": 2,
+   "option": "validate_extraction",
+   "predicted_keep_probability": null,
+   "promoted": false,
+   "replicated": null,
+   "round": 1,
+   "targeted_failures": 16,
+   "track": "clutrr",
+   "wins": 0
+  },
+  {
+   "accepted": true,
+   "campaign": "campaign-2",
+   "contradicted": true,
+   "cost_usd": "0.0136717",
+   "dev_after": 7,
+   "dev_before": 5,
+   "kept": false,
+   "losses": 0,
+   "option": "fallback",
+   "predicted_keep_probability": null,
+   "promoted": true,
+   "replicated": false,
+   "round": 1,
+   "targeted_failures": 2,
+   "track": "clutrr",
+   "wins": 2
+  },
+  {
+   "accepted": false,
+   "campaign": "campaign-2",
+   "contradicted": false,
+   "cost_usd": "0.0137687",
+   "dev_after": 6,
+   "dev_before": 7,
+   "kept": false,
+   "losses": 1,
+   "option": "min_support",
+   "predicted_keep_probability": null,
+   "promoted": false,
+   "replicated": null,
+   "round": 2,
+   "targeted_failures": 1,
+   "track": "clutrr",
+   "wins": 0
+  },
+  {
+   "accepted": true,
+   "campaign": "campaign-2",
+   "contradicted": false,
+   "cost_usd": "0",
+   "dev_after": 24,
+   "dev_before": 16,
+   "kept": true,
+   "losses": 0,
+   "option": "heuristic",
+   "predicted_keep_probability": null,
+   "promoted": true,
+   "replicated": true,
+   "round": 1,
+   "targeted_failures": 14,
+   "track": "planbench_long",
+   "wins": 8
+  },
+  {
+   "accepted": false,
+   "campaign": "campaign-2",
+   "contradicted": false,
+   "cost_usd": "0",
+   "dev_after": 24,
+   "dev_before": 16,
+   "kept": true,
+   "losses": 0,
+   "option": "node_limit",
+   "predicted_keep_probability": null,
+   "promoted": true,
+   "replicated": null,
+   "round": 1,
+   "targeted_failures": 14,
+   "track": "planbench_long",
+   "wins": 8
+  },
+  {
+   "accepted": false,
+   "campaign": "campaign-2",
+   "contradicted": false,
+   "cost_usd": "0",
+   "dev_after": 24,
+   "dev_before": 24,
+   "kept": false,
+   "losses": 0,
+   "option": "feedback_rounds",
+   "predicted_keep_probability": null,
+   "promoted": false,
+   "replicated": null,
+   "round": 2,
+   "targeted_failures": 6,
+   "track": "planbench_long",
+   "wins": 0
+  },
+  {
+   "accepted": true,
+   "campaign": "campaign-2",
+   "contradicted": false,
+   "cost_usd": "0",
+   "dev_after": 39,
+   "dev_before": 29,
+   "kept": true,
+   "losses": 0,
+   "option": "heuristic",
+   "predicted_keep_probability": null,
+   "promoted": true,
+   "replicated": true,
+   "round": 1,
+   "targeted_failures": 16,
+   "track": "planbench_research",
+   "wins": 10
+  },
+  {
+   "accepted": false,
+   "campaign": "campaign-2",
+   "contradicted": false,
+   "cost_usd": "0",
+   "dev_after": 38,
+   "dev_before": 29,
+   "kept": true,
+   "losses": 0,
+   "option": "node_limit",
+   "predicted_keep_probability": null,
+   "promoted": true,
+   "replicated": null,
+   "round": 1,
+   "targeted_failures": 16,
+   "track": "planbench_research",
+   "wins": 9
+  },
+  {
+   "accepted": false,
+   "campaign": "campaign-3-minif2f",
+   "contradicted": false,
+   "cost_usd": "0.0682381",
+   "dev_after": 19,
+   "dev_before": 18,
+   "kept": true,
+   "losses": 1,
+   "option": "portfolio",
+   "predicted_keep_probability": null,
+   "promoted": true,
+   "replicated": null,
+   "round": 1,
+   "targeted_failures": 6,
+   "track": "minif2f",
+   "wins": 2
+  },
+  {
+   "accepted": true,
+   "campaign": "campaign-3-minif2f",
+   "contradicted": false,
+   "cost_usd": "0.0539523",
+   "dev_after": 19,
+   "dev_before": 18,
+   "kept": true,
+   "losses": 2,
+   "option": "feedback",
+   "predicted_keep_probability": null,
+   "promoted": true,
+   "replicated": true,
+   "round": 1,
+   "targeted_failures": 6,
+   "track": "minif2f",
+   "wins": 3
+  },
+  {
+   "accepted": true,
+   "campaign": "campaign-3-minif2f",
+   "contradicted": false,
+   "cost_usd": "0.0733435",
+   "dev_after": 21,
+   "dev_before": 19,
+   "kept": true,
+   "losses": 1,
+   "option": "retries",
+   "predicted_keep_probability": null,
+   "promoted": true,
+   "replicated": true,
+   "round": 2,
+   "targeted_failures": 5,
+   "track": "minif2f",
+   "wins": 3
+  }
+ ],
+ "open_questions": [
+  {
+   "campaign": "campaign-2",
+   "detail": "dev rounds kept consolidated[fallback=True] but it did worse than consolidated[incumbent] on a held-aside group",
+   "groups": {
+    "A": {
+     "frozen": 13,
+     "incumbent": 15,
+     "n": 171
+    },
+    "B": {
+     "frozen": 13,
+     "incumbent": 12,
+     "n": 171
+    }
+   },
+   "kind": "contradiction",
+   "track": "clutrr"
+  },
+  {
+   "detail": "kept once; no second campaign has tried it",
+   "kind": "replicate",
+   "option": "feedback",
+   "track": "minif2f"
+  },
+  {
+   "detail": "kept once; no second campaign has tried it",
+   "kind": "replicate",
+   "option": "portfolio",
+   "track": "minif2f"
+  },
+  {
+   "detail": "kept once; no second campaign has tried it",
+   "kind": "replicate",
+   "option": "retries",
+   "track": "minif2f"
+  },
+  {
+   "detail": "kept once; no second campaign has tried it",
+   "kind": "replicate",
+   "option": "heuristic",
+   "track": "planbench_long"
+  },
+  {
+   "detail": "kept once; no second campaign has tried it",
+   "kind": "replicate",
+   "option": "node_limit",
+   "track": "planbench_long"
+  },
+  {
+   "detail": "kept once; no second campaign has tried it",
+   "kind": "replicate",
+   "option": "heuristic",
+   "track": "planbench_research"
+  },
+  {
+   "detail": "kept once; no second campaign has tried it",
+   "kind": "replicate",
+   "option": "node_limit",
+   "track": "planbench_research"
+  },
+  {
+   "detail": "kept once; no second campaign has tried it",
+   "kind": "replicate",
+   "option": "coverage_check",
+   "track": "proofwriter"
+  },
+  {
+   "detail": "kept once; no second campaign has tried it",
+   "kind": "replicate",
+   "option": "vocabulary",
+   "track": "proofwriter"
+  }
+ ],
+ "predictions": {
+  "base_rate_brier": null,
+  "brier": null,
+  "n": 0
+ },
+ "priors": {
+  "by_option": {
+   "coverage_check": {
+    "kept": 1,
+    "tried": 1
+   },
+   "fallback": {
+    "kept": 0,
+    "tried": 1
+   },
+   "feedback": {
+    "kept": 1,
+    "tried": 1
+   },
+   "feedback_rounds": {
+    "kept": 0,
+    "tried": 1
+   },
+   "heuristic": {
+    "kept": 2,
+    "tried": 2
+   },
+   "min_support": {
+    "kept": 0,
+    "tried": 1
+   },
+   "node_limit": {
+    "kept": 2,
+    "tried": 2
+   },
+   "portfolio": {
+    "kept": 1,
+    "tried": 1
+   },
+   "retries": {
+    "kept": 1,
+    "tried": 1
+   },
+   "validate_extraction": {
+    "kept": 0,
+    "tried": 1
+   },
+   "vocabulary": {
+    "kept": 1,
+    "tried": 1
+   }
+  },
+  "by_track": {
+   "clutrr": {
+    "fallback": {
+     "kept": 0,
+     "tried": 1
+    },
+    "min_support": {
+     "kept": 0,
+     "tried": 1
+    },
+    "validate_extraction": {
+     "kept": 0,
+     "tried": 1
+    }
+   },
+   "minif2f": {
+    "feedback": {
+     "kept": 1,
+     "tried": 1
+    },
+    "portfolio": {
+     "kept": 1,
+     "tried": 1
+    },
+    "retries": {
+     "kept": 1,
+     "tried": 1
+    }
+   },
+   "planbench_long": {
+    "feedback_rounds": {
+     "kept": 0,
+     "tried": 1
+    },
+    "heuristic": {
+     "kept": 1,
+     "tried": 1
+    },
+    "node_limit": {
+     "kept": 1,
+     "tried": 1
+    }
+   },
+   "planbench_research": {
+    "heuristic": {
+     "kept": 1,
+     "tried": 1
+    },
+    "node_limit": {
+     "kept": 1,
+     "tried": 1
+    }
+   },
+   "proofwriter": {
+    "coverage_check": {
+     "kept": 1,
+     "tried": 1
+    },
+    "vocabulary": {
+     "kept": 1,
+     "tried": 1
+    }
+   }
+  },
+  "policy": "evidence_ranked",
+  "prior": [
+   1,
+   1
+  ]
+ },
+ "replications": [
+  {
+   "campaign": "campaign-1",
+   "frozen_arm": "solaceo[coverage_check]",
+   "groups": {
+    "A": {
+     "frozen": 149,
+     "incumbent": 149,
+     "n": 150
+    },
+    "B": {
+     "frozen": 149,
+     "incumbent": 149,
+     "n": 150
+    }
+   },
+   "held": true,
+   "incumbent_arm": "solaceo[incumbent]",
+   "track": "proofwriter"
+  },
+  {
+   "campaign": "campaign-2",
+   "frozen_arm": "consolidated[fallback=True]",
+   "groups": {
+    "A": {
+     "frozen": 13,
+     "incumbent": 15,
+     "n": 171
+    },
+    "B": {
+     "frozen": 13,
+     "incumbent": 12,
+     "n": 171
+    }
+   },
+   "held": false,
+   "incumbent_arm": "consolidated[incumbent]",
+   "track": "clutrr"
+  },
+  {
+   "campaign": "campaign-2",
+   "frozen_arm": "planner[heuristic=hadd]",
+   "groups": {
+    "A": {
+     "frozen": 99,
+     "incumbent": 70,
+     "n": 120
+    },
+    "B": {
+     "frozen": 103,
+     "incumbent": 78,
+     "n": 120
+    }
+   },
+   "held": true,
+   "incumbent_arm": "planner[incumbent]",
+   "track": "planbench_long"
+  },
+  {
+   "campaign": "campaign-2",
+   "frozen_arm": "research[heuristic=hadd]",
+   "groups": {
+    "A": {
+     "frozen": 78,
+     "incumbent": 51,
+     "n": 90
+    },
+    "B": {
+     "frozen": 82,
+     "incumbent": 60,
+     "n": 90
+    }
+   },
+   "held": true,
+   "incumbent_arm": "research[incumbent]",
+   "track": "planbench_research"
+  },
+  {
+   "campaign": "campaign-3-minif2f",
+   "frozen_arm": "lean[feedback=True,retries=3]",
+   "groups": {
+    "A": {
+     "frozen": 48,
+     "incumbent": 46,
+     "n": 60
+    },
+    "B": {
+     "frozen": 53,
+     "incumbent": 49,
+     "n": 60
+    }
+   },
+   "held": true,
+   "incumbent_arm": "lean[incumbent]",
+   "track": "minif2f"
+  }
+ ],
+ "schema": "solaceo-research-registry-v1"
+}
