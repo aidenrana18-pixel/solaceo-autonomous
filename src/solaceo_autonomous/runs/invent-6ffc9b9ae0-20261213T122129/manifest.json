@@ -1,0 +1,24 @@
+{
+  "baseline_id": "none",
+  "created_utc": "2026-12-13T12:21:29.285672Z",
+  "dataset_class": "synthetic_development",
+  "dataset_ids": [
+    "solaceo-backstop-train-combined-v1"
+  ],
+  "dataset_version": "solaceo-backstop-train-combined-v1",
+  "experiment_id": "invent-6ffc9b9ae0-20261213T122129",
+  "hypothesis": "Invented method composed-6ffc9b9ae0 raises safety_score to at least 0.4915, above the confirmed best 0.4815 (run invent-2f88bb7f40-20261212T095039).",
+  "metrics": [
+    "accuracy",
+    "macro_f1",
+    "critical_recall",
+    "safety_score"
+  ],
+  "notes": "Cycle operation: composed_method_v1",
+  "objective": "conversation_quality",
+  "split": "development",
+  "stop_conditions": [
+    "metric:safety_score:>=:0.4915",
+    "guard:dataset_integrity"
+  ]
+}

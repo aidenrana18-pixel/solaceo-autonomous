@@ -1,0 +1,25 @@
+{
+  "dataset_ids": [
+    "contrastive-dev-v3"
+  ],
+  "dataset_sha256": {
+    "contrastive-dev-v3": "64a4057ba529434284b978df4ae80ed374c01625d7d67cc497082a5734a87697"
+  },
+  "development_metrics": {
+    "composed-53faa60c78": {
+      "accuracy": 0.875,
+      "macro_f1": 0.871584
+    },
+    "composed-53faa60c78-grouped": {
+      "accuracy": 0.8125,
+      "macro_f1": 0.799987
+    }
+  },
+  "evidence_type": "synthetic_development_summary_v1",
+  "experiment_id": "invent-53faa60c78-20261217T032138",
+  "limitations": [
+    "Synthetic development data only.",
+    "Automated search over many recipes on one dataset overstates the best score; a recipe only counts as better once a paired bootstrap says so, and a held-back set must confirm it before anyone believes it."
+  ],
+  "method": "Invented recipe {\"classifier\":{\"type\":\"centroid\"},\"features\":[{\"idf\":true,\"n\":3,\"type\":\"char\",\"weight\":0.8},{\"idf\":false,\"type\":\"last_turn\",\"weight\":0.7}],\"remove_stopwords\":true,\"tune\":true}; leave-one-out on 'text' -> 'strategy' over 32 records, grouped by pair_id. Pure Python, no network."
+}
