@@ -31,6 +31,11 @@ try:
             got = list(got)
         ok = approx(got, case["expected"], case["args"][-1]) if case.get("approx") else got == case["expected"]
         out = {"passed": bool(ok), "got": repr(got)[:300]}
+        if case.get("return_value"):  # a value the caller needs whole (an ARC output grid)
+            try:
+                out["value"] = json.loads(json.dumps(got))
+            except (TypeError, ValueError):
+                out["value"] = None
     else:
         ns = {"__name__": "quixbugs_case", data["module"]: fn}
         exec(compile(case["setup"], "setup.py", "exec"), ns)

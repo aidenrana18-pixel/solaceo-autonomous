@@ -36,7 +36,11 @@ DEFAULT_CAPS = {"proofwriter": {"paid_usd": "3.00", "modal_usd": "1.00"},
                 "planbench_research": {"paid_usd": "3.00", "modal_usd": "2.00"},
                 "clutrr": {"paid_usd": "3.00", "modal_usd": "1.00"},
                 "bbh_logic": {"paid_usd": "2.00", "modal_usd": "0.50"},
-                "minif2f": {"paid_usd": "3.00", "modal_usd": "3.00"}}
+                "minif2f": {"paid_usd": "3.00", "modal_usd": "3.00"},
+                "mmlu_pro_calibration": {"paid_usd": "3.00", "modal_usd": "0.50"},
+                "bfcl": {"paid_usd": "3.00", "modal_usd": "1.00"},
+                "chartqa": {"paid_usd": "3.00", "modal_usd": "0.50"},
+                "arc_agi_2": {"paid_usd": "3.00", "modal_usd": "1.00"}}
 FENCE = re.compile(r"```python\n(.*?)\n```", re.DOTALL)
 
 
@@ -53,6 +57,20 @@ def scripted_response(prompt: str, schema: dict) -> dict:
         return {"added": [], "deleted": []}
     if "plan" in props:
         return {"plan": []}
+    if "calls" in props:
+        return {"calls": []}
+    if "confidence" in props:
+        return {"reasoning": "integration stand-in", "answer": "A", "confidence": 0.5}
+    if "attempt_1" in props:
+        return {"reasoning": "integration stand-in", "attempt_1": [[0]], "attempt_2": [[1]]}
+    if {"reasoning", "program"} <= set(props):
+        return {"reasoning": "integration stand-in", "program": "def transform(grid):\n    return grid\n"}
+    if "expression" in props:
+        return {"table": [], "expression": "", "answer": "Yes"}
+    if "table" in props:
+        return {"table": []}
+    if {"reasoning", "answer"} <= set(props):
+        return {"reasoning": "integration stand-in", "answer": "Yes"}
     if "proof" in props:
         return {"proof": "norm_num"}
     if "claim_json" in props:
@@ -107,6 +125,10 @@ def main() -> None:
     parser.add_argument("--clutrr-data", type=Path, help="CLUTRR_huggingface_dataset/gen_train234_test2to10")
     parser.add_argument("--bbh-data", type=Path, help="BIG-Bench-Hard bbh/ directory at the pinned commit")
     parser.add_argument("--minif2f-test", type=Path, help="miniF2F MiniF2F/Test.lean at the pinned revision")
+    parser.add_argument("--bfcl-dir", type=Path, help="gorilla/berkeley-function-call-leaderboard at the pinned commit")
+    parser.add_argument("--arc-agi-2-dir", type=Path, help="ARC-AGI-2 checkout at the pinned commit")
+    parser.add_argument("--chartqa-dir", type=Path, help="directory holding ChartQA's pinned test parquet")
+    parser.add_argument("--mmlu-pro-dir", type=Path, help="directory holding MMLU-Pro's pinned test parquet")
     parser.add_argument("--planbench-repo", type=Path, help="LLMs-Planning checkout (PlanBench)")
     parser.add_argument("--val-binary", type=Path, help="VAL's Validate binary, built from a pinned checkout")
     parser.add_argument("--model", choices=("scripted", "claude"), default="scripted")
@@ -127,7 +149,11 @@ def main() -> None:
                 quixbugs_repo=args.quixbugs_repo, original_manifest=args.original_manifest,
                 planbench_repo=args.planbench_repo, val_binary=args.val_binary, clutrr_dir=args.clutrr_data,
                 extra_sources={k: v for k, v in (("bbh_dir", args.bbh_data),
-                                                  ("minif2f_test_lean", args.minif2f_test)) if v},
+                                                  ("minif2f_test_lean", args.minif2f_test),
+                                                  ("mmlu_pro_dir", args.mmlu_pro_dir),
+                                                  ("bfcl_dir", args.bfcl_dir),
+                                                  ("chartqa_dir", args.chartqa_dir),
+                                                  ("arc_agi_2_dir", args.arc_agi_2_dir)) if v},
                 run_job=lambda job: backend.run(job, 1800)[0], model_id="claude-haiku-5-5", track_caps=DEFAULT_CAPS)
         print(json.dumps({"manifest": str(args.dir / "manifest.json"), "tracks": sorted(manifest["tracks"])}))
         return
