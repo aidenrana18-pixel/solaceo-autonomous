@@ -40,6 +40,28 @@ integration-only and never rate above 3.
 | §4 Refuse paid dispatch without both caps | `Budget.require_paid`; track state `held` |
 | §4 Acceptance checks | `tests/test_campaign.py`: restart after a crash, injected infra retry, budget stop isolating one track, read-guard label exposure, manifest mismatch, incomplete pairs, byte-for-byte report rebuild, no promotion from a failed track |
 
+## Adding a benchmark track
+
+Every track goes through one interface, `src/solaceo_autonomous/campaign/tracks.py`. The runner
+never branches on a track's name. To add a benchmark (BBH, miniF2F, CLUTRR, BFCL, ARC-AGI-2, ...):
+
+1. Write `campaign/<track>.py` with the constants `NAME PHASE DIMENSION TASK_OUTPUT_TOKENS
+   BASELINE_ARM INCUMBENT CANDIDATES` and the functions `freeze(sources, inputs, grader, seed, size)`
+   (writes `inputs/<track>/tasks.json` as `{"groups": {group: {task_id: task}}}` and
+   `grader/<track>/labels.json`; returns the manifest section with `upstream` and `splits`),
+   `run_task(task, arm, options, call, prepared, root)`, `grade_in_worker(job)` (runs in the
+   network-less sandbox), `exposure_strings(labels)`, `regression_ok(incumbent, candidate)` and
+   `options_key(options)`.
+2. Register it in `tracks.py` with `register(Track(module))`, and set `sources` to the
+   `freeze_campaign(..., extra_sources={...})` key that turns it on. Override a `Track` method only
+   where the track differs (how tasks are keyed, a different gate, extra report fields).
+3. The default report gate is the exact-answer gate (95% in both held-aside groups, pooled lower
+   bound 90%) with the module's own regression check; an "improvement" track overrides `evaluate`.
+
+`tests/test_campaign_tracks.py` freezes, runs, grades and byte-reproduces a toy track this way,
+with no runner change. The refactor that introduced the interface left every existing test
+campaign's report byte-identical (apart from the manifest hash and temp paths).
+
 ## Known limits (reported, not hidden)
 
 - **Paid runs need Aiden's tap on the Mac.** The API key exists only there and the Mac prompts per
