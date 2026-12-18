@@ -64,19 +64,51 @@
     },
     "2": {
       "integration_only_tracks": [],
-      "missing_benchmarks": [
-        "minif2f"
-      ],
+      "missing_benchmarks": [],
       "notes": [
-        "the plan's minif2f not yet measured"
+        "every required benchmark is measured, so sub-track caps no longer apply"
       ],
-      "rating": 7,
+      "rating": 6,
       "required_benchmarks": [
         "proofwriter",
         "minif2f"
       ],
       "title": "Reasoning",
       "tracks": {
+        "minif2f": {
+          "baseline_arm": "direct",
+          "campaign": "campaign-3-minif2f",
+          "frozen_arm": "lean[feedback=True,retries=3]",
+          "gate_passed": false,
+          "groups": {
+            "A": {
+              "baseline": "36/60",
+              "baseline_only": 10,
+              "candidate": "34/60",
+              "candidate_only": 8,
+              "exact_mcnemar_p": 0.814529
+            },
+            "B": {
+              "baseline": "42/60",
+              "baseline_only": 0,
+              "candidate": "53/60",
+              "candidate_only": 11,
+              "exact_mcnemar_p": 0.000977
+            }
+          },
+          "manifest_sha256": "f65e3b8bdacb029c6d1c70a8289345c05bafcc111a5e9f01109b46fd0643ab90",
+          "model": "claude-haiku-5-5",
+          "paid_evidence": true,
+          "phase": 2,
+          "rating": 6,
+          "rating_notes": [
+            "candidate below baseline in a group"
+          ],
+          "reproducible": true,
+          "source": "docs/reports/campaign-3-minif2f/campaign_report.json",
+          "state": "completed",
+          "uncapped_rating": null
+        },
         "proofwriter": {
           "baseline_arm": "direct",
           "campaign": "campaign-1",
@@ -353,6 +385,7 @@
   "schema": "solaceo-phase-report-v1",
   "sources": [
     "docs/reports/campaign-1/campaign_report.json",
-    "docs/reports/campaign-2/campaign_report.json"
+    "docs/reports/campaign-2/campaign_report.json",
+    "docs/reports/campaign-3-minif2f/campaign_report.json"
   ]
 }
