@@ -1,0 +1,230 @@
+{
+  "coverage_percent": 20,
+  "phases": {
+    "1": {
+      "integration_only_tracks": [],
+      "missing_benchmarks": [],
+      "notes": [],
+      "rating": 8,
+      "required_benchmarks": [
+        "quixbugs"
+      ],
+      "title": "Self-improvement",
+      "tracks": {
+        "quixbugs": {
+          "baseline_arm": "one_shot",
+          "campaign": "campaign-1",
+          "frozen_arm": "loop[incumbent]",
+          "gate_passed": false,
+          "groups": {
+            "A": {
+              "baseline": "14/14",
+              "baseline_only": 0,
+              "candidate": "14/14",
+              "candidate_only": 0,
+              "exact_mcnemar_p": 1.0
+            },
+            "B": {
+              "baseline": "14/14",
+              "baseline_only": 0,
+              "candidate": "14/14",
+              "candidate_only": 0,
+              "exact_mcnemar_p": 1.0
+            }
+          },
+          "manifest_sha256": "49970648288cef53776c07b3f8fae1fa22ef69b23c0d25b4fdfee6a337ee8a8f",
+          "model": "claude-haiku-5-5",
+          "paid_evidence": true,
+          "phase": 1,
+          "rating": 8,
+          "rating_notes": [
+            "pooled evidence below the strong-result bar"
+          ],
+          "reproducible": true,
+          "source": "docs/reports/campaign-1/campaign_report.json",
+          "state": "completed",
+          "uncapped_rating": null
+        }
+      }
+    },
+    "10": {
+      "integration_only_tracks": [],
+      "missing_benchmarks": [
+        "arc_agi_2"
+      ],
+      "notes": [
+        "no paid, completed track yet: built-but-unmeasured scores 0"
+      ],
+      "rating": 0,
+      "required_benchmarks": [
+        "arc_agi_2"
+      ],
+      "title": "Independent general evaluation",
+      "tracks": {}
+    },
+    "2": {
+      "integration_only_tracks": [],
+      "missing_benchmarks": [
+        "minif2f"
+      ],
+      "notes": [
+        "the plan's minif2f not yet measured"
+      ],
+      "rating": 7,
+      "required_benchmarks": [
+        "proofwriter",
+        "minif2f"
+      ],
+      "title": "Reasoning",
+      "tracks": {
+        "proofwriter": {
+          "baseline_arm": "direct",
+          "campaign": "campaign-1",
+          "frozen_arm": "solaceo[coverage_check]",
+          "gate_passed": true,
+          "groups": {
+            "A": {
+              "baseline": "136/150",
+              "baseline_only": 1,
+              "candidate": "149/150",
+              "candidate_only": 14,
+              "exact_mcnemar_p": 0.000977
+            },
+            "B": {
+              "baseline": "134/150",
+              "baseline_only": 1,
+              "candidate": "149/150",
+              "candidate_only": 16,
+              "exact_mcnemar_p": 0.000275
+            }
+          },
+          "manifest_sha256": "49970648288cef53776c07b3f8fae1fa22ef69b23c0d25b4fdfee6a337ee8a8f",
+          "model": "claude-haiku-5-5",
+          "paid_evidence": true,
+          "phase": 2,
+          "rating": 7,
+          "rating_notes": [
+            "Phase 2 capped at 7 until the formal-mathematics (miniF2F) sub-track is measured"
+          ],
+          "reproducible": true,
+          "source": "docs/reports/campaign-1/campaign_report.json",
+          "state": "completed",
+          "uncapped_rating": 10
+        }
+      }
+    },
+    "3": {
+      "integration_only_tracks": [],
+      "missing_benchmarks": [
+        "planbench_world"
+      ],
+      "notes": [
+        "no paid, completed track yet: built-but-unmeasured scores 0"
+      ],
+      "rating": 0,
+      "required_benchmarks": [
+        "planbench_world"
+      ],
+      "title": "World model",
+      "tracks": {}
+    },
+    "4": {
+      "integration_only_tracks": [],
+      "missing_benchmarks": [
+        "clutrr",
+        "longmemeval"
+      ],
+      "notes": [
+        "no paid, completed track yet: built-but-unmeasured scores 0"
+      ],
+      "rating": 0,
+      "required_benchmarks": [
+        "clutrr",
+        "longmemeval"
+      ],
+      "title": "Learning and memory",
+      "tracks": {}
+    },
+    "5": {
+      "integration_only_tracks": [],
+      "missing_benchmarks": [
+        "planbench_research"
+      ],
+      "notes": [
+        "no paid, completed track yet: built-but-unmeasured scores 0"
+      ],
+      "rating": 0,
+      "required_benchmarks": [
+        "planbench_research"
+      ],
+      "title": "Autonomous research",
+      "tracks": {}
+    },
+    "6": {
+      "integration_only_tracks": [],
+      "missing_benchmarks": [
+        "planbench_long"
+      ],
+      "notes": [
+        "no paid, completed track yet: built-but-unmeasured scores 0"
+      ],
+      "rating": 0,
+      "required_benchmarks": [
+        "planbench_long"
+      ],
+      "title": "Long-horizon planning",
+      "tracks": {}
+    },
+    "7": {
+      "integration_only_tracks": [],
+      "missing_benchmarks": [
+        "mmlu_pro_calibration"
+      ],
+      "notes": [
+        "no paid, completed track yet: built-but-unmeasured scores 0"
+      ],
+      "rating": 0,
+      "required_benchmarks": [
+        "mmlu_pro_calibration"
+      ],
+      "title": "Metacognition",
+      "tracks": {}
+    },
+    "8": {
+      "integration_only_tracks": [],
+      "missing_benchmarks": [
+        "bfcl"
+      ],
+      "notes": [
+        "no paid, completed track yet: built-but-unmeasured scores 0"
+      ],
+      "rating": 0,
+      "required_benchmarks": [
+        "bfcl"
+      ],
+      "title": "Hybrid intelligence and tool use",
+      "tracks": {}
+    },
+    "9": {
+      "integration_only_tracks": [],
+      "missing_benchmarks": [
+        "chartqa"
+      ],
+      "notes": [
+        "no paid, completed track yet: built-but-unmeasured scores 0"
+      ],
+      "rating": 0,
+      "required_benchmarks": [
+        "chartqa"
+      ],
+      "title": "Multimodal reasoning",
+      "tracks": {}
+    }
+  },
+  "phases_measured": 2,
+  "phases_total": 10,
+  "schema": "solaceo-phase-report-v1",
+  "sources": [
+    "docs/reports/campaign-1/campaign_report.json"
+  ]
+}
