@@ -21,6 +21,7 @@ Optional module hooks (``prepare``, ``prepare_units``, ``prepare_key``, ``compar
 """
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from decimal import Decimal
@@ -32,6 +33,7 @@ from . import (
     bbh,
     clutrr,
     minif2f,
+    mmlu_pro,
     planbench_long,
     planbench_research,
     planbench_world,
@@ -396,6 +398,74 @@ class ClutrrTrack(Track):
             "replicated_learning_gain": learning_gain, "earlier_skills_retained": retained})
 
 
+# ------------------------------------------------------------------------------- MMLU-Pro
+def _sign_flip_p(diffs: list[float], *, draws: int = 20_000) -> float | None:
+    """Two-sided paired sign-flip test on per-item differences; a fixed seed keeps it reproducible."""
+    diffs = [d for d in diffs if d]
+    if not diffs:
+        return None
+    observed = abs(sum(diffs))
+    rng = __import__("random").Random(0)
+    hits = sum(abs(sum(d if rng.random() < 0.5 else -d for d in diffs)) >= observed - 1e-12 for _ in range(draws))
+    return round((hits + 1) / (draws + 1), 6)
+
+
+class MMLUProTrack(Track):
+    """Phase 7: answers carry a prospective confidence; the gate is Brier and selective error."""
+
+    sources = ("mmlu_pro_dir",)
+
+    def _fit(self, ctx: Any, arm: str, labels: dict[str, Any]) -> list[float]:
+        from .runner import answers_for
+        dev = answers_for(ctx.root, self.name, "dev", arm)
+        raw = ctx.run_job(self.name, {"kind": "grade_track", "track": self.name,
+                                      "labels": {t: labels[t] for t in dev}, "answers": {arm: dev}})[arm]
+        return list(mmlu_pro.platt_fit([(g["confidence"], g["accurate"]) for _, g in sorted(raw.items())
+                                        if g["confidence"] is not None]))
+
+    def grade(self, ctx, answers, grader):
+        labels = read_json(grader / "labels.json")
+        platt = {arm: self._fit(ctx, arm, labels) for arm, rows in sorted(answers.items())
+                 if any(a.get("calibrate") for a in rows.values())}  # fitted on development grades only
+        ids = next(iter(answers.values()))
+        return ctx.run_job(self.name, {"kind": "grade_track", "track": self.name, "platt": platt,
+                                       "labels": {t: labels[t] for t in ids}, "answers": answers})
+
+    def evaluate(self, ctx, state, groups, grades_all, categories, base, inc, frozen):
+        from .runner import GROUPS_EVAL, grade_arms
+        m = self.module
+        key = f"error_at_{int(m.COVERAGE * 100)}_coverage"
+        dev = grade_arms(ctx, self.name, "dev", sorted({base, frozen}))
+        confs = sorted((g["confidence"] or 0.0 for g in dev[frozen].values()), reverse=True)
+        threshold = confs[max(0, math.ceil(m.COVERAGE * len(confs)) - 1)]  # tuned on development only
+        base_platt = m.platt_fit([(g["confidence"], g["accurate"]) for _, g in sorted(dev[base].items())
+                                  if g["confidence"] is not None])
+        per_group, gate, diffs = {}, True, []
+        for gr in GROUPS_EVAL:
+            b, f = grades_all[gr][base], grades_all[gr][frozen]
+            mb, mf = m.metrics(b), m.metrics(f)
+            answered = [g for g in f.values() if (g["confidence"] or 0.0) >= threshold]
+            recal = {t: {**g, "confidence": m.platt_apply(g["confidence"], base_platt)} if g["confidence"] is not None
+                     else g for t, g in b.items()}
+            brier_lower = mf["brier"] < mb["brier"]
+            selective_lower = mf[key] is not None and mb[key] is not None and mf[key] < mb[key]
+            gate = gate and brier_lower and selective_lower
+            per_group[gr] = {
+                "baseline": mb, "candidate": mf, "brier_lower": brier_lower, "selective_error_lower": selective_lower,
+                "dev_threshold_test": {"threshold": threshold, "coverage": round(len(answered) / len(f), 6),
+                                       "error": round(sum(not g["accurate"] for g in answered) / len(answered), 6)
+                                       if answered else None},
+                "baseline_recalibrated_on_dev": m.metrics(recal)}
+            for t in sorted(f):
+                sq = lambda g: ((g["confidence"] or 0.0) - (1.0 if g["accurate"] else 0.0)) ** 2
+                diffs.append(sq(b[t]) - sq(f[t]))
+        regressions_ok = all(m.regression_ok(grades_all[gr][inc], grades_all[gr][frozen])[0] for gr in GROUPS_EVAL)
+        return Evaluation(gate, regressions_ok, "improvement", {
+            "calibration": per_group, "dev_threshold": threshold, "baseline_dev_platt": list(base_platt),
+            "pooled_brier_sign_flip_p": _sign_flip_p(diffs),
+            "gate_rule": f"Brier below the direct arm AND lower {key} than the raw confidence ranking, in A and B"})
+
+
 # ---------------------------------------------------------------------------------- registry
 TRACKS: dict[str, Track] = {}
 
@@ -418,5 +488,5 @@ def register(track: Track) -> Track:
 
 for _track in (ProofWriterTrack(proofwriter), QuixBugsTrack(quixbugs), PlanBenchWorldTrack(planbench_world),
                PlanBenchLongTrack(planbench_long), PlanBenchResearchTrack(planbench_research), ClutrrTrack(clutrr),
-               BBHTrack(bbh), MiniF2FTrack(minif2f)):
+               BBHTrack(bbh), MiniF2FTrack(minif2f), MMLUProTrack(mmlu_pro)):
     register(_track)
