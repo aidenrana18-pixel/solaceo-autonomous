@@ -1,0 +1,189 @@
+{
+  "run_id": "invent-5a45e180a9-20261218T031949",
+  "stages": {
+    "evaluate": {
+      "hypothesis_supported": false,
+      "measurement_only": false,
+      "promotion": "requires human review",
+      "recorded_in_knowledge_base": true,
+      "targets": {
+        "accuracy": {
+          "met": false,
+          "observed": 0.84375,
+          "target": 0.885
+        }
+      }
+    },
+    "execute": {
+      "accuracy_95ci": [
+        0.6825,
+        0.9314
+      ],
+      "cv_predictions": [
+        "reflective_listening",
+        "reflective_listening",
+        "action_planning",
+        "action_planning",
+        "clarify",
+        "clarify",
+        "grounded_explanation",
+        "grounded_explanation",
+        "clarify",
+        "reflective_listening",
+        "clarify",
+        "action_planning",
+        "clarify",
+        "clarify",
+        "grounded_explanation",
+        "grounded_explanation",
+        "reflective_listening",
+        "reflective_listening",
+        "action_planning",
+        "clarify",
+        "clarify",
+        "clarify",
+        "grounded_explanation",
+        "grounded_explanation",
+        "reflective_listening",
+        "grounded_explanation",
+        "action_planning",
+        "reflective_listening",
+        "clarify",
+        "clarify",
+        "grounded_explanation",
+        "grounded_explanation"
+      ],
+      "elapsed_seconds": 0.762,
+      "method": "Invented recipe {\"ensemble\":[{\"classifier\":{\"type\":\"centroid\"},\"features\":[{\"idf\":true,\"n\":3,\"type\":\"char\",\"weight\":0.8},{\"idf\":false,\"type\":\"last_turn\",\"weight\":0.7}],\"remove_stopwords\":true},{\"classifier\":{\"type\":\"centroid\"},\"features\":[{\"idf\":true,\"n\":4,\"type\":\"char\",\"weight\":0.6},{\"idf\":false,\"type\":\"last_turn\",\"weight\":0.4},{\"idf\":false,\"type\":\"keywords\",\"weight\":0.5}],\"remove_stopwords\":true}]}; leave-one-out on 'text' -> 'strategy' over 32 records, grouped by pair_id. Pure Python, no netw",
+      "metrics": {
+        "accuracy": 0.84375,
+        "macro_f1": 0.838128
+      },
+      "model_id": "composed-5a45e180a9",
+      "models": {
+        "composed-5a45e180a9": {
+          "accuracy": 0.84375,
+          "macro_f1": 0.838128
+        },
+        "composed-5a45e180a9-grouped": {
+          "accuracy": 0.71875,
+          "macro_f1": 0.700893
+        }
+      },
+      "operation": "composed_method_v1"
+    },
+    "observe": {
+      "completed_runs": 77,
+      "datasets": [
+        "contrastive-dev-v2",
+        "contrastive-dev-v3",
+        "solaceo-backstop-train-combined-v1",
+        "solaceo-backstop-train-v1",
+        "solaceo-backstop-train-v1-r1",
+        "solaceo-backstop-train-v2",
+        "solaceo-backstop-train-v2-r1",
+        "solaceo-backstop-train-v3",
+        "solaceo-backstop-train-v3-r1",
+        "solaceo-calibration-everyday-v1",
+        "solaceo-calibration-v1",
+        "solaceo-calibration-v1-r1",
+        "solaceo-calibration-v2",
+        "solaceo-calibration-v2-r1",
+        "solaceo-challenge-auto-20261209",
+        "solaceo-challenge-auto-20261211",
+        "solaceo-challenge-combined-v1",
+        "solaceo-challenge-v1",
+        "solaceo-challenge-v1-r1",
+        "solaceo-challenge-v10",
+        "solaceo-challenge-v10-r1",
+        "solaceo-challenge-v11",
+        "solaceo-challenge-v11-r1",
+        "solaceo-challenge-v12",
+        "solaceo-challenge-v13",
+        "solaceo-challenge-v14",
+        "solaceo-challenge-v2",
+        "solaceo-challenge-v2-r1",
+        "solaceo-challenge-v3",
+        "solaceo-challenge-v3-r1",
+        "solaceo-challenge-v4",
+        "solaceo-challenge-v4-r1",
+        "solaceo-challenge-v5",
+        "solaceo-challenge-v5-r1",
+        "solaceo-challenge-v6",
+        "solaceo-challenge-v7",
+        "solaceo-challenge-v8",
+        "solaceo-challenge-v9",
+        "solaceo-distilled-20261209T221455",
+        "solaceo-distilled-gen-20261213T134803",
+        "solaceo-distilled-gen-20261213T134922",
+        "solaceo-distilled-gen-20261213T142525",
+        "solaceo-distilled-gen-20261213T142528",
+        "solaceo-distilled-gen-20261213T142529",
+        "solaceo-distilled-gen-20261213T142530",
+        "solaceo-distilled-gen-20261213T182533",
+        "solaceo-distilled-gen-20261213T182536",
+        "solaceo-distilled-gen-20261213T182537",
+        "solaceo-distilled-hardneg-20261213T142533",
+        "solaceo-distilled-hardneg-20261213T183025",
+        "solaceo-empathy-tone-dev-v1",
+        "solaceo-empathy-tone-v1",
+        "solaceo-everyday-v1",
+        "solaceo-everyday-v2",
+        "solaceo-memory-dev-v1",
+        "solaceo-memory-v1",
+        "solaceo-personality-dev-v1",
+        "solaceo-personality-v1",
+        "solaceo-reply-quality-dev-v1",
+        "solaceo-reply-quality-v1",
+        "solaceo-v1-dev",
+        "synthetic-conversation-pairs-v1"
+      ]
+    },
+    "plan": {
+      "operation": "composed_method_v1",
+      "proposal": {
+        "baseline_id": "none",
+        "dataset_class": "synthetic_development",
+        "dataset_version": "contrastive-dev-v3",
+        "goal": "Beat the best verified accuracy on this dataset.",
+        "hypothesis": "Invented method composed-5a45e180a9 raises accuracy to at least 0.885, above the confirmed best 0.8750 (run invent-53faa60c78-20261217T032138).",
+        "limitations": [
+          "Synthetic development data only.",
+          "Automated search over many recipes on one dataset overstates the best score; a recipe only counts as better once a paired bootstrap says so, and a held-back set must confirm it before anyone believes it."
+        ],
+        "metrics": [
+          "accuracy",
+          "macro_f1"
+        ],
+        "objective": "conversation_quality",
+        "proposal_id": "invent-5a45e180a9-20261218T031949",
+        "rationale": "Planner-invented recipe after verified run invent-53faa60c78-20261217T032138: Leverage the power of **char n=3 with IDF** to capture subtle emotional cues in crisis text, combined with **last_turn** to understand the context of the final user message, and use **linear_svm** for better separation of classes, especially for subtle misclassifications like in the MISTAKES_OF_BEST.",
+        "split": "development",
+        "stop_conditions": [
+          "metric:accuracy:>=:0.885",
+          "guard:dataset_integrity"
+        ]
+      }
+    },
+    "preflight": {
+      "blockers": [],
+      "status": "ready",
+      "warnings": []
+    },
+    "record": {
+      "artifact_path": "runs/invent-5a45e180a9-20261218T031949/summary.json",
+      "artifact_sha256": "1de8bf273d769b8a88f4dcc423feb0a22c990a46de0446fec43717ee6b12633f",
+      "completed": true,
+      "execution_enabled": false,
+      "run_id": "invent-5a45e180a9-20261218T031949"
+    },
+    "register": {
+      "manifest_sha256": "b9b00f123dfcb60d4d08c0a5a1a3242b1fc48ceb5b530e5c62f9c9abfbba391a",
+      "manifest_valid": true,
+      "registry_match": true,
+      "run_id": "invent-5a45e180a9-20261218T031949"
+    }
+  },
+  "started_utc": "2026-12-18T03:17:15.973641+00:00",
+  "status": "completed"
+}

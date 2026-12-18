@@ -206,3 +206,30 @@ on a public test split only. Model pretraining exposure is unknown.
 - **Stop when.** Two iterations fail to beat the hand-set static predictor on held-out mutants.
 - **Next use.** Before validating a self-repair candidate, predict which tests it will affect;
   later, rank which tests to run first.
+
+## 18 Dec 2026 · Compare test feedback with equal-budget blind retries
+
+Start both arms from one shared draft. Normalize formatting and allow at most
+one shared, validation-error-guided recovery call before branching. Check the
+public reproducer, a nearby behavioral case, and a passing upstream test file
+that is outside the official evaluation commands. For drafts that fail these
+development checks, offer both arms two revision calls with the same token
+allowance and previous proposal. Only one arm receives execution results.
+Use the same final-patch selection policy. Freeze the issues and check
+definitions before inference, then score official resolution and regressions
+on Modal. Complete one cohort and report the discordant pairs and costs.
+
+## 18 Dec 2026 · Cover observable contracts missed by SymPy development tests
+
+Use the five previously scored false passes as development fixtures. Check
+surfaces such as alternate renderers, binding and grouping, sibling object
+types, standalone output contracts, and symbolic parameters. Replay each saved
+patch and its reference against the new probes. Apply the same test-selection
+principles to a disjoint cohort of public issues. Keep the shared recovery and
+matched two-call retry procedure, score one frozen cohort, and report paired
+results and remaining false passes.
+
+For the fresh cohort, when all relevant upstream test files overlap official
+grading or fail preflight, require a behavioral preservation probe that passes
+on both the buggy base and the reference. Preserve that result during draft
+selection just as for a passing upstream regression file.
