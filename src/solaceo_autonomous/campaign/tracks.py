@@ -32,6 +32,7 @@ from typing import Any
 from . import (
     bbh,
     bfcl,
+    chartqa,
     clutrr,
     minif2f,
     mmlu_pro,
@@ -504,6 +505,29 @@ class BFCLTrack(Track):
             "fixed_routes_measured": [base], "local_model_route": "not measured (no local model in the workers)"})
 
 
+# --------------------------------------------------------------------------------- ChartQA
+class ChartQATrack(Track):
+    """Phase 9: the exact target on human-authored and augmented questions, each on its own."""
+
+    sources = ("chartqa_dir",)
+
+    def evaluate(self, ctx, state, groups, grades_all, categories, base, inc, frozen):
+        from collections import Counter
+
+        from .runner import GROUPS_EVAL
+        by_kind, kind_gates = _by_kind(self.module.KINDS, grades_all, base, frozen)
+        routes = dict(sorted(Counter(g["route"] for gr in GROUPS_EVAL for g in grades_all[gr][frozen].values()).items()))
+        route_accuracy = {}
+        for route in routes:
+            rows = [g for gr in GROUPS_EVAL for g in grades_all[gr][frozen].values() if g["route"] == route]
+            route_accuracy[route] = {"n": len(rows), "correct": sum(g["correct"] for g in rows)}
+        regressions_ok = all(self.module.regression_ok(grades_all[gr][inc], grades_all[gr][frozen])[0]
+                             for gr in GROUPS_EVAL)
+        return Evaluation(all(kind_gates.values()), regressions_ok, "exact", {
+            "by_category": by_kind, "solaceo_routes": route_accuracy,
+            "scope": "charts only; broader multimodal ratings wait for verified evidence in other modalities"})
+
+
 # ---------------------------------------------------------------------------------- registry
 TRACKS: dict[str, Track] = {}
 
@@ -526,5 +550,6 @@ def register(track: Track) -> Track:
 
 for _track in (ProofWriterTrack(proofwriter), QuixBugsTrack(quixbugs), PlanBenchWorldTrack(planbench_world),
                PlanBenchLongTrack(planbench_long), PlanBenchResearchTrack(planbench_research), ClutrrTrack(clutrr),
-               BBHTrack(bbh), MiniF2FTrack(minif2f), MMLUProTrack(mmlu_pro), BFCLTrack(bfcl)):
+               BBHTrack(bbh), MiniF2FTrack(minif2f), MMLUProTrack(mmlu_pro), BFCLTrack(bfcl),
+               ChartQATrack(chartqa)):
     register(_track)

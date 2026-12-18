@@ -8,6 +8,7 @@ the others continue. Nothing here touches the repository, production, or repair 
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import time
@@ -151,17 +152,25 @@ class _Meter:
         self.paid = Decimal(0)
         self.usage = {"input_tokens": 0, "output_tokens": 0, "calls": 0, "reserved_output_tokens": 0}
 
-    def __call__(self, prompt: str, schema: dict, max_tokens: int) -> str:
+    def __call__(self, prompt: str, schema: dict, max_tokens: int,
+                 images: list[tuple[str, str]] | None = None) -> str:
         ctx, usage = self.ctx, self.usage
         if usage["reserved_output_tokens"] + max_tokens > self.cap:
             raise ModelFailure("task_token_cap")
         if ctx.model.paid:
-            ctx.budget.reserve_paid(self.track, ctx.model.estimate(prompt, max_tokens))
+            reserve = ctx.model.estimate(prompt, max_tokens)
+            if images:  # an image costs at most about 1,600 input tokens
+                reserve += ctx.model.estimate("x" * 1_600 * len(images), 0)
+            ctx.budget.reserve_paid(self.track, reserve)
         usage["reserved_output_tokens"] += max_tokens
+        record: dict[str, Any] = {"task": self.unit, "arm": self.arm, "prompt": prompt}
+        if images:
+            record["images_sha256"] = [hashlib.sha256(d.encode()).hexdigest() for _, d in images]
         with self.prompts.open("a", encoding="utf-8") as stream:
-            stream.write(json.dumps({"task": self.unit, "arm": self.arm, "prompt": prompt}) + "\n")
+            stream.write(json.dumps(record) + "\n")
         try:
-            reply = ctx.model.complete(prompt, schema, max_tokens)
+            reply = (ctx.model.complete(prompt, schema, max_tokens, images=images) if images
+                     else ctx.model.complete(prompt, schema, max_tokens))
         except (InfraError, ModelFailure) as exc:
             cost = getattr(exc, "usd", Decimal(0))
             self.paid += cost

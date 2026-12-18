@@ -561,21 +561,32 @@ class ClaudeCodingProvider:
         return transform(schema)
 
     def complete_json_text(self, prompt: str, schema: dict[str, Any], *, max_tokens: int = 1200,
-                           temperature: float = 0.2, num_ctx: int = 8192) -> str:
+                           temperature: float = 0.2, num_ctx: int = 8192,
+                           images: list[tuple[str, str]] | None = None) -> str:
+        """``images``: optional (media type, base64 data) pairs placed before the text."""
         del temperature, num_ctx  # Claude controls reasoning through the configured model.
         if not isinstance(prompt, str) or len(prompt.encode("utf-8")) > CLAUDE_MAX_PROMPT_BYTES:
             raise PlannerError("Claude coding prompt exceeds the 160 KiB limit.")
         if not isinstance(max_tokens, int) or not 128 <= max_tokens <= 16_000:
             raise PlannerError("Claude output budget must be between 128 and 16000 tokens.")
+        content: Any = prompt
+        if images:
+            if len(images) > 4 or any(t not in ("image/png", "image/jpeg") or len(d) > 2_000_000 for t, d in images):
+                raise PlannerError("Claude image input must be at most four PNG or JPEG images under 1.5 MB each.")
+            content = [*({"type": "image", "source": {"type": "base64", "media_type": t, "data": d}}
+                         for t, d in images), {"type": "text", "text": prompt}]
         body = {
             "model": self.model,
             "max_tokens": max_tokens,
-            "messages": [{"role": "user", "content": prompt}],
+            "messages": [{"role": "user", "content": content}],
             "output_config": {"effort": "low",
                                "format": {"type": "json_schema", "schema": self._api_schema(schema)}},
         }
         encoded_body = json.dumps(body, ensure_ascii=False).encode("utf-8")
-        reservation = self._estimate_request_cost(len(encoded_body), max_tokens)
+        # An image costs at most about 1,600 input tokens however large its file; budget it as such.
+        image_bytes = sum(len(d) for _, d in images or ())
+        reservation = self._estimate_request_cost(len(encoded_body) - image_bytes + 1_600 * len(images or ()),
+                                                  max_tokens)
         if self.spent_usd + reservation > self.run_budget_usd:
             raise PlannerError("Claude API run stopped before the request: its conservative cost estimate would exceed the $5.00 run limit.")
         request = urllib.request.Request(

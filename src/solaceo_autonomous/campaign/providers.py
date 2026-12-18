@@ -34,7 +34,8 @@ class Model(Protocol):
 
     def estimate(self, prompt: str, max_tokens: int) -> Decimal: ...
 
-    def complete(self, prompt: str, schema: dict[str, Any], max_tokens: int) -> Reply: ...
+    def complete(self, prompt: str, schema: dict[str, Any], max_tokens: int,
+                 images: list[tuple[str, str]] | None = None) -> Reply: ...
 
 
 class ClaudeModel:
@@ -56,10 +57,11 @@ class ClaudeModel:
     def estimate(self, prompt: str, max_tokens: int) -> Decimal:
         return ClaudeCodingProvider._estimate_request_cost(len(prompt.encode()) + 4096, max_tokens)
 
-    def complete(self, prompt: str, schema: dict[str, Any], max_tokens: int) -> Reply:
+    def complete(self, prompt: str, schema: dict[str, Any], max_tokens: int,
+                 images: list[tuple[str, str]] | None = None) -> Reply:
         provider = ClaudeCodingProvider(self._key, self.model_id, run_budget_usd=Decimal("0.50"))
         try:
-            text = provider.complete_json_text(prompt, schema, max_tokens=max_tokens)
+            text = provider.complete_json_text(prompt, schema, max_tokens=max_tokens, images=images)
         except PlannerError as exc:
             detail = str(exc)
             if "output limit" in detail:
@@ -99,7 +101,8 @@ class ScriptedModel:
     def estimate(self, prompt: str, max_tokens: int) -> Decimal:
         return self.usd_per_call
 
-    def complete(self, prompt: str, schema: dict[str, Any], max_tokens: int) -> Reply:
+    def complete(self, prompt: str, schema: dict[str, Any], max_tokens: int,
+                 images: list[tuple[str, str]] | None = None) -> Reply:
         self.calls += 1
         for marker, remaining in self._failures.items():
             if remaining and marker in prompt:
