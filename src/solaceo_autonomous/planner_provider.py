@@ -602,8 +602,10 @@ class ClaudeCodingProvider:
                     raise PlannerError(f"Claude API returned HTTP {response.status}.")
                 raw = response.read(512 * 1024 + 1)
         except urllib.error.HTTPError as exc:
+            # The API answered with an error status, so no completion was generated and nothing is
+            # billed (for example HTTP 400 when the credit balance is too low): charge $0. Transport
+            # failures below keep the conservative reservation, as the request may have run.
             # Do not include response bodies, which can contain request or account details.
-            self.spent_usd += reservation
             raise PlannerError(f"Claude API request failed with HTTP {exc.code}.") from None
         except (urllib.error.URLError, TimeoutError) as exc:
             # The request may have reached Anthropic even when the response did not.
