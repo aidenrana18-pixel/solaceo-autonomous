@@ -677,7 +677,9 @@ def evaluate_track(ctx: Context, track: str) -> dict[str, Any]:
                 row["n"] += 1
                 row["correct"] += g["correct"]
         out.update(by_category=by_kind, accuracy_by_chain_length=dict(sorted(by_k.items(), key=lambda kv: int(kv[0][1:]))),
-                   replicated_learning_gain=learning_gain, earlier_skills_retained=retained)
+                   replicated_learning_gain=learning_gain, earlier_skills_retained=retained,
+                   chain_match_diagnostic={gr: {arm: sum(g["chain_match"] for g in grades_all[gr][arm].values())
+                                                for arm in sorted(grades_all[gr])} for gr in GROUPS_EVAL})
         gate = learning_gain and retained and rating.exact_answer_gate(long_groups, by_kind["long"]["pooled_candidate"])
         regressions_ok = retained
         kind = "improvement"

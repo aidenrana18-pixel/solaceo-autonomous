@@ -34,7 +34,7 @@ DEFAULT_CAPS = {"proofwriter": {"paid_usd": "3.00", "modal_usd": "1.00"},
                 "planbench_world": {"paid_usd": "3.00", "modal_usd": "1.00"},
                 "planbench_long": {"paid_usd": "3.00", "modal_usd": "2.00"},
                 "planbench_research": {"paid_usd": "3.00", "modal_usd": "2.00"},
-                "clutrr": {"paid_usd": "3.00", "modal_usd": "1.00"}}
+                "clutrr": {"paid_usd": "2.00", "modal_usd": "1.00"}}
 FENCE = re.compile(r"```python\n(.*?)\n```", re.DOTALL)
 
 
