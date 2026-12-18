@@ -27,6 +27,22 @@ formal-maths track `minif2f`; pinned revision f0a20e14, the 36 theorems seen on 
 excluded). Lean checks run only in the Modal Lean worker (`run_lean_job`, network-blocked CPU), so
 `minif2f` needs `--backend modal`. Pass `--tracks bbh_logic,minif2f` (comma-separated) to `run`.
 
+Phases 7–10 (third campaign):
+
+| Phase | Track | Freeze flag | Upstream pin | Gate (plan §2) |
+|---|---|---|---|---|
+| 7 Metacognition | `mmlu_pro_calibration` | `--mmlu-pro-dir <dir with test-00000-of-00001.parquet>` | TIGER-Lab/MMLU-Pro b189ec7, file sha256 0e24a191… (math only) | Brier below the direct arm AND lower error at 80% coverage than the raw confidence ranking, in A and B |
+| 8 Tool use | `bfcl` | `--bfcl-dir <gorilla>/berkeley-function-call-leaderboard` | gorilla 6ea5797, tree hash in `bfcl.SOURCE` | exact target per kind (single-turn, multi-turn), zero calls outside the simulator, ≥ the fixed-model route, cost per success not worse |
+| 9 Multimodal | `chartqa` | `--chartqa-dir <dir with the test parquet>` | HuggingFaceM4/ChartQA b605b6e, sha256 efcf3133… | exact target on human and augmented questions separately (relaxed accuracy) |
+| 10 Transfer | `arc_agi_2` | `--arc-agi-2-dir <ARC-AGI-2 checkout>` | arcprize/ARC-AGI-2 f3283f7, data tree hash in `arc_agi_2.SOURCE` | exact target on the evaluation groups, two attempts per test input |
+
+Freezing the MMLU-Pro and ChartQA tracks needs `pyarrow` on the freezing machine (only there). BFCL's
+AST and multi-turn checkers are copied from the pinned checkout into `grader/bfcl/checker.json` and
+shipped inside each grading job; multi-turn calls run only as documented simulator methods (no `eval`)
+during the candidate stage, and MathAPI tasks are left out (its back end needs `mpmath`). ChartQA
+images are written to `inputs/chartqa/images/` and reach the model through the adapter's image input;
+receipts log their hashes, not their bytes. ARC programs run in the network-less worker (`run_cases`).
+
 `--model scripted` runs the same pipeline with a free stand-in model; such runs are marked
 integration-only and never rate above 3.
 
