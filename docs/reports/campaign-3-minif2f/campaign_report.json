@@ -10,7 +10,7 @@
     "ok": true,
     "sandbox_has_no_network": true
   },
-  "interventions": 0,
+  "interventions": 1,
   "manifest_sha256": "f65e3b8bdacb029c6d1c70a8289345c05bafcc111a5e9f01109b46fd0643ab90",
   "model": "claude-haiku-5-5",
   "reproducible": true,
@@ -19,7 +19,7 @@
     "baseline_measured_points": 9.75,
     "baseline_score": null,
     "baseline_system": "claude-haiku-5-5 fixed baseline arms",
-    "candidate_measured_points": 10.875,
+    "candidate_measured_points": 12.625,
     "candidate_score": null,
     "candidate_system": "Solaceo frozen candidates on claude-haiku-5-5",
     "declared_author": "Kunhao Zheng, Jesse Michael Han and Stanislas Polu; Lean 4 port by Google DeepMind",
@@ -56,15 +56,15 @@
           "n": 120,
           "rate": 0.65
         },
-        "baseline_only": 10,
+        "baseline_only": 1,
         "candidate": {
-          "ci_high": 0.796971,
-          "ci_low": 0.63907,
-          "k": 87,
+          "ci_high": 0.89623,
+          "ci_low": 0.765907,
+          "k": 101,
           "n": 120,
-          "rate": 0.725
+          "rate": 0.841667
         },
-        "candidate_only": 19,
+        "candidate_only": 24,
         "n": 120,
         "status": "measured",
         "weight": 15
@@ -96,10 +96,9 @@
             "rejected": 22
           },
           "lean[feedback=True,retries=3]": {
-            "correct": 34,
-            "infra_failed": 16,
+            "correct": 48,
             "no_proof": 2,
-            "rejected": 8
+            "rejected": 10
           },
           "lean[incumbent]": {
             "correct": 46,
@@ -122,6 +121,7 @@
           }
         }
       },
+      "deduction_subtrack_rating": 8,
       "dimension": "reasoning",
       "frozen_arm": "lean[feedback=True,retries=3]",
       "gate_kind": "exact",
@@ -137,18 +137,18 @@
           },
           "baseline_cost_per_success_usd": "0.0026176",
           "baseline_cost_usd": "0.0942331",
-          "baseline_only": 10,
+          "baseline_only": 1,
           "candidate": {
-            "ci_high": 0.684276,
-            "ci_low": 0.441034,
-            "k": 34,
+            "ci_high": 0.881715,
+            "ci_low": 0.682182,
+            "k": 48,
             "n": 60,
-            "rate": 0.566667
+            "rate": 0.8
           },
-          "candidate_cost_per_success_usd": "0.0140482",
-          "candidate_cost_usd": "0.4776398",
-          "candidate_only": 8,
-          "exact_mcnemar_p": 0.814529,
+          "candidate_cost_per_success_usd": "0.0050478",
+          "candidate_cost_usd": "0.2422921",
+          "candidate_only": 13,
+          "exact_mcnemar_p": 0.001831,
           "n": 60,
           "replication_incumbent_vs_baseline": {
             "baseline": {
@@ -228,23 +228,24 @@
       "paid_evidence": true,
       "phase": 2,
       "pooled_candidate": {
-        "ci_high": 0.796971,
-        "ci_low": 0.63907,
-        "k": 87,
+        "ci_high": 0.89623,
+        "ci_low": 0.765907,
+        "k": 101,
         "n": 120,
-        "rate": 0.725
+        "rate": 0.841667
       },
       "pooled_paired": {
-        "baseline_only": 10,
-        "candidate_only": 19,
-        "exact_mcnemar_p": 0.136046
+        "baseline_only": 1,
+        "candidate_only": 24,
+        "exact_mcnemar_p": 2e-06
       },
       "rating_notes": [
-        "candidate below baseline in a group"
+        "pooled evidence below the strong-result bar",
+        "Phase 2 capped at 7 until the formal-mathematics (miniF2F) sub-track is measured"
       ],
       "reason": null,
-      "regressions_ok": false,
-      "roadmap_rating": 6,
+      "regressions_ok": true,
+      "roadmap_rating": 7,
       "rounds": [
         {
           "accepted": "lean[feedback=True]",

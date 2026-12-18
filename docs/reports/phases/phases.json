@@ -68,7 +68,7 @@
       "notes": [
         "every required benchmark is measured, so sub-track caps no longer apply"
       ],
-      "rating": 6,
+      "rating": 8,
       "required_benchmarks": [
         "proofwriter",
         "minif2f"
@@ -83,10 +83,10 @@
           "groups": {
             "A": {
               "baseline": "36/60",
-              "baseline_only": 10,
-              "candidate": "34/60",
-              "candidate_only": 8,
-              "exact_mcnemar_p": 0.814529
+              "baseline_only": 1,
+              "candidate": "48/60",
+              "candidate_only": 13,
+              "exact_mcnemar_p": 0.001831
             },
             "B": {
               "baseline": "42/60",
@@ -100,14 +100,15 @@
           "model": "claude-haiku-5-5",
           "paid_evidence": true,
           "phase": 2,
-          "rating": 6,
+          "rating": 7,
           "rating_notes": [
-            "candidate below baseline in a group"
+            "pooled evidence below the strong-result bar",
+            "Phase 2 capped at 7 until the formal-mathematics (miniF2F) sub-track is measured"
           ],
           "reproducible": true,
           "source": "docs/reports/campaign-3-minif2f/campaign_report.json",
           "state": "completed",
-          "uncapped_rating": null
+          "uncapped_rating": 8
         },
         "proofwriter": {
           "baseline_arm": "direct",

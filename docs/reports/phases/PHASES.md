@@ -6,7 +6,7 @@ Phases with measured evidence: **6 of 10** (60%).
 | Phase | Rating | Measured tracks | Still required |
 |---|---:|---|---|
 | 1. Self-improvement | 8/10 | quixbugs | none |
-| 2. Reasoning | 6/10 | minif2f, proofwriter | none |
+| 2. Reasoning | 8/10 | minif2f, proofwriter | none |
 | 3. World model | 9/10 | planbench_world | none |
 | 4. Learning and memory | 7/10 | clutrr | longmemeval |
 | 5. Autonomous research | 9/10 | planbench_research | none |
@@ -21,11 +21,12 @@ Phases with measured evidence: **6 of 10** (60%).
 - `quixbugs` (campaign-1, claude-haiku-5-5): rated 8, gate not passed, reproducible. A: Solaceo 14/14 vs one_shot 14/14 (+0/-0, p=1.0); B: Solaceo 14/14 vs one_shot 14/14 (+0/-0, p=1.0)
   - pooled evidence below the strong-result bar
 
-## 2. Reasoning: 6/10
+## 2. Reasoning: 8/10
 
 - every required benchmark is measured, so sub-track caps no longer apply
-- `minif2f` (campaign-3-minif2f, claude-haiku-5-5): rated 6, gate not passed, reproducible. A: Solaceo 34/60 vs direct 36/60 (+8/-10, p=0.814529); B: Solaceo 53/60 vs direct 42/60 (+11/-0, p=0.000977)
-  - candidate below baseline in a group
+- `minif2f` (campaign-3-minif2f, claude-haiku-5-5): rated 7, gate not passed, reproducible. A: Solaceo 48/60 vs direct 36/60 (+13/-1, p=0.001831); B: Solaceo 53/60 vs direct 42/60 (+11/-0, p=0.000977)
+  - pooled evidence below the strong-result bar
+  - Phase 2 capped at 7 until the formal-mathematics (miniF2F) sub-track is measured
 - `proofwriter` (campaign-1, claude-haiku-5-5): rated 7, gate passed, reproducible. A: Solaceo 149/150 vs direct 136/150 (+14/-1, p=0.000977); B: Solaceo 149/150 vs direct 134/150 (+16/-1, p=0.000275)
   - Phase 2 capped at 7 until the formal-mathematics (miniF2F) sub-track is measured
 

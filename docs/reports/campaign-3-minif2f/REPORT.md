@@ -1,7 +1,7 @@
 # Campaign report: campaign-3-minif2f
 
 Manifest SHA-256 `f65e3b8bdacb029c6d1c70a8289345c05bafcc111a5e9f01109b46fd0643ab90`. Model `claude-haiku-5-5` in every arm.
-Interventions: 0. Reproduced from receipts byte for byte: yes.
+Interventions: 1. Reproduced from receipts byte for byte: yes.
 Paid cap: 3; Modal cap: 3.
 
 Public benchmarks; whether the model saw them in training is unknown.
@@ -10,7 +10,7 @@ Public benchmarks; whether the model saw them in training is unknown.
 
 | Phase | Track | State | Rating | Why not higher |
 |---|---|---|---:|---|
-| 2. Reasoning | minif2f | completed | 6/10 | candidate below baseline in a group |
+| 2. Reasoning | minif2f | completed | 7/10 | pooled evidence below the strong-result bar; Phase 2 capped at 7 until the formal-mathematics (miniF2F) sub-track is measured |
 
 Phases without a track in this campaign keep their audit rating.
 
@@ -20,14 +20,14 @@ Baseline `direct`; Solaceo incumbent `lean[incumbent]`; frozen candidate `lean[f
 
 | Group | Baseline | Frozen candidate | Candidate-only | Baseline-only | McNemar p | Cost/success (base, cand) |
 |---|---|---|---:|---:|---:|---|
-| A | 36/60 (60.0%, 95% CI 47.4%-71.4%) | 34/60 (56.7%, 95% CI 44.1%-68.4%) | 8 | 10 | 0.814529 | 0.0026176, 0.0140482 |
+| A | 36/60 (60.0%, 95% CI 47.4%-71.4%) | 48/60 (80.0%, 95% CI 68.2%-88.2%) | 13 | 1 | 0.001831 | 0.0026176, 0.0050478 |
 | B | 42/60 (70.0%, 95% CI 57.5%-80.1%) | 53/60 (88.3%, 95% CI 77.8%-94.2%) | 11 | 0 | 0.000977 | 0.0014883, 0.0027434 |
 
-Pooled candidate: 87/120 (72.5%, 95% CI 63.9%-79.7%). Gate passed: False.
+Pooled candidate: 101/120 (84.2%, 95% CI 76.6%-89.6%). Gate passed: False.
 
 - Replication, group A: incumbent 46/60 (76.7%, 95% CI 64.6%-85.6%) vs baseline 36/60 (60.0%, 95% CI 47.4%-71.4%).
 - Replication, group B: incumbent 49/60 (81.7%, 95% CI 70.1%-89.4%) vs baseline 42/60 (70.0%, 95% CI 57.5%-80.1%).
-- Outcome categories: {'A': {'direct': {'correct': 36, 'no_proof': 2, 'rejected': 22}, 'lean[feedback=True,retries=3]': {'correct': 34, 'infra_failed': 16, 'no_proof': 2, 'rejected': 8}, 'lean[incumbent]': {'correct': 46, 'no_proof': 2, 'rejected': 12}}, 'B': {'direct': {'correct': 42, 'rejected': 18}, 'lean[feedback=True,retries=3]': {'correct': 53, 'rejected': 7}, 'lean[incumbent]': {'correct': 49, 'rejected': 11}}}.
+- Outcome categories: {'A': {'direct': {'correct': 36, 'no_proof': 2, 'rejected': 22}, 'lean[feedback=True,retries=3]': {'correct': 48, 'no_proof': 2, 'rejected': 10}, 'lean[incumbent]': {'correct': 46, 'no_proof': 2, 'rejected': 12}}, 'B': {'direct': {'correct': 42, 'rejected': 18}, 'lean[feedback=True,retries=3]': {'correct': 53, 'rejected': 7}, 'lean[incumbent]': {'correct': 49, 'rejected': 11}}}.
 
 ### Development rounds
 
@@ -42,7 +42,7 @@ Pooled candidate: 87/120 (72.5%, 95% CI 63.9%-79.7%). Gate passed: False.
 
 | Dimension | Weight | n | Baseline | Candidate |
 |---|---:|---:|---|---|
-| reasoning | 15 | 120 | 78/120 (65.0%, 95% CI 56.1%-72.9%) | 87/120 (72.5%, 95% CI 63.9%-79.7%) |
+| reasoning | 15 | 120 | 78/120 (65.0%, 95% CI 56.1%-72.9%) | 101/120 (84.2%, 95% CI 76.6%-89.6%) |
 | learning | 15 | - | unmeasured | unmeasured |
 | transfer | 15 | - | unmeasured | unmeasured |
 | planning | 10 | - | unmeasured | unmeasured |

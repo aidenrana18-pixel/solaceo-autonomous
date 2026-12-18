@@ -832,3 +832,8 @@ report row is amended to match.
 - Group A: Solaceo 34/60 vs direct 36/60 (p=0.81). Group B: Solaceo 53/60 vs direct 42/60 (p=0.001). Rating 6 ("candidate below baseline in a group"); Phase 2 now 6/10.
 - Caveat: 16 of the group A candidate tasks are `infra_failed` (Claude API URLError) from a local network/DNS outage on the Mac around 18:45–18:55 AEDT. They count as failures; no rerun or intervention was made. Without them the A candidate is 34/44 solved.
 - Spend: model $1.40 (receipts); Modal about $1.3 run + verify (billing report). `verify`: byte_identical true.
+
+## 2026-12-18 — Campaign 3 (miniF2F): rerun of 16 outage tasks (1 intervention)
+
+- Aiden approved rerunning the 16 group A candidate tasks that were `infra_failed` in the Mac DNS outage (18:45–18:55 AEDT). `retry-infra` (226f515) moved exactly 16 receipts to `minif2f.infra_retried.jsonl` and logged one manual intervention; the run and verify then used the frozen code at af5268b. Only those 16 made new calls (model $0.03).
+- Group A: Solaceo 48/60 vs direct 36/60 (+13/-1, p=0.0018). Group B unchanged: 53/60 vs 42/60 (p=0.001). Pooled 101/120 (84.2%, CI 76.6–89.6%) vs 78/120, p=2e-6. Gate not passed (pooled lower bound below 0.90). Track rating 7; Phase 2 now 8/10 in phase_report. `verify`: byte_identical true.
