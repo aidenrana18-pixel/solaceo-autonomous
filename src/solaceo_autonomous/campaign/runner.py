@@ -20,7 +20,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from . import planbench_world, proofwriter, rating
+from . import planbench_world, proofwriter, rating, research
 from .budget import Budget
 from .core import (
     BudgetRefused,
@@ -65,7 +65,8 @@ def freeze_campaign(root: Path, *, name: str, seed: int, proofwriter_archive: Pa
                     planbench_domains: tuple[str, ...] = planbench_world.DOMAINS,
                     planbench_tracks: tuple[str, ...] = PLANBENCH_TRACKS,
                     clutrr_dir: Path | None = None,
-                    extra_sources: dict[str, Any] | None = None) -> dict[str, Any]:
+                    extra_sources: dict[str, Any] | None = None,
+                    research_priors: dict[str, Any] | None = None) -> dict[str, Any]:
     root = Path(root)
     if (root / "manifest.json").exists():
         raise CampaignError("campaign already frozen")
@@ -99,6 +100,9 @@ def freeze_campaign(root: Path, *, name: str, seed: int, proofwriter_archive: Pa
                   "exposure": "public benchmarks; exposure during model training unknown",
                   "label_access": "grader/ only; candidate stages run under a read guard"},
     }
+    if research_priors is not None:  # Stage C: frozen so the candidate order is reproducible
+        manifest["rules"]["candidate_policy"] = research.POLICY
+        manifest["research_priors"] = research_priors
     write_json(root / "manifest.json", manifest)
     return manifest
 
@@ -377,8 +381,14 @@ def promotion_decision(track_state: str, incumbent: dict[str, dict], candidate: 
             "losses": losses, "regression": regression[1], "reasons": reasons}
 
 
-def choose_candidates(track: str, failures: Counter, incumbent: dict[str, Any], tried: set[str]) -> list[dict]:
-    """Rank untried options by how many current development failures they target, then by cost."""
+def choose_candidates(track: str, failures: Counter, incumbent: dict[str, Any], tried: set[str],
+                      research_priors: dict[str, Any] | None = None) -> list[dict]:
+    """Rank untried options that target current development failures.
+
+    Without research priors: by targeted failures, then cost. With frozen research priors (Stage C):
+    by expected gain per unit cost, where expected gain = targeted failures x P(keep) from earlier
+    campaigns' records, and each pick carries that keep probability as a prediction written before it runs.
+    """
     ranked = []
     for index, (option, value, targets, cost) in enumerate(TRACKS[track].CANDIDATES):
         options = {**incumbent, option: value}
@@ -386,10 +396,15 @@ def choose_candidates(track: str, failures: Counter, incumbent: dict[str, Any], 
         if incumbent.get(option) == value or option in tried:
             continue
         hits = sum(failures[t] for t in targets)
-        if hits:
-            ranked.append((-hits, cost, index, option, options, key))
-    return [{"option": o, "options": opts, "key": k, "targeted_failures": -h}
-            for h, _, _, o, opts, k in sorted(ranked)[:MAX_CANDIDATES]]
+        if not hits:
+            continue
+        pick = {"option": option, "options": options, "key": key, "targeted_failures": hits}
+        if research_priors is None:
+            ranked.append(((-hits, cost, index), pick))
+        else:
+            pick.update(research.expected_gain(research_priors, track, option, hits, cost))
+            ranked.append(((-pick["priority"], cost, index), pick))
+    return [pick for _, pick in sorted(ranked, key=lambda r: r[0])[:MAX_CANDIDATES]]
 
 
 def improve(ctx: Context, track: str) -> tuple[dict[str, Any], list[dict[str, Any]]]:
@@ -402,7 +417,7 @@ def improve(ctx: Context, track: str) -> tuple[dict[str, Any], list[dict[str, An
         run_arm(ctx, track, "dev", inc_key, incumbent)
         inc_grades = grade_arms(ctx, track, "dev", [inc_key])[inc_key]
         failures = Counter(g["category"] for g in inc_grades.values() if not g["correct"])
-        picks = choose_candidates(track, failures, incumbent, tried)
+        picks = choose_candidates(track, failures, incumbent, tried, ctx.manifest.get("research_priors"))
         entry: dict[str, Any] = {"round": round_no, "incumbent": inc_key, "dev_failures": dict(sorted(failures.items())),
                                  "candidates": [], "accepted": None}
         if not picks:

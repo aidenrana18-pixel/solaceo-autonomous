@@ -155,3 +155,22 @@ def test_run_task_and_grading_paths(tmp_path):
     assert lme.options_key(lme.INCUMBENT) == "memory[incumbent]"
     assert lme.options_key({**lme.INCUMBENT, "fusion": True}) == "memory[fusion=True]"
     assert lme.exposure_strings(labels) == {}
+
+
+def test_evidence_ranked_rounds_freeze_priors_and_record_predictions(tmp_path, lme_dir):
+    from solaceo_autonomous.campaign import research
+    root = tmp_path / "c"
+    backend = InProcessBackend()
+    caps = {"longmemeval": {"paid_usd": "1", "modal_usd": "1"}}
+    priors = {"policy": research.POLICY, "by_track": {}, "by_option": {"fusion": {"kept": 3, "tried": 3}}}
+    manifest = runner.freeze_campaign(
+        root, name="lme", seed=6, proofwriter_archive=None, quixbugs_repo=None, original_manifest=None,
+        run_job=lambda j: backend.run(j, 60)[0], model_id="claude-haiku-5-5", track_caps=caps,
+        sizes={"longmemeval": {"dev": 10, "A": 20, "B": 20}}, extra_sources={"longmemeval_dir": lme_dir},
+        research_priors=priors)
+    assert manifest["rules"]["candidate_policy"] == "evidence_ranked" and manifest["research_priors"] == priors
+    ctx = runner.Context(root=root, manifest=manifest, model=ScriptedModel(_model, model_id="claude-haiku-5-5"),
+                         backend=backend, budget=Budget({}, caps), workers=2)
+    ev = runner.run_campaign(ctx, ["longmemeval"])["tracks"]["longmemeval"]
+    assert ev["state"] == "completed", ev.get("reason")
+    assert runner.verify_reproduction(ctx)["byte_identical"]

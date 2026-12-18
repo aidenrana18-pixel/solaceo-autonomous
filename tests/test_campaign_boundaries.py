@@ -344,7 +344,7 @@ def test_campaign_promotes_measured_improvement_then_stops_when_no_option_target
     monkeypatch.setattr(runner, "run_arm", run_arm)
     monkeypatch.setattr(runner, "grade_arms", grade_arms)
     monkeypatch.setattr(runner, "cost_of", lambda *a: Decimal(0))
-    options, history = runner.improve(SimpleNamespace(root=None), "proofwriter")
+    options, history = runner.improve(SimpleNamespace(root=None, manifest={}), "proofwriter")
     assert options == {**proofwriter.INCUMBENT, "vocabulary": True}
     assert history[0]["accepted"] == "solaceo[vocabulary]"
     assert history[0]["candidates"][0]["wins"] == 1

@@ -121,6 +121,8 @@ def main() -> None:
     parser.add_argument("dir", type=Path)
     parser.add_argument("--name", default="campaign-1")
     parser.add_argument("--seed", type=int)
+    parser.add_argument("--research-registry", type=Path,
+                        help="freeze: Stage C registry.json whose priors order the improvement rounds")
     parser.add_argument("--proofwriter-archive", type=Path)
     parser.add_argument("--original-manifest", type=Path,
                         default=Path(__file__).resolve().parents[1] / "docs/reports/phase10/proofwriter/manifest.json")
@@ -159,7 +161,8 @@ def main() -> None:
                                                   ("chartqa_dir", args.chartqa_dir),
                                                   ("arc_agi_2_dir", args.arc_agi_2_dir),
                                                   ("longmemeval_dir", args.longmemeval_dir)) if v},
-                run_job=lambda job: backend.run(job, 1800)[0], model_id="claude-haiku-5-5", track_caps=DEFAULT_CAPS)
+                run_job=lambda job: backend.run(job, 1800)[0], model_id="claude-haiku-5-5", track_caps=DEFAULT_CAPS,
+                research_priors=read_json(args.research_registry)["priors"] if args.research_registry else None)
         print(json.dumps({"manifest": str(args.dir / "manifest.json"), "tracks": sorted(manifest["tracks"])}))
         return
     manifest = read_json(args.dir / "manifest.json")

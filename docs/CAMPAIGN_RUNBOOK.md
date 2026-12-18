@@ -86,6 +86,24 @@ never branches on a track's name. To add a benchmark (BBH, miniF2F, CLUTRR, BFCL
 with no runner change. The refactor that introduced the interface left every existing test
 campaign's report byte-identical (apart from the manifest hash and temp paths).
 
+## Stage C: research registry and evidence-ranked rounds
+
+`python scripts/research_registry.py docs/reports/campaign-*/campaign_report.json` rebuilds
+`docs/reports/research/registry.json` and `REGISTRY.md` from saved reports (no model, no network). It lists
+every development experiment (track, option, targeted failures, dev result, cost), joins each kept change
+to whether the frozen arm held against the starting incumbent on groups A and B, flags contradictions
+(kept on dev, worse held-aside) and kept-once options that need replication, and derives Beta(1,1)
+keep-probability priors by track and by option. Only tracks with `paid_evidence` count.
+
+`scripts/campaign.py freeze ... --research-registry docs/reports/research/registry.json` freezes those priors
+into the manifest (`rules.candidate_policy = "evidence_ranked"`, `research_priors`). Each round then ranks
+untried candidates by expected gain per cost, `targeted failures x P(keep) / (1 + cost rank)`, with P(keep)
+from the same track's record, else the option's record on other tracks, else 0.5, and writes
+`predicted_keep_probability` on each experiment before it runs. The next registry build scores those
+predictions (Brier against the always-guess-the-keep-rate Brier). Manifests without `research_priors` keep
+the old order (targeted failures, then cost), so earlier campaigns rebuild unchanged. Promotion gates and
+rating rules are untouched: the policy only changes which candidates are tried, and in what order.
+
 ## Known limits (reported, not hidden)
 
 - **Paid runs need Aiden's tap on the Mac.** The API key exists only there and the Mac prompts per
