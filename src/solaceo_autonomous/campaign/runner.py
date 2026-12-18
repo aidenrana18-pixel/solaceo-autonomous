@@ -625,10 +625,12 @@ def publish(ctx: Context) -> dict[str, Any]:
 
 def scorecard(ctx: Context, tracks: dict[str, Any]) -> dict[str, Any] | None:
     """Ten-dimension capability scorecard from the paid, completed tracks (total stays blank)."""
-    from ..general_capability_scorecard import score
+    from ..general_capability_scorecard import WEIGHTS, score
     rows, base, cand = [], {}, {}
     for track, ev in sorted(tracks.items()):
         if ev["state"] != "completed" or not ev["paid_evidence"]:
+            continue
+        if ev["dimension"] not in WEIGHTS:  # e.g. autonomous research has no scorecard dimension
             continue
         for group in GROUPS_EVAL:
             graded = grade_arms(ctx, track, group, sorted({ev["baseline_arm"], ev["frozen_arm"]}))
