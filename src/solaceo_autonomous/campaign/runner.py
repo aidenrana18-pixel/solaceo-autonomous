@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from . import (
+    clutrr,
     planbench_long,
     planbench_research,
     planbench_world,
@@ -50,7 +51,7 @@ from .stats import mcnemar_exact, paired_summary, pooled
 
 PACKAGE = Path(__file__).resolve().parent
 TRACKS = {"proofwriter": proofwriter, "quixbugs": quixbugs, "planbench_world": planbench_world,
-          "planbench_long": planbench_long, "planbench_research": planbench_research}
+          "planbench_long": planbench_long, "planbench_research": planbench_research, "clutrr": clutrr}
 PLANBENCH_TRACKS = ("planbench_world", "planbench_long", "planbench_research")
 GROUPS_EVAL = ("A", "B")
 MAX_ROUNDS = 3
@@ -70,7 +71,8 @@ def freeze_campaign(root: Path, *, name: str, seed: int, proofwriter_archive: Pa
                     sizes: dict[str, dict[str, int]] | None = None, planbench_repo: Path | None = None,
                     val_binary: Path | None = None,
                     planbench_domains: tuple[str, ...] = planbench_world.DOMAINS,
-                    planbench_tracks: tuple[str, ...] = PLANBENCH_TRACKS) -> dict[str, Any]:
+                    planbench_tracks: tuple[str, ...] = PLANBENCH_TRACKS,
+                    clutrr_dir: Path | None = None) -> dict[str, Any]:
     root = Path(root)
     if (root / "manifest.json").exists():
         raise CampaignError("campaign already frozen")
@@ -90,6 +92,9 @@ def freeze_campaign(root: Path, *, name: str, seed: int, proofwriter_archive: Pa
             tracks[track] = TRACKS[track].freeze(planbench_repo, val_binary, root / "inputs" / track,
                                                  root / "grader" / track, seed, (sizes or {}).get(track),
                                                  planbench_domains)
+    if clutrr_dir:
+        tracks["clutrr"] = clutrr.freeze(clutrr_dir, root / "inputs/clutrr", root / "grader/clutrr", seed,
+                                         (sizes or {}).get("clutrr"))
     os.chmod(root / "grader", 0o700)
     for track, section in tracks.items():
         module = TRACKS[track]
@@ -353,7 +358,7 @@ def _tasks_from(root: Path, track: str) -> dict[str, dict[str, Any]]:
     data = read_json(root / "inputs" / track / "tasks.json")
     if track == "proofwriter":
         return {g: {row["id"]: row for row in rows} for g, rows in data.items()}
-    if track in PLANBENCH_TRACKS:
+    if track in PLANBENCH_TRACKS or track == "clutrr":
         return dict(data["groups"])
     return {g: {f"{g}:{n}": t for n, t in rows.items()} for g, rows in data["groups"].items()}
 
@@ -375,10 +380,10 @@ def _grade_arms(ctx: Context, track: str, group: str, arms: list[str]) -> dict[s
         labels = read_json(grader / "labels.json")
         needed = {t: labels[t] for t in next(iter(answers.values()))}
         return ctx.run_job(track, {"kind": "grade_proofwriter", "labels": needed, "answers": answers})
-    if track == "planbench_world":
+    if track in ("planbench_world", "clutrr"):
         labels = read_json(grader / "labels.json")
         needed = {t: labels[t] for t in next(iter(answers.values()))}
-        return ctx.run_job(track, {"kind": "grade_planbench_world", "labels": needed, "answers": answers})
+        return ctx.run_job(track, {"kind": f"grade_{track}", "labels": needed, "answers": answers})
     if track in ("planbench_long", "planbench_research"):
         labels = read_json(grader / "labels.json")
         ids = sorted(next(iter(answers.values())))
@@ -648,6 +653,34 @@ def evaluate_track(ctx: Context, track: str) -> dict[str, Any]:
             {t: g for t, g in grades_all[gr][inc].items()}, grades_all[gr][frozen])[0] for gr in GROUPS_EVAL)
         gate = all(kind_gates.values())
         kind = "exact"
+    elif track == "clutrr":
+        by_kind = {}
+        for task_kind in module.KINDS:
+            kg = {}
+            for gr in GROUPS_EVAL:
+                graded = grades_all[gr]
+                ids = sorted(t for t, g in graded[frozen].items() if g["kind"] == task_kind)
+                kg[gr] = paired_summary({t: graded[base][t]["correct"] for t in ids},
+                                        {t: graded[frozen][t]["correct"] for t in ids}, Decimal(0), Decimal(0))
+            by_kind[task_kind] = {"groups": kg, "pooled_candidate": pooled(
+                [{t: g["correct"] for t, g in grades_all[gr][frozen].items() if g["kind"] == task_kind}
+                 for gr in GROUPS_EVAL])}
+        long_groups, ret_groups = by_kind["long"]["groups"], by_kind["retention"]["groups"]
+        learning_gain = all(g["candidate"]["k"] > g["baseline"]["k"] and g["candidate_only"] > g["baseline_only"]
+                            for g in long_groups.values())
+        retained = all(g["candidate"]["k"] >= g["baseline"]["k"] and (g["candidate"]["rate"] or 0) >= rating.EXACT_TARGET
+                       for g in ret_groups.values())
+        by_k: dict[str, dict[str, int]] = {}
+        for gr in GROUPS_EVAL:
+            for g in grades_all[gr][frozen].values():
+                row = by_k.setdefault(f"k{g['k']}", {"correct": 0, "n": 0})
+                row["n"] += 1
+                row["correct"] += g["correct"]
+        out.update(by_category=by_kind, accuracy_by_chain_length=dict(sorted(by_k.items(), key=lambda kv: int(kv[0][1:]))),
+                   replicated_learning_gain=learning_gain, earlier_skills_retained=retained)
+        gate = learning_gain and retained and rating.exact_answer_gate(long_groups, by_kind["long"]["pooled_candidate"])
+        regressions_ok = retained
+        kind = "improvement"
     elif track == "planbench_research":
         gate = rating.improvement_gate(groups, 0)
         regressions_ok = all(not g["duplicate_effects"] for gr in grades_all.values() for g in gr[frozen].values())
@@ -729,6 +762,11 @@ def build_report(ctx: Context, *, reproducible: bool) -> dict[str, Any]:
         if track == "proofwriter" and rated > 7:
             notes.append("Phase 2 capped at 7 until the formal-mathematics (miniF2F) sub-track is measured")
             ev["deduction_subtrack_rating"] = rated
+            rated = 7
+        if track == "clutrr" and rated > 7:
+            notes.append("Phase 4 capped at 7 until LongMemEval's memory categories are measured with the pinned "
+                         "evaluator; this track covers the CLUTRR learning half only")
+            ev["learning_subtrack_rating"] = rated
             rated = 7
         ev["roadmap_rating"], ev["rating_notes"] = rated, notes
         tracks[track] = ev

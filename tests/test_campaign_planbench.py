@@ -301,3 +301,55 @@ def test_research_policy_records_experiments_and_fixed_order_gets_the_same_budge
             assert {"hypothesis", "expected_gain", "stop_condition", "outcome"} <= set(c)
     assert ev["baseline_arm"] == ev["fixed_order_arm"] and ev["gate_kind"] == "improvement"
     assert runner.verify_reproduction(ctx)["byte_identical"]
+
+
+# ------------------------------------------------------------------------------- Phase 4: CLUTRR
+def _clutrr_dir(tmp_path: Path) -> Path:
+    import csv
+    repo = tmp_path / "clutrr_data"
+    data = repo / "gen_train234_test2to10"
+    data.mkdir(parents=True)
+    head = ["id", "story", "query", "target_text", "task_name", "edge_types"]
+
+    def rows(name, ks, per_k, start):
+        with (data / f"{name}.csv").open("w", newline="") as stream:
+            writer = csv.writer(stream)
+            writer.writerow(head)
+            for k in ks:
+                for i in range(per_k):
+                    writer.writerow([f"{start}{k}{i:02d}-xxxxxxxx", f"[A] has {k} brothers in a line. [B]",
+                                     "('A', 'B')", "brother", f"task_1.{k}", str(["brother"] * k)])
+
+    rows("train", (2, 3), 3, "t")
+    rows("validation", (2, 3), 2, "v")
+    rows("test", range(2, 8), 3, "s")
+    _git(repo)
+    return data
+
+
+def smart_clutrr(prompt: str, schema: dict):
+    import re
+    props = schema["properties"]
+    if "chain" in props:
+        return {"chain": ["brother"] * int(re.search(r"has (\d+) brothers", prompt).group(1))}
+    return {"relation": "brother"}
+
+
+def test_clutrr_consolidated_rules_generalise_to_longer_chains_and_reset_is_scored_separately(tmp_path):
+    from solaceo_autonomous.campaign import clutrr
+    rules = clutrr.consolidate([[["brother", "brother"], "brother"], [["brother"] * 3, "brother"]])
+    assert clutrr.reduce_with_rules(["brother"] * 9, rules, 1) == ["brother"]
+    assert clutrr.reduce_with_rules(["brother", "uncle"], rules, 1) == ["brother", "uncle"]
+    root = tmp_path / "c"
+    one = {"long_per_k": {"dev": 1, "A": 1, "B": 1}, "retention_per_k": {"dev": 1, "A": 1, "B": 1}}
+    manifest = runner.freeze_campaign(root, name="test", seed=3, proofwriter_archive=None, quixbugs_repo=None,
+                                      original_manifest=None, run_job=None, model_id="claude-haiku-5-5",
+                                      track_caps={"clutrr": CAPS["planbench_world"]}, sizes={"clutrr": one},
+                                      clutrr_dir=_clutrr_dir(tmp_path))
+    assert manifest["tracks"]["clutrr"]["training_rows"] == 10
+    report = runner.run_campaign(_ctx(root, ScriptedModel(smart_clutrr)), ["clutrr"])
+    ev = report["tracks"]["clutrr"]
+    assert ev["state"] == "completed", ev.get("reason")
+    assert ev["categories"]["A"]["consolidated[incumbent]"] == {"correct": 6}
+    assert ev["accuracy_by_chain_length"]["k7"] == {"correct": 2, "n": 2}
+    assert ev["roadmap_rating"] == 3 and runner.verify_reproduction(_ctx(root, ScriptedModel(smart_clutrr)))["byte_identical"]
