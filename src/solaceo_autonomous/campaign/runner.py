@@ -30,6 +30,7 @@ from .core import (
     LabelExposure,
     ManifestMismatch,
     UnsafeAction,
+    campaign_lock,
     canonical,
     digest,
     file_sha256,
@@ -118,6 +119,8 @@ def verify_manifest(root: Path, manifest: dict[str, Any], track: str) -> None:
 
 
 # ----------------------------------------------------------------------------------- context
+SPEND_LEDGER = "spend.jsonl"  # every paid and Modal charge, written before the call returns
+
 @dataclass
 class Context:
     root: Path
@@ -131,11 +134,15 @@ class Context:
     grade_cache: dict[tuple, Any] = field(default_factory=dict)
 
     def run_job(self, track: str, job: dict[str, Any], timeout_s: float = 900) -> Any:
-        if self.backend.name.startswith("modal"):
-            self.budget.reserve_modal(track, 30)
-        result, seconds = self.backend.run(job, timeout_s)
-        if self.backend.name.startswith("modal"):
-            self.budget.charge_modal(track, seconds)
+        if not self.backend.name.startswith("modal"):
+            return self.backend.run(job, timeout_s)[0]
+        held = self.budget.reserve_modal(track, 30)
+        try:
+            result, seconds = self.backend.run(job, timeout_s)
+        except BaseException:
+            self.budget.charge_modal(track, 30, release=held)  # unknown run time: keep the reservation spent
+            raise
+        self.budget.charge_modal(track, seconds, release=held)
         return result
 
 
@@ -161,11 +168,12 @@ class _Meter:
         ctx, usage = self.ctx, self.usage
         if usage["reserved_output_tokens"] + max_tokens > self.cap:
             raise ModelFailure("task_token_cap")
+        held = Decimal(0)
         if ctx.model.paid:
             reserve = ctx.model.estimate(prompt, max_tokens)
             if images:  # an image costs at most about 1,600 input tokens
                 reserve += ctx.model.estimate("x" * 1_600 * len(images), 0)
-            ctx.budget.reserve_paid(self.track, reserve)
+            held = ctx.budget.reserve_paid(self.track, reserve)
         usage["reserved_output_tokens"] += max_tokens
         record: dict[str, Any] = {"task": self.unit, "arm": self.arm, "prompt": prompt}
         if images:
@@ -178,10 +186,15 @@ class _Meter:
         except (InfraError, ModelFailure) as exc:
             cost = getattr(exc, "usd", Decimal(0))
             self.paid += cost
-            ctx.budget.charge_paid(self.track, cost)
+            ctx.budget.charge_paid(self.track, cost, release=held)
+            raise
+        except BaseException:
+            # the call may have been billed with no reply to price it: count the reservation as spent
+            self.paid += held
+            ctx.budget.charge_paid(self.track, held, release=held)
             raise
         self.paid += reply.usd
-        ctx.budget.charge_paid(self.track, reply.usd)
+        ctx.budget.charge_paid(self.track, reply.usd, release=held)
         usage["input_tokens"] += reply.input_tokens
         usage["output_tokens"] += reply.output_tokens
         usage["calls"] += 1
@@ -515,6 +528,13 @@ def run_track(ctx: Context, track: str) -> dict[str, Any]:
 
 
 def run_campaign(ctx: Context, tracks: list[str]) -> dict[str, Any]:
+    with campaign_lock(ctx.root):
+        if ctx.budget.ledger is None:
+            ctx.budget.attach_ledger(ctx.root / "receipts" / SPEND_LEDGER)
+        return _run_campaign(ctx, tracks)
+
+
+def _run_campaign(ctx: Context, tracks: list[str]) -> dict[str, Any]:
     _operation(ctx.root, "run", {"tracks": tracks, "model": ctx.model.model_id, "backend": ctx.backend.name})
     integration = integration_checks(ctx)
     write_json(ctx.root / "state" / "integration.json", integration)
@@ -556,7 +576,13 @@ def retry_infra_failures(root: Path, track: str, *, reason: str) -> dict[str, An
     """Owner-approved intervention: put a track's infra_failed task receipts aside so the next
     ``run`` attempts those tasks again. The removed receipts are kept (with their spend) in
     ``receipts/<track>.infra_retried.jsonl`` and the intervention is logged as manual, so the
-    report counts it and no 10/10 can be claimed for the run."""
+    report counts it and no 10/10 can be claimed for the run. Refused while a run holds the campaign,
+    whose appends the rewrite would otherwise lose."""
+    with campaign_lock(Path(root)):
+        return _retry_infra_failures(root, track, reason=reason)
+
+
+def _retry_infra_failures(root: Path, track: str, *, reason: str) -> dict[str, Any]:
     path = Path(root) / "receipts" / f"{track}.jsonl"
     kept, moved = [], []
     for line in path.read_text(encoding="utf-8").splitlines():
