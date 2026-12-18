@@ -19,6 +19,11 @@ echo '{"paid_cap_usd": "25", "modal_cap_usd": "<n>"}' > ~/solaceo-campaigns/camp
 ~/.venvs/modal/bin/python scripts/campaign.py verify ~/solaceo-campaigns/campaign-1 --backend modal
 ```
 
+Other tracks are frozen by their own source flags: `--planbench-repo` and `--val-binary` (Phases 3, 5,
+6), `--clutrr-data` (Phase 4) and `--bbh-data <BIG-Bench-Hard>/bbh` (Phase 2 logic track
+`bbh_logic`; the five task files must match `benchmarks/external/bbh/manifest.json`, and items that
+earlier trials sampled are excluded). Pass `--tracks bbh_logic` (comma-separated) to `run`.
+
 `--model scripted` runs the same pipeline with a free stand-in model; such runs are marked
 integration-only and never rate above 3.
 

@@ -249,7 +249,7 @@ def test_clutrr_grading_categories_and_regression_check():
                "t2": {"answer": "aunt", "chain": ["mother", "mother"]},
                "t3": {"answer": "grandmother", "chain": ["mother"]},
                "t4": {"error": "unknown_rule"}, "t5": {"state": "infra_failed"}}
-    graded = clutrr.grade_in_worker({"labels": dict.fromkeys(answers, label), "answers": {"arm": answers}})["arm"]
+    graded = clutrr.grade_in_worker({"labels": {t: label for t in answers}, "answers": {"arm": answers}})["arm"]
     assert {t: g["category"] for t, g in graded.items()} == {
         "t1": "correct", "t2": "wrong_composition", "t3": "wrong_extraction", "t4": "unknown_rule",
         "t5": "infra_failed"}
@@ -257,3 +257,115 @@ def test_clutrr_grading_categories_and_regression_check():
     assert clutrr.regression_ok(graded, graded) == (True, "ok")
     worse = {**graded, "t1": {**graded["t1"], "correct": False}}
     assert clutrr.regression_ok(graded, worse) == (False, "long accuracy fell 1->0")
+
+
+# ------------------------------------------------------------------------------- BBH logic
+def _bool_expr(rng):
+    def term(depth):
+        if depth == 0 or rng.random() < 0.3:
+            return rng.choice(["True", "False"])
+        op = rng.choice(["and", "or", "not"])
+        return f"not ( {term(depth - 1)} )" if op == "not" else f"( {term(depth - 1)} {op} {term(depth - 1)} )"
+    return term(3)
+
+
+def _to_claim(expr: str):
+    tokens = expr.replace("(", " ( ").replace(")", " ) ").split()
+
+    def parse(i):
+        if tokens[i] == "not":
+            inner, i = parse(i + 1)
+            return ["not", inner], i
+        if tokens[i] == "(":
+            left, i = parse(i + 1)
+            if tokens[i] == ")":
+                return left, i + 1
+            op = tokens[i]
+            right, i = parse(i + 1)
+            return [op, left, right], i + 1
+        return ("t" if tokens[i] == "True" else "f"), i + 1
+    return parse(0)[0]
+
+
+def _bbh_model(prompt, schema):
+    import re
+    expr = re.search(r"Problem:\n(.*) is\n", prompt).group(1)
+    value = eval(expr)
+    if "claim_json" in schema["properties"]:
+        from solaceo_autonomous.claim_schema import SCHEMA_VERSION
+        claim = {"schema": SCHEMA_VERSION, "mode": "entailment",
+                 "payload": {"premises": ["t", ["not", "f"]], "conclusion": _to_claim(expr),
+                             "claim": "entails" if value else "not_entails"}}
+        return {"answer": str(value), "claim_json": json.dumps(claim)}
+    slip = expr.count("not") >= 2  # the direct answer slips on double negation
+    return {"answer": str(value != slip)}
+
+
+@pytest.fixture()
+def bbh_data(tmp_path, monkeypatch):
+    from hashlib import sha256
+
+    from solaceo_autonomous.campaign import bbh
+    rng = random.Random(5)
+    rows = []
+    while len(rows) < 260:
+        expr = _bool_expr(rng)
+        rows.append({"input": f"{expr} is", "target": str(eval(expr))})
+    data = tmp_path / "bbh"
+    data.mkdir()
+    raw = json.dumps({"canary": "x", "examples": rows}).encode()
+    (data / "boolean_expressions.json").write_bytes(raw)
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(json.dumps({"commit": "test", "files": {
+        "boolean_expressions.json": {"sha256": sha256(raw).hexdigest()}}}))
+    monkeypatch.setattr(bbh, "TASKS", ("boolean_expressions",))
+    monkeypatch.setattr(bbh, "MANIFEST_PATH", manifest)
+    return data
+
+
+def test_bbh_track_freezes_fresh_items_and_claims_beat_direct(tmp_path, bbh_data):
+    root = tmp_path / "c"
+    backend = InProcessBackend()
+    caps = {"bbh_logic": {"paid_usd": "1", "modal_usd": "1"}}
+    manifest = runner.freeze_campaign(
+        root, name="bbh", seed=11, proofwriter_archive=None, quixbugs_repo=None, original_manifest=None,
+        run_job=lambda j: backend.run(j, 60)[0], model_id="claude-haiku-5-5", track_caps=caps,
+        sizes={"bbh_logic": {"dev": 8, "A": 30, "B": 30}}, extra_sources={"bbh_dir": bbh_data})
+    section = manifest["tracks"]["bbh_logic"]
+    assert section["phase"] == 2 and section["excluded_previously_sampled"]["boolean_expressions"] > 40
+    from solaceo_autonomous import bbh_adapter
+    used = {it["index"] for s in (0, 1) for it in bbh_adapter.load_items(bbh_data, "boolean_expressions", 40, s)}
+    tasks = json.loads((root / "inputs/bbh_logic/tasks.json").read_text())["groups"]
+    assert not used & {t["index"] for rows in tasks.values() for t in rows.values()}
+    assert "target" not in json.dumps(tasks)
+    ctx = runner.Context(root=root, manifest=manifest, model=ScriptedModel(_bbh_model, model_id="claude-haiku-5-5"),
+                         backend=backend, budget=Budget({}, caps), workers=2)
+    ev = runner.run_campaign(ctx, ["bbh_logic"])["tracks"]["bbh_logic"]
+    assert ev["state"] == "completed", ev.get("reason")
+    for group in ("A", "B"):
+        assert ev["groups"][group]["candidate"]["k"] == 30
+        assert ev["groups"][group]["baseline"]["k"] < 30
+    assert ev["gate_passed"] and ev["regressions_ok"]
+    assert runner.verify_reproduction(ctx)["byte_identical"]
+
+
+def test_bbh_freeze_refuses_unpinned_data_and_grades_every_category(tmp_path, bbh_data):
+    from solaceo_autonomous.campaign import bbh
+    (bbh_data / "boolean_expressions.json").write_text("{}")
+    with pytest.raises(CampaignError, match="pinned hash"):
+        bbh.freeze({"bbh_dir": bbh_data}, tmp_path / "i", tmp_path / "g", 1)
+    answers = {"a": {"answer": "True"}, "b": {"answer": None}, "c": {"answer": "False"},
+               "d": {"answer": "False", "status": "verified", "claim_answer": "True"},
+               "e": {"answer": "False", "status": "verified", "claim_answer": "False"},
+               "f": {"answer": "False", "status": "refuted", "claim_answer": None},
+               "g": {"error": "refusal"}, "h": {"state": "infra_failed"}}
+    labels = {t: {"target": "True", "task": "boolean_expressions"} for t in answers}
+    graded = bbh.grade_in_worker({"labels": labels, "answers": {"x": answers}})["x"]
+    assert {t: g["category"] for t, g in graded.items()} == {
+        "a": "correct", "b": "invalid_response", "c": "wrong", "d": "claim_answer_mismatch",
+        "e": "verified_but_wrong", "f": "refuted_wrong", "g": "refusal", "h": "infra_failed"}
+    assert bbh.regression_ok(graded, graded) == (True, "ok")
+    worse = {**graded, "a": {**graded["a"], "correct": False}}
+    assert not bbh.regression_ok(graded, worse)[0]
+    assert bbh.options_key(bbh.INCUMBENT) == "claims[incumbent]"
+    assert bbh.options_key({**bbh.INCUMBENT, "retries": 2}) == "claims[retries=2]"

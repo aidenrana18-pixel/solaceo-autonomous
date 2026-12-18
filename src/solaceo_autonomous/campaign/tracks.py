@@ -29,6 +29,7 @@ from types import ModuleType
 from typing import Any
 
 from . import (
+    bbh,
     clutrr,
     planbench_long,
     planbench_research,
@@ -316,6 +317,12 @@ class PlanBenchResearchTrack(PlanBenchPlanningTrack):
                                     for gr in GROUPS_EVAL}})
 
 
+# ------------------------------------------------------------------------------- BBH logic
+class BBHTrack(Track):
+    sources = ("bbh_dir",)
+    rating_cap = ProofWriterTrack.rating_cap  # Phase 2 stays capped until miniF2F is measured
+
+
 # ------------------------------------------------------------------------------------ CLUTRR
 class ClutrrTrack(Track):
     sources = ("clutrr_dir",)
@@ -379,5 +386,6 @@ def register(track: Track) -> Track:
 
 
 for _track in (ProofWriterTrack(proofwriter), QuixBugsTrack(quixbugs), PlanBenchWorldTrack(planbench_world),
-               PlanBenchLongTrack(planbench_long), PlanBenchResearchTrack(planbench_research), ClutrrTrack(clutrr)):
+               PlanBenchLongTrack(planbench_long), PlanBenchResearchTrack(planbench_research), ClutrrTrack(clutrr),
+               BBHTrack(bbh)):
     register(_track)
