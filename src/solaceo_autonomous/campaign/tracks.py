@@ -30,6 +30,7 @@ from types import ModuleType
 from typing import Any
 
 from . import (
+    arc_agi_2,
     bbh,
     bfcl,
     chartqa,
@@ -528,6 +529,22 @@ class ChartQATrack(Track):
             "scope": "charts only; broader multimodal ratings wait for verified evidence in other modalities"})
 
 
+# ------------------------------------------------------------------------------- ARC-AGI-2
+class ArcTrack(Track):
+    """Phase 10: programs run in the network-less worker during the candidate stage; grading
+    compares the two submitted attempts per test input with the hidden outputs."""
+
+    sources = ("arc_agi_2_dir",)
+
+    def run_unit(self, task_id, task, arm, options, call, *, prepared, root, node_source, run_cases):
+        return arc_agi_2.run_task(task, arm, options, call, prepared, root, run_cases)
+
+    def evaluate(self, ctx, state, groups, grades_all, categories, base, inc, frozen):
+        ev = super().evaluate(ctx, state, groups, grades_all, categories, base, inc, frozen)
+        ev.extra["human_reference"] = "average human test-taker 66% on the public evaluation set (ARC Prize)"
+        return ev
+
+
 # ---------------------------------------------------------------------------------- registry
 TRACKS: dict[str, Track] = {}
 
@@ -551,5 +568,5 @@ def register(track: Track) -> Track:
 for _track in (ProofWriterTrack(proofwriter), QuixBugsTrack(quixbugs), PlanBenchWorldTrack(planbench_world),
                PlanBenchLongTrack(planbench_long), PlanBenchResearchTrack(planbench_research), ClutrrTrack(clutrr),
                BBHTrack(bbh), MiniF2FTrack(minif2f), MMLUProTrack(mmlu_pro), BFCLTrack(bfcl),
-               ChartQATrack(chartqa)):
+               ChartQATrack(chartqa), ArcTrack(arc_agi_2)):
     register(_track)
