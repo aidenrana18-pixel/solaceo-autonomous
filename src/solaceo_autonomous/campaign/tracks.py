@@ -35,6 +35,7 @@ from . import (
     bfcl,
     chartqa,
     clutrr,
+    longmemeval,
     minif2f,
     mmlu_pro,
     planbench_long,
@@ -545,6 +546,39 @@ class ArcTrack(Track):
         return ev
 
 
+# ----------------------------------------------------------------------------- LongMemEval
+class LongMemEvalTrack(Track):
+    """Phase 4 memory half: beat the official BM25 retrieval baseline in both groups."""
+
+    sources = ("longmemeval_dir",)
+
+    def grade(self, ctx, answers, grader):
+        labels = read_json(grader / "labels.json")
+        ids = next(iter(answers.values()))
+        tasks = {t: r for rows in self.load_groups(read_json(ctx.root / "inputs" / self.name / "tasks.json")).values()
+                 for t, r in rows.items()}
+        return ctx.run_job(self.name, {"kind": "grade_track", "track": self.name,
+                                       "labels": {t: labels[t] for t in ids},
+                                       "corpus_sizes": {t: len(tasks[t]["sessions"]) for t in ids}, "answers": answers})
+
+    def evaluate(self, ctx, state, groups, grades_all, categories, base, inc, frozen):
+        from .runner import GROUPS_EVAL
+        means: dict[str, dict[str, dict[str, float]]] = {}
+        for gr in GROUPS_EVAL:
+            means[gr] = {}
+            for arm in sorted({base, frozen}):
+                rows = list(grades_all[gr][arm].values())
+                keys = sorted({k for g in rows for k in g["metrics"]})
+                means[gr][arm] = {k: round(sum(g["metrics"].get(k, 0.0) for g in rows) / len(rows), 6) for k in keys}
+        by_kind, _ = _by_kind(sorted({g["kind"] for gr in GROUPS_EVAL for g in grades_all[gr][frozen].values()}),
+                              grades_all, base, frozen)
+        regressions_ok = all(self.module.regression_ok(grades_all[gr][inc], grades_all[gr][frozen])[0]
+                             for gr in GROUPS_EVAL)
+        return Evaluation(rating.improvement_gate(groups, 0), regressions_ok, "improvement", {
+            "retrieval_metrics": means, "by_question_type": {k: v["groups"] for k, v in by_kind.items()},
+            "scope": "retrieval only; LongMemEval question answering (GPT-4o judge) not measured"})
+
+
 # ---------------------------------------------------------------------------------- registry
 TRACKS: dict[str, Track] = {}
 
@@ -568,5 +602,6 @@ def register(track: Track) -> Track:
 for _track in (ProofWriterTrack(proofwriter), QuixBugsTrack(quixbugs), PlanBenchWorldTrack(planbench_world),
                PlanBenchLongTrack(planbench_long), PlanBenchResearchTrack(planbench_research), ClutrrTrack(clutrr),
                BBHTrack(bbh), MiniF2FTrack(minif2f), MMLUProTrack(mmlu_pro), BFCLTrack(bfcl),
-               ChartQATrack(chartqa), ArcTrack(arc_agi_2)):
+               ChartQATrack(chartqa), ArcTrack(arc_agi_2),
+               LongMemEvalTrack(longmemeval)):
     register(_track)
