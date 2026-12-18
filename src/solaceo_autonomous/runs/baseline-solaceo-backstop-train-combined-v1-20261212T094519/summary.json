@@ -1,0 +1,21 @@
+{
+  "dataset_ids": [
+    "solaceo-backstop-train-combined-v1"
+  ],
+  "dataset_sha256": {
+    "solaceo-backstop-train-combined-v1": "8dafa5647af0fbbadd22c5c5e923482c7de304936417600763f4eaf6bf00df1b"
+  },
+  "development_metrics": {
+    "majority-class-v1": {
+      "accuracy": 0.41791,
+      "macro_f1": 0.073684
+    }
+  },
+  "evidence_type": "synthetic_development_summary_v1",
+  "experiment_id": "baseline-solaceo-backstop-train-combined-v1-20261212T094519",
+  "limitations": [
+    "Synthetic development data only.",
+    "A floor, not a model; says nothing about real conversations."
+  ],
+  "method": "Majority-class baseline on 'expected_route': always predicts 'none' (140/335 records). No training, no model, no network."
+}

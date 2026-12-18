@@ -1,0 +1,600 @@
+{
+  "model": "claude-haiku-5-5",
+  "n": 24,
+  "verified": {
+    "direct": 17,
+    "blind": 22,
+    "feedback": 22
+  },
+  "feedback_vs_blind": {
+    "a_only": 0,
+    "b_only": 0,
+    "exact_mcnemar_p": 1
+  },
+  "truncations": {
+    "first": 0,
+    "blind": 0,
+    "feedback": 0
+  },
+  "calls": {
+    "first": 24,
+    "blind": 9,
+    "feedback": 11
+  },
+  "spend_usd": 0.039303,
+  "tasks": [
+    {
+      "id": "algebra_amgm_sumasqdivbgeqsuma",
+      "arms": {
+        "direct": true,
+        "blind": true,
+        "feedback": true
+      },
+      "attempts": [
+        {
+          "arm": "first",
+          "error": null,
+          "verdict": "verified",
+          "proof": "obtain ⟨ha, hb, hc, hd⟩ := h₀; have h1 : a ^ 2 / b ≥ 2 * a - b := (by rw [ge_iff_le, le_div_iff₀ hb]; nlinarith [sq_nonneg (a - b)]); have h2 : b ^ 2 / c ≥ 2 * b - c := (by rw [ge_iff_le, le_div_iff₀ hc]; nlinarith [sq_nonneg (b - c)]); have h3 : c ^ 2 / d ≥ 2 * c - d := (by rw [ge_iff_le, le_div_iff₀ hd]; nlinarith [sq_nonneg (c - d)]); have h4 : d ^ 2 / a ≥ 2 * d - a := (by rw [ge_iff_le, le_div_iff₀ ha]; nlinarith [sq_nonneg (d - a)]); linarith",
+          "feedback": ""
+        }
+      ],
+      "spend_usd": 0.0004568
+    },
+    {
+      "id": "amc12b_2002_p7",
+      "arms": {
+        "direct": false,
+        "blind": true,
+        "feedback": true
+      },
+      "attempts": [
+        {
+          "arm": "first",
+          "error": null,
+          "verdict": "rejected",
+          "proof": "subst h₁; subst h₂; obtain ⟨ha, hb, hc⟩ := h₀; have h4 : (a + 1) * (a * (a + 2)) = (a + 1) * 24 := by nlinarith [h₃]; have key : a * (a + 2) = 24 := Nat.eq_of_mul_eq_mul_left (by omega) h4; have hle : a ≤ 4 := by nlinarith [key]; interval_cases a <;> norm_num at key ⊢",
+          "feedback": "Lean errors (the statement starts at line 5 of Proof.lean; your first tactic line is line 7):\nProof.lean:7:120: error: No goals to be solved\nProof.lean:6:73: error: unsolved goals\na : ℕ\nh₃ : a * (a + 1) * (a + 1 + 1) = 8 * (a + (a + 1) + (a + 1 + 1))\nha : 0 < a\nhb : 0 < a + 1\nhc : 0 < a + 1 + 1\nh4 : (a + 1) * (a * (a + 2)) = (a + 1) * 24\n⊢ a ^ 2 + ((a + 1) ^ 2 + (a + 1 + 1) ^ 2) = 77\n'evaluation_claim' depends on axioms: [propext, sorryAx]\n"
+        },
+        {
+          "arm": "blind",
+          "error": null,
+          "verdict": "verified",
+          "proof": "obtain ⟨ha, hb, hc⟩ := h₀\nsubst h₁\nsubst h₂\nhave h4 : (a + 1) * (a * (a + 2)) = (a + 1) * 24 := by nlinarith [h₃]\nhave h5 : a * (a + 2) = 24 := Nat.eq_of_mul_eq_mul_left (by omega) h4\nhave h6 : a ≤ 4 := by nlinarith\ninterval_cases a <;> simp_all",
+          "feedback": ""
+        },
+        {
+          "arm": "feedback",
+          "error": null,
+          "verdict": "rejected",
+          "proof": "subst h₁; subst h₂; obtain ⟨ha, hb, hc⟩ := h₀; have h4 : (a + 1) * (a * (a + 2)) = (a + 1) * 24 := (by nlinarith [h₃]); have key : a * (a + 2) = 24 := Nat.eq_of_mul_eq_mul_left (by omega) h4; have hle : a ≤ 4 := (by nlinarith [key]); interval_cases a <;> norm_num at key ⊢",
+          "feedback": "Lean errors (the statement starts at line 5 of Proof.lean; your first tactic line is line 7):\nProof.lean:7:257: error: No goals to be solved\nProof.lean:7:257: error: No goals to be solved\nProof.lean:7:257: error: No goals to be solved\n'evaluation_claim' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]\n"
+        },
+        {
+          "arm": "feedback",
+          "error": null,
+          "verdict": "verified",
+          "proof": "subst h₁; subst h₂; obtain ⟨ha, hb, hc⟩ := h₀; have h4 : (a + 1) * (a * (a + 2)) = (a + 1) * 24 := (by nlinarith [h₃]); have key : a * (a + 2) = 24 := Nat.eq_of_mul_eq_mul_left (by omega) h4; have hle : a ≤ 4 := (by nlinarith [key]); interval_cases a <;> simp_all",
+          "feedback": ""
+        }
+      ],
+      "spend_usd": 0.0026566
+    },
+    {
+      "id": "mathd_numbertheory_296",
+      "arms": {
+        "direct": true,
+        "blind": true,
+        "feedback": true
+      },
+      "attempts": [
+        {
+          "arm": "first",
+          "error": null,
+          "verdict": "verified",
+          "proof": "constructor\n· exact ⟨by norm_num, 16, by norm_num, 8, by norm_num⟩\n· rintro n ⟨hn, x, rfl, t, ht⟩\n  by_contra h\n  push_neg at h\n  have hx : x < 16 := by\n    by_contra hx\n    push_neg at hx\n    have : 16^3 ≤ x^3 := Nat.pow_le_pow_left hx 3\n    linarith\n  have ht' : t < 8 := by\n    by_contra h'\n    push_neg at h'\n    have : 8^4 ≤ t^4 := Nat.pow_le_pow_left h' 4\n    linarith\n  interval_cases x <;> interval_cases t <;> norm_num at *",
+          "feedback": ""
+        }
+      ],
+      "spend_usd": 0.000942
+    },
+    {
+      "id": "mathd_numbertheory_320",
+      "arms": {
+        "direct": true,
+        "blind": true,
+        "feedback": true
+      },
+      "attempts": [
+        {
+          "arm": "first",
+          "error": null,
+          "verdict": "verified",
+          "proof": "omega",
+          "feedback": ""
+        }
+      ],
+      "spend_usd": 0.0001665
+    },
+    {
+      "id": "mathd_algebra_342",
+      "arms": {
+        "direct": true,
+        "blind": true,
+        "feedback": true
+      },
+      "attempts": [
+        {
+          "arm": "first",
+          "error": null,
+          "verdict": "verified",
+          "proof": "norm_num [Finset.sum_range_succ] at h₀ h₁; linarith",
+          "feedback": ""
+        }
+      ],
+      "spend_usd": 0.0002197
+    },
+    {
+      "id": "amc12a_2002_p6",
+      "arms": {
+        "direct": true,
+        "blind": true,
+        "feedback": true
+      },
+      "attempts": [
+        {
+          "arm": "first",
+          "error": null,
+          "verdict": "verified",
+          "proof": "exact ⟨n + 1, by omega, 0, by simp⟩",
+          "feedback": ""
+        }
+      ],
+      "spend_usd": 0.000187
+    },
+    {
+      "id": "mathd_numbertheory_229",
+      "arms": {
+        "direct": true,
+        "blind": true,
+        "feedback": true
+      },
+      "attempts": [
+        {
+          "arm": "first",
+          "error": null,
+          "verdict": "verified",
+          "proof": "norm_num",
+          "feedback": ""
+        }
+      ],
+      "spend_usd": 3.68e-05
+    },
+    {
+      "id": "mathd_algebra_412",
+      "arms": {
+        "direct": true,
+        "blind": true,
+        "feedback": true
+      },
+      "attempts": [
+        {
+          "arm": "first",
+          "error": null,
+          "verdict": "verified",
+          "proof": "linarith",
+          "feedback": ""
+        }
+      ],
+      "spend_usd": 3.84e-05
+    },
+    {
+      "id": "mathd_algebra_484",
+      "arms": {
+        "direct": false,
+        "blind": true,
+        "feedback": true
+      },
+      "attempts": [
+        {
+          "arm": "first",
+          "error": null,
+          "verdict": "rejected",
+          "proof": "have h : Real.log 27 = 3 * Real.log 3 := by have h27 : (27:ℝ) = 3^3 := by norm_num\n  rw [h27, Real.log_pow] <;> norm_num\nhave h3 : Real.log 3 ≠ 0 := ne_of_gt (Real.log_pos (by norm_num))\nrw [h, mul_div_assoc, div_self h3, mul_one]",
+          "feedback": "Lean errors (the statement starts at line 5 of Proof.lean; your first tactic line is line 6):\nProof.lean:6:43: error: unsolved goals\nh27 : 27 = 3 ^ 3\n⊢ Real.log 27 = 3 * Real.log 3\nProof.lean:5:59: error: unsolved goals\nh : Real.log 27 = 3 * Real.log 3\n⊢ Real.log 27 / Real.log 3 = 3\nProof.lean:7:4: error: unexpected identifier; expected command\n'evaluation_claim' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]\n"
+        },
+        {
+          "arm": "blind",
+          "error": null,
+          "verdict": "verified",
+          "proof": "have h3 : (0:ℝ) < Real.log 3 := Real.log_pos (by norm_num)\nhave h : (27:ℝ) = 3^3 := by norm_num\nrw [h, Real.log_pow, mul_div_assoc, div_self h3.ne']\nnorm_num",
+          "feedback": ""
+        },
+        {
+          "arm": "feedback",
+          "error": null,
+          "verdict": "verified",
+          "proof": "have h : Real.log 27 = 3 * Real.log 3 := (by rw [show (27:ℝ) = 3^3 by norm_num, Real.log_pow] <;> norm_num); have h3 : Real.log 3 ≠ 0 := ne_of_gt (Real.log_pos (by norm_num)); rw [h, mul_div_assoc, div_self h3, mul_one]",
+          "feedback": ""
+        }
+      ],
+      "spend_usd": 0.0017363
+    },
+    {
+      "id": "mathd_numbertheory_345",
+      "arms": {
+        "direct": true,
+        "blind": true,
+        "feedback": true
+      },
+      "attempts": [
+        {
+          "arm": "first",
+          "error": null,
+          "verdict": "verified",
+          "proof": "norm_num",
+          "feedback": ""
+        }
+      ],
+      "spend_usd": 7.33e-05
+    },
+    {
+      "id": "numbertheory_3pow2pownm1mod2pownp3eq2pownp2",
+      "arms": {
+        "direct": true,
+        "blind": true,
+        "feedback": true
+      },
+      "attempts": [
+        {
+          "arm": "first",
+          "error": null,
+          "verdict": "verified",
+          "proof": "have key : ∀ n : ℕ, ∃ k : ℕ, 3 ^ 2 ^ (n + 1) = 2 ^ (n + 4) * k + 2 ^ (n + 3) + 1 := by\n  intro n\n  induction n with\n  | zero => exact ⟨0, by norm_num⟩\n  | succ m ih =>\n    obtain ⟨k, hk⟩ := ih\n    refine ⟨2 ^ (m + 1) * (2 * k + 1) ^ 2 + k, ?_⟩\n    rw [pow_succ 2 (m + 1), pow_mul, hk]\n    ring\nobtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩\nobtain ⟨k, hk⟩ := key m\nhave h1 : (2 ^ (m + 1 + 3) * k + 2 ^ (m + 1 + 2)) % 2 ^ (m + 1 + 3) = 2 ^ (m + 1 + 2) := by\n  rw [Nat.add_comm, Nat.add_mul_mod_self_left]\n  exact Nat.mod_eq_of_lt (by apply Nat.pow_lt_pow_right <;> omega)\nrw [hk, Nat.add_sub_cancel]\nexact h1",
+          "feedback": ""
+        }
+      ],
+      "spend_usd": 0.0021484
+    },
+    {
+      "id": "algebra_amgm_sum1toneqn_prod1tonleq1",
+      "arms": {
+        "direct": false,
+        "blind": true,
+        "feedback": true
+      },
+      "attempts": [
+        {
+          "arm": "first",
+          "error": null,
+          "verdict": "rejected",
+          "proof": "rcases Nat.eq_zero_or_pos n with rfl | hn; simp; have hn0 : (n:ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega); have h1 : ∑ x ∈ Finset.range n, (a x : ℝ) = n := (by have := congrArg (fun t : NNReal => (t:ℝ)) h₀; simpa [NNReal.coe_sum] using this); have key := Real.geom_mean_le_arith_mean_weighted (Finset.range n) (fun _ => (1:ℝ)/n) (fun x => (a x : ℝ)) (fun i _ => by positivity) (by rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]; field_simp) (fun i _ => by positivity); beta_reduce at key; have e : ∏ i ∈ Finset.range n, (a i:ℝ)^((1:ℝ)/n) = (∏ i ∈ Finset.range n, (a i:ℝ))^((1:ℝ)/n) := Real.finset_prod_rpow _ _ (fun i _ => by positivity) _; rw [e, ← Finset.mul_sum, h1] at key; have h2 : (1:ℝ)/n * n = 1 := by field_simp; rw [h2] at key; have hP : ∏ x ∈ Finset.range n, (a x : ℝ) ≤ 1 := (by by_contra hc; push_neg at hc; have := Real.one_lt_rpow hc (one_div_pos.mpr (by exact_mod_cast hn) : (0:ℝ) < (1:ℝ)/n); linarith); rw [← NNReal.coe_le_coe, NNReal.coe_prod, NNReal.coe_one]; exact hP",
+          "feedback": "Lean errors (the statement starts at line 5 of Proof.lean; your first tactic line is line 7):\nProof.lean:7:735: error: No goals to be solved\nProof.lean:6:76: error: unsolved goals\ncase inr\na : ℕ → NNReal\nn : ℕ\nh₀ : ∑ x ∈ Finset.range n, a x = ↑n\nhn : n > 0\nhn0 : ↑n ≠ 0\nh1 : ∑ x ∈ Finset.range n, ↑(a x) = ↑n\nkey : (∏ i ∈ Finset.range n, ↑(a i)) ^ (1 / ↑n) ≤ 1 / ↑n * ↑n\ne : ∏ i ∈ Finset.range n, ↑(a i) ^ (1 / ↑n) = (∏ i ∈ Finset.range n, ↑(a i)) ^ (1 / ↑n)\nh2 : 1 / ↑n * ↑n = 1\n⊢ ∏ x ∈ Finset.range n, a x ≤ 1\n'evaluation_claim' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]\n"
+        },
+        {
+          "arm": "blind",
+          "error": null,
+          "verdict": "verified",
+          "proof": "rcases Nat.eq_zero_or_pos n with h | hpos\n· subst h\n  simp\nhave hn : (0:ℝ) < n := by exact_mod_cast hpos\nhave hsum : ∑ x ∈ Finset.range n, (a x : ℝ) = n := by exact_mod_cast h₀\nhave key := Real.geom_mean_le_arith_mean (Finset.range n) (fun _ => (1:ℝ)) (fun x => (a x : ℝ)) (fun _ _ => zero_le_one) (by simp [hpos]) (fun x _ => (a x).2)\nsimp only [Real.rpow_one, one_mul, Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one, hsum, div_self hn.ne'] at key\nhave hP : 0 ≤ ∏ x ∈ Finset.range n, (a x : ℝ) := Finset.prod_nonneg (fun x _ => (a x).2)\nrw [Real.rpow_inv_le_iff_of_pos hP zero_le_one hn] at key\nhave hfin : (∏ x ∈ Finset.range n, (a x : ℝ)) ≤ 1 := by simpa using key\nexact_mod_cast hfin",
+          "feedback": ""
+        },
+        {
+          "arm": "feedback",
+          "error": null,
+          "verdict": "verified",
+          "proof": "rcases Nat.eq_zero_or_pos n with rfl | hn\n· simp\n· have hn0 : (n:ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)\n  have h1 : ∑ x ∈ Finset.range n, (a x : ℝ) = n := by\n    have := congrArg (fun t : NNReal => (t:ℝ)) h₀\n    simpa [NNReal.coe_sum] using this\n  have key := Real.geom_mean_le_arith_mean_weighted (Finset.range n) (fun _ => (1:ℝ)/n) (fun x => (a x : ℝ)) (fun i _ => by positivity) (by rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one_div_cancel hn0]) (fun i _ => by positivity)\n  beta_reduce at key\n  have e : ∏ i ∈ Finset.range n, (a i:ℝ)^((1:ℝ)/n) = (∏ i ∈ Finset.range n, (a i:ℝ))^((1:ℝ)/n) := Real.finset_prod_rpow _ _ (fun i _ => by positivity) _\n  rw [e, ← Finset.mul_sum, h1] at key\n  have h2 : (1:ℝ)/n * n = 1 := one_div_mul_cancel hn0\n  rw [h2] at key\n  have hP : ∏ x ∈ Finset.range n, (a x : ℝ) ≤ 1 := by\n    by_contra hc\n    push_neg at hc\n    have := Real.one_lt_rpow hc (one_div_pos.mpr (by exact_mod_cast hn) : (0:ℝ) < (1:ℝ)/n)\n    linarith\n  rw [← NNReal.coe_le_coe, NNReal.coe_prod, NNReal.coe_one]\n  exact hP",
+          "feedback": ""
+        }
+      ],
+      "spend_usd": 0.0066246
+    },
+    {
+      "id": "algebra_sqineq_at2malt1",
+      "arms": {
+        "direct": true,
+        "blind": true,
+        "feedback": true
+      },
+      "attempts": [
+        {
+          "arm": "first",
+          "error": null,
+          "verdict": "verified",
+          "proof": "nlinarith [sq_nonneg (a - 1)]",
+          "feedback": ""
+        }
+      ],
+      "spend_usd": 4.57e-05
+    },
+    {
+      "id": "mathd_numbertheory_175",
+      "arms": {
+        "direct": false,
+        "blind": false,
+        "feedback": false
+      },
+      "attempts": [
+        {
+          "arm": "first",
+          "error": null,
+          "verdict": "rejected",
+          "proof": "norm_num",
+          "feedback": "Lean errors (the statement starts at line 5 of Proof.lean; your first tactic line is line 6):\nProof.lean:5:48: error: unsolved goals\n⊢ 2 ^ 2010 % 10 = 4\n'evaluation_claim' depends on axioms: [propext, sorryAx]\n"
+        },
+        {
+          "arm": "blind",
+          "error": null,
+          "verdict": "rejected",
+          "proof": "norm_num",
+          "feedback": "Lean errors (the statement starts at line 5 of Proof.lean; your first tactic line is line 6):\nProof.lean:5:48: error: unsolved goals\n⊢ 2 ^ 2010 % 10 = 4\n'evaluation_claim' depends on axioms: [propext, sorryAx]\n"
+        },
+        {
+          "arm": "blind",
+          "error": null,
+          "verdict": "rejected",
+          "proof": "norm_num",
+          "feedback": "Lean errors (the statement starts at line 5 of Proof.lean; your first tactic line is line 6):\nProof.lean:5:48: error: unsolved goals\n⊢ 2 ^ 2010 % 10 = 4\n'evaluation_claim' depends on axioms: [propext, sorryAx]\n"
+        },
+        {
+          "arm": "feedback",
+          "error": null,
+          "verdict": "rejected",
+          "proof": "first | rfl | decide | norm_num",
+          "feedback": "Lean errors (the statement starts at line 5 of Proof.lean; your first tactic line is line 6):\nProof.lean:6:10: error: maximum recursion depth has been reached\nuse `set_option maxRecDepth <num>` to increase limit\nuse `set_option diagnostics true` to get diagnostic information\n'evaluation_claim' depends on axioms: [propext, sorryAx]\n"
+        },
+        {
+          "arm": "feedback",
+          "error": null,
+          "verdict": "rejected",
+          "proof": "norm_num [Nat.pow_mod]",
+          "feedback": "Lean errors (the statement starts at line 5 of Proof.lean; your first tactic line is line 6):\nProof.lean:5:48: error: unsolved goals\n⊢ (2 % 10) ^ 2010 % 10 = 4\n'evaluation_claim' depends on axioms: [propext, sorryAx]\n"
+        }
+      ],
+      "spend_usd": 0.0007203
+    },
+    {
+      "id": "imo_1981_p6",
+      "arms": {
+        "direct": true,
+        "blind": true,
+        "feedback": true
+      },
+      "attempts": [
+        {
+          "arm": "first",
+          "error": null,
+          "verdict": "verified",
+          "proof": "have h1 : ∀ y, f 1 y = y + 2 := by\n  intro y\n  induction y with\n  | zero =>\n    have a : f 1 0 = f 0 1 := h₁ 0\n    have b := h₀ 1\n    omega\n  | succ n ih =>\n    have a : f 1 (n+1) = f 0 (f 1 n) := h₂ 0 n\n    have b := h₀ (f 1 n)\n    omega\nhave h2 : ∀ y, f 2 y = 2 * y + 3 := by\n  intro y\n  induction y with\n  | zero =>\n    have a : f 2 0 = f 1 1 := h₁ 1\n    have b := h1 1\n    omega\n  | succ n ih =>\n    have a : f 2 (n+1) = f 1 (f 2 n) := h₂ 1 n\n    have b := h1 (f 2 n)\n    omega\nhave h3 : ∀ y, f 3 y + 3 = 2 ^ (y + 3) := by\n  intro y\n  induction y with\n  | zero =>\n    have a : f 3 0 = f 2 1 := h₁ 2\n    have b := h2 1\n    rw [show (2:ℕ) ^ (0 + 3) = 8 by norm_num]\n    omega\n  | succ n ih =>\n    have a : f 3 (n+1) = f 2 (f 3 n) := h₂ 2 n\n    have b := h2 (f 3 n)\n    have c : (2:ℕ) ^ (n + 1 + 3) = 2 * 2 ^ (n + 3) := by ring\n    rw [c]\n    omega\nintro y\nhave a : f 4 (y+1) = f 3 (f 4 y) := h₂ 3 y\nhave b := h3 (f 4 y)\nrw [a]\nomega",
+          "feedback": ""
+        }
+      ],
+      "spend_usd": 0.0017431
+    },
+    {
+      "id": "mathd_algebra_17",
+      "arms": {
+        "direct": true,
+        "blind": true,
+        "feedback": true
+      },
+      "attempts": [
+        {
+          "arm": "first",
+          "error": null,
+          "verdict": "verified",
+          "proof": "have h16 : Real.sqrt 16 = 4 := by\n  rw [show (16:ℝ) = 4^2 by norm_num]\n  exact Real.sqrt_sq (by norm_num)\nhave hs : Real.sqrt (16 + 16*a) = 4 * Real.sqrt (1+a) := by\n  rw [show (16:ℝ) + 16*a = 16*(1+a) by ring, Real.sqrt_mul (by norm_num), h16]\nhave h4 : Real.sqrt (4 + Real.sqrt (16+16*a)) = 2 * Real.sqrt (1 + Real.sqrt (1+a)) := by\n  rw [hs, show (4:ℝ) + 4 * Real.sqrt (1+a) = 2^2 * (1 + Real.sqrt (1+a)) by ring, Real.sqrt_mul (by norm_num), Real.sqrt_sq (by norm_num)]\nrw [h4] at h₀\nhave h1 : Real.sqrt (1 + Real.sqrt (1+a)) = 2 := by linarith\nhave h2 : 1 + Real.sqrt (1+a) = 4 := by\n  have hh := Real.sq_sqrt (show (0:ℝ) ≤ 1 + Real.sqrt (1+a) by linarith [Real.sqrt_nonneg (1+a)])\n  rw [h1] at hh\n  linarith\nhave h3 : Real.sqrt (1+a) = 3 := by linarith\nhave h5 : 0 < 1 + a := by\n  by_contra hc\n  push_neg at hc\n  have := Real.sqrt_eq_zero'.mpr hc\n  linarith\nhave h6 := Real.sq_sqrt h5.le\nrw [h3] at h6\nlinarith",
+          "feedback": ""
+        }
+      ],
+      "spend_usd": 0.0013806
+    },
+    {
+      "id": "mathd_numbertheory_150",
+      "arms": {
+        "direct": true,
+        "blind": true,
+        "feedback": true
+      },
+      "attempts": [
+        {
+          "arm": "first",
+          "error": null,
+          "verdict": "verified",
+          "proof": "refine ⟨by norm_num, fun n hn => ?_⟩; by_contra h; push_neg at h; interval_cases n <;> norm_num at hn",
+          "feedback": ""
+        }
+      ],
+      "spend_usd": 0.0006473
+    },
+    {
+      "id": "mathd_numbertheory_233",
+      "arms": {
+        "direct": true,
+        "blind": true,
+        "feedback": true
+      },
+      "attempts": [
+        {
+          "arm": "first",
+          "error": null,
+          "verdict": "verified",
+          "proof": "subst h₀\nhave h1 : (24 : ZMod (11^2)) * 116 = 1 := by decide\nhave h2 : ((24:ℕ) : ZMod (11^2)) * ((24:ℕ) : ZMod (11^2))⁻¹ = 1 := ZMod.coe_mul_inv_eq_one 24 (by norm_num)\nsimp only [Nat.cast_ofNat] at h2\nlinear_combination 116 * h2 - (24 : ZMod (11^2))⁻¹ * h1",
+          "feedback": ""
+        }
+      ],
+      "spend_usd": 0.0013534
+    },
+    {
+      "id": "amc12a_2021_p9",
+      "arms": {
+        "direct": true,
+        "blind": true,
+        "feedback": true
+      },
+      "attempts": [
+        {
+          "arm": "first",
+          "error": null,
+          "verdict": "verified",
+          "proof": "norm_num [Finset.prod_range_succ, Finset.prod_range_zero]",
+          "feedback": ""
+        }
+      ],
+      "spend_usd": 0.000185
+    },
+    {
+      "id": "mathd_numbertheory_341",
+      "arms": {
+        "direct": true,
+        "blind": true,
+        "feedback": true
+      },
+      "attempts": [
+        {
+          "arm": "first",
+          "error": null,
+          "verdict": "verified",
+          "proof": "have h2 : (5:ℕ) ^ 100 % 1000 = 625 := by norm_num\nrw [h2] at h₁\nhave h3 : Nat.digits 10 625 = [5, 2, 6] := by norm_num\nrw [h3] at h₁\nsimp at h₁\nomega",
+          "feedback": ""
+        }
+      ],
+      "spend_usd": 0.0005968
+    },
+    {
+      "id": "mathd_algebra_148",
+      "arms": {
+        "direct": true,
+        "blind": true,
+        "feedback": true
+      },
+      "attempts": [
+        {
+          "arm": "first",
+          "error": null,
+          "verdict": "verified",
+          "proof": "rw [h₀] at h₁; norm_num at h₁; linarith",
+          "feedback": ""
+        }
+      ],
+      "spend_usd": 0.000189
+    },
+    {
+      "id": "imo_1997_p5",
+      "arms": {
+        "direct": false,
+        "blind": false,
+        "feedback": false
+      },
+      "attempts": [
+        {
+          "arm": "first",
+          "error": null,
+          "verdict": "rejected",
+          "proof": "-- Unverified: I could not complete a checked proof of this IMO 1997 P5 formalization. The attempt below is a sketch of the set-extensionality setup and the easy reverse direction, and the forward direction (the hard number-theoretic step) is not closed, so this will likely not compile. ext ⟨x, y⟩; simp only [Set.mem_setOf_eq, Set.mem_insert_iff, Set.mem_singleton_iff, Prod.mk.injEq]; constructor; · rintro ⟨⟨hx, hy⟩, h⟩; sorry_placeholder_not_valid; · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> norm_num",
+          "feedback": "The proof uses the forbidden token '--'; tactics only."
+        },
+        {
+          "arm": "blind",
+          "error": null,
+          "verdict": "rejected",
+          "proof": "ext ⟨x, y⟩ simp only [Set.mem_setOf_eq, Set.mem_insert_iff, Set.mem_singleton_iff, Prod.mk.injEq] constructor · rintro ⟨x, y, ⟨hx, hy⟩, h⟩ rcases Nat.lt_or_ge x 2 with hx2 | hx2 · interval_cases x · simp at h have : y = 1 := by have := Nat.pow_eq_one.mp h.symm simpa using this simp [this] · have hy2 : 2 ≤ y := by by_contra hc push_neg at hc interval_cases y · simp at h · simp at h omega · have hxy : x ^ y ^ 2 = y ^ x := h have hcop := Nat.Coprime.pow_left (y ^ 2) (Nat.Coprime.refl x) sorry · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> refine ⟨1, 1, ?_, ?_⟩ <;> norm_num",
+          "feedback": "The proof uses the forbidden token 'sorry'; tactics only."
+        },
+        {
+          "arm": "blind",
+          "error": null,
+          "verdict": "rejected",
+          "proof": "ext ⟨a, b⟩\nsimp only [Set.mem_setOf_eq, Set.mem_insert_iff, Set.mem_singleton_iff, Prod.mk.injEq]\nconstructor\n· rintro ⟨x, y, ⟨hx, hy⟩, h, rfl, rfl⟩\n  have key : x = 1 ∧ y = 1 ∨ x = 16 ∧ y = 2 ∨ x = 27 ∧ y = 3 := by\n    sorry\n  rcases key with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp\n· rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)\n  · exact ⟨1, 1, ⟨by norm_num, by norm_num⟩, by norm_num, rfl, rfl⟩\n  · exact ⟨16, 2, ⟨by norm_num, by norm_num⟩, by norm_num, rfl, rfl⟩\n  · exact ⟨27, 3, ⟨by norm_num, by norm_num⟩, by norm_num, rfl, rfl⟩",
+          "feedback": "The proof uses the forbidden token 'sorry'; tactics only."
+        },
+        {
+          "arm": "feedback",
+          "error": null,
+          "verdict": "rejected",
+          "proof": "ext ⟨x, y⟩ simp only [Set.mem_setOf_eq, Set.mem_insert_iff, Set.mem_singleton_iff, Prod.mk.injEq] constructor · rintro ⟨⟨hx, hy⟩, h⟩ exact absurd h (by intro h'; exact absurd h' (by intro h''; exact absurd h'' (by omega))) · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> norm_num",
+          "feedback": "Lean errors (the statement starts at line 5 of Proof.lean; your first tactic line is line 8):\nProof.lean:7:38: error: unsolved goals\ncase h\nx y : ℕ\n⊢ (x, y) ∈ {x | ∃ x_1 y, ∃ (_ : 0 < x_1 ∧ 0 < y) (_ : x_1 ^ y ^ 2 = y ^ x_1), (x_1, y) = x} ↔\n    (x, y) ∈ {(1, 1), (16, 2), (27, 3)}\nProof.lean:8:23: error: unexpected token '['; expected command\n'evaluation_claim' depends on axioms: [propext, sorryAx, Quot.sound]\n"
+        },
+        {
+          "arm": "feedback",
+          "error": null,
+          "verdict": "rejected",
+          "proof": "ext ⟨x, y⟩\nsimp only [Set.mem_setOf_eq, Set.mem_insert_iff, Set.mem_singleton_iff, Prod.mk.injEq]\nconstructor\n· rintro ⟨a, b, ⟨⟨ha, hb⟩, h⟩, hab⟩\n  obtain ⟨rfl, rfl⟩ := Prod.mk.inj hab\n  rcases Nat.lt_or_ge a 2 with h1 | h1\n  · have ha1 : a = 1 := by omega\n    subst ha1\n    simp at h\n    left\n    exact ⟨rfl, by omega⟩\n  · have hb2 : 2 ≤ b := by\n      rcases Nat.lt_or_ge b 2 with h2 | h2\n      · have hb1 : b = 1 := by omega\n        subst hb1\n        simp at h\n        omega\n      · exact h2\n    exfalso\n    have hpos : 0 < a := by omega\n    have key : a ^ (b ^ 2) ≠ b ^ a := by\n      intro e\n      have := Nat.pow_lt_pow_left (show a < b ^ 2 from by nlinarith) (show b ≠ 0 by omega)\n      omega\n    exact key h\n· rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> norm_num",
+          "feedback": "Lean errors (the statement starts at line 5 of Proof.lean; your first tactic line is line 8):\nProof.lean:12:37: error: Application type mismatch: The argument\n  hab\nhas type\n  ∃ (_ : Nat.succ 0 ^ b ^ 2 = b ^ Nat.succ 0), Nat.succ 0 = x ∧ b = y\nbut is expected to have type\n  (?m.194, ?m.195) = (?m.196, ?m.197)\nin the application\n  Prod.mk.inj hab\nProof.lean:12:12: error: Tactic `subst` failed: invalid equality proof, it is not of the form (x = t) or (t = x)\n  ?m.194 = ?m.196\n\ncase h.mp.refl\nx y b : ℕ\nh : 0 < b\nhab : ∃ (_ : Nat.succ 0 ^ b ^ 2 = b ^ Nat.succ 0), Nat.succ 0 = x ∧ b = y\nleft✝ : ?m.194 = ?m.196\nright✝ : ?m.195 = ?m.197\n⊢ x = 1 ∧ y = 1 ∨ x = 16 ∧ y = 2 ∨ x = 27 ∧ y = 3\n'evaluation_claim' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]\n"
+        }
+      ],
+      "spend_usd": 0.0058671
+    },
+    {
+      "id": "mathd_algebra_392",
+      "arms": {
+        "direct": false,
+        "blind": true,
+        "feedback": true
+      },
+      "attempts": [
+        {
+          "arm": "first",
+          "error": null,
+          "verdict": "rejected",
+          "proof": "have h3 : 3 * (n:ℤ)^2 = 12288 := by linear_combination h₁\nhave h4 : ((n:ℤ) - 64) * ((n:ℤ) + 64) = 0 := by linear_combination h3 / 3\nhave h5 : (n:ℤ) = 64 := by\n  rcases mul_eq_zero.mp h4 with h | h <;> omega\nrw [h5]\nnorm_num",
+          "feedback": "Lean errors (the statement starts at line 5 of Proof.lean; your first tactic line is line 8):\nProof.lean:9:50: error: ring failed, ring expressions not equal\nn : ℕ\nh₀ : Even n\nh₁ : (↑n - 2) ^ 2 + ↑n ^ 2 + (↑n + 2) ^ 2 = 12296\nh3 : 3 * ↑n ^ 2 = 12288\n⊢ ↑n ^ 2 - 3 * ↑n ^ 2 / 3 = 0\n'evaluation_claim' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]\n"
+        },
+        {
+          "arm": "blind",
+          "error": null,
+          "verdict": "verified",
+          "proof": "have hn : (0:ℤ) ≤ (n:ℤ) := by positivity\nhave h2 : (n:ℤ)^2 = 4096 := by nlinarith\nhave h4 : ((n:ℤ) - 64) * ((n:ℤ) + 64) = 0 := by linear_combination h2\nhave h3 : (n:ℤ) = 64 := by\n  rcases mul_eq_zero.mp h4 with h | h\n  · linarith\n  · linarith\nrw [h3]\nnorm_num",
+          "feedback": ""
+        },
+        {
+          "arm": "feedback",
+          "error": null,
+          "verdict": "rejected",
+          "proof": "have h3 : 3 * (n:ℤ)^2 = 12288 := by linear_combination h₁\n  have h4 : (n:ℤ)^2 = 4096 := by linarith\n  have h5 : ((n:ℤ) - 64) * ((n:ℤ) + 64) = 0 := by linear_combination h4\n  have h6 : (n:ℤ) = 64 := by\n    rcases mul_eq_zero.mp h5 with h | h <;> omega\n  rw [h6]\n  norm_num",
+          "feedback": "Lean errors (the statement starts at line 5 of Proof.lean; your first tactic line is line 8):\nProof.lean:7:50: error: unsolved goals\nn : ℕ\nh₀ : Even n\nh₁ : (↑n - 2) ^ 2 + ↑n ^ 2 + (↑n + 2) ^ 2 = 12296\nh3 : 3 * ↑n ^ 2 = 12288\n⊢ (↑n - 2) * ↑n * (↑n + 2) / 8 = 32736\nProof.lean:9:4: error: unexpected token 'have'; expected command\n'evaluation_claim' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]\n"
+        },
+        {
+          "arm": "feedback",
+          "error": null,
+          "verdict": "verified",
+          "proof": "have h3 : 3 * (n:ℤ)^2 = 12288 := (by linear_combination h₁); have h4 : (n:ℤ)^2 = 4096 := (by linarith); have h5 : (n:ℤ) = 64 := (by nlinarith [sq_nonneg ((n:ℤ) - 64), sq_nonneg ((n:ℤ) + 64), (Int.natCast_nonneg n)]); rw [h5]; norm_num",
+          "feedback": ""
+        }
+      ],
+      "spend_usd": 0.0030643
+    },
+    {
+      "id": "mathd_algebra_142",
+      "arms": {
+        "direct": false,
+        "blind": true,
+        "feedback": true
+      },
+      "attempts": [
+        {
+          "arm": "first",
+          "error": "PlannerError",
+          "verdict": "empty",
+          "proof": "",
+          "feedback": "No proof was returned."
+        },
+        {
+          "arm": "blind",
+          "error": null,
+          "verdict": "verified",
+          "proof": "linarith",
+          "feedback": ""
+        },
+        {
+          "arm": "feedback",
+          "error": null,
+          "verdict": "verified",
+          "proof": "linarith",
+          "feedback": ""
+        }
+      ],
+      "spend_usd": 0.0082238
+    }
+  ],
+  "study_sha256": "32bd7f1008c37dc4b2fc21d0bdf832a71bb8d8a42c7cd41fc119fe2a622f24e1"
+}
