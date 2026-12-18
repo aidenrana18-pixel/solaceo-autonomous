@@ -61,7 +61,8 @@ class ClaudeModel:
                  images: list[tuple[str, str]] | None = None) -> Reply:
         provider = ClaudeCodingProvider(self._key, self.model_id, run_budget_usd=Decimal("0.50"))
         try:
-            text = provider.complete_json_text(prompt, schema, max_tokens=max_tokens, images=images)
+            extra = {"images": images} if images else {}
+            text = provider.complete_json_text(prompt, schema, max_tokens=max_tokens, **extra)
         except PlannerError as exc:
             detail = str(exc)
             if "output limit" in detail:
