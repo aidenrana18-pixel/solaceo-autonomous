@@ -80,12 +80,15 @@ def context(args, manifest) -> runner.Context:
     budget = Budget.load(args.dir / "execution.json", caps)
     root = args.dir
     for track in caps:  # restore spend already recorded, so a resume cannot spend a cap twice
-        path = root / "receipts" / f"{track}.jsonl"
-        if path.exists():
-            from decimal import Decimal
+        from decimal import Decimal
 
-            from solaceo_autonomous.campaign.receipts import ReceiptStore
-            spent = sum((Decimal(r["resources"]["usd"]) for r in ReceiptStore(path).rows()), Decimal(0))
+        from solaceo_autonomous.campaign.receipts import ReceiptStore
+        spent = Decimal(0)
+        for name in (f"{track}.jsonl", f"{track}.infra_retried.jsonl"):  # retried receipts still spent money
+            path = root / "receipts" / name
+            if path.exists():
+                spent += sum((Decimal(r["resources"]["usd"]) for r in ReceiptStore(path).rows()), Decimal(0))
+        if spent:
             budget.restore(track, spent, Decimal(0))
     return runner.Context(root=root, manifest=manifest, model=model, backend=select_backend(args.backend),
                           budget=budget, workers=args.workers, val_binary=args.val_binary)
@@ -93,7 +96,7 @@ def context(args, manifest) -> runner.Context:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("action", choices=("freeze", "run", "verify", "status"))
+    parser.add_argument("action", choices=("freeze", "run", "verify", "status", "retry-infra"))
     parser.add_argument("dir", type=Path)
     parser.add_argument("--name", default="campaign-1")
     parser.add_argument("--seed", type=int)
@@ -111,6 +114,7 @@ def main() -> None:
     parser.add_argument("--backend", choices=("auto", "linux", "modal"), default="auto")
     parser.add_argument("--tracks", default="proofwriter,quixbugs")
     parser.add_argument("--workers", type=int, default=8)
+    parser.add_argument("--reason", help="retry-infra: why the owner approved the intervention")
     args = parser.parse_args()
 
     if args.action == "freeze":
@@ -128,6 +132,12 @@ def main() -> None:
         print(json.dumps({"manifest": str(args.dir / "manifest.json"), "tracks": sorted(manifest["tracks"])}))
         return
     manifest = read_json(args.dir / "manifest.json")
+    if args.action == "retry-infra":
+        if not args.reason:
+            parser.error("retry-infra needs --reason (an owner-approved intervention)")
+        print(json.dumps([runner.retry_infra_failures(args.dir, t, reason=args.reason)
+                          for t in args.tracks.split(",") if t in manifest["tracks"]], indent=2))
+        return
     if args.action == "status":
         states = {t: read_json(p) for t in manifest["tracks"] if (p := args.dir / "state" / f"{t}.json").exists()}
         print(json.dumps({t: {k: s.get(k) for k in ("state", "stage", "reason", "frozen")} for t, s in states.items()},

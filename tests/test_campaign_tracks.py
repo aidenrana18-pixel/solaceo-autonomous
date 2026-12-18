@@ -510,3 +510,39 @@ def test_minif2f_run_task_portfolio_feedback_and_failures():
     assert [e.get("error") for e in out["log"]] == ["output_limit", "invalid_response", None]
     assert minif2f.run_task(task, "direct", {}, model([ModelFailure("refusal")]), checks)["error_note"] == "refusal"
     assert minif2f.check_job([])["needs"] == "lean"
+
+
+def test_retry_infra_failures_reruns_only_those_tasks_and_counts_an_intervention(tmp_path, minif2f_source):
+    from solaceo_autonomous.campaign.core import InfraError
+    root = tmp_path / "c"
+    backend = InProcessBackend()
+    caps = {"minif2f": {"paid_usd": "1", "modal_usd": "1"}}
+    manifest = runner.freeze_campaign(
+        root, name="mf", seed=4, proofwriter_archive=None, quixbugs_repo=None, original_manifest=None,
+        run_job=lambda j: backend.run(j, 60)[0], model_id="claude-haiku-5-5", track_caps=caps,
+        sizes={"minif2f": {"dev": 3, "A": 5, "B": 5}}, extra_sources={"minif2f_test_lean": minif2f_source})
+    outage = {"on": True}
+
+    def flaky(prompt, schema):
+        if outage["on"] and "thm_" in prompt and "Your previous" not in prompt and not prompt.startswith("x"):
+            import re
+            name = re.search(r"theorem (thm_\d+)", prompt).group(1)
+            if name in flaky.down:
+                raise InfraError("URLError: DNS")
+        return _minif2f_model(prompt, schema)
+
+    ctx = runner.Context(root=root, manifest=manifest, model=ScriptedModel(flaky, model_id="claude-haiku-5-5"),
+                         backend=backend, budget=Budget({}, caps), workers=1)
+    a_tasks = sorted(json.loads((root / "inputs/minif2f/tasks.json").read_text())["groups"]["A"].values(),
+                     key=lambda t: t["name"])
+    flaky.down = {a_tasks[0]["name"], a_tasks[1]["name"]}
+    first = runner.run_campaign(ctx, ["minif2f"])["tracks"]["minif2f"]
+    assert first["categories"]["A"][first["frozen_arm"]]["infra_failed"] == 2
+    assert runner.retry_infra_failures(root, "minif2f", reason="test")["moved"] >= 2
+    assert runner.retry_infra_failures(root, "minif2f", reason="again")["moved"] == 0
+    outage["on"] = False
+    report = runner.run_campaign(ctx, ["minif2f"])
+    again = report["tracks"]["minif2f"]
+    assert again["categories"]["A"][again["frozen_arm"]].get("infra_failed", 0) == 0
+    assert report["interventions"] == 1
+    assert (root / "receipts/minif2f.infra_retried.jsonl").exists()

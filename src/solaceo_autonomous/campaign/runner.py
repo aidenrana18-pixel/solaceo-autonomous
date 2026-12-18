@@ -528,6 +528,33 @@ def _operation(root: Path, kind: str, detail: dict[str, Any]) -> None:
                                  "manual": False, **detail}) + "\n")
 
 
+def retry_infra_failures(root: Path, track: str, *, reason: str) -> dict[str, Any]:
+    """Owner-approved intervention: put a track's infra_failed task receipts aside so the next
+    ``run`` attempts those tasks again. The removed receipts are kept (with their spend) in
+    ``receipts/<track>.infra_retried.jsonl`` and the intervention is logged as manual, so the
+    report counts it and no 10/10 can be claimed for the run."""
+    path = Path(root) / "receipts" / f"{track}.jsonl"
+    kept, moved = [], []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        try:
+            row = json.loads(line)
+        except ValueError:
+            kept.append(line)
+            continue
+        (moved if row.get("stage") == "run" and row.get("state") == "infra_failed" else kept).append(line)
+    if not moved:
+        return {"track": track, "moved": 0}
+    archive = path.with_name(f"{track}.infra_retried.jsonl")
+    with archive.open("a", encoding="utf-8") as stream:
+        stream.write("".join(line + "\n" for line in moved))
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text("".join(line + "\n" for line in kept), encoding="utf-8")
+    os.replace(tmp, path)
+    tasks = sorted(f"{r['group']}/{r['arm']}/{r['task']}" for r in map(json.loads, moved))
+    _operation(Path(root), "retry_infra", {"manual": True, "track": track, "reason": reason, "tasks": tasks})
+    return {"track": track, "moved": len(moved), "tasks": tasks, "archive": str(archive)}
+
+
 def interventions(root: Path) -> dict[str, int]:
     path = root / "state" / "operations.jsonl"
     rows = [json.loads(l) for l in path.read_text().splitlines()] if path.exists() else []
