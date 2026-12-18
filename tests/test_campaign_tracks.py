@@ -195,3 +195,65 @@ def test_freeze_adapters_refuse_missing_sources(tmp_path):
         tracks.TRACKS["proofwriter"].freeze({"proofwriter_archive": tmp_path}, tmp_path, tmp_path, 1, None, None)
     with pytest.raises(CampaignError, match="VAL binary"):
         tracks.TRACKS["planbench_world"].freeze({"planbench_repo": tmp_path}, tmp_path, tmp_path, 1, None, None)
+
+
+def _clutrr_call(chains, relation="grandmother", fail=False):
+    """Scripted model: extraction replies come from ``chains`` in turn; composition answers ``relation``."""
+    from solaceo_autonomous.campaign.providers import ModelFailure
+    replies = iter(chains)
+
+    def call(prompt, schema, max_tokens):
+        if fail:
+            raise ModelFailure("refusal")
+        if "chain" in schema["properties"]:
+            reply = next(replies)
+            return reply if isinstance(reply, str) else json.dumps({"chain": reply})
+        return relation if relation == "not json" else json.dumps({"relation": relation})
+    return call
+
+
+def test_clutrr_run_task_paths():
+    from solaceo_autonomous.campaign import clutrr
+    task = {"story": "s", "people": ["Ann", "Bo"]}
+    memory = {"memory": {"rules": {"mother|mother": {"grandmother": 3}}}}
+    inc = dict(clutrr.INCUMBENT)
+    run = clutrr.run_task
+    assert run(task, "reset", inc, _clutrr_call([["mother", "mother"]]), None, Path(".")) == {
+        "chain": ["mother", "mother"], "answer": "grandmother"}
+    assert run(task, "reset", inc, _clutrr_call(["not json"]), None, Path("."))["error"] == "invalid_response"
+    assert run(task, "reset", inc, _clutrr_call([["mother", "mother"]], "not json"), None, Path("."))[
+        "error"] == "invalid_response"
+    assert run(task, "reset", inc, _clutrr_call([], fail=True), None, Path(".")) == {"error": "refusal"}
+    assert run(task, "x", inc, _clutrr_call([["mother", "mother"]]), None, Path("."))["error"] == "memory_missing"
+    assert run(task, "x", inc, _clutrr_call([["mother", "mother"]]), memory, Path("."))["answer"] == "grandmother"
+    stuck = run(task, "x", inc, _clutrr_call([["son", "wife"]]), memory, Path("."))
+    assert stuck["error"] == "unknown_rule" and stuck["stuck_at"] == ["son", "wife"]
+    fb = {**inc, "fallback": True}
+    assert run(task, "x", fb, _clutrr_call([["son", "wife"]], "daughter-in-law"), memory, Path("."))[
+        "answer"] == "daughter-in-law"
+    assert run(task, "x", fb, _clutrr_call([["son", "wife"]], "not json"), memory, Path("."))[
+        "error"] == "invalid_response"
+    vote = {**inc, "validate_extraction": True}
+    agree = _clutrr_call([["mother", "mother"], ["mother", "mother"]])
+    assert run(task, "x", vote, agree, memory, Path("."))["answer"] == "grandmother"
+    split = _clutrr_call([["mother", "mother"], ["son"], ["mother", "mother"]])
+    assert run(task, "x", vote, split, memory, Path("."))["chain"] == ["mother", "mother"]
+    none = _clutrr_call(["bad", ["nephew"], "bad"])  # nephew is not an edge word
+    assert run(task, "x", vote, none, memory, Path("."))["error"] == "invalid_response"
+
+
+def test_clutrr_grading_categories_and_regression_check():
+    from solaceo_autonomous.campaign import clutrr
+    label = {"target": "grandmother", "chain": ["mother", "mother"], "kind": "long", "k": 2}
+    answers = {"t1": {"answer": "grandmother", "chain": ["mother", "mother"]},
+               "t2": {"answer": "aunt", "chain": ["mother", "mother"]},
+               "t3": {"answer": "grandmother", "chain": ["mother"]},
+               "t4": {"error": "unknown_rule"}, "t5": {"state": "infra_failed"}}
+    graded = clutrr.grade_in_worker({"labels": dict.fromkeys(answers, label), "answers": {"arm": answers}})["arm"]
+    assert {t: g["category"] for t, g in graded.items()} == {
+        "t1": "correct", "t2": "wrong_composition", "t3": "wrong_extraction", "t4": "unknown_rule",
+        "t5": "infra_failed"}
+    assert clutrr.exposure_strings({}) == {}
+    assert clutrr.regression_ok(graded, graded) == (True, "ok")
+    worse = {**graded, "t1": {**graded["t1"], "correct": False}}
+    assert clutrr.regression_ok(graded, worse) == (False, "long accuracy fell 1->0")
