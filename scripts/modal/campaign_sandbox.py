@@ -9,7 +9,12 @@ from pathlib import Path
 import modal
 
 app = modal.App("solaceo-campaign-sandbox")
-image = modal.Image.debian_slim(python_version="3.12")
+VAL_REVISION = "3c7a1f330bdab0ba28a4762bb45c3f06c27fb6d4"  # the validator pinned in the campaign manifests
+image = (modal.Image.debian_slim(python_version="3.12")
+         .apt_install("git", "cmake", "g++", "make")
+         .run_commands(f"git clone -q https://github.com/KCL-Planning/VAL /opt/VAL && cd /opt/VAL && "
+                       f"git checkout -q {VAL_REVISION} && echo {VAL_REVISION} > /opt/VAL/REVISION && "
+                       "mkdir build && cd build && cmake .. -DCMAKE_BUILD_TYPE=Release > /dev/null && make -j4 Validate"))
 if modal.is_local():
     ROOT = Path(__file__).resolve().parents[2]
     image = image.add_local_dir(ROOT / "src" / "solaceo_autonomous", "/study/src/solaceo_autonomous",

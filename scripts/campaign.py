@@ -30,13 +30,31 @@ from solaceo_autonomous.campaign.providers import (
 from solaceo_autonomous.campaign.sandbox import select_backend
 
 DEFAULT_CAPS = {"proofwriter": {"paid_usd": "3.00", "modal_usd": "1.00"},
-                "quixbugs": {"paid_usd": "3.00", "modal_usd": "2.00"}}
+                "quixbugs": {"paid_usd": "3.00", "modal_usd": "2.00"},
+                "planbench_world": {"paid_usd": "3.00", "modal_usd": "1.00"},
+                "planbench_long": {"paid_usd": "3.00", "modal_usd": "2.00"},
+                "planbench_research": {"paid_usd": "3.00", "modal_usd": "2.00"},
+                "clutrr": {"paid_usd": "3.00", "modal_usd": "1.00"}}
 FENCE = re.compile(r"```python\n(.*?)\n```", re.DOTALL)
 
 
 def scripted_response(prompt: str, schema: dict) -> dict:
     """Integration stand-in: fixed labels, a trivial formalization, or the program unchanged."""
     props = schema.get("properties", {})
+    if "actions" in props:
+        return {"actions": []}
+    if "legal" in props:
+        return {"legal": True}
+    if "reached" in props:
+        return {"reached": False}
+    if "added" in props:
+        return {"added": [], "deleted": []}
+    if "plan" in props:
+        return {"plan": []}
+    if "chain" in props:
+        return {"chain": ["mother"]}
+    if "relation" in props:
+        return {"relation": "mother"}
     if "label" in props:
         return {"label": "unknown"}
     if "facts" in props:
@@ -62,7 +80,7 @@ def context(args, manifest) -> runner.Context:
             spent = sum((Decimal(r["resources"]["usd"]) for r in ReceiptStore(path).rows()), Decimal(0))
             budget.restore(track, spent, Decimal(0))
     return runner.Context(root=root, manifest=manifest, model=model, backend=select_backend(args.backend),
-                          budget=budget, workers=args.workers)
+                          budget=budget, workers=args.workers, val_binary=args.val_binary)
 
 
 def main() -> None:
@@ -75,6 +93,9 @@ def main() -> None:
     parser.add_argument("--original-manifest", type=Path,
                         default=Path(__file__).resolve().parents[1] / "docs/reports/phase10/proofwriter/manifest.json")
     parser.add_argument("--quixbugs-repo", type=Path)
+    parser.add_argument("--clutrr-data", type=Path, help="CLUTRR_huggingface_dataset/gen_train234_test2to10")
+    parser.add_argument("--planbench-repo", type=Path, help="LLMs-Planning checkout (PlanBench)")
+    parser.add_argument("--val-binary", type=Path, help="VAL's Validate binary, built from a pinned checkout")
     parser.add_argument("--model", choices=("scripted", "claude"), default="scripted")
     parser.add_argument("--env", type=Path, default=Path("assistant/.env"))
     parser.add_argument("--backend", choices=("auto", "linux", "modal"), default="auto")
@@ -90,6 +111,7 @@ def main() -> None:
             manifest = runner.freeze_campaign(
                 args.dir, name=args.name, seed=args.seed, proofwriter_archive=args.proofwriter_archive,
                 quixbugs_repo=args.quixbugs_repo, original_manifest=args.original_manifest,
+                planbench_repo=args.planbench_repo, val_binary=args.val_binary, clutrr_dir=args.clutrr_data,
                 run_job=lambda job: backend.run(job, 1800)[0], model_id="claude-haiku-5-5", track_caps=DEFAULT_CAPS)
         print(json.dumps({"manifest": str(args.dir / "manifest.json"), "tracks": sorted(manifest["tracks"])}))
         return

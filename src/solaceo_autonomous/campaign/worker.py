@@ -93,6 +93,18 @@ def handle(job: dict[str, Any]) -> Any:
     if kind == "grade_proofwriter":
         from .proofwriter import grade_in_worker
         return grade_in_worker(job)
+    if kind == "grade_planbench_world":
+        from .planbench_world import grade_in_worker as grade_world
+        return grade_world(job)
+    if kind == "grade_clutrr":
+        from .clutrr import grade_in_worker as grade_clutrr
+        return grade_clutrr(job)
+    if kind == "grade_planbench_long":
+        from .planbench_long import grade_in_worker as grade_long
+        return grade_long(job)
+    if kind == "grade_track":  # any registered track whose module has grade_in_worker(job)
+        from .tracks import TRACKS
+        return TRACKS[job["track"]].module.grade_in_worker(job)
     if kind == "probe_network":
         import socket
         try:

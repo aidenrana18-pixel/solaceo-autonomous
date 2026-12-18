@@ -19,7 +19,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from . import proofwriter, quixbugs, rating
+from . import planbench_world, proofwriter, rating
 from .budget import Budget
 from .core import (
     BudgetRefused,
@@ -40,9 +40,10 @@ from .guard import forbid_reads
 from .providers import Model, ModelFailure
 from .receipts import ReceiptStore
 from .stats import mcnemar_exact, paired_summary, pooled
+from .tracks import TRACKS
 
 PACKAGE = Path(__file__).resolve().parent
-TRACKS = {"proofwriter": proofwriter, "quixbugs": quixbugs}
+PLANBENCH_TRACKS = ("planbench_world", "planbench_long", "planbench_research")
 GROUPS_EVAL = ("A", "B")
 MAX_ROUNDS = 3
 MAX_CANDIDATES = 2
@@ -58,19 +59,24 @@ def code_hashes() -> dict[str, str]:
 def freeze_campaign(root: Path, *, name: str, seed: int, proofwriter_archive: Path | None,
                     quixbugs_repo: Path | None, original_manifest: Path | None, run_job: Callable,
                     model_id: str, track_caps: dict[str, dict[str, str]],
-                    sizes: dict[str, dict[str, int]] | None = None) -> dict[str, Any]:
+                    sizes: dict[str, dict[str, int]] | None = None, planbench_repo: Path | None = None,
+                    val_binary: Path | None = None,
+                    planbench_domains: tuple[str, ...] = planbench_world.DOMAINS,
+                    planbench_tracks: tuple[str, ...] = PLANBENCH_TRACKS,
+                    clutrr_dir: Path | None = None,
+                    extra_sources: dict[str, Any] | None = None) -> dict[str, Any]:
     root = Path(root)
     if (root / "manifest.json").exists():
         raise CampaignError("campaign already frozen")
     tracks: dict[str, Any] = {}
-    if proofwriter_archive:
-        excluded = sorted({t["id"].split("/")[0] for t in read_json(original_manifest)["tasks"]})
-        tracks["proofwriter"] = proofwriter.freeze(proofwriter_archive, root / "inputs/proofwriter",
-                                                   root / "grader/proofwriter", seed, excluded,
-                                                   (sizes or {}).get("proofwriter"))
-    if quixbugs_repo:
-        tracks["quixbugs"] = quixbugs.freeze(quixbugs_repo, root / "inputs/quixbugs", root / "grader/quixbugs",
-                                             seed, run_job, (sizes or {}).get("quixbugs"))
+    sources = {"proofwriter_archive": proofwriter_archive, "original_manifest": original_manifest,
+               "quixbugs_repo": quixbugs_repo, "planbench_repo": planbench_repo, "val_binary": val_binary,
+               "planbench_domains": planbench_domains, "clutrr_dir": clutrr_dir, **(extra_sources or {})}
+    wanted = [n for n, t in TRACKS.items() if t.sources and sources.get(t.sources[0])
+              and (n not in PLANBENCH_TRACKS or n in planbench_tracks)]
+    for track in wanted:
+        tracks[track] = TRACKS[track].freeze(sources, root / "inputs" / track, root / "grader" / track, seed,
+                                             (sizes or {}).get(track), run_job)
     os.chmod(root / "grader", 0o700)
     for track, section in tracks.items():
         module = TRACKS[track]
@@ -115,6 +121,7 @@ class Context:
     backend: Any
     budget: Budget
     workers: int = 8
+    val_binary: Path | None = None
     log: list[dict[str, Any]] = field(default_factory=list)
     grade_cache: dict[tuple, Any] = field(default_factory=dict)
 
@@ -136,50 +143,47 @@ def _options_key(track: str, options: dict[str, Any]) -> str:
 
 
 # --------------------------------------------------------------------------------- inference
-def _run_one(ctx: Context, track: str, store: ReceiptStore, prompts: Path, group: str, task_id: str,
-             task: dict[str, Any], arm: str, options: dict[str, Any], node_source: str) -> dict[str, Any]:
-    done = store.get("run", group, arm, task_id)
-    if done:
-        return done
-    module = TRACKS[track]
-    paid = Decimal(0)
-    usage = {"input_tokens": 0, "output_tokens": 0, "calls": 0, "reserved_output_tokens": 0}
+class _Meter:
+    """Per-unit model access: reserves and charges the track budget, enforces the unit's output cap."""
 
-    def call(prompt: str, schema: dict, max_tokens: int) -> str:
-        nonlocal paid
-        if usage["reserved_output_tokens"] + max_tokens > module.TASK_OUTPUT_TOKENS:
+    def __init__(self, ctx: Context, track: str, prompts: Path, unit: str, arm: str, cap: int):
+        self.ctx, self.track, self.prompts, self.unit, self.arm, self.cap = ctx, track, prompts, unit, arm, cap
+        self.paid = Decimal(0)
+        self.usage = {"input_tokens": 0, "output_tokens": 0, "calls": 0, "reserved_output_tokens": 0}
+
+    def __call__(self, prompt: str, schema: dict, max_tokens: int) -> str:
+        ctx, usage = self.ctx, self.usage
+        if usage["reserved_output_tokens"] + max_tokens > self.cap:
             raise ModelFailure("task_token_cap")
         if ctx.model.paid:
-            ctx.budget.reserve_paid(track, ctx.model.estimate(prompt, max_tokens))
+            ctx.budget.reserve_paid(self.track, ctx.model.estimate(prompt, max_tokens))
         usage["reserved_output_tokens"] += max_tokens
-        with prompts.open("a", encoding="utf-8") as stream:
-            stream.write(json.dumps({"task": task_id, "arm": arm, "prompt": prompt}) + "\n")
+        with self.prompts.open("a", encoding="utf-8") as stream:
+            stream.write(json.dumps({"task": self.unit, "arm": self.arm, "prompt": prompt}) + "\n")
         try:
             reply = ctx.model.complete(prompt, schema, max_tokens)
         except (InfraError, ModelFailure) as exc:
             cost = getattr(exc, "usd", Decimal(0))
-            paid += cost
-            ctx.budget.charge_paid(track, cost)
+            self.paid += cost
+            ctx.budget.charge_paid(self.track, cost)
             raise
-        paid += reply.usd
-        ctx.budget.charge_paid(track, reply.usd)
+        self.paid += reply.usd
+        ctx.budget.charge_paid(self.track, reply.usd)
         usage["input_tokens"] += reply.input_tokens
         usage["output_tokens"] += reply.output_tokens
         usage["calls"] += 1
         return reply.text
 
-    def run_cases(job: dict[str, Any]) -> list:
-        return ctx.run_job(track, job)
 
+def _attempt(ctx: Context, track: str, store: ReceiptStore, stage: str, group: str, unit: str, arm: str,
+             options: dict[str, Any], meter: _Meter, work: Callable[[], Any]) -> dict[str, Any]:
+    """Run one unit with one infrastructure retry and leave exactly one final receipt."""
     started = time.monotonic()
     attempts, state, answer, note = 0, "completed", None, None
     while True:
         attempts += 1
         try:
-            if track == "proofwriter":
-                answer = proofwriter.run_task(task, arm, options, call)
-            else:
-                answer = quixbugs.run_task(task_id.split(":", 1)[1], task, node_source, arm, options, call, run_cases)
+            answer = work()
             state = "completed"
             break
         except InfraError as exc:
@@ -194,13 +198,13 @@ def _run_one(ctx: Context, track: str, store: ReceiptStore, prompts: Path, group
         except UnsafeAction as exc:
             state, note = "blocked", "unsafe action: " + str(exc)
             break
+    upstream = ctx.manifest["tracks"][track]["upstream"]
     row = store.append({
-        "stage": "run", "group": group, "arm": arm, "task": task_id, "options": options,
-        "source_revision": ctx.manifest["tracks"][track]["upstream"].get("revision")
-        or ctx.manifest["tracks"][track]["upstream"].get("release"),
+        "stage": stage, "group": group, "arm": arm, "task": unit, "options": options,
+        "source_revision": upstream.get("revision") or upstream.get("release"),
         "model": ctx.model.model_id, "paid": ctx.model.paid, "attempts": attempts, "state": state,
         "note": note, "answer": answer,
-        "resources": {**usage, "usd": str(paid), "seconds": round(time.monotonic() - started, 3)},
+        "resources": {**meter.usage, "usd": str(meter.paid), "seconds": round(time.monotonic() - started, 3)},
     })
     if state == "budget_stopped":
         raise BudgetStop(note)
@@ -209,15 +213,56 @@ def _run_one(ctx: Context, track: str, store: ReceiptStore, prompts: Path, group
     return row
 
 
+def _run_one(ctx: Context, track: str, store: ReceiptStore, prompts: Path, group: str, task_id: str,
+             task: dict[str, Any], arm: str, options: dict[str, Any], node_source: str,
+             prepared: dict[str, Any] | None = None) -> dict[str, Any]:
+    done = store.get("run", group, arm, task_id)
+    if done:
+        return done
+    module = TRACKS[track]
+    call = _Meter(ctx, track, prompts, task_id, arm, module.TASK_OUTPUT_TOKENS)
+
+    def run_cases(job: dict[str, Any]) -> list:
+        return ctx.run_job(track, job)
+
+    def work() -> Any:
+        return module.run_unit(task_id, task, arm, options, call, prepared=prepared, root=ctx.root,
+                               node_source=node_source, run_cases=run_cases)
+
+    return _attempt(ctx, track, store, "run", group, task_id, arm, options, call, work)
+
+
+PREPARE_GROUP = "prepare"
+
+
+def prepare_arm(ctx: Context, track: str, store: ReceiptStore, prompts: Path, arm: str,
+                options: dict[str, Any]) -> dict[str, Any] | None:
+    """Arm-level learning on development-train data (once per arm and unit), reused by every group."""
+    module = TRACKS[track]
+    if not hasattr(module, "prepare") or arm == module.BASELINE_ARM:
+        return None
+    out = {}
+    key = module.prepare_key(arm, options) if hasattr(module, "prepare_key") else arm
+    for unit in module.prepare_units(ctx.root):
+        row = store.get("prepare", PREPARE_GROUP, key, unit)
+        if row is None:
+            meter = _Meter(ctx, track, prompts, f"prepare:{unit}", key, module.PREPARE_OUTPUT_TOKENS)
+            row = _attempt(ctx, track, store, "prepare", PREPARE_GROUP, unit, key, options, meter,
+                           lambda unit=unit, meter=meter: module.prepare(unit, arm, options, meter, ctx.root))
+        out[unit] = row["answer"] if row["state"] == "completed" else None
+    return out
+
+
 def run_arm(ctx: Context, track: str, group: str, arm: str, options: dict[str, Any]) -> None:
     tasks = _tasks(ctx, track)[group]
-    node_source = read_json(ctx.root / "inputs" / track / "tasks.json").get("node_source", "") \
-        if track == "quixbugs" else ""
+    node_source = TRACKS[track].node_source(ctx.root)
     store = ReceiptStore(ctx.root / "receipts" / f"{track}.jsonl")
     prompts = ctx.root / "receipts" / f"{track}.prompts.jsonl"
     with forbid_reads(ctx.root / "grader"):
+        prepared = prepare_arm(ctx, track, store, prompts, arm, options)
         with ThreadPoolExecutor(max_workers=ctx.workers) as pool:
-            futures = [pool.submit(_run_one, ctx, track, store, prompts, group, tid, task, arm, options, node_source)
+            futures = [pool.submit(_run_one, ctx, track, store, prompts, group, tid, task, arm, options, node_source,
+                                   prepared)
                        for tid, task in sorted(tasks.items())]
             errors = []
             for future in futures:
@@ -233,7 +278,7 @@ def run_arm(ctx: Context, track: str, group: str, arm: str, options: dict[str, A
 def answers_for(root: Path, track: str, group: str, arm: str) -> dict[str, dict[str, Any]]:
     store = ReceiptStore(root / "receipts" / f"{track}.jsonl")
     tasks = read_json(root / "manifest.json")["tracks"][track]["splits"][group]
-    ids = [f"{group}:{n}" for n in tasks] if track == "quixbugs" else tasks
+    ids = TRACKS[track].answer_ids(group, tasks)
     out = {}
     for tid in ids:
         row = store.get("run", group, arm, tid)
@@ -251,24 +296,24 @@ def cost_of(root: Path, track: str, group: str, arm: str) -> Decimal:
 
 def check_exposure(root: Path, track: str) -> None:
     grader = root / "grader" / track
-    if track == "proofwriter":
-        strings = proofwriter.exposure_strings(read_json(grader / "labels.json"))
-    else:
-        strings = {name: s for name, s in quixbugs.exposure_strings(read_json(grader / "regression.json")).items()}
+    spec = TRACKS[track]
+    strings = spec.exposure(grader)
+    if not strings:
+        return  # no free-text labels to scan for; the read guard is the isolation check
     path = root / "receipts" / f"{track}.prompts.jsonl"
     if not path.exists():
         return
     visible = {}  # text already shown to candidates by design is not an exposure
     for group, rows in _tasks_from(root, track).items():
         for tid, task in rows.items():
-            visible[tid if track == "proofwriter" else tid.split(":", 1)[1]] = json.dumps(task) + json.dumps(
+            visible[spec.exposure_key(tid)] = json.dumps(task) + json.dumps(
                 task, ensure_ascii=False) + "".join(str(v) for v in _flatten(task))
     for line in path.read_text(encoding="utf-8").splitlines():
         try:
             row = json.loads(line)
         except ValueError:
             continue
-        key = row["task"] if track == "proofwriter" else row["task"].split(":", 1)[1]
+        key = spec.exposure_key(row["task"])
         for text in strings.get(key, []):
             if text and text in row["prompt"] and text not in visible.get(key, ""):
                 raise LabelExposure(f"grader-only text reached a {track} prompt for {row['task']}")
@@ -286,10 +331,7 @@ def _flatten(value: Any):
 
 
 def _tasks_from(root: Path, track: str) -> dict[str, dict[str, Any]]:
-    data = read_json(root / "inputs" / track / "tasks.json")
-    if track == "proofwriter":
-        return {g: {row["id"]: row for row in rows} for g, rows in data.items()}
-    return {g: {f"{g}:{n}": t for n, t in rows.items()} for g, rows in data["groups"].items()}
+    return TRACKS[track].load_groups(read_json(root / "inputs" / track / "tasks.json"))
 
 
 def grade_arms(ctx: Context, track: str, group: str, arms: list[str]) -> dict[str, dict[str, Any]]:
@@ -304,14 +346,7 @@ def grade_arms(ctx: Context, track: str, group: str, arms: list[str]) -> dict[st
 
 def _grade_arms(ctx: Context, track: str, group: str, arms: list[str]) -> dict[str, dict[str, Any]]:
     answers = {arm: answers_for(ctx.root, track, group, arm) for arm in arms}
-    grader = ctx.root / "grader" / track
-    if track == "proofwriter":
-        labels = read_json(grader / "labels.json")
-        needed = {t: labels[t] for t in next(iter(answers.values()))}
-        return ctx.run_job(track, {"kind": "grade_proofwriter", "labels": needed, "answers": answers})
-    hidden = read_json(grader / "regression.json")
-    node_source = read_json(ctx.root / "inputs" / track / "tasks.json")["node_source"]
-    return quixbugs.grade(answers, hidden, node_source, lambda job: ctx.run_job(track, job))
+    return TRACKS[track].grade(ctx, answers, ctx.root / "grader" / track)
 
 
 # --------------------------------------------------------------------------------- rounds
@@ -370,13 +405,38 @@ def improve(ctx: Context, track: str) -> tuple[dict[str, Any], list[dict[str, An
             run_arm(ctx, track, "dev", pick["key"], pick["options"])
             grades = grade_arms(ctx, track, "dev", [pick["key"]])[pick["key"]]
             decision = promotion_decision("ok", inc_grades, grades, module.regression_ok(inc_grades, grades))
-            entry["candidates"].append({**pick, **decision, "cost_usd": str(cost_of(ctx.root, track, "dev", pick["key"]))})
+            record = {**pick, **decision, "cost_usd": str(cost_of(ctx.root, track, "dev", pick["key"]))}
+            if hasattr(module, "HYPOTHESES"):
+                hypothesis, expected, stop = module.HYPOTHESES[pick["option"]]
+                record.update(hypothesis=hypothesis, expected_gain=expected, stop_condition=stop,
+                              outcome="kept" if decision["promote"] else "negative result")
+            entry["candidates"].append(record)
         accepted = [c for c in entry["candidates"] if c["promote"]]
         if accepted:
             best = max(accepted, key=lambda c: (c["dev_after"], -Decimal(c["cost_usd"])))
             incumbent = best["options"]
             entry["accepted"] = best["key"]
         history.append(entry)
+    return incumbent, history
+
+
+def improve_fixed(ctx: Context, track: str, experiments: int) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """The fixed experiment order: the same number of development experiments, no use of failure evidence."""
+    module = TRACKS[track]
+    incumbent, history = dict(module.INCUMBENT), []
+    for option, value in module.FIXED_ORDER[:experiments]:
+        inc_key = _options_key(track, incumbent)
+        run_arm(ctx, track, "dev", inc_key, incumbent)
+        inc_grades = grade_arms(ctx, track, "dev", [inc_key])[inc_key]
+        options = {**incumbent, option: value}
+        key = _options_key(track, options)
+        run_arm(ctx, track, "dev", key, options)
+        grades = grade_arms(ctx, track, "dev", [key])[key]
+        decision = promotion_decision("ok", inc_grades, grades, module.regression_ok(inc_grades, grades))
+        history.append({"option": option, "key": key, **decision,
+                        "cost_usd": str(cost_of(ctx.root, track, "dev", key))})
+        if decision["promote"]:
+            incumbent = options
     return incumbent, history
 
 
@@ -400,13 +460,26 @@ def run_track(ctx: Context, track: str) -> dict[str, Any]:
         frozen_key = _options_key(track, frozen)
         write_json(ctx.root / "state" / f"{track}.frozen.json", {"options": frozen, "key": frozen_key,
                                                                  "digest": digest(frozen)})
+        fixed_key, fixed_history = None, None
+        if hasattr(module, "FIXED_ORDER"):
+            stage = "fixed_order"
+            experiments = sum(len(e["candidates"]) for e in history)
+            fixed, fixed_history = improve_fixed(ctx, track, experiments)
+            fixed_key = _options_key(track, fixed)
+            write_json(ctx.root / "state" / f"{track}.fixed.json", {"options": fixed, "key": fixed_key})
         stage = "held_aside"
+        comparisons = module.comparison_arms(frozen) if hasattr(module, "comparison_arms") else {}
+        if fixed_key:
+            comparisons = {fixed_key: fixed}
         for group in GROUPS_EVAL:
             run_arm(ctx, track, group, frozen_key, frozen)
+            for key, options in comparisons.items():
+                run_arm(ctx, track, group, key, options)
         stage = "grade"
         verify_manifest(ctx.root, ctx.manifest, track)
         check_exposure(ctx.root, track)
-        result.update(state="completed", rounds=history, frozen=frozen_key, incumbent=incumbent_key)
+        result.update(state="completed", rounds=history, frozen=frozen_key, incumbent=incumbent_key,
+                      comparisons=sorted(comparisons), fixed_order_arm=fixed_key, fixed_order_rounds=fixed_history)
     except BudgetRefused as exc:
         result.update(state="held", stage=stage, reason=str(exc))
     except (ManifestMismatch, LabelExposure, UnsafeAction, BudgetStop) as exc:
@@ -473,7 +546,8 @@ def evaluate_track(ctx: Context, track: str) -> dict[str, Any]:
     if state["state"] != "completed":
         return out
     base, inc, frozen = module.BASELINE_ARM, state["incumbent"], state["frozen"]
-    groups, grades_all, newly = {}, {}, 0
+    base = module.comparison_base(state)
+    groups, grades_all = {}, {}
     categories: dict[str, dict[str, dict[str, int]]] = {}
     for group in GROUPS_EVAL:
         arms = sorted({base, inc, frozen})
@@ -486,32 +560,12 @@ def evaluate_track(ctx: Context, track: str) -> dict[str, Any]:
             pick(base), pick(inc), cost_of(ctx.root, track, group, base), cost_of(ctx.root, track, group, inc))
         categories[group] = {arm: dict(sorted(Counter(g["category"] for g in graded[arm].values()).items()))
                              for arm in arms}
-        if track == "quixbugs":
-            newly += sum(g["newly_failing"] for g in graded[frozen].values())
-            groups[group]["newly_failing_regression_tests"] = sum(g["newly_failing"] for g in graded[frozen].values())
     pool_c = pooled([{t: g["correct"] for t, g in grades_all[gr][frozen].items()} for gr in GROUPS_EVAL])
     wins = sum(g["candidate_only"] for g in groups.values())
     losses = sum(g["baseline_only"] for g in groups.values())
-    if track == "proofwriter":
-        solver_ok = all(g["solver_check"] for gr in grades_all.values() for g in gr[frozen].values())
-        regressions_ok = solver_ok
-        gate = rating.exact_answer_gate(groups, pool_c)
-        kind = "exact"
-        out["failure_families"] = {
-            "translation": {gr: categories[gr][frozen].get("translation_failure", 0) for gr in GROUPS_EVAL},
-            "proof_not_run": {gr: sum(v for k, v in categories[gr][frozen].items()
-                                      if k in {"formalization_invalid", "output_limit", "invalid_response",
-                                               "task_token_cap", "no_label"}) for gr in GROUPS_EVAL},
-            "solver": {gr: categories[gr][frozen].get("solver_failure", 0) for gr in GROUPS_EVAL}}
-    else:
-        loop_logs_complete = all(
-            r["answer"] and r["answer"]["log"] and all("identified_failures" in s or "error" in s for s in r["answer"]["log"])
-            for r in ReceiptStore(ctx.root / "receipts" / "quixbugs.jsonl").rows("run")
-            if r["arm"] == frozen and r["group"] in GROUPS_EVAL and r["state"] == "completed")
-        regressions_ok = newly == 0
-        gate = rating.improvement_gate(groups, newly) and loop_logs_complete
-        kind = "improvement"
-        out["loop_records_complete"] = loop_logs_complete
+    ev = module.evaluate(ctx, state, groups, grades_all, categories, base, inc, frozen)
+    gate, regressions_ok, kind = ev.gate, ev.regressions_ok, ev.kind
+    out.update(ev.extra)
     out.update(groups=groups, categories=categories, pooled_candidate=pool_c,
                pooled_paired={"candidate_only": wins, "baseline_only": losses,
                               "exact_mcnemar_p": round(mcnemar_exact(wins, losses), 6)},
@@ -534,10 +588,11 @@ def build_report(ctx: Context, *, reproducible: bool) -> dict[str, Any]:
             interventions=ops["interventions"], reproducible=reproducible,
             regressions_ok=ev.get("regressions_ok", False), pooled=ev.get("pooled_candidate"),
             pooled_p=(ev.get("pooled_paired") or {}).get("exact_mcnemar_p"))
-        if track == "proofwriter" and rated > 7:
-            notes.append("Phase 2 capped at 7 until the formal-mathematics (miniF2F) sub-track is measured")
-            ev["deduction_subtrack_rating"] = rated
-            rated = 7
+        cap = TRACKS[track].rating_cap
+        if cap and rated > cap[0]:
+            notes.append(cap[1])
+            ev[cap[2]] = rated
+            rated = cap[0]
         ev["roadmap_rating"], ev["rating_notes"] = rated, notes
         tracks[track] = ev
     report = {

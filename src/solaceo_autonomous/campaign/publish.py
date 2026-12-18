@@ -47,6 +47,31 @@ def write_markdown(root: Path, report: dict[str, Any], manifest: dict[str, Any])
             r = rep["replication_incumbent_vs_baseline"]
             lines.append(f"- Replication, group {group}: incumbent {_pct(r['candidate'])} vs baseline "
                          f"{_pct(r['baseline'])}.")
+        if "by_category" in ev:
+            lines += ["", "| Category | Group | Baseline | Frozen candidate | Gate (category) |", "|---|---|---|---|---|"]
+            for cat, row in sorted(ev["by_category"].items()):
+                for group, g in sorted(row["groups"].items()):
+                    lines.append(f"| {cat} | {group} | {_pct(g['baseline'])} | {_pct(g['candidate'])} | "
+                                 f"{row.get('gate_passed', 'n/a')} |")
+            if "learning_cost_usd" in ev:
+                lines += ["", f"- Learning cost (development-train only): {ev['learning_cost_usd']}."]
+        if "accuracy_by_chain_length" in ev:
+            lines.append(f"- Frozen candidate accuracy by chain length (A and B pooled): "
+                         f"{ev['accuracy_by_chain_length']}. Replicated learning gain over reset: "
+                         f"{ev['replicated_learning_gain']}. Earlier skills retained: {ev['earlier_skills_retained']}.")
+        if "fixed_order_rounds" in ev:
+            lines.append(f"- Research policy ran {ev['experiments']} development experiments; the fixed order "
+                         f"`{ev['fixed_order_arm']}` ran the same number. Absolute completion of the research "
+                         f"policy's planner: {ev['absolute_completion']}.")
+            for f in ev["fixed_order_rounds"]:
+                lines.append(f"  - fixed order `{f['key']}`: dev {f['dev_before']}->{f['dev_after']} "
+                             f"(+{f['wins']}/-{f['losses']}), {'kept' if f['promote'] else 'not kept'}.")
+        if "resume_vs_restart" in ev:
+            for group, g in sorted(ev["resume_vs_restart"].items()):
+                lines.append(f"- Interrupted runs, group {group}: resume {_pct(g['candidate'])} vs restart "
+                             f"`{ev['restart_arm']}` {_pct(g['baseline'])} (+{g['candidate_only']}/-{g['baseline_only']}).")
+            lines.append(f"- Replicated resume advantage: {ev['replicated_resume_advantage']}. Duplicate effects by "
+                         f"arm: {ev['duplicate_effects']}. Budget overruns: {ev['budget_overruns']}.")
         if "failure_families" in ev:
             lines.append(f"- Failure families of the frozen candidate: {ev['failure_families']}.")
         if "loop_records_complete" in ev:
@@ -61,6 +86,9 @@ def write_markdown(root: Path, report: dict[str, Any], manifest: dict[str, Any])
                 lines.append(f"  - `{c['key']}` targets {c['targeted_failures']} failures: dev "
                              f"{c['dev_before']}->{c['dev_after']} (+{c['wins']}/-{c['losses']}), regression "
                              f"{c['regression']}, cost ${c['cost_usd']}. {'; '.join(c['reasons']) or 'kept'}")
+                if "hypothesis" in c:
+                    lines.append(f"    - hypothesis: {c['hypothesis']} Expected: {c['expected_gain']}. "
+                                 f"Stop: {c['stop_condition']}. Outcome: {c['outcome']}.")
         lines.append("")
     card = report.get("scorecard")
     lines += ["## Capability scorecard", ""]
