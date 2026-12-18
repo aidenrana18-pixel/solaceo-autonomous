@@ -39,6 +39,8 @@ class LinuxNamespaceBackend:
             raise CampaignError("unshare -rn is not permitted here")
 
     def run(self, job: dict[str, Any], timeout_s: float) -> tuple[Any, float]:
+        if job.get("needs") == "lean":
+            raise CampaignError("Lean jobs run only in the Modal Lean worker (--backend modal)")
         start = time.monotonic()
         try:
             proc = subprocess.run(
@@ -68,7 +70,8 @@ class ModalBackend:
 
     def run(self, job: dict[str, Any], timeout_s: float) -> tuple[Any, float]:
         start = time.monotonic()
-        result = self._module.run_job.remote(job)
+        function = self._module.run_lean_job if job.get("needs") == "lean" else self._module.run_job
+        result = function.remote(job)
         return result, time.monotonic() - start
 
 
