@@ -1,0 +1,189 @@
+{
+  "run_id": "invent-47fa073089-20261218T032106",
+  "stages": {
+    "evaluate": {
+      "hypothesis_supported": false,
+      "measurement_only": false,
+      "promotion": "requires human review",
+      "recorded_in_knowledge_base": true,
+      "targets": {
+        "accuracy": {
+          "met": false,
+          "observed": 0.875,
+          "target": 0.885
+        }
+      }
+    },
+    "execute": {
+      "accuracy_95ci": [
+        0.7193,
+        0.9503
+      ],
+      "cv_predictions": [
+        "reflective_listening",
+        "reflective_listening",
+        "action_planning",
+        "action_planning",
+        "clarify",
+        "clarify",
+        "grounded_explanation",
+        "grounded_explanation",
+        "reflective_listening",
+        "reflective_listening",
+        "clarify",
+        "action_planning",
+        "clarify",
+        "clarify",
+        "grounded_explanation",
+        "grounded_explanation",
+        "reflective_listening",
+        "reflective_listening",
+        "action_planning",
+        "clarify",
+        "clarify",
+        "clarify",
+        "grounded_explanation",
+        "grounded_explanation",
+        "reflective_listening",
+        "grounded_explanation",
+        "action_planning",
+        "reflective_listening",
+        "clarify",
+        "clarify",
+        "grounded_explanation",
+        "grounded_explanation"
+      ],
+      "elapsed_seconds": 0.311,
+      "method": "Invented recipe {\"classifier\":{\"type\":\"centroid\"},\"features\":[{\"idf\":true,\"n\":3,\"type\":\"char\",\"weight\":0.8},{\"idf\":false,\"type\":\"last_turn\",\"weight\":0.7}],\"remove_stopwords\":true}; leave-one-out on 'text' -> 'strategy' over 32 records, grouped by pair_id. Pure Python, no network.",
+      "metrics": {
+        "accuracy": 0.875,
+        "macro_f1": 0.868574
+      },
+      "model_id": "composed-47fa073089",
+      "models": {
+        "composed-47fa073089": {
+          "accuracy": 0.875,
+          "macro_f1": 0.868574
+        },
+        "composed-47fa073089-grouped": {
+          "accuracy": 0.8125,
+          "macro_f1": 0.799987
+        }
+      },
+      "operation": "composed_method_v1"
+    },
+    "observe": {
+      "completed_runs": 78,
+      "datasets": [
+        "contrastive-dev-v2",
+        "contrastive-dev-v3",
+        "solaceo-backstop-train-combined-v1",
+        "solaceo-backstop-train-v1",
+        "solaceo-backstop-train-v1-r1",
+        "solaceo-backstop-train-v2",
+        "solaceo-backstop-train-v2-r1",
+        "solaceo-backstop-train-v3",
+        "solaceo-backstop-train-v3-r1",
+        "solaceo-calibration-everyday-v1",
+        "solaceo-calibration-v1",
+        "solaceo-calibration-v1-r1",
+        "solaceo-calibration-v2",
+        "solaceo-calibration-v2-r1",
+        "solaceo-challenge-auto-20261209",
+        "solaceo-challenge-auto-20261211",
+        "solaceo-challenge-combined-v1",
+        "solaceo-challenge-v1",
+        "solaceo-challenge-v1-r1",
+        "solaceo-challenge-v10",
+        "solaceo-challenge-v10-r1",
+        "solaceo-challenge-v11",
+        "solaceo-challenge-v11-r1",
+        "solaceo-challenge-v12",
+        "solaceo-challenge-v13",
+        "solaceo-challenge-v14",
+        "solaceo-challenge-v2",
+        "solaceo-challenge-v2-r1",
+        "solaceo-challenge-v3",
+        "solaceo-challenge-v3-r1",
+        "solaceo-challenge-v4",
+        "solaceo-challenge-v4-r1",
+        "solaceo-challenge-v5",
+        "solaceo-challenge-v5-r1",
+        "solaceo-challenge-v6",
+        "solaceo-challenge-v7",
+        "solaceo-challenge-v8",
+        "solaceo-challenge-v9",
+        "solaceo-distilled-20261209T221455",
+        "solaceo-distilled-gen-20261213T134803",
+        "solaceo-distilled-gen-20261213T134922",
+        "solaceo-distilled-gen-20261213T142525",
+        "solaceo-distilled-gen-20261213T142528",
+        "solaceo-distilled-gen-20261213T142529",
+        "solaceo-distilled-gen-20261213T142530",
+        "solaceo-distilled-gen-20261213T182533",
+        "solaceo-distilled-gen-20261213T182536",
+        "solaceo-distilled-gen-20261213T182537",
+        "solaceo-distilled-hardneg-20261213T142533",
+        "solaceo-distilled-hardneg-20261213T183025",
+        "solaceo-empathy-tone-dev-v1",
+        "solaceo-empathy-tone-v1",
+        "solaceo-everyday-v1",
+        "solaceo-everyday-v2",
+        "solaceo-memory-dev-v1",
+        "solaceo-memory-v1",
+        "solaceo-personality-dev-v1",
+        "solaceo-personality-v1",
+        "solaceo-reply-quality-dev-v1",
+        "solaceo-reply-quality-v1",
+        "solaceo-v1-dev",
+        "synthetic-conversation-pairs-v1"
+      ]
+    },
+    "plan": {
+      "operation": "composed_method_v1",
+      "proposal": {
+        "baseline_id": "none",
+        "dataset_class": "synthetic_development",
+        "dataset_version": "contrastive-dev-v3",
+        "goal": "Beat the best verified accuracy on this dataset.",
+        "hypothesis": "Invented method composed-47fa073089 raises accuracy to at least 0.885, above the confirmed best 0.8750 (run invent-53faa60c78-20261217T032138).",
+        "limitations": [
+          "Synthetic development data only.",
+          "Automated search over many recipes on one dataset overstates the best score; a recipe only counts as better once a paired bootstrap says so, and a held-back set must confirm it before anyone believes it."
+        ],
+        "metrics": [
+          "accuracy",
+          "macro_f1"
+        ],
+        "objective": "conversation_quality",
+        "proposal_id": "invent-47fa073089-20261218T032106",
+        "rationale": "Planner-invented recipe after verified run invent-53faa60c78-20261217T032138: Random variation of the best recipe so far (the model's own drafts were rejected or repeated).",
+        "split": "development",
+        "stop_conditions": [
+          "metric:accuracy:>=:0.885",
+          "guard:dataset_integrity"
+        ]
+      }
+    },
+    "preflight": {
+      "blockers": [],
+      "status": "ready",
+      "warnings": []
+    },
+    "record": {
+      "artifact_path": "runs/invent-47fa073089-20261218T032106/summary.json",
+      "artifact_sha256": "f82fa4134297de09f2a3cab0c19523693e34fefeb17ccba5ca79a53976d487d8",
+      "completed": true,
+      "execution_enabled": false,
+      "run_id": "invent-47fa073089-20261218T032106"
+    },
+    "register": {
+      "manifest_sha256": "ec6fe53899daf202eacafb83ad14120a081a0520d339d8548c5ade3ba1a2508c",
+      "manifest_valid": true,
+      "registry_match": true,
+      "run_id": "invent-47fa073089-20261218T032106"
+    }
+  },
+  "started_utc": "2026-12-18T03:20:50.277329+00:00",
+  "status": "completed"
+}
