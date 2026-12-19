@@ -304,3 +304,95 @@ def test_incomplete_pairs_are_detected(tmp_path, sources):
     path.write_text("\n".join(l for l in lines if '"group": "A"' not in l or '"arm": "direct"' not in l) + "\n")
     with pytest.raises(runner.CampaignError, match="incomplete pairs"):
         runner.answers_for(root, "proofwriter", "A", "direct")
+
+
+# ------------------------------------------------------------------- fault injection and restart
+def test_crash_before_receipt_still_counts_spend_on_restart(tmp_path, sources):
+    """A paid call that dies mid-flight leaves no task receipt; the spend ledger still holds it."""
+    root = tmp_path / "c"
+    _freeze(root, sources)
+    execution = {"paid_cap_usd": "25", "modal_cap_usd": "5"}
+    calls = {"n": 0}
+
+    def dying(prompt, schema):
+        calls["n"] += 1
+        if calls["n"] > 5:
+            raise KeyboardInterrupt
+        return smart(prompt, schema)
+
+    model = ScriptedModel(dying, model_id="claude-haiku-5-5", usd_per_call=Decimal("0.01"))
+    model.paid = True
+    with pytest.raises(KeyboardInterrupt):
+        runner.run_campaign(_ctx(root, model, execution), ["proofwriter"])
+    receipts = sum((Decimal(r["resources"]["usd"]) for r in ReceiptStore(root / "receipts" / "proofwriter.jsonl").rows()),
+                   Decimal(0))
+    fresh = _ctx(root, model, execution)
+    restored = fresh.budget.attach_ledger(root / "receipts" / runner.SPEND_LEDGER)["proofwriter"]["paid"]
+    # every started call is counted: 5 answered and the one interrupted (its reservation), whatever got a receipt
+    assert restored == Decimal("0.06") > receipts
+    assert fresh.budget.paid["proofwriter"] == restored
+
+
+def test_second_process_cannot_run_or_rewrite_a_held_campaign(tmp_path, sources):
+    from solaceo_autonomous.campaign.core import CampaignBusy, campaign_lock
+    root = tmp_path / "c"
+    _freeze(root, sources)
+    model = ScriptedModel(smart, model_id="claude-haiku-5-5")
+    with campaign_lock(root):
+        with pytest.raises(CampaignBusy):
+            runner.run_campaign(_ctx(root, model), ["proofwriter"])
+        with pytest.raises(CampaignBusy):
+            runner.retry_infra_failures(root, "proofwriter", reason="test")
+    assert model.calls == 0
+    assert runner.run_campaign(_ctx(root, model), ["proofwriter"])["tracks"]["proofwriter"]["state"] == "completed"
+
+
+def test_parallel_reservations_never_overshoot_the_cap():
+    import threading
+    budget = Budget({"paid_cap_usd": "25", "modal_cap_usd": "5"}, {"t": {"paid_usd": "0.10", "modal_usd": "1"}})
+    start, ok, stopped = threading.Barrier(40), [], []
+
+    def worker():
+        start.wait()
+        try:
+            ok.append(budget.reserve_paid("t", Decimal("0.01")))
+        except BudgetStop:
+            stopped.append(1)
+
+    threads = [threading.Thread(target=worker) for _ in range(40)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert len(ok) == 10 and len(stopped) == 30
+    for held in ok:  # settling for less than reserved frees the difference for later calls
+        budget.charge_paid("t", Decimal("0.005"), release=held)
+    assert budget.paid["t"] == Decimal("0.05") and budget.held_paid["t"] == 0
+    budget.reserve_paid("t", Decimal("0.05"))
+    with pytest.raises(BudgetStop):
+        budget.reserve_paid("t", Decimal("0.001"))
+
+
+def test_torn_receipt_and_ledger_lines_do_not_swallow_the_next_write(tmp_path):
+    store = ReceiptStore(tmp_path / "r.jsonl")
+    store.append({"stage": "run", "group": "A", "arm": "a", "task": "t1", "state": "completed"})
+    with (tmp_path / "r.jsonl").open("a") as stream:
+        stream.write('{"schema": "solaceo-campaign-rec')  # a crash mid-write
+    ReceiptStore(tmp_path / "r.jsonl").append({"stage": "run", "group": "A", "arm": "a", "task": "t2",
+                                               "state": "completed"})
+    reread = ReceiptStore(tmp_path / "r.jsonl")
+    assert reread.get("run", "A", "a", "t2") and reread.torn_lines == 1
+
+    ledger = tmp_path / "spend.jsonl"
+    caps = {"t": {"paid_usd": "1", "modal_usd": "1"}}
+    budget = Budget({"paid_cap_usd": "25", "modal_cap_usd": "5"}, caps)
+    budget.attach_ledger(ledger)
+    budget.charge_paid("t", Decimal("0.02"))
+    budget.charge_modal("t", 100)
+    with ledger.open("a") as stream:
+        stream.write('{"track": "t", "paid_u')
+    again = Budget({"paid_cap_usd": "25", "modal_cap_usd": "5"}, caps)
+    assert again.attach_ledger(ledger) == {"t": {"paid": Decimal("0.02"), "modal": Decimal("0.005")}}
+    again.charge_paid("t", Decimal("0.03"))
+    third = Budget({}, caps)
+    assert third.attach_ledger(ledger)["t"]["paid"] == Decimal("0.05")

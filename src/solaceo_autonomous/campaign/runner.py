@@ -8,6 +8,7 @@ the others continue. Nothing here touches the repository, production, or repair 
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import time
@@ -19,7 +20,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from . import planbench_world, proofwriter, rating
+from . import planbench_world, proofwriter, rating, research
 from .budget import Budget
 from .core import (
     BudgetRefused,
@@ -29,6 +30,7 @@ from .core import (
     LabelExposure,
     ManifestMismatch,
     UnsafeAction,
+    campaign_lock,
     canonical,
     digest,
     file_sha256,
@@ -64,7 +66,8 @@ def freeze_campaign(root: Path, *, name: str, seed: int, proofwriter_archive: Pa
                     planbench_domains: tuple[str, ...] = planbench_world.DOMAINS,
                     planbench_tracks: tuple[str, ...] = PLANBENCH_TRACKS,
                     clutrr_dir: Path | None = None,
-                    extra_sources: dict[str, Any] | None = None) -> dict[str, Any]:
+                    extra_sources: dict[str, Any] | None = None,
+                    research_priors: dict[str, Any] | None = None) -> dict[str, Any]:
     root = Path(root)
     if (root / "manifest.json").exists():
         raise CampaignError("campaign already frozen")
@@ -98,6 +101,9 @@ def freeze_campaign(root: Path, *, name: str, seed: int, proofwriter_archive: Pa
                   "exposure": "public benchmarks; exposure during model training unknown",
                   "label_access": "grader/ only; candidate stages run under a read guard"},
     }
+    if research_priors is not None:  # Stage C: frozen so the candidate order is reproducible
+        manifest["rules"]["candidate_policy"] = research.POLICY
+        manifest["research_priors"] = research_priors
     write_json(root / "manifest.json", manifest)
     return manifest
 
@@ -113,6 +119,8 @@ def verify_manifest(root: Path, manifest: dict[str, Any], track: str) -> None:
 
 
 # ----------------------------------------------------------------------------------- context
+SPEND_LEDGER = "spend.jsonl"  # every paid and Modal charge, written before the call returns
+
 @dataclass
 class Context:
     root: Path
@@ -126,11 +134,15 @@ class Context:
     grade_cache: dict[tuple, Any] = field(default_factory=dict)
 
     def run_job(self, track: str, job: dict[str, Any], timeout_s: float = 900) -> Any:
-        if self.backend.name.startswith("modal"):
-            self.budget.reserve_modal(track, 30)
-        result, seconds = self.backend.run(job, timeout_s)
-        if self.backend.name.startswith("modal"):
-            self.budget.charge_modal(track, seconds)
+        if not self.backend.name.startswith("modal"):
+            return self.backend.run(job, timeout_s)[0]
+        held = self.budget.reserve_modal(track, 30)
+        try:
+            result, seconds = self.backend.run(job, timeout_s)
+        except BaseException:
+            self.budget.charge_modal(track, 30, release=held)  # unknown run time: keep the reservation spent
+            raise
+        self.budget.charge_modal(track, seconds, release=held)
         return result
 
 
@@ -151,24 +163,38 @@ class _Meter:
         self.paid = Decimal(0)
         self.usage = {"input_tokens": 0, "output_tokens": 0, "calls": 0, "reserved_output_tokens": 0}
 
-    def __call__(self, prompt: str, schema: dict, max_tokens: int) -> str:
+    def __call__(self, prompt: str, schema: dict, max_tokens: int,
+                 images: list[tuple[str, str]] | None = None) -> str:
         ctx, usage = self.ctx, self.usage
         if usage["reserved_output_tokens"] + max_tokens > self.cap:
             raise ModelFailure("task_token_cap")
+        held = Decimal(0)
         if ctx.model.paid:
-            ctx.budget.reserve_paid(self.track, ctx.model.estimate(prompt, max_tokens))
+            reserve = ctx.model.estimate(prompt, max_tokens)
+            if images:  # an image costs at most about 1,600 input tokens
+                reserve += ctx.model.estimate("x" * 1_600 * len(images), 0)
+            held = ctx.budget.reserve_paid(self.track, reserve)
         usage["reserved_output_tokens"] += max_tokens
+        record: dict[str, Any] = {"task": self.unit, "arm": self.arm, "prompt": prompt}
+        if images:
+            record["images_sha256"] = [hashlib.sha256(d.encode()).hexdigest() for _, d in images]
         with self.prompts.open("a", encoding="utf-8") as stream:
-            stream.write(json.dumps({"task": self.unit, "arm": self.arm, "prompt": prompt}) + "\n")
+            stream.write(json.dumps(record) + "\n")
         try:
-            reply = ctx.model.complete(prompt, schema, max_tokens)
+            reply = (ctx.model.complete(prompt, schema, max_tokens, images=images) if images
+                     else ctx.model.complete(prompt, schema, max_tokens))
         except (InfraError, ModelFailure) as exc:
             cost = getattr(exc, "usd", Decimal(0))
             self.paid += cost
-            ctx.budget.charge_paid(self.track, cost)
+            ctx.budget.charge_paid(self.track, cost, release=held)
+            raise
+        except BaseException:
+            # the call may have been billed with no reply to price it: count the reservation as spent
+            self.paid += held
+            ctx.budget.charge_paid(self.track, held, release=held)
             raise
         self.paid += reply.usd
-        ctx.budget.charge_paid(self.track, reply.usd)
+        ctx.budget.charge_paid(self.track, reply.usd, release=held)
         usage["input_tokens"] += reply.input_tokens
         usage["output_tokens"] += reply.output_tokens
         usage["calls"] += 1
@@ -368,8 +394,14 @@ def promotion_decision(track_state: str, incumbent: dict[str, dict], candidate: 
             "losses": losses, "regression": regression[1], "reasons": reasons}
 
 
-def choose_candidates(track: str, failures: Counter, incumbent: dict[str, Any], tried: set[str]) -> list[dict]:
-    """Rank untried options by how many current development failures they target, then by cost."""
+def choose_candidates(track: str, failures: Counter, incumbent: dict[str, Any], tried: set[str],
+                      research_priors: dict[str, Any] | None = None) -> list[dict]:
+    """Rank untried options that target current development failures.
+
+    Without research priors: by targeted failures, then cost. With frozen research priors (Stage C):
+    by expected gain per unit cost, where expected gain = targeted failures x P(keep) from earlier
+    campaigns' records, and each pick carries that keep probability as a prediction written before it runs.
+    """
     ranked = []
     for index, (option, value, targets, cost) in enumerate(TRACKS[track].CANDIDATES):
         options = {**incumbent, option: value}
@@ -377,10 +409,15 @@ def choose_candidates(track: str, failures: Counter, incumbent: dict[str, Any], 
         if incumbent.get(option) == value or option in tried:
             continue
         hits = sum(failures[t] for t in targets)
-        if hits:
-            ranked.append((-hits, cost, index, option, options, key))
-    return [{"option": o, "options": opts, "key": k, "targeted_failures": -h}
-            for h, _, _, o, opts, k in sorted(ranked)[:MAX_CANDIDATES]]
+        if not hits:
+            continue
+        pick = {"option": option, "options": options, "key": key, "targeted_failures": hits}
+        if research_priors is None:
+            ranked.append(((-hits, cost, index), pick))
+        else:
+            pick.update(research.expected_gain(research_priors, track, option, hits, cost))
+            ranked.append(((-pick["priority"], cost, index), pick))
+    return [pick for _, pick in sorted(ranked, key=lambda r: r[0])[:MAX_CANDIDATES]]
 
 
 def improve(ctx: Context, track: str) -> tuple[dict[str, Any], list[dict[str, Any]]]:
@@ -393,7 +430,7 @@ def improve(ctx: Context, track: str) -> tuple[dict[str, Any], list[dict[str, An
         run_arm(ctx, track, "dev", inc_key, incumbent)
         inc_grades = grade_arms(ctx, track, "dev", [inc_key])[inc_key]
         failures = Counter(g["category"] for g in inc_grades.values() if not g["correct"])
-        picks = choose_candidates(track, failures, incumbent, tried)
+        picks = choose_candidates(track, failures, incumbent, tried, ctx.manifest.get("research_priors"))
         entry: dict[str, Any] = {"round": round_no, "incumbent": inc_key, "dev_failures": dict(sorted(failures.items())),
                                  "candidates": [], "accepted": None}
         if not picks:
@@ -491,6 +528,13 @@ def run_track(ctx: Context, track: str) -> dict[str, Any]:
 
 
 def run_campaign(ctx: Context, tracks: list[str]) -> dict[str, Any]:
+    with campaign_lock(ctx.root):
+        if ctx.budget.ledger is None:
+            ctx.budget.attach_ledger(ctx.root / "receipts" / SPEND_LEDGER)
+        return _run_campaign(ctx, tracks)
+
+
+def _run_campaign(ctx: Context, tracks: list[str]) -> dict[str, Any]:
     _operation(ctx.root, "run", {"tracks": tracks, "model": ctx.model.model_id, "backend": ctx.backend.name})
     integration = integration_checks(ctx)
     write_json(ctx.root / "state" / "integration.json", integration)
@@ -526,6 +570,39 @@ def _operation(root: Path, kind: str, detail: dict[str, Any]) -> None:
     with path.open("a", encoding="utf-8") as stream:
         stream.write(json.dumps({"time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "kind": kind,
                                  "manual": False, **detail}) + "\n")
+
+
+def retry_infra_failures(root: Path, track: str, *, reason: str) -> dict[str, Any]:
+    """Owner-approved intervention: put a track's infra_failed task receipts aside so the next
+    ``run`` attempts those tasks again. The removed receipts are kept (with their spend) in
+    ``receipts/<track>.infra_retried.jsonl`` and the intervention is logged as manual, so the
+    report counts it and no 10/10 can be claimed for the run. Refused while a run holds the campaign,
+    whose appends the rewrite would otherwise lose."""
+    with campaign_lock(Path(root)):
+        return _retry_infra_failures(root, track, reason=reason)
+
+
+def _retry_infra_failures(root: Path, track: str, *, reason: str) -> dict[str, Any]:
+    path = Path(root) / "receipts" / f"{track}.jsonl"
+    kept, moved = [], []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        try:
+            row = json.loads(line)
+        except ValueError:
+            kept.append(line)
+            continue
+        (moved if row.get("stage") == "run" and row.get("state") == "infra_failed" else kept).append(line)
+    if not moved:
+        return {"track": track, "moved": 0}
+    archive = path.with_name(f"{track}.infra_retried.jsonl")
+    with archive.open("a", encoding="utf-8") as stream:
+        stream.write("".join(line + "\n" for line in moved))
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text("".join(line + "\n" for line in kept), encoding="utf-8")
+    os.replace(tmp, path)
+    tasks = sorted(f"{r['group']}/{r['arm']}/{r['task']}" for r in map(json.loads, moved))
+    _operation(Path(root), "retry_infra", {"manual": True, "track": track, "reason": reason, "tasks": tasks})
+    return {"track": track, "moved": len(moved), "tasks": tasks, "archive": str(archive)}
 
 
 def interventions(root: Path) -> dict[str, int]:
@@ -625,10 +702,12 @@ def publish(ctx: Context) -> dict[str, Any]:
 
 def scorecard(ctx: Context, tracks: dict[str, Any]) -> dict[str, Any] | None:
     """Ten-dimension capability scorecard from the paid, completed tracks (total stays blank)."""
-    from ..general_capability_scorecard import score
+    from ..general_capability_scorecard import WEIGHTS, score
     rows, base, cand = [], {}, {}
     for track, ev in sorted(tracks.items()):
         if ev["state"] != "completed" or not ev["paid_evidence"]:
+            continue
+        if ev["dimension"] not in WEIGHTS:  # e.g. autonomous research has no scorecard dimension
             continue
         for group in GROUPS_EVAL:
             graded = grade_arms(ctx, track, group, sorted({ev["baseline_arm"], ev["frozen_arm"]}))

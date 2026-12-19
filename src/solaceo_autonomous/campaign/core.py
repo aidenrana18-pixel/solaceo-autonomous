@@ -1,8 +1,11 @@
 """Shared helpers: canonical JSON, hashing, atomic files, and campaign errors."""
 from __future__ import annotations
 
+import fcntl
 import json
 import os
+from collections.abc import Iterator
+from contextlib import contextmanager
 from hashlib import sha256
 from pathlib import Path
 from typing import Any
@@ -76,3 +79,25 @@ def write_json(path: Path, value: Any, *, mode: int = 0o600) -> None:
 
 def read_json(path: Path) -> Any:
     return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+class CampaignBusy(CampaignError):
+    """Another process is already running or changing this campaign."""
+
+
+@contextmanager
+def campaign_lock(root: Path) -> Iterator[None]:
+    """Exclusive, non-blocking lock on a campaign directory, so two runs never spend on the same tasks.
+
+    The operating system drops the lock when the holder exits, even after a crash.
+    """
+    path = Path(root) / ".campaign.lock"
+    with path.open("a") as handle:
+        try:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise CampaignBusy(f"another process holds {path}; wait for it to finish") from exc
+        try:
+            yield
+        finally:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)

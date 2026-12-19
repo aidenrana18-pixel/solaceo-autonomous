@@ -133,12 +133,12 @@ def test_model_usage_and_modal_budget_restore_and_limits(tmp_path):
     budget = Budget.load(execution, caps)
     budget.restore("a", Decimal(".08"), Decimal(".02"))
     budget.reserve_paid("a", Decimal(".02"))
-    with pytest.raises(BudgetStop, match="a paid cap"):
-        budget.reserve_paid("a", Decimal(".03"))
+    with pytest.raises(BudgetStop, match="a paid cap"):  # .08 spent + .02 held + .01 > .10
+        budget.reserve_paid("a", Decimal(".01"))
     budget.reserve_modal("a", 200)
-    with pytest.raises(BudgetStop, match="a Modal cap"):
-        budget.reserve_modal("a", 220)
-    budget.charge_modal("a", 200)
+    with pytest.raises(BudgetStop, match="a Modal cap"):  # .02 + .01 held + .0005 > .03
+        budget.reserve_modal("a", 10)
+    budget.charge_modal("a", 200, release=Decimal(".01"))
     with pytest.raises(BudgetStop, match="campaign Modal cap"):
         budget.reserve_modal("b", 220)
     assert budget.report()["modal_estimated_usd"]["a"] == "0.030000"
@@ -344,7 +344,7 @@ def test_campaign_promotes_measured_improvement_then_stops_when_no_option_target
     monkeypatch.setattr(runner, "run_arm", run_arm)
     monkeypatch.setattr(runner, "grade_arms", grade_arms)
     monkeypatch.setattr(runner, "cost_of", lambda *a: Decimal(0))
-    options, history = runner.improve(SimpleNamespace(root=None), "proofwriter")
+    options, history = runner.improve(SimpleNamespace(root=None, manifest={}), "proofwriter")
     assert options == {**proofwriter.INCUMBENT, "vocabulary": True}
     assert history[0]["accepted"] == "solaceo[vocabulary]"
     assert history[0]["candidates"][0]["wins"] == 1
@@ -435,3 +435,20 @@ def test_proofwriter_dual_and_coverage_retry_retain_a_valid_derivation():
     assert "Transcribe every one" in prompts[-1]
     assert result["formalization"] == complete
     assert result["label"] == "true"
+
+
+def test_modal_dispatch_failure_keeps_its_reservation_spent():
+    from solaceo_autonomous.campaign import runner
+    from solaceo_autonomous.campaign.core import InfraError
+
+    budget = Budget({}, {"proofwriter": {"paid_usd": "1", "modal_usd": "1"}})
+
+    def run(job, timeout):
+        raise InfraError("container lost")
+
+    ctx = runner.Context(root=None, manifest={}, model=None, backend=SimpleNamespace(name="modal-x", run=run),
+                         budget=budget)
+    with pytest.raises(InfraError):
+        ctx.run_job("proofwriter", {"kind": "synthetic"}, 60)
+    assert budget.held_modal["proofwriter"] == 0
+    assert budget.report()["modal_estimated_usd"] == {"proofwriter": "0.001500"}  # 30 s counted, not lost

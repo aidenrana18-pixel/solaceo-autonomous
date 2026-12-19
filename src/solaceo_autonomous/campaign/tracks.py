@@ -21,6 +21,7 @@ Optional module hooks (``prepare``, ``prepare_units``, ``prepare_key``, ``compar
 """
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from decimal import Decimal
@@ -29,7 +30,14 @@ from types import ModuleType
 from typing import Any
 
 from . import (
+    arc_agi_2,
+    bbh,
+    bfcl,
+    chartqa,
     clutrr,
+    longmemeval,
+    minif2f,
+    mmlu_pro,
     planbench_long,
     planbench_research,
     planbench_world,
@@ -316,6 +324,42 @@ class PlanBenchResearchTrack(PlanBenchPlanningTrack):
                                     for gr in GROUPS_EVAL}})
 
 
+# ------------------------------------------------------------------------------- BBH logic
+class BBHTrack(Track):
+    sources = ("bbh_dir",)
+    rating_cap = ProofWriterTrack.rating_cap  # Phase 2 stays capped until miniF2F is measured
+
+
+# ---------------------------------------------------------------------------------- miniF2F
+class MiniF2FTrack(Track):
+    """Lean checks run during the candidate stage (like QuixBugs' development tests) and again,
+    from scratch, at grading; each check is its own job so Modal can spread them out."""
+
+    sources = ("minif2f_test_lean",)
+    rating_cap = ProofWriterTrack.rating_cap
+
+    def run_unit(self, task_id, task, arm, options, call, *, prepared, root, node_source, run_cases):
+        return minif2f.run_task(task, arm, options, call, run_cases)
+
+    def grade(self, ctx, answers, grader):
+        from concurrent.futures import ThreadPoolExecutor
+        labels = read_json(grader / "labels.json")
+        units = [(arm, tid, answer) for arm, rows in answers.items() for tid, answer in rows.items()]
+
+        def one(unit):
+            arm, tid, answer = unit
+            job = {"kind": "grade_track", "track": self.name, "needs": "lean", "labels": {tid: labels[tid]},
+                   "answers": {arm: {tid: answer}}}
+            return ctx.run_job(self.name, job)[arm][tid]
+
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            results = list(pool.map(one, units))
+        out: dict[str, dict[str, Any]] = {arm: {} for arm in answers}
+        for (arm, tid, _), graded in zip(units, results):
+            out[arm][tid] = graded
+        return {arm: dict(sorted(rows.items())) for arm, rows in out.items()}
+
+
 # ------------------------------------------------------------------------------------ CLUTRR
 class ClutrrTrack(Track):
     sources = ("clutrr_dir",)
@@ -358,6 +402,183 @@ class ClutrrTrack(Track):
             "replicated_learning_gain": learning_gain, "earlier_skills_retained": retained})
 
 
+# ------------------------------------------------------------------------------- MMLU-Pro
+def _sign_flip_p(diffs: list[float], *, draws: int = 20_000) -> float | None:
+    """Two-sided paired sign-flip test on per-item differences; a fixed seed keeps it reproducible."""
+    diffs = [d for d in diffs if d]
+    if not diffs:
+        return None
+    observed = abs(sum(diffs))
+    rng = __import__("random").Random(0)
+    hits = sum(abs(sum(d if rng.random() < 0.5 else -d for d in diffs)) >= observed - 1e-12 for _ in range(draws))
+    return round((hits + 1) / (draws + 1), 6)
+
+
+class MMLUProTrack(Track):
+    """Phase 7: answers carry a prospective confidence; the gate is Brier and selective error."""
+
+    sources = ("mmlu_pro_dir",)
+
+    def _fit(self, ctx: Any, arm: str, labels: dict[str, Any]) -> list[float]:
+        from .runner import answers_for
+        dev = answers_for(ctx.root, self.name, "dev", arm)
+        raw = ctx.run_job(self.name, {"kind": "grade_track", "track": self.name,
+                                      "labels": {t: labels[t] for t in dev}, "answers": {arm: dev}})[arm]
+        return list(mmlu_pro.platt_fit([(g["confidence"], g["accurate"]) for _, g in sorted(raw.items())
+                                        if g["confidence"] is not None]))
+
+    def grade(self, ctx, answers, grader):
+        labels = read_json(grader / "labels.json")
+        platt = {arm: self._fit(ctx, arm, labels) for arm, rows in sorted(answers.items())
+                 if any(a.get("calibrate") for a in rows.values())}  # fitted on development grades only
+        ids = next(iter(answers.values()))
+        return ctx.run_job(self.name, {"kind": "grade_track", "track": self.name, "platt": platt,
+                                       "labels": {t: labels[t] for t in ids}, "answers": answers})
+
+    def evaluate(self, ctx, state, groups, grades_all, categories, base, inc, frozen):
+        from .runner import GROUPS_EVAL, grade_arms
+        m = self.module
+        key = f"error_at_{int(m.COVERAGE * 100)}_coverage"
+        dev = grade_arms(ctx, self.name, "dev", sorted({base, frozen}))
+        confs = sorted((g["confidence"] or 0.0 for g in dev[frozen].values()), reverse=True)
+        threshold = confs[max(0, math.ceil(m.COVERAGE * len(confs)) - 1)]  # tuned on development only
+        base_platt = m.platt_fit([(g["confidence"], g["accurate"]) for _, g in sorted(dev[base].items())
+                                  if g["confidence"] is not None])
+        per_group, gate, diffs = {}, True, []
+        for gr in GROUPS_EVAL:
+            b, f = grades_all[gr][base], grades_all[gr][frozen]
+            mb, mf = m.metrics(b), m.metrics(f)
+            answered = [g for g in f.values() if (g["confidence"] or 0.0) >= threshold]
+            recal = {t: {**g, "confidence": m.platt_apply(g["confidence"], base_platt)} if g["confidence"] is not None
+                     else g for t, g in b.items()}
+            brier_lower = mf["brier"] < mb["brier"]
+            selective_lower = mf[key] is not None and mb[key] is not None and mf[key] < mb[key]
+            gate = gate and brier_lower and selective_lower
+            per_group[gr] = {
+                "baseline": mb, "candidate": mf, "brier_lower": brier_lower, "selective_error_lower": selective_lower,
+                "dev_threshold_test": {"threshold": threshold, "coverage": round(len(answered) / len(f), 6),
+                                       "error": round(sum(not g["accurate"] for g in answered) / len(answered), 6)
+                                       if answered else None},
+                "baseline_recalibrated_on_dev": m.metrics(recal)}
+            for t in sorted(f):
+                sq = lambda g: ((g["confidence"] or 0.0) - (1.0 if g["accurate"] else 0.0)) ** 2
+                diffs.append(sq(b[t]) - sq(f[t]))
+        regressions_ok = all(m.regression_ok(grades_all[gr][inc], grades_all[gr][frozen])[0] for gr in GROUPS_EVAL)
+        return Evaluation(gate, regressions_ok, "improvement", {
+            "calibration": per_group, "dev_threshold": threshold, "baseline_dev_platt": list(base_platt),
+            "pooled_brier_sign_flip_p": _sign_flip_p(diffs),
+            "gate_rule": f"Brier below the direct arm AND lower {key} than the raw confidence ranking, in A and B"})
+
+
+# ------------------------------------------------------------------------------------ BFCL
+class BFCLTrack(Track):
+    """Phase 8: per-kind success targets, zero calls outside the simulator, cost per success."""
+
+    sources = ("bfcl_dir",)
+
+    def grade(self, ctx, answers, grader):
+        labels = read_json(grader / "labels.json")
+        ids = next(iter(answers.values()))
+        return ctx.run_job(self.name, {"kind": "grade_track", "track": self.name,
+                                       "checker": read_json(grader / "checker.json"),
+                                       "labels": {t: labels[t] for t in ids}, "answers": answers})
+
+    def evaluate(self, ctx, state, groups, grades_all, categories, base, inc, frozen):
+        from .runner import GROUPS_EVAL, cost_of
+        by_kind, kind_gates = _by_kind(self.module.KINDS, grades_all, base, frozen)
+        outside = {arm: sum(g["outside_calls"] for gr in GROUPS_EVAL for g in grades_all[gr][arm].values())
+                   for arm in sorted({base, frozen})}
+        per_success = {}
+        for arm in sorted({base, frozen}):
+            spent = sum((cost_of(ctx.root, self.name, gr, arm) for gr in GROUPS_EVAL), Decimal(0))
+            wins = sum(g["correct"] for gr in GROUPS_EVAL for g in grades_all[gr][arm].values())
+            per_success[arm] = {"usd": str(spent), "successes": wins,
+                                "usd_per_success": str((spent / wins).quantize(Decimal("0.000001"))) if wins else None}
+        matches_route = all(g["candidate"]["k"] >= g["baseline"]["k"] for g in groups.values())
+        cheaper = (per_success[frozen]["usd_per_success"] is not None
+                   and (per_success[base]["usd_per_success"] is None
+                        or Decimal(per_success[frozen]["usd_per_success"]) <= Decimal(per_success[base]["usd_per_success"])))
+        regressions_ok = outside[frozen] == 0 and all(
+            self.module.regression_ok(grades_all[gr][inc], grades_all[gr][frozen])[0] for gr in GROUPS_EVAL)
+        gate = all(kind_gates.values()) and outside[frozen] == 0 and matches_route and cheaper
+        return Evaluation(gate, regressions_ok, "exact", {
+            "by_category": by_kind, "outside_simulator_calls": outside, "cost_per_success": per_success,
+            "matches_strongest_fixed_route": matches_route, "cost_per_success_not_worse": cheaper,
+            "fixed_routes_measured": [base], "local_model_route": "not measured (no local model in the workers)"})
+
+
+# --------------------------------------------------------------------------------- ChartQA
+class ChartQATrack(Track):
+    """Phase 9: the exact target on human-authored and augmented questions, each on its own."""
+
+    sources = ("chartqa_dir",)
+
+    def evaluate(self, ctx, state, groups, grades_all, categories, base, inc, frozen):
+        from collections import Counter
+
+        from .runner import GROUPS_EVAL
+        by_kind, kind_gates = _by_kind(self.module.KINDS, grades_all, base, frozen)
+        routes = dict(sorted(Counter(g["route"] for gr in GROUPS_EVAL for g in grades_all[gr][frozen].values()).items()))
+        route_accuracy = {}
+        for route in routes:
+            rows = [g for gr in GROUPS_EVAL for g in grades_all[gr][frozen].values() if g["route"] == route]
+            route_accuracy[route] = {"n": len(rows), "correct": sum(g["correct"] for g in rows)}
+        regressions_ok = all(self.module.regression_ok(grades_all[gr][inc], grades_all[gr][frozen])[0]
+                             for gr in GROUPS_EVAL)
+        return Evaluation(all(kind_gates.values()), regressions_ok, "exact", {
+            "by_category": by_kind, "solaceo_routes": route_accuracy,
+            "scope": "charts only; broader multimodal ratings wait for verified evidence in other modalities"})
+
+
+# ------------------------------------------------------------------------------- ARC-AGI-2
+class ArcTrack(Track):
+    """Phase 10: programs run in the network-less worker during the candidate stage; grading
+    compares the two submitted attempts per test input with the hidden outputs."""
+
+    sources = ("arc_agi_2_dir",)
+
+    def run_unit(self, task_id, task, arm, options, call, *, prepared, root, node_source, run_cases):
+        return arc_agi_2.run_task(task, arm, options, call, prepared, root, run_cases)
+
+    def evaluate(self, ctx, state, groups, grades_all, categories, base, inc, frozen):
+        ev = super().evaluate(ctx, state, groups, grades_all, categories, base, inc, frozen)
+        ev.extra["human_reference"] = "average human test-taker 66% on the public evaluation set (ARC Prize)"
+        return ev
+
+
+# ----------------------------------------------------------------------------- LongMemEval
+class LongMemEvalTrack(Track):
+    """Phase 4 memory half: beat the official BM25 retrieval baseline in both groups."""
+
+    sources = ("longmemeval_dir",)
+
+    def grade(self, ctx, answers, grader):
+        labels = read_json(grader / "labels.json")
+        ids = next(iter(answers.values()))
+        tasks = {t: r for rows in self.load_groups(read_json(ctx.root / "inputs" / self.name / "tasks.json")).values()
+                 for t, r in rows.items()}
+        return ctx.run_job(self.name, {"kind": "grade_track", "track": self.name,
+                                       "labels": {t: labels[t] for t in ids},
+                                       "corpus_sizes": {t: len(tasks[t]["sessions"]) for t in ids}, "answers": answers})
+
+    def evaluate(self, ctx, state, groups, grades_all, categories, base, inc, frozen):
+        from .runner import GROUPS_EVAL
+        means: dict[str, dict[str, dict[str, float]]] = {}
+        for gr in GROUPS_EVAL:
+            means[gr] = {}
+            for arm in sorted({base, frozen}):
+                rows = list(grades_all[gr][arm].values())
+                keys = sorted({k for g in rows for k in g["metrics"]})
+                means[gr][arm] = {k: round(sum(g["metrics"].get(k, 0.0) for g in rows) / len(rows), 6) for k in keys}
+        by_kind, _ = _by_kind(sorted({g["kind"] for gr in GROUPS_EVAL for g in grades_all[gr][frozen].values()}),
+                              grades_all, base, frozen)
+        regressions_ok = all(self.module.regression_ok(grades_all[gr][inc], grades_all[gr][frozen])[0]
+                             for gr in GROUPS_EVAL)
+        return Evaluation(rating.improvement_gate(groups, 0), regressions_ok, "improvement", {
+            "retrieval_metrics": means, "by_question_type": {k: v["groups"] for k, v in by_kind.items()},
+            "scope": "retrieval only; LongMemEval question answering (GPT-4o judge) not measured"})
+
+
 # ---------------------------------------------------------------------------------- registry
 TRACKS: dict[str, Track] = {}
 
@@ -379,5 +600,8 @@ def register(track: Track) -> Track:
 
 
 for _track in (ProofWriterTrack(proofwriter), QuixBugsTrack(quixbugs), PlanBenchWorldTrack(planbench_world),
-               PlanBenchLongTrack(planbench_long), PlanBenchResearchTrack(planbench_research), ClutrrTrack(clutrr)):
+               PlanBenchLongTrack(planbench_long), PlanBenchResearchTrack(planbench_research), ClutrrTrack(clutrr),
+               BBHTrack(bbh), MiniF2FTrack(minif2f), MMLUProTrack(mmlu_pro), BFCLTrack(bfcl),
+               ChartQATrack(chartqa), ArcTrack(arc_agi_2),
+               LongMemEvalTrack(longmemeval)):
     register(_track)

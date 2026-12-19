@@ -32,7 +32,7 @@ from .core import file_sha256, write_json
 
 NAME = "clutrr"
 PHASE = 4
-DIMENSION = "learning_memory"
+DIMENSION = "learning"
 KINDS = ("long", "retention")
 GROUP_SIZES = {"long_per_k": {"dev": 10, "A": 25, "B": 25}, "retention_per_k": {"dev": 3, "A": 7, "B": 7}}
 TASK_OUTPUT_TOKENS = 3_000

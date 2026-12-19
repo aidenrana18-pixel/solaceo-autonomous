@@ -1,0 +1,392 @@
+{
+  "coverage_percent": 60,
+  "phases": {
+    "1": {
+      "integration_only_tracks": [],
+      "missing_benchmarks": [],
+      "notes": [],
+      "rating": 8,
+      "required_benchmarks": [
+        "quixbugs"
+      ],
+      "title": "Self-improvement",
+      "tracks": {
+        "quixbugs": {
+          "baseline_arm": "one_shot",
+          "campaign": "campaign-1",
+          "frozen_arm": "loop[incumbent]",
+          "gate_passed": false,
+          "groups": {
+            "A": {
+              "baseline": "14/14",
+              "baseline_only": 0,
+              "candidate": "14/14",
+              "candidate_only": 0,
+              "exact_mcnemar_p": 1.0
+            },
+            "B": {
+              "baseline": "14/14",
+              "baseline_only": 0,
+              "candidate": "14/14",
+              "candidate_only": 0,
+              "exact_mcnemar_p": 1.0
+            }
+          },
+          "manifest_sha256": "49970648288cef53776c07b3f8fae1fa22ef69b23c0d25b4fdfee6a337ee8a8f",
+          "model": "claude-haiku-5-5",
+          "paid_evidence": true,
+          "phase": 1,
+          "rating": 8,
+          "rating_notes": [
+            "pooled evidence below the strong-result bar"
+          ],
+          "reproducible": true,
+          "source": "docs/reports/campaign-1/campaign_report.json",
+          "state": "completed",
+          "uncapped_rating": null
+        }
+      }
+    },
+    "10": {
+      "integration_only_tracks": [],
+      "missing_benchmarks": [
+        "arc_agi_2"
+      ],
+      "notes": [
+        "no paid, completed track yet: built-but-unmeasured scores 0"
+      ],
+      "rating": 0,
+      "required_benchmarks": [
+        "arc_agi_2"
+      ],
+      "title": "Independent general evaluation",
+      "tracks": {}
+    },
+    "2": {
+      "integration_only_tracks": [],
+      "missing_benchmarks": [],
+      "notes": [
+        "every required benchmark is measured, so sub-track caps no longer apply"
+      ],
+      "rating": 8,
+      "required_benchmarks": [
+        "proofwriter",
+        "minif2f"
+      ],
+      "title": "Reasoning",
+      "tracks": {
+        "minif2f": {
+          "baseline_arm": "direct",
+          "campaign": "campaign-3-minif2f",
+          "frozen_arm": "lean[feedback=True,retries=3]",
+          "gate_passed": false,
+          "groups": {
+            "A": {
+              "baseline": "36/60",
+              "baseline_only": 1,
+              "candidate": "48/60",
+              "candidate_only": 13,
+              "exact_mcnemar_p": 0.001831
+            },
+            "B": {
+              "baseline": "42/60",
+              "baseline_only": 0,
+              "candidate": "53/60",
+              "candidate_only": 11,
+              "exact_mcnemar_p": 0.000977
+            }
+          },
+          "manifest_sha256": "f65e3b8bdacb029c6d1c70a8289345c05bafcc111a5e9f01109b46fd0643ab90",
+          "model": "claude-haiku-5-5",
+          "paid_evidence": true,
+          "phase": 2,
+          "rating": 7,
+          "rating_notes": [
+            "pooled evidence below the strong-result bar",
+            "Phase 2 capped at 7 until the formal-mathematics (miniF2F) sub-track is measured"
+          ],
+          "reproducible": true,
+          "source": "docs/reports/campaign-3-minif2f/campaign_report.json",
+          "state": "completed",
+          "uncapped_rating": 8
+        },
+        "proofwriter": {
+          "baseline_arm": "direct",
+          "campaign": "campaign-1",
+          "frozen_arm": "solaceo[coverage_check]",
+          "gate_passed": true,
+          "groups": {
+            "A": {
+              "baseline": "136/150",
+              "baseline_only": 1,
+              "candidate": "149/150",
+              "candidate_only": 14,
+              "exact_mcnemar_p": 0.000977
+            },
+            "B": {
+              "baseline": "134/150",
+              "baseline_only": 1,
+              "candidate": "149/150",
+              "candidate_only": 16,
+              "exact_mcnemar_p": 0.000275
+            }
+          },
+          "manifest_sha256": "49970648288cef53776c07b3f8fae1fa22ef69b23c0d25b4fdfee6a337ee8a8f",
+          "model": "claude-haiku-5-5",
+          "paid_evidence": true,
+          "phase": 2,
+          "rating": 7,
+          "rating_notes": [
+            "Phase 2 capped at 7 until the formal-mathematics (miniF2F) sub-track is measured"
+          ],
+          "reproducible": true,
+          "source": "docs/reports/campaign-1/campaign_report.json",
+          "state": "completed",
+          "uncapped_rating": 10
+        }
+      }
+    },
+    "3": {
+      "integration_only_tracks": [],
+      "missing_benchmarks": [],
+      "notes": [],
+      "rating": 9,
+      "required_benchmarks": [
+        "planbench_world"
+      ],
+      "title": "World model",
+      "tracks": {
+        "planbench_world": {
+          "baseline_arm": "direct",
+          "campaign": "campaign-2",
+          "frozen_arm": "worldmodel[incumbent]",
+          "gate_passed": true,
+          "groups": {
+            "A": {
+              "baseline": "70/90",
+              "baseline_only": 0,
+              "candidate": "90/90",
+              "candidate_only": 20,
+              "exact_mcnemar_p": 2e-06
+            },
+            "B": {
+              "baseline": "73/90",
+              "baseline_only": 0,
+              "candidate": "90/90",
+              "candidate_only": 17,
+              "exact_mcnemar_p": 1.5e-05
+            }
+          },
+          "manifest_sha256": "4d62bf1ba4facd1f2af6cfd2f513c39e7d43b95014a478326518a0405e18a32e",
+          "model": "claude-haiku-5-5",
+          "paid_evidence": true,
+          "phase": 3,
+          "rating": 9,
+          "rating_notes": [
+            "phase gate, zero interventions, reproduction or regression checks not all met"
+          ],
+          "reproducible": true,
+          "source": "docs/reports/campaign-2/campaign_report.json",
+          "state": "completed",
+          "uncapped_rating": null
+        }
+      }
+    },
+    "4": {
+      "integration_only_tracks": [],
+      "missing_benchmarks": [
+        "longmemeval"
+      ],
+      "notes": [
+        "the plan's longmemeval not yet measured"
+      ],
+      "rating": 7,
+      "required_benchmarks": [
+        "clutrr",
+        "longmemeval"
+      ],
+      "title": "Learning and memory",
+      "tracks": {
+        "clutrr": {
+          "baseline_arm": "reset",
+          "campaign": "campaign-2",
+          "frozen_arm": "consolidated[fallback=True]",
+          "gate_passed": false,
+          "groups": {
+            "A": {
+              "baseline": "0/171",
+              "baseline_only": 0,
+              "candidate": "13/171",
+              "candidate_only": 13,
+              "exact_mcnemar_p": 0.000244
+            },
+            "B": {
+              "baseline": "0/171",
+              "baseline_only": 0,
+              "candidate": "13/171",
+              "candidate_only": 13,
+              "exact_mcnemar_p": 0.000244
+            }
+          },
+          "manifest_sha256": "4d62bf1ba4facd1f2af6cfd2f513c39e7d43b95014a478326518a0405e18a32e",
+          "model": "claude-haiku-5-5",
+          "paid_evidence": true,
+          "phase": 4,
+          "rating": 7,
+          "rating_notes": [
+            "no replicated gain or near-ceiling result with regressions passing"
+          ],
+          "reproducible": true,
+          "source": "docs/reports/campaign-2/campaign_report.json",
+          "state": "completed",
+          "uncapped_rating": null
+        }
+      }
+    },
+    "5": {
+      "integration_only_tracks": [],
+      "missing_benchmarks": [],
+      "notes": [],
+      "rating": 9,
+      "required_benchmarks": [
+        "planbench_research"
+      ],
+      "title": "Autonomous research",
+      "tracks": {
+        "planbench_research": {
+          "baseline_arm": "research[incumbent]",
+          "campaign": "campaign-2",
+          "frozen_arm": "research[heuristic=hadd]",
+          "gate_passed": true,
+          "groups": {
+            "A": {
+              "baseline": "51/90",
+              "baseline_only": 0,
+              "candidate": "78/90",
+              "candidate_only": 27,
+              "exact_mcnemar_p": 0.0
+            },
+            "B": {
+              "baseline": "60/90",
+              "baseline_only": 0,
+              "candidate": "82/90",
+              "candidate_only": 22,
+              "exact_mcnemar_p": 0.0
+            }
+          },
+          "manifest_sha256": "4d62bf1ba4facd1f2af6cfd2f513c39e7d43b95014a478326518a0405e18a32e",
+          "model": "claude-haiku-5-5",
+          "paid_evidence": true,
+          "phase": 5,
+          "rating": 9,
+          "rating_notes": [
+            "phase gate, zero interventions, reproduction or regression checks not all met"
+          ],
+          "reproducible": true,
+          "source": "docs/reports/campaign-2/campaign_report.json",
+          "state": "completed",
+          "uncapped_rating": null
+        }
+      }
+    },
+    "6": {
+      "integration_only_tracks": [],
+      "missing_benchmarks": [],
+      "notes": [],
+      "rating": 8,
+      "required_benchmarks": [
+        "planbench_long"
+      ],
+      "title": "Long-horizon planning",
+      "tracks": {
+        "planbench_long": {
+          "baseline_arm": "fixed_planner",
+          "campaign": "campaign-2",
+          "frozen_arm": "planner[heuristic=hadd]",
+          "gate_passed": false,
+          "groups": {
+            "A": {
+              "baseline": "92/120",
+              "baseline_only": 20,
+              "candidate": "99/120",
+              "candidate_only": 27,
+              "exact_mcnemar_p": 0.381693
+            },
+            "B": {
+              "baseline": "90/120",
+              "baseline_only": 16,
+              "candidate": "103/120",
+              "candidate_only": 29,
+              "exact_mcnemar_p": 0.072454
+            }
+          },
+          "manifest_sha256": "4d62bf1ba4facd1f2af6cfd2f513c39e7d43b95014a478326518a0405e18a32e",
+          "model": "claude-haiku-5-5",
+          "paid_evidence": true,
+          "phase": 6,
+          "rating": 8,
+          "rating_notes": [
+            "pooled evidence below the strong-result bar"
+          ],
+          "reproducible": true,
+          "source": "docs/reports/campaign-2/campaign_report.json",
+          "state": "completed",
+          "uncapped_rating": null
+        }
+      }
+    },
+    "7": {
+      "integration_only_tracks": [],
+      "missing_benchmarks": [
+        "mmlu_pro_calibration"
+      ],
+      "notes": [
+        "no paid, completed track yet: built-but-unmeasured scores 0"
+      ],
+      "rating": 0,
+      "required_benchmarks": [
+        "mmlu_pro_calibration"
+      ],
+      "title": "Metacognition",
+      "tracks": {}
+    },
+    "8": {
+      "integration_only_tracks": [],
+      "missing_benchmarks": [
+        "bfcl"
+      ],
+      "notes": [
+        "no paid, completed track yet: built-but-unmeasured scores 0"
+      ],
+      "rating": 0,
+      "required_benchmarks": [
+        "bfcl"
+      ],
+      "title": "Hybrid intelligence and tool use",
+      "tracks": {}
+    },
+    "9": {
+      "integration_only_tracks": [],
+      "missing_benchmarks": [
+        "chartqa"
+      ],
+      "notes": [
+        "no paid, completed track yet: built-but-unmeasured scores 0"
+      ],
+      "rating": 0,
+      "required_benchmarks": [
+        "chartqa"
+      ],
+      "title": "Multimodal reasoning",
+      "tracks": {}
+    }
+  },
+  "phases_measured": 6,
+  "phases_total": 10,
+  "schema": "solaceo-phase-report-v1",
+  "sources": [
+    "docs/reports/campaign-1/campaign_report.json",
+    "docs/reports/campaign-2/campaign_report.json",
+    "docs/reports/campaign-3-minif2f/campaign_report.json"
+  ]
+}

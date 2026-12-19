@@ -1,0 +1,340 @@
+{
+  "budget_caps": {
+    "modal_cap_usd": "3",
+    "paid_cap_usd": "3"
+  },
+  "campaign": "campaign-3-minif2f",
+  "integration": {
+    "budget_refuses_without_caps": true,
+    "horn_solver_fixtures": true,
+    "ok": true,
+    "sandbox_has_no_network": true
+  },
+  "interventions": 1,
+  "manifest_sha256": "f65e3b8bdacb029c6d1c70a8289345c05bafcc111a5e9f01109b46fd0643ab90",
+  "model": "claude-haiku-5-5",
+  "reproducible": true,
+  "schema": "solaceo-campaign-report-v1",
+  "scorecard": {
+    "baseline_measured_points": 9.75,
+    "baseline_score": null,
+    "baseline_system": "claude-haiku-5-5 fixed baseline arms",
+    "candidate_measured_points": 12.625,
+    "candidate_score": null,
+    "candidate_system": "Solaceo frozen candidates on claude-haiku-5-5",
+    "declared_author": "Kunhao Zheng, Jesse Michael Han and Stanislas Polu; Lean 4 port by Google DeepMind",
+    "dimensions": {
+      "causal_reasoning": {
+        "status": "unmeasured",
+        "weight": 5
+      },
+      "learning": {
+        "status": "unmeasured",
+        "weight": 15
+      },
+      "memory": {
+        "status": "unmeasured",
+        "weight": 10
+      },
+      "metacognition": {
+        "status": "unmeasured",
+        "weight": 5
+      },
+      "multimodal": {
+        "status": "unmeasured",
+        "weight": 5
+      },
+      "planning": {
+        "status": "unmeasured",
+        "weight": 10
+      },
+      "reasoning": {
+        "baseline": {
+          "ci_high": 0.729481,
+          "ci_low": 0.561213,
+          "k": 78,
+          "n": 120,
+          "rate": 0.65
+        },
+        "baseline_only": 1,
+        "candidate": {
+          "ci_high": 0.89623,
+          "ci_low": 0.765907,
+          "k": 101,
+          "n": 120,
+          "rate": 0.841667
+        },
+        "candidate_only": 24,
+        "n": 120,
+        "status": "measured",
+        "weight": 15
+      },
+      "self_improvement": {
+        "status": "unmeasured",
+        "weight": 10
+      },
+      "tool_use": {
+        "status": "unmeasured",
+        "weight": 10
+      },
+      "transfer": {
+        "status": "unmeasured",
+        "weight": 15
+      }
+    },
+    "manifest_sha256": "d6b6fb3a36b5339cbeb3d830b2e177a28d5ab2604fca47659fab7333383de002",
+    "measured_weight": 15
+  },
+  "tracks": {
+    "minif2f": {
+      "baseline_arm": "direct",
+      "categories": {
+        "A": {
+          "direct": {
+            "correct": 36,
+            "no_proof": 2,
+            "rejected": 22
+          },
+          "lean[feedback=True,retries=3]": {
+            "correct": 48,
+            "no_proof": 2,
+            "rejected": 10
+          },
+          "lean[incumbent]": {
+            "correct": 46,
+            "no_proof": 2,
+            "rejected": 12
+          }
+        },
+        "B": {
+          "direct": {
+            "correct": 42,
+            "rejected": 18
+          },
+          "lean[feedback=True,retries=3]": {
+            "correct": 53,
+            "rejected": 7
+          },
+          "lean[incumbent]": {
+            "correct": 49,
+            "rejected": 11
+          }
+        }
+      },
+      "deduction_subtrack_rating": 8,
+      "dimension": "reasoning",
+      "frozen_arm": "lean[feedback=True,retries=3]",
+      "gate_kind": "exact",
+      "gate_passed": false,
+      "groups": {
+        "A": {
+          "baseline": {
+            "ci_high": 0.714305,
+            "ci_low": 0.473661,
+            "k": 36,
+            "n": 60,
+            "rate": 0.6
+          },
+          "baseline_cost_per_success_usd": "0.0026176",
+          "baseline_cost_usd": "0.0942331",
+          "baseline_only": 1,
+          "candidate": {
+            "ci_high": 0.881715,
+            "ci_low": 0.682182,
+            "k": 48,
+            "n": 60,
+            "rate": 0.8
+          },
+          "candidate_cost_per_success_usd": "0.0050478",
+          "candidate_cost_usd": "0.2422921",
+          "candidate_only": 13,
+          "exact_mcnemar_p": 0.001831,
+          "n": 60,
+          "replication_incumbent_vs_baseline": {
+            "baseline": {
+              "ci_high": 0.714305,
+              "ci_low": 0.473661,
+              "k": 36,
+              "n": 60,
+              "rate": 0.6
+            },
+            "baseline_cost_per_success_usd": "0.0026176",
+            "baseline_cost_usd": "0.0942331",
+            "baseline_only": 1,
+            "candidate": {
+              "ci_high": 0.855604,
+              "ci_low": 0.645637,
+              "k": 46,
+              "n": 60,
+              "rate": 0.766667
+            },
+            "candidate_cost_per_success_usd": "0.0042118",
+            "candidate_cost_usd": "0.1937416",
+            "candidate_only": 11,
+            "exact_mcnemar_p": 0.006348,
+            "n": 60
+          }
+        },
+        "B": {
+          "baseline": {
+            "ci_high": 0.801018,
+            "ci_low": 0.574913,
+            "k": 42,
+            "n": 60,
+            "rate": 0.7
+          },
+          "baseline_cost_per_success_usd": "0.0014883",
+          "baseline_cost_usd": "0.0625093",
+          "baseline_only": 0,
+          "candidate": {
+            "ci_high": 0.942323,
+            "ci_low": 0.778212,
+            "k": 53,
+            "n": 60,
+            "rate": 0.883333
+          },
+          "candidate_cost_per_success_usd": "0.0027434",
+          "candidate_cost_usd": "0.1454027",
+          "candidate_only": 11,
+          "exact_mcnemar_p": 0.000977,
+          "n": 60,
+          "replication_incumbent_vs_baseline": {
+            "baseline": {
+              "ci_high": 0.801018,
+              "ci_low": 0.574913,
+              "k": 42,
+              "n": 60,
+              "rate": 0.7
+            },
+            "baseline_cost_per_success_usd": "0.0014883",
+            "baseline_cost_usd": "0.0625093",
+            "baseline_only": 3,
+            "candidate": {
+              "ci_high": 0.894422,
+              "ci_low": 0.700802,
+              "k": 49,
+              "n": 60,
+              "rate": 0.816667
+            },
+            "candidate_cost_per_success_usd": "0.0025378",
+            "candidate_cost_usd": "0.1243498",
+            "candidate_only": 10,
+            "exact_mcnemar_p": 0.092285,
+            "n": 60
+          }
+        }
+      },
+      "incumbent_arm": "lean[incumbent]",
+      "paid_evidence": true,
+      "phase": 2,
+      "pooled_candidate": {
+        "ci_high": 0.89623,
+        "ci_low": 0.765907,
+        "k": 101,
+        "n": 120,
+        "rate": 0.841667
+      },
+      "pooled_paired": {
+        "baseline_only": 1,
+        "candidate_only": 24,
+        "exact_mcnemar_p": 2e-06
+      },
+      "rating_notes": [
+        "pooled evidence below the strong-result bar",
+        "Phase 2 capped at 7 until the formal-mathematics (miniF2F) sub-track is measured"
+      ],
+      "reason": null,
+      "regressions_ok": true,
+      "roadmap_rating": 7,
+      "rounds": [
+        {
+          "accepted": "lean[feedback=True]",
+          "candidates": [
+            {
+              "cost_usd": "0.0682381",
+              "dev_after": 19,
+              "dev_before": 18,
+              "key": "lean[portfolio=True]",
+              "losses": 1,
+              "option": "portfolio",
+              "options": {
+                "feedback": false,
+                "portfolio": true,
+                "retries": 2
+              },
+              "promote": true,
+              "reasons": [],
+              "regression": "ok",
+              "targeted_failures": 6,
+              "wins": 2
+            },
+            {
+              "cost_usd": "0.0539523",
+              "dev_after": 19,
+              "dev_before": 18,
+              "key": "lean[feedback=True]",
+              "losses": 2,
+              "option": "feedback",
+              "options": {
+                "feedback": true,
+                "portfolio": false,
+                "retries": 2
+              },
+              "promote": true,
+              "reasons": [],
+              "regression": "ok",
+              "targeted_failures": 6,
+              "wins": 3
+            }
+          ],
+          "dev_failures": {
+            "rejected": 6
+          },
+          "incumbent": "lean[incumbent]",
+          "round": 1
+        },
+        {
+          "accepted": "lean[feedback=True,retries=3]",
+          "candidates": [
+            {
+              "cost_usd": "0.0733435",
+              "dev_after": 21,
+              "dev_before": 19,
+              "key": "lean[feedback=True,retries=3]",
+              "losses": 1,
+              "option": "retries",
+              "options": {
+                "feedback": true,
+                "portfolio": false,
+                "retries": 3
+              },
+              "promote": true,
+              "reasons": [],
+              "regression": "ok",
+              "targeted_failures": 5,
+              "wins": 3
+            }
+          ],
+          "dev_failures": {
+            "rejected": 5
+          },
+          "incumbent": "lean[feedback=True]",
+          "round": 2
+        },
+        {
+          "accepted": null,
+          "candidates": [],
+          "dev_failures": {
+            "rejected": 2,
+            "timeout": 1
+          },
+          "incumbent": "lean[feedback=True,retries=3]",
+          "round": 3,
+          "stop": "no untried candidate targets the remaining development failures"
+        }
+      ],
+      "state": "completed",
+      "track": "minif2f"
+    }
+  }
+}
