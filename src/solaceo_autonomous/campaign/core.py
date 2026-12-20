@@ -39,6 +39,11 @@ class InfraError(CampaignError):
     """Transport or provider failure that may be retried once."""
 
 
+class InfraOutage(CampaignError):
+    """Every task of an arm in a group failed on infrastructure: nothing was measured, so the
+    track stops (state ``blocked``) instead of being graded and rated on empty answers."""
+
+
 def canonical(value: Any) -> bytes:
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
 

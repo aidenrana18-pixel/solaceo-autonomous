@@ -27,6 +27,7 @@ from .core import (
     BudgetStop,
     CampaignError,
     InfraError,
+    InfraOutage,
     LabelExposure,
     ManifestMismatch,
     UnsafeAction,
@@ -298,6 +299,10 @@ def run_arm(ctx: Context, track: str, group: str, arm: str, options: dict[str, A
                     errors.append(exc)
             if errors:
                 raise errors[0]
+    states = [row["state"] for tid in tasks if (row := store.get("run", group, arm, tid)) is not None]
+    if states and all(state == "infra_failed" for state in states):
+        raise InfraOutage(f"every {track}/{group}/{arm} task failed on infrastructure "
+                          f"({len(states)} tasks); nothing was measured")
 
 
 # ------------------------------------------------------------------------------------ grading

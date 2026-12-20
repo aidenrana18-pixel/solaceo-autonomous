@@ -182,7 +182,6 @@ def test_claude_budget_reserves_before_dispatch_and_stops_next_request(monkeypat
 @pytest.mark.parametrize(
     ("failure", "message"),
     [
-        (urllib.error.HTTPError("https://api.anthropic.com/v1/messages", 429, "private body", {}, io.BytesIO(b"secret")), "HTTP 429"),
         (urllib.error.URLError("offline"), "URLError"),
         (TimeoutError("slow"), "TimeoutError"),
     ],
@@ -212,6 +211,23 @@ def test_claude_malformed_and_oversized_responses_charge_reservation(monkeypatch
     with pytest.raises(PlannerError, match="512 KiB"):
         provider.complete_json_text("request", {"type": "object"})
     assert provider.spent_usd > 0
+
+
+@pytest.mark.parametrize("code", [400, 401, 429, 500, 529])
+def test_claude_http_error_responses_charge_nothing_and_hide_provider_body(monkeypatch, code):
+    """An HTTP error status means the API generated nothing (e.g. 400 'credit balance is too
+    low'), so it must not use up the run budget; campaign 4's cap was spent this way."""
+    from solaceo_autonomous import planner_provider
+
+    failure = urllib.error.HTTPError("https://api.anthropic.com/v1/messages", code, "private body", {},
+                                     io.BytesIO(b"secret"))
+    monkeypatch.setattr(planner_provider.urllib.request, "urlopen", lambda *_args, **_kwargs: (_ for _ in ()).throw(failure))
+    provider = _provider()
+    with pytest.raises(PlannerError, match=f"HTTP {code}") as raised:
+        provider.complete_json_text("request", {"type": "object"})
+    assert provider.spent_usd == 0
+    assert provider.budget_report()["spent_usd"] == 0
+    assert "secret" not in str(raised.value) and "private body" not in str(raised.value)
 
 
 def test_claude_non_200_and_unclassified_transport_failures_charge_reservation(monkeypatch):
