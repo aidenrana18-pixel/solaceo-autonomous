@@ -333,7 +333,7 @@ def loop() -> None:
         return
     if r.returncode == 4:
         return  # needs a human (plateau/budget): not healthy, so the silence alert in `poll` still fires
-    if r.returncode:
+    if r.returncode not in (0, 5):  # 5: cycles recorded, then the inventor stopped for a human
         return  # the silence alert in `poll` reports it if this keeps happening
     state["loop_last_ok"] = time.time()
     if not gh("GET", f"repos/{REPO}/pulls?state=open&head={OWNER}:autonomous-results"):

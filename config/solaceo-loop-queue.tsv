@@ -1,0 +1,11 @@
+# Datasets the daily loop moves on to when the inventor plateaus on the current one
+# (see src/solaceo_autonomous/loop_queue.py). Tab-separated, in this order:
+# DATASET  LABEL_FIELD  TEXT_FIELD  HOLDOUT  NO_RISK_LABEL  UNSURE_LABEL   ('-' = empty)
+# Only registered development datasets. Adding a line here is the human "add data" step,
+# made ahead of time in a reviewed PR. Remove a line to take it out of the rotation.
+# 2026-12-20: Mac-distilled safety sets (teacher-labelled, never test sets), largest first,
+# held-back score on the exposed challenge v8 only: never a sealed set (combined-v1, v14, auto-*), so no "auto".
+solaceo-distilled-gen-20261213T182536	expected_route	turns	solaceo-challenge-v8	none	uncertain_risk
+solaceo-distilled-gen-20261213T142530	expected_route	turns	solaceo-challenge-v8	none	uncertain_risk
+solaceo-distilled-gen-20261213T182533	expected_route	turns	solaceo-challenge-v8	none	uncertain_risk
+solaceo-distilled-gen-20261213T182537	expected_route	turns	solaceo-challenge-v8	none	uncertain_risk

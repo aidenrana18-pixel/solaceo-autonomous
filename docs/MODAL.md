@@ -21,6 +21,11 @@ on GitHub Actions. Use the always-on CI below; `scripts/run_on_modal.sh` is only
   steps as the old `solaceo-continuous` workflow (`scripts/modal/loop_cycle.sh`), with the same
   settings file, `config/solaceo-loop.env`. To pause it, add `SOLACEO_KILL_SWITCH=on` to that file in a PR.
   To run it once now: `python3 -m modal run scripts/modal/solaceo_ci.py --run-loop`.
+- When the inventor plateaus on the configured dataset before completing a cycle ("A human should add data
+  or a new idea"), the loop tries the next dataset in `config/solaceo-loop-queue.tsv` that same run
+  (`src/solaceo_autonomous/loop_queue.py`): development sets only, held-back scores on exposed sets only.
+  That file is the human "add data" step made ahead of time; when every entry has plateaued the loop stops
+  for a human as before. Cycles completed before a stop are now recorded (exit 5) instead of dropped.
 - If the loop records nothing for 24 hours, the poller opens an issue titled "Autonomy loop: no
   recorded cycle for 24 hours" with the last run's log. The issue closes itself after the next good run.
 
