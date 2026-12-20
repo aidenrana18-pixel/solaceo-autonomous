@@ -252,12 +252,14 @@ def test_clutrr_grading_categories_and_regression_check():
                "t4": {"error": "unknown_rule"}, "t5": {"state": "infra_failed"}}
     graded = clutrr.grade_in_worker({"labels": {t: label for t in answers}, "answers": {"arm": answers}})["arm"]
     assert {t: g["category"] for t, g in graded.items()} == {
-        "t1": "correct", "t2": "wrong_composition", "t3": "wrong_extraction", "t4": "unknown_rule",
+        "t1": "correct", "t2": "wrong_composition", "t3": "correct", "t4": "unknown_rule",
         "t5": "infra_failed"}
+    # A right answer with a shortened chain counts as correct; the mismatch is only a diagnostic.
+    assert graded["t3"]["chain_match"] is False and graded["t1"]["chain_match"] is True
     assert clutrr.exposure_strings({}) == {}
     assert clutrr.regression_ok(graded, graded) == (True, "ok")
     worse = {**graded, "t1": {**graded["t1"], "correct": False}}
-    assert clutrr.regression_ok(graded, worse) == (False, "long accuracy fell 1->0")
+    assert clutrr.regression_ok(graded, worse) == (False, "long accuracy fell 2->1")
 
 
 # ------------------------------------------------------------------------------- BBH logic
