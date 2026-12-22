@@ -44,12 +44,20 @@ python -m solaceo_autonomous.neural_status --out site/neural/status.json
 cd site && python -m http.server 8000   # then open http://localhost:8000/neural/
 ```
 
+## Conversation lab
+
+The "Conversation lab" button (or `/neural/#lab`) shows the developer dashboard that
+`scripts/solaceo_lab.py` in solaceo-bedrock-prototype writes to `evaluation_runs/solaceo-lab/`.
+Its reports are copied into `site/lab_runs.json`, and `neural_status` adds them to
+`status.json` as `lab_runs`. They travel in that file because solaceo.com.au only passes
+five named files through. The page is public: aggregate, synthetic results only.
+
 ## How it stays live
 
 `.github/workflows/solaceo-neural.yml` rebuilds `status.json` on every push to `main` or to
 the rolling `autonomous-results` branch (whichever is ahead), and every six hours. It force-pushes
 the page as a single commit to the `neural-site` branch. A static host that deploys that
-branch picks up every change. The page itself also re-reads `status.json` every minute.
+branch picks up every change. The page itself also re-reads `status.json` every 15 seconds.
 
 What gets published is aggregate percentages, run ids and timestamps. No dataset text,
 prompts, settings, keys or model files.

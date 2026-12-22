@@ -71,3 +71,13 @@ def test_new_regions_have_a_place_on_the_brain():
     layout = (ns.REPO_ROOT / "site" / "neural" / "brain.js").read_text()
     for rid, *_ in ns.REGIONS:
         assert f"  {rid}: {{ pos:" in layout
+
+
+def test_lab_runs_are_newest_first_and_hold_aggregates_only():
+    runs = ns.build_status()["lab_runs"]
+    assert runs and [r["created"] for r in runs] == sorted((r["created"] for r in runs), reverse=True)
+    allowed = {"split", "version", "created", "cases", "turns", "groups", "failures", "flags", "calls",
+               "peak_mb", "memory", "p50", "p95", "cpu", "elapsed"}  # the page is public
+    for r in runs:
+        assert set(r) == allowed
+        assert all(set(f) == {"id", "group", "reason"} for f in r["failures"])

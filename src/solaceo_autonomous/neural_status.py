@@ -268,6 +268,9 @@ def build_status(root: Path = PACKAGE_ROOT, *, gates_doc: Path | None = None,
     for rid, label, area, meaning in REGIONS:
         reg = regions.get(rid, _region(None, "No evidence yet"))
         out_regions.append({"id": rid, "label": label, "area": area, "meaning": meaning, **reg})
+    # Conversation lab reports (aggregate, synthetic only), copied from solaceo-bedrock-prototype.
+    lab_file = REPO_ROOT / "site" / "lab_runs.json"
+    lab_runs = json.loads(lab_file.read_text(encoding="utf-8")) if lab_file.exists() else []
     known = [r["percent"] for r in out_regions if r["percent"] is not None]
     return {
         "schema": "solaceo-neural-status/1",
@@ -277,6 +280,7 @@ def build_status(root: Path = PACKAGE_ROOT, *, gates_doc: Path | None = None,
                      "datasets": len(registered),
                      "last_run_utc": runs[-1]["recorded"].isoformat() if runs else None},
         "regions": out_regions,
+        "lab_runs": sorted(lab_runs, key=lambda r: r["created"], reverse=True),
         "note": "Synthetic development data only. These numbers describe research progress, "
                 "not real-world safety, and nothing here changes Solaceo AI.",
     }

@@ -95,3 +95,39 @@ html, body {
   .stat-value { font-size: 13px; }
   .big { font-size: 34px; }
 }
+
+/* Conversation lab: covers the map area while open */
+.lab { grid-area: 2 / 1 / 3 / -1; min-height: 0; background: rgba(5, 11, 28, 0.94); }
+.lab[hidden], .btn[hidden], .lab-open .left, .lab-open .right, .lab-open #resetBtn { display: none; }
+.lab h3 { font-size: 15px; margin: 0 0 8px; }
+.lab .detail { display: block; }
+.lab .lab-line { display: flex; }
+.lab-line { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; }
+.lab-box { border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; min-width: 0; }
+.lab-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 12px; }
+.lab-cards strong { display: block; font: 700 26px/1.4 var(--mono); }
+.lab .stat-label, .lab .eyebrow, .lab .hint { color: var(--muted); }
+.lab-columns { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 12px; }
+.lab-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.lab .btn { max-width: 100%; }
+.lab select option { background: #071637; }
+.lab .btn[aria-pressed="true"] { background: rgba(0,229,255,0.25); border-color: var(--cyan); }
+.lab :focus-visible { outline: 1px solid var(--cyan); }
+.lab-scroll { overflow-x: auto; }
+.lab table { width: 100%; border-collapse: collapse; text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; }
+.lab th, .lab td { padding: 8px 5px; border-bottom: 1px solid rgba(76,178,255,0.12); }
+.lab th { color: var(--muted); font-weight: 550; }
+.lab th:first-child, .lab td:first-child { text-align: left; }
+.lab tr.bad { color: #f87171; }
+.lab-meter { width: 20%; }
+.lab .bar span { background: var(--cyan); }
+.lab svg { width: 100%; height: 78px; }
+.lab polygon { fill: rgba(0,229,255,0.15); }
+.lab polyline { fill: none; stroke: var(--cyan); stroke-width: 2; }
+@media (max-width: 900px) {
+  .lab { grid-row: 2 / 4; }
+  .lab-cards { grid-template-columns: 1fr 1fr; }
+  .lab-cards strong { font-size: 18px; }
+  .lab-columns { grid-template-columns: 1fr; }
+  .lab-meter { display: none; }
+}

@@ -847,3 +847,9 @@ $5 cap read as spent and ARC-AGI-2 was blocked; four tracks were graded on empty
 Those ratings are artifacts and were not published; the run stays only in `~/solaceo-campaigns/campaign-4`.
 Fixes on `claude/runner-failed-calls-20261219`: HTTP error responses charge $0 (transport failures keep the
 reservation), and an arm whose every task is `infra_failed` stops the track as blocked (`InfraOutage`).
+
+## 22 December 2026 · Claude: developer portal merged into the neural page
+
+Aiden asked for the Conversation lab dashboard and the neural map to be one page at solaceo.com.au/neural.
+The four saved synthetic lab reports are in `site/lab_runs.json` and reach the page through `status.json`;
+see `docs/NEURAL_PAGE.md`. No scores, gates or region percentages changed.
