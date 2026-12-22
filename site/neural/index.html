@@ -27,6 +27,7 @@
         <div class="stat"><span class="stat-label">REGISTRY</span><span class="stat-value" id="registry">—</span></div>
         <div class="stat"><span class="stat-label">UPDATED</span><span class="stat-value" id="updated">—</span></div>
         <button type="button" class="btn" id="resetBtn">Reset view</button>
+        <button type="button" class="btn" id="labBtn">Conversation lab</button>
       </div>
     </header>
 
@@ -48,6 +49,34 @@
       <span class="eyebrow">ALL REGIONS</span>
       <div class="list" id="list" role="list"></div>
     </aside>
+
+    <main class="panel lab" id="lab" aria-labelledby="labTitle" hidden>
+      <div class="lab-line">
+        <div>
+          <span class="eyebrow">DEVELOPER TOOLS // SYNTHETIC ONLY</span>
+          <h2 class="title" id="labTitle">Conversation lab</h2>
+          <p class="detail" id="labIntro"></p>
+        </div>
+        <select class="btn" id="labRun" aria-label="Select evaluation run"></select>
+      </div>
+      <div class="lab-cards" id="labMetrics"></div>
+      <div class="lab-columns">
+        <section class="lab-box">
+          <h3>Test results</h3>
+          <div class="lab-tabs" id="labTabs"></div>
+          <div class="lab-scroll" id="labResults"></div>
+        </section>
+        <div>
+          <section class="lab-box"><h3>Process resources</h3><div id="labResources"></div></section>
+          <section class="lab-box">
+            <h3>Scripted response checks</h3>
+            <p class="detail">Flags before cleanup. The test adapter deliberately repeats suggestions and questions.</p>
+            <div id="labFlags"></div>
+          </section>
+        </div>
+      </div>
+      <p class="hint">Local regression testing only. Timing includes deterministic processing and simulated replies. These results do not measure empathy, clinical effectiveness or live model latency. No conversation text or provider credentials are included.</p>
+    </main>
 
     <footer class="footnote" id="note"></footer>
   </div>

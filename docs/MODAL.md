@@ -26,6 +26,8 @@ on GitHub Actions. Use the always-on CI below; `scripts/run_on_modal.sh` is only
   (`src/solaceo_autonomous/loop_queue.py`): development sets only, held-back scores on exposed sets only.
   That file is the human "add data" step made ahead of time; when every entry has plateaued the loop stops
   for a human as before. Cycles completed before a stop are now recorded (exit 5) instead of dropped.
+- Every minute it checks whether the public neural page needs rebuilding, and if so rebuilds it, with an
+  offline Conversation lab run when Solaceo AI's `main` moved. See `docs/NEURAL_PAGE.md`.
 - If the loop records nothing for 24 hours, the poller opens an issue titled "Autonomy loop: no
   recorded cycle for 24 hours" with the last run's log. The issue closes itself after the next good run.
 
