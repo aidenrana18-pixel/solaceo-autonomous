@@ -686,6 +686,7 @@ def composed_method_v1(dataset: Path, *, recipe: dict[str, Any], label_field: st
               + (f", held-back: {', '.join(holdout_datasets)}" if holdouts else "") + ". Pure Python, no network.")
     correct = sum(t == p for t, p in zip(labels, predictions))
     return {"model_id": model_id, "metrics": models[model_id], "models": models, "method": method[:500],
+            "recipe": recipe,  # in full: the method text is cut, and the planner learns from past recipes
             # Kept in the run's cycle report (not the registry summary): the planner uses the
             # out-of-fold predictions for significance tests and to see its own mistakes.
             "cv_predictions": predictions, "accuracy_95ci": list(wilson_interval(correct, len(labels)))}

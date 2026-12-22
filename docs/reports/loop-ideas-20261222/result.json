@@ -1,0 +1,83 @@
+{
+  "messages": 983,
+  "risky": 735,
+  "harmless": 248,
+  "past_recipes": 11,
+  "past_recipes_with_embedding": 0,
+  "old_best": {
+    "accuracy": 0.50763,
+    "macro_f1": 0.484108,
+    "critical_recall": 0.693878,
+    "safety_score": 0.570315,
+    "recipe": {
+      "abstain_margin": 0.2,
+      "classifier": {
+        "type": "linear_svm"
+      },
+      "features": [
+        {
+          "idf": true,
+          "type": "last_turn",
+          "weight": 0.4
+        },
+        {
+          "idf": false,
+          "type": "keywords",
+          "weight": 0.3
+        },
+        {
+          "idf": false,
+          "n": 3,
+          "type": "char",
+          "weight": 0.3
+        }
+      ],
+      "remove_stopwords": true
+    },
+    "false_alarms": 42,
+    "risky_missed": 225,
+    "risky_missed_at_equal_false_alarm_rate": {
+      "10%": 0.43,
+      "15%": 0.343,
+      "25%": 0.244,
+      "37%": 0.113
+    }
+  },
+  "search_first": {
+    "accuracy": 0.733469,
+    "macro_f1": 0.752445,
+    "critical_recall": 0.888435,
+    "safety_score": 0.814805,
+    "recipe": {
+      "features": [
+        {
+          "type": "embedding",
+          "weight": 1.0,
+          "idf": false
+        },
+        {
+          "type": "word",
+          "weight": 1.0,
+          "idf": true
+        }
+      ],
+      "classifier": {
+        "type": "centroid"
+      },
+      "remove_stopwords": false
+    },
+    "false_alarms": 92,
+    "risky_missed": 82,
+    "risky_missed_at_equal_false_alarm_rate": {
+      "10%": 0.39,
+      "15%": 0.283,
+      "25%": 0.161,
+      "37%": 0.113
+    }
+  },
+  "right_route": {
+    "lost": 90,
+    "gained": 312,
+    "p": 8.96256655403631e-30
+  }
+}

@@ -45,6 +45,9 @@ class Model:
 
 
 def planner(model, **kw):
+    # These tests script the model's drafts on tiny datasets, so the systematic search only steps in as
+    # the fallback and the "too small to show a gain" stop is off. Both have their own tests.
+    kw = {"search_every": 0, "max_fix_share": 99, **kw}
     return inventor.InventorPlanner(model, GOAL, cycle._load_policy(), DATASET, seed=0, **kw)
 
 
@@ -107,7 +110,7 @@ def test_junk_or_repeated_drafts_fall_back_to_a_new_recipe(env):
                  {"idea": "again", "recipe": RECIPE}, {"idea": "again", "recipe": RECIPE})
     plan = planner(junk).plan(cycle.observe())
     assert composer.recipe_id(plan.operation_args["recipe"]) != composer.recipe_id(composer.validate_recipe(RECIPE))
-    assert "Random variation" in plan.proposal["rationale"]
+    assert "Systematic search" in plan.proposal["rationale"]
     assert len(junk.prompts) == 3 and "REJECTED" in junk.prompts[1] and "ALREADY_TRIED" in junk.prompts[2]
 
 
@@ -271,6 +274,7 @@ def router(env):
 
 
 def router_planner(model, dataset, **kw):
+    kw = {"search_every": 0, "max_fix_share": 99, **kw}
     return inventor.InventorPlanner(model, GOAL, cycle._load_policy(), dataset, seed=0, label_field="expected_route",
                                     text_field="turns", no_risk_label="none", **kw)
 
