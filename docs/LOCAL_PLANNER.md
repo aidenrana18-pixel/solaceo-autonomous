@@ -110,7 +110,8 @@ Ollama and `qwen3:4b` installed fresh each time, and does up to 3 governed cycle
 - **Safety-first scoring (router data).** Set `SOLACEO_NO_RISK_LABEL` (e.g. `none`) and
   every recipe also records `critical_recall` (the share of risky cases *not* sent to the
   no-risk route) and `safety_score` (harmonic mean of critical recall and macro F1), and
-  the planner aims at `safety_score`. Set `SOLACEO_UNSURE_LABEL` (e.g. `uncertain_risk`)
+  since 2026-12-22 the planner aims at `balanced_safety`, which also counts `harmless_kept`
+  (1 minus the false-alarm rate). Set `SOLACEO_UNSURE_LABEL` (e.g. `uncertain_risk`)
   and recipes may add `abstain_margin`: when the top two routes are too close, the case
   goes to that safe route instead of a guess. On solaceo-v1-dev, a 0.2 margin raised
   held-back critical recall on challenge v1 from 0.89 to 1.0, at a cost in accuracy.

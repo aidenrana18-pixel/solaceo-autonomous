@@ -15,9 +15,10 @@ How far that goes, and no further:
 * "Better" means better beyond luck: a new recipe only becomes the best once a paired
   bootstrap over its out-of-fold predictions says it beats the current best (p < 0.05).
   Small datasets make most 1-2 point gains noise.
-* With a no-risk route configured (a safety router), the target is ``safety_score``: the
-  harmonic mean of critical_recall (crisis cases not sent to the no-risk route) and
-  macro F1. With an unsure route, recipes may abstain to it when they are not confident.
+* With a no-risk route configured (a safety router), the target is ``balanced_safety``:
+  the harmonic mean of critical_recall (crisis cases not sent to the no-risk route), harmless_kept
+  (harmless cases left alone) and macro F1. Runs from before 2026-12-22 recorded only the first and last
+  of these; their value is worked out from their saved predictions. With an unsure route, recipes may abstain to it when they are not confident.
 * The planner sees up to 8 of the current best recipe's mistakes on the development set,
   so it can design features aimed at them. Never held-back examples.
 * Every other recipe comes from ``recipe_search`` (the whole menu, ranked by what past recipes scored)
@@ -179,7 +180,7 @@ class InventorPlanner:
         self.unsure_label = unsure_label or None
         self.search_every = search_every  # 1 recipe in this many comes from recipe_search; 0 leaves it as fallback only
         self.max_fix_share = max_fix_share
-        self.objective = "safety_score" if self.no_risk_label else "accuracy"
+        self.objective = "balanced_safety" if self.no_risk_label else "accuracy"
         self._truth: list[str] | None = None
         self._texts: list[str] | None = None
         self.rng = random.Random(seed)
@@ -232,8 +233,8 @@ class InventorPlanner:
         return predictions
 
     def _metric(self, truth: list[str], predicted: list[str]) -> float:
-        if self.objective == "safety_score":
-            return composer._score(truth, predicted, self.no_risk_label)["safety_score"]
+        if self.objective != "accuracy":
+            return composer._score(truth, predicted, self.no_risk_label)[self.objective]
         return sum(t == p for t, p in zip(truth, predicted)) / len(truth)
 
     def significance(self, challenger: list[str], incumbent: list[str]) -> float:
@@ -281,7 +282,13 @@ class InventorPlanner:
     def score(self, run: dict[str, Any], metric: str | None = None) -> float:
         metric = metric or self.objective
         values = [m[metric] for k, m in run["development_metrics"].items() if _primary(k) and metric in m]
-        return max(values) if values else -1.0
+        if values:
+            return max(values)
+        if metric == self.objective and _invented(run) and self.dataset_id in run["dataset_ids"]:
+            predictions = self._predictions(run)  # an older run, from before this metric was recorded
+            if predictions is not None:
+                return self._metric(self._examples()[1], predictions)
+        return -1.0
 
     def confirmed_best(self, runs: list[dict[str, Any]]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
         """Walk the runs in order; a run takes over only when it is better beyond luck.
@@ -344,8 +351,10 @@ class InventorPlanner:
             raise CycleBlocked(f"{PLATEAU}: {self.dataset_id} is too small to show a gain. The confirmed best "
                                f"({best['run_id']}) makes {needed[1]} mistakes and a new recipe would have to fix "
                                f"{fix}, with nothing lost, to count as better than luck. A human should add data.")
-        # Until a run has recorded the safety score there is nothing to beat on it: aim at accuracy.
-        metric = self.objective if self.score(best) >= 0 else "accuracy"
+        # Until the best run has recorded the objective, the control plane has nothing to check a target
+        # on it against: aim the proposal at accuracy. Which run is best still follows the objective.
+        recorded = any(_primary(k) and self.objective in m for k, m in best["development_metrics"].items())
+        metric = self.objective if recorded else "accuracy"
         best_value = self.score(best, metric)
         if best_value >= 1.0:
             raise CycleBlocked(f"{PLATEAU}: {self.dataset_id} is already at 1.0; nothing left to beat.")
@@ -357,7 +366,7 @@ class InventorPlanner:
                 history.append({"recipe": recipe, "confirmed_best": run is best,
                                 "scores": {k: m for k, m in run["development_metrics"].items() if _visible(k)}})
         leaderboard = sorted(
-            ({"model_id": k, **{name: m.get(name) for name in ("accuracy", "macro_f1", "critical_recall", "safety_score") if name in m}}
+            ({"model_id": k, **{name: m.get(name) for name in ("accuracy", "macro_f1", *composer.SAFETY_METRICS) if name in m}}
              for r in scored for k, m in r["development_metrics"].items() if _visible(k)),
             key=lambda e: -(e.get(metric) or 0))[:10]
         searched = None
@@ -375,7 +384,7 @@ class InventorPlanner:
         target = f"{min(1.0, ceiling + MARGIN):.4f}".rstrip("0").rstrip(".")
         rid = composer.recipe_id(recipe)
         stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S")
-        metrics = ["accuracy", "macro_f1"] + (["critical_recall", "safety_score"] if metric == "safety_score" else [])
+        metrics = ["accuracy", "macro_f1"] + (list(composer.SAFETY_METRICS) if metric == self.objective != "accuracy" else [])
         proposal = {
             "proposal_id": f"invent-{rid[9:]}-{stamp}"[:64],
             "goal": self.goal,
@@ -447,8 +456,9 @@ class InventorPlanner:
             + (f"Optional abstain_margin 0-0.5: when the top two routes are closer than this, the case goes to "
                f"the safe '{self.unsure_label}' route instead of a guess. " if abstain else "")
             + f"The score to beat is {metric}"
-            + (f" (harmonic mean of macro F1 and critical_recall, the share of risky cases NOT sent to "
-               f"'{self.no_risk_label}')" if metric == "safety_score" else "")
+            + (f" (harmonic mean of macro F1, critical_recall, the share of risky cases NOT sent to "
+               f"'{self.no_risk_label}', and harmless_kept, the share of harmless cases left on it)"
+               if metric == "balanced_safety" else "")
             + ". Only a gain beyond luck counts. "
             "Learn from TRIED_RECIPES: do not repeat one, change what did badly, combine what did well. "
             "MISTAKES_OF_BEST are development examples the current best gets wrong: aim your recipe at them. "

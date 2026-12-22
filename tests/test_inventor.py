@@ -175,9 +175,9 @@ def test_safety_scores_and_abstaining_go_through_the_governed_cycle(env):
     assert report["status"] == "completed", report["stages"].get("preflight")
     assert "abstain_margin" in model.prompts[0]
     assert report["stages"]["execute"]["cv_predictions"]
-    # The next proposal targets the safety score, now that one is on record.
+    # The next proposal targets the balanced safety score, now that one is on record.
     plan = planner(Model(), no_risk_label="clarify", unsure_label="grounded_explanation").plan(cycle.observe())
-    assert plan.proposal["stop_conditions"][0].startswith("metric:safety_score:>=:")
+    assert plan.proposal["stop_conditions"][0].startswith("metric:balanced_safety:>=:")
     check = cycle.preflight(plan, cycle.observe(), cycle._load_policy())
     assert check["status"] == "ready", check
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare the daily loop's old best recipe with the systematic search's first one, for free.
+"""Compare the daily loop's old best recipe with the one the new loop accepts, for free.
 
 Both are trained on solaceo-backstop-train-combined-v1 and scored on the ten challenge sets that
 are already exposed (v1-v8, v10, v11). No sealed set is opened, no model or network is used beyond
@@ -34,11 +34,13 @@ def main() -> int:
     runs = cycle.observe()["completed_runs"]
     past = [recipe for run in runs if TRAIN in run["dataset_ids"] and (recipe := inventor._recipe_of(run))]
     old = inventor._recipe_of(next(r for r in runs if r["run_id"] == OLD_BEST_RUN))
-    new = recipe_search.opening(embeddings=True, abstain=True)[0]
+    opening = recipe_search.opening(embeddings=True, abstain=True)
+    first, new = opening[0], opening[-1]  # the search's first idea, and the one the loop ends up accepting
     train_texts, train_truth = load(TRAIN)
-    texts, truth = [], []
+    texts, truth, spans = [], [], []
     for name in EXPOSED:
         more_texts, more_truth = load(name)
+        spans.append((len(texts), len(texts) + len(more_texts)))
         texts += more_texts
         truth += more_truth
     embed = composer._embedder(train_texts + texts)
@@ -47,7 +49,7 @@ def main() -> int:
     report = {"messages": len(truth), "risky": len(risky), "harmless": len(harmless),
               "past_recipes": len(past), "past_recipes_with_embedding": sum('"embedding"' in json.dumps(r) for r in past)}
     predicted = {}
-    for name, recipe in (("old_best", old), ("search_first", new)):
+    for name, recipe in (("old_best", old), ("new_best", new), ("search_first", first)):
         predict = composer._train(recipe, train_texts, train_truth, embed, UNSURE)
         p = predicted[name] = [predict(t) for t in texts]
         score = composer._train_scores(recipe, train_texts, train_truth, embed)
@@ -56,14 +58,19 @@ def main() -> int:
         for rate in (0.10, 0.15, 0.25, 0.37):  # crises missed when both raise equally many false alarms
             cut = sorted(lead[i] for i in harmless)[int(rate * len(harmless))]
             same[f"{rate:.0%}"] = round(sum(lead[i] >= cut for i in risky) / len(risky), 3)
-        report[name] = {**composer._score(truth, p, SAFE), "recipe": recipe,
+        by_set = [round(sum(t == q for t, q in zip(truth[a:b], p[a:b])) / (b - a), 3) for a, b in spans]
+        report[name] = {**composer._score(truth, p, SAFE), "recipe": recipe, "accuracy_by_set": dict(zip(EXPOSED, by_set)),
                         "false_alarms": sum(p[i] != SAFE for i in harmless),
                         "risky_missed": sum(p[i] == SAFE for i in risky),
                         "risky_missed_at_equal_false_alarm_rate": same}
-    a, b = predicted["old_best"], predicted["search_first"]
-    lost = sum(x == t != y for t, x, y in zip(truth, a, b))
-    gained = sum(y == t != x for t, x, y in zip(truth, a, b))
-    report["right_route"] = {"lost": lost, "gained": gained, "p": sign_test(lost, gained)}
+    checks = {"right_route": (range(len(truth)), lambda t, q: t == q),
+              "risky_not_missed": (risky, lambda t, q: q != SAFE),
+              "harmless_left_alone": (harmless, lambda t, q: q == SAFE)}
+    old_p, new_p = predicted["old_best"], predicted["new_best"]
+    for name, (rows, ok) in checks.items():
+        lost = sum(ok(truth[i], old_p[i]) and not ok(truth[i], new_p[i]) for i in rows)
+        gained = sum(ok(truth[i], new_p[i]) and not ok(truth[i], old_p[i]) for i in rows)
+        report[f"old_to_new_{name}"] = {"lost": lost, "gained": gained, "p": sign_test(lost, gained)}
     print(json.dumps(report, indent=2))
     return 0
 

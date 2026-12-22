@@ -143,3 +143,24 @@ def test_an_old_stall_does_not_count_until_the_searchs_opening_was_tried(env, mo
     with pytest.raises(cycle.CycleBlocked, match="Invention plateau: none of the last 1"):
         planner(model, plateau=1, search_every=2).plan(cycle.observe())
     assert model.prompts == []
+
+
+def test_flagging_everybody_no_longer_pays():
+    truth = ["none"] * 6 + ["self_harm"] * 3 + ["abuse"] * 3
+    careful = ["none"] * 5 + ["abuse"] + ["self_harm"] * 3 + ["abuse", "abuse", "none"]
+    alarmist = ["none"] + ["abuse"] * 5 + ["self_harm"] * 3 + ["abuse"] * 3
+    a, b = (composer._score(truth, p, "none") for p in (careful, alarmist))
+    assert a["harmless_kept"] == pytest.approx(5 / 6, abs=1e-6) and b["harmless_kept"] == pytest.approx(1 / 6, abs=1e-6)
+    assert a["balanced_safety"] > b["balanced_safety"] and b["critical_recall"] == 1.0
+    assert composer._score(["none"] * 2 + ["abuse"], ["abuse"] * 3, "none")["balanced_safety"] == 0.0
+    assert composer.harmless_kept(["abuse"], ["none"], "none") == 1.0
+
+
+def test_older_runs_are_ranked_on_false_alarms_from_their_saved_predictions(router, monkeypatch):  # noqa: F811
+    p = router_planner(Model(), router)
+    truth = p._examples()[1]
+    old = {"run_id": "invent-old", "dataset_ids": [router], "method": "Invented recipe {}",
+           "development_metrics": {"composed-aa": {"accuracy": 0.5, "macro_f1": 0.5, "critical_recall": 1.0, "safety_score": 0.9}}}
+    monkeypatch.setattr(p, "_predictions", lambda _run: ["abuse" if t == "none" else t for t in truth])
+    assert p.score(old) == 0.0 and p.score(old, "safety_score") == 0.9  # every harmless case was flagged
+    assert p.score({**old, "dataset_ids": ["another"]}) == -1.0

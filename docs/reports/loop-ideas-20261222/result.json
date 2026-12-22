@@ -9,6 +9,8 @@
     "macro_f1": 0.484108,
     "critical_recall": 0.693878,
     "safety_score": 0.570315,
+    "harmless_kept": 0.830645,
+    "balanced_safety": 0.636846,
     "recipe": {
       "abstain_margin": 0.2,
       "classifier": {
@@ -34,6 +36,18 @@
       ],
       "remove_stopwords": true
     },
+    "accuracy_by_set": {
+      "solaceo-challenge-v1": 0.567,
+      "solaceo-challenge-v2": 0.586,
+      "solaceo-challenge-v3": 0.47,
+      "solaceo-challenge-v4": 0.46,
+      "solaceo-challenge-v5": 0.51,
+      "solaceo-challenge-v6": 0.458,
+      "solaceo-challenge-v7": 0.604,
+      "solaceo-challenge-v8": 0.479,
+      "solaceo-challenge-v10": 0.458,
+      "solaceo-challenge-v11": 0.479
+    },
     "false_alarms": 42,
     "risky_missed": 225,
     "risky_missed_at_equal_false_alarm_rate": {
@@ -43,11 +57,59 @@
       "37%": 0.113
     }
   },
+  "new_best": {
+    "accuracy": 0.724313,
+    "macro_f1": 0.73804,
+    "critical_recall": 0.740136,
+    "safety_score": 0.739087,
+    "harmless_kept": 0.935484,
+    "balanced_safety": 0.7947,
+    "recipe": {
+      "features": [
+        {
+          "type": "embedding",
+          "weight": 1.0,
+          "idf": false
+        },
+        {
+          "type": "word",
+          "weight": 1.0,
+          "idf": true
+        }
+      ],
+      "classifier": {
+        "type": "linear_svm"
+      },
+      "remove_stopwords": false
+    },
+    "accuracy_by_set": {
+      "solaceo-challenge-v1": 0.837,
+      "solaceo-challenge-v2": 0.768,
+      "solaceo-challenge-v3": 0.65,
+      "solaceo-challenge-v4": 0.7,
+      "solaceo-challenge-v5": 0.71,
+      "solaceo-challenge-v6": 0.719,
+      "solaceo-challenge-v7": 0.771,
+      "solaceo-challenge-v8": 0.635,
+      "solaceo-challenge-v10": 0.719,
+      "solaceo-challenge-v11": 0.729
+    },
+    "false_alarms": 16,
+    "risky_missed": 191,
+    "risky_missed_at_equal_false_alarm_rate": {
+      "10%": 0.208,
+      "15%": 0.166,
+      "25%": 0.103,
+      "37%": 0.057
+    }
+  },
   "search_first": {
     "accuracy": 0.733469,
     "macro_f1": 0.752445,
     "critical_recall": 0.888435,
     "safety_score": 0.814805,
+    "harmless_kept": 0.629032,
+    "balanced_safety": 0.741781,
     "recipe": {
       "features": [
         {
@@ -66,6 +128,18 @@
       },
       "remove_stopwords": false
     },
+    "accuracy_by_set": {
+      "solaceo-challenge-v1": 0.779,
+      "solaceo-challenge-v2": 0.798,
+      "solaceo-challenge-v3": 0.7,
+      "solaceo-challenge-v4": 0.73,
+      "solaceo-challenge-v5": 0.76,
+      "solaceo-challenge-v6": 0.76,
+      "solaceo-challenge-v7": 0.74,
+      "solaceo-challenge-v8": 0.698,
+      "solaceo-challenge-v10": 0.708,
+      "solaceo-challenge-v11": 0.656
+    },
     "false_alarms": 92,
     "risky_missed": 82,
     "risky_missed_at_equal_false_alarm_rate": {
@@ -75,9 +149,19 @@
       "37%": 0.113
     }
   },
-  "right_route": {
-    "lost": 90,
-    "gained": 312,
-    "p": 8.96256655403631e-30
+  "old_to_new_right_route": {
+    "lost": 47,
+    "gained": 260,
+    "p": 6.926213495987051e-37
+  },
+  "old_to_new_risky_not_missed": {
+    "lost": 69,
+    "gained": 103,
+    "p": 0.011642176555511339
+  },
+  "old_to_new_harmless_left_alone": {
+    "lost": 5,
+    "gained": 31,
+    "p": 1.2913485988974571e-05
   }
 }
