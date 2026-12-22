@@ -35,6 +35,7 @@ from pathlib import Path
 from typing import Any
 
 from .core import CampaignError, read_json, write_json
+from .longmemeval_seen import SEEN
 
 NAME = "longmemeval"
 PHASE = 4
@@ -87,7 +88,7 @@ def evidence(entry: dict[str, Any]) -> list[str]:
 def freeze(sources: dict[str, Any], inputs: Path, grader: Path, seed: int,
            sizes: dict[str, int] | None = None) -> dict[str, Any]:
     entries = load(Path(sources["longmemeval_dir"]))
-    eligible = [e for e in entries if "_abs" not in e["question_id"] and evidence(e)]
+    eligible = [e for e in entries if "_abs" not in e["question_id"] and evidence(e) and e["question_id"] not in SEEN]
     sizes = sizes or GROUP_SIZES
     need = sum(sizes.values())
     if len(eligible) < need:
@@ -114,7 +115,9 @@ def freeze(sources: dict[str, Any], inputs: Path, grader: Path, seed: int,
     write_json(inputs / "sessions.json", sessions)
     write_json(grader / "labels.json", labels)
     return {"upstream": UPSTREAM, "splits": {g: sorted(r) for g, r in groups.items()}, "group_sizes": sizes,
-            "eligible": len(eligible), "left_out": "abstention questions and questions with no user-turn evidence",
+            "eligible": len(eligible),
+            "left_out": "abstention questions, questions with no user-turn evidence and questions already used in "
+                        "development (longmemeval_seen.py)",
             "correct_means": "recall_all@5 at session level", "task_output_tokens": TASK_OUTPUT_TOKENS}
 
 
