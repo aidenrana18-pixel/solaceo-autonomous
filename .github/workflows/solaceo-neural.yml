@@ -58,6 +58,13 @@ jobs:
           fi
           echo "root=$root" >> "$GITHUB_OUTPUT"
 
+      - name: Keep the Conversation lab runs already on the page
+        run: |
+          # scripts/mac/publish_lab_runs.py pushes these straight to the site branch.
+          if git fetch -q origin "$SITE_BRANCH" && git show FETCH_HEAD:neural/status.json > $RUNNER_TEMP/live.json; then
+            python -c "import json,sys;r=json.load(open(sys.argv[1])).get('lab_runs');r and json.dump(r,open('site/lab_runs.json','w'))" $RUNNER_TEMP/live.json
+          fi
+
       - name: Build status.json
         run: |
           PYTHONPATH=src python -m solaceo_autonomous.neural_status \

@@ -48,8 +48,10 @@ cd site && python -m http.server 8000   # then open http://localhost:8000/neural
 
 The "Conversation lab" button (or `/neural/#lab`) shows the developer dashboard that
 `scripts/solaceo_lab.py` in solaceo-bedrock-prototype writes to `evaluation_runs/solaceo-lab/`.
-Its reports are copied into `site/lab_runs.json`, and `neural_status` adds them to
-`status.json` as `lab_runs`. They travel in that file because solaceo.com.au only passes
+`scripts/mac/publish_lab_runs.py` watches that folder on the Mac and pushes each finished run
+to `status.json` on `neural-site`, so it shows up within about a minute (its docstring covers
+install and uninstall). The workflow keeps the runs already on the page; `site/lab_runs.json`
+is the fallback copy. They travel in that file because solaceo.com.au only passes
 five named files through. The page is public: aggregate, synthetic results only.
 
 ## How it stays live
