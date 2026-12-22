@@ -1,0 +1,151 @@
+{
+ "source": {
+  "repo": "https://huggingface.co/datasets/xiaowu0162/longmemeval-cleaned",
+  "revision": "98d7416c24c778c2fee6e6f3006e7a073259d48f",
+  "file": "longmemeval_s_cleaned.json",
+  "sha256": "d6f21ea9d60a0d56f34a05b609c79c88a451d2ae03597821ea3d5a9678c3a442",
+  "scorer": "https://github.com/xiaowu0162/LongMemEval src/retrieval/eval_utils.py @9e0b455"
+ },
+ "split_seed": 20261222,
+ "unseen_left": 240,
+ "tune": {
+  "n": 90,
+  "found_all_in_top_5": {
+   "before": 66,
+   "after": 80,
+   "bm25": 67
+  },
+  "mean": {
+   "before": {
+    "recall_all@5": 0.7333,
+    "ndcg_any@5": 0.7719,
+    "recall_all@10": 0.8111
+   },
+   "after": {
+    "recall_all@5": 0.8889,
+    "ndcg_any@5": 0.8947,
+    "recall_all@10": 0.9111
+   },
+   "bm25": {
+    "recall_all@5": 0.7444,
+    "ndcg_any@5": 0.7897,
+    "recall_all@10": 0.8444
+   }
+  },
+  "after_vs_before": {
+   "gained": 16,
+   "lost": 2,
+   "p": 0.001312
+  },
+  "after_vs_bm25": {
+   "gained": 14,
+   "lost": 1,
+   "p": 0.000977
+  },
+  "by_kind": {
+   "knowledge-update": {
+    "n": 18,
+    "before": 16,
+    "after": 18,
+    "bm25": 18
+   },
+   "multi-session": {
+    "n": 29,
+    "before": 15,
+    "after": 22,
+    "bm25": 17
+   },
+   "single-session-assistant": {
+    "n": 2,
+    "before": 2,
+    "after": 2,
+    "bm25": 2
+   },
+   "single-session-preference": {
+    "n": 2,
+    "before": 0,
+    "after": 1,
+    "bm25": 1
+   },
+   "single-session-user": {
+    "n": 10,
+    "before": 9,
+    "after": 10,
+    "bm25": 9
+   },
+   "temporal-reasoning": {
+    "n": 29,
+    "before": 24,
+    "after": 27,
+    "bm25": 20
+   }
+  }
+ },
+ "confirm": {
+  "n": 89,
+  "found_all_in_top_5": {
+   "before": 58,
+   "after": 73,
+   "bm25": 67
+  },
+  "mean": {
+   "before": {
+    "recall_all@5": 0.6517,
+    "ndcg_any@5": 0.6903,
+    "recall_all@10": 0.7416
+   },
+   "after": {
+    "recall_all@5": 0.8202,
+    "ndcg_any@5": 0.8724,
+    "recall_all@10": 0.8989
+   },
+   "bm25": {
+    "recall_all@5": 0.7528,
+    "ndcg_any@5": 0.7416,
+    "recall_all@10": 0.8202
+   }
+  },
+  "after_vs_before": {
+   "gained": 16,
+   "lost": 1,
+   "p": 0.000275
+  },
+  "after_vs_bm25": {
+   "gained": 8,
+   "lost": 2,
+   "p": 0.109375
+  },
+  "by_kind": {
+   "knowledge-update": {
+    "n": 15,
+    "before": 14,
+    "after": 15,
+    "bm25": 15
+   },
+   "multi-session": {
+    "n": 26,
+    "before": 13,
+    "after": 18,
+    "bm25": 14
+   },
+   "single-session-preference": {
+    "n": 9,
+    "before": 4,
+    "after": 8,
+    "bm25": 9
+   },
+   "single-session-user": {
+    "n": 14,
+    "before": 12,
+    "after": 14,
+    "bm25": 13
+   },
+   "temporal-reasoning": {
+    "n": 25,
+    "before": 15,
+    "after": 18,
+    "bm25": 16
+   }
+  }
+ }
+}

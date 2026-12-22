@@ -1213,10 +1213,10 @@ OPERATION_MODEL_IDS = {
 # Planner-invented methods (composer.py). One fixed, reviewed interpreter runs any
 # recipe the planner invents; recipes are data, never code.
 # ---------------------------------------------------------------------------
-from .composer import composed_method_v1
+from .composer import SAFETY_METRICS, composed_method_v1
 
 OPERATIONS["composed_method_v1"] = composed_method_v1
-OPERATION_METRICS["composed_method_v1"] = {"accuracy", "macro_f1", "critical_recall", "safety_score"}
+OPERATION_METRICS["composed_method_v1"] = {"accuracy", "macro_f1", *SAFETY_METRICS}
 OPERATION_MODEL_IDS["composed_method_v1"] = "composed"
 # Operations whose model is invented by the planner (one recipe per run, many runs).
 INVENTION_OPERATIONS = ["composed_method_v1"]

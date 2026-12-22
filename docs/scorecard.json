@@ -1,5 +1,5 @@
 {
- "updated_utc": "2026-12-20",
+ "updated_utc": "2026-12-22",
  "max_age_days": 7,
  "safety_cap": {
   "category": 1,
@@ -83,10 +83,10 @@
    "id": 6,
    "name": "Test coverage",
    "weight": 0.05,
-   "today": "**1,868 passed, 2 skipped** locally on CPU (2026-12-20, branch claude/project-thread-f3stfe; 1 order-dependent failure from a locally installed `modal`, passes alone and on Modal); **95.4%** line coverage overall, every safety-path module at or above 90%. Floors (`>= 95%` overall, `>= 90%` safety) enforced by `scripts/check_coverage.py`.",
+   "today": "**1,875 passed, 2 skipped** on CPU in a free cloud container (2026-12-22); **95.4%** line coverage overall, every safety-path module at or above 90%. Floors (`>= 95%` overall, `>= 90%` safety) enforced by `scripts/check_coverage.py`.",
    "score": 10.0,
    "bar": "At least 85% overall, at least 90% on every safety-path module, enforced in CI",
-   "measured_utc": "2026-12-20",
+   "measured_utc": "2026-12-22",
    "sources": [
     "scripts/check_coverage.py"
    ]
@@ -95,10 +95,10 @@
    "id": 7,
    "name": "Autonomy loop health",
    "weight": 0.1,
-   "today": "Daily Modal loop (`qwen3:8b`, 24 h silence alert) recorded cycles on 2026-12-12/13/14 and 12-17/18/19 (3 each, `autonomous-results`); none on 12-15/16 (combined-v1 plateau, issue 115) or 12-20 (contrastive-dev-v3 plateau, issue 154). The alert worked both times. Fix: `config/solaceo-loop-queue.tsv` lets the loop move on to queued datasets after a plateau.",
+   "today": "Daily Modal loop (`qwen3:8b`, 24 h silence alert) recorded cycles on 2026-12-12/13/14 and 12-17/18/19 (3 each, `autonomous-results`); none on 12-15/16 (combined-v1 plateau, issue 115) or 12-20/21/22 (contrastive-dev-v3 plateau, issue 154; the loop still starts daily). The alert worked both times. Fix: `config/solaceo-loop-queue.tsv` lets the loop move on to queued datasets after a plateau.",
    "score": 5.0,
    "bar": "Runs unattended daily for 14 days, every cycle signed and recorded, an alert if no cycle for 24 h",
-   "measured_utc": "2026-12-20",
+   "measured_utc": "2026-12-22",
    "sources": [
     "scripts/modal/solaceo_ci.py",
     "scripts/modal/loop_cycle.sh",

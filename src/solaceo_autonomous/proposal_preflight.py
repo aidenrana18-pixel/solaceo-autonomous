@@ -14,7 +14,8 @@ _METRIC_STOP = re.compile(
 )
 # These are bounded score metrics in the current synthetic representation benchmark.
 # Unknown metrics require explicit direction metadata before this preflight can judge targets.
-_HIGHER_IS_BETTER = {"accuracy", "macro_f1", "pair_consistency", "critical_recall", "safety_score"}
+_HIGHER_IS_BETTER = {"accuracy", "macro_f1", "pair_consistency", "critical_recall", "safety_score",
+                     "harmless_kept", "balanced_safety"}
 
 
 def proposal_preflight(proposal: dict[str, Any], evidence: dict[str, Any]) -> dict[str, Any]:

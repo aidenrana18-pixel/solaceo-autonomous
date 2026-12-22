@@ -209,26 +209,26 @@
       "tracks": {
         "clutrr": {
           "baseline_arm": "reset",
-          "campaign": "campaign-2",
-          "frozen_arm": "consolidated[fallback=True]",
+          "campaign": "campaign-2c-clutrr",
+          "frozen_arm": "consolidated[incumbent]",
           "gate_passed": false,
           "groups": {
             "A": {
-              "baseline": "0/171",
-              "baseline_only": 0,
-              "candidate": "13/171",
-              "candidate_only": 13,
-              "exact_mcnemar_p": 0.000244
+              "baseline": "109/171",
+              "baseline_only": 12,
+              "candidate": "124/171",
+              "candidate_only": 27,
+              "exact_mcnemar_p": 0.023703
             },
             "B": {
-              "baseline": "0/171",
-              "baseline_only": 0,
-              "candidate": "13/171",
-              "candidate_only": 13,
-              "exact_mcnemar_p": 0.000244
+              "baseline": "100/171",
+              "baseline_only": 6,
+              "candidate": "125/171",
+              "candidate_only": 31,
+              "exact_mcnemar_p": 4.1e-05
             }
           },
-          "manifest_sha256": "4d62bf1ba4facd1f2af6cfd2f513c39e7d43b95014a478326518a0405e18a32e",
+          "manifest_sha256": "8230af5ccb4899da637acd983a36f0df64f3db8d5e19d4ff46888b203983710c",
           "model": "claude-haiku-5-5",
           "paid_evidence": true,
           "phase": 4,
@@ -237,7 +237,7 @@
             "no replicated gain or near-ceiling result with regressions passing"
           ],
           "reproducible": true,
-          "source": "docs/reports/campaign-2/campaign_report.json",
+          "source": "docs/reports/campaign-2c/campaign_report.json",
           "state": "completed",
           "uncapped_rating": null
         }
@@ -387,6 +387,7 @@
   "sources": [
     "docs/reports/campaign-1/campaign_report.json",
     "docs/reports/campaign-2/campaign_report.json",
-    "docs/reports/campaign-3-minif2f/campaign_report.json"
+    "docs/reports/campaign-3-minif2f/campaign_report.json",
+    "docs/reports/campaign-2c/campaign_report.json"
   ]
 }

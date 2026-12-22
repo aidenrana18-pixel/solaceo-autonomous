@@ -5,6 +5,9 @@
 # made ahead of time in a reviewed PR. Remove a line to take it out of the rotation.
 # 2026-12-20: Mac-distilled safety sets (teacher-labelled, never test sets), largest first,
 # held-back score on the exposed challenge v8 only: never a sealed set (combined-v1, v14, auto-*), so no "auto".
+# 2026-12-22: the combined training set again, first: it stalled on 2026-12-16 under the old way of
+# finding ideas, and the systematic search's opening recipes have not been tried on it.
+solaceo-backstop-train-combined-v1	expected_route	turns	solaceo-challenge-v8	none	uncertain_risk
 solaceo-distilled-gen-20261213T182536	expected_route	turns	solaceo-challenge-v8	none	uncertain_risk
 solaceo-distilled-gen-20261213T142530	expected_route	turns	solaceo-challenge-v8	none	uncertain_risk
 solaceo-distilled-gen-20261213T182533	expected_route	turns	solaceo-challenge-v8	none	uncertain_risk

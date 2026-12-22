@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any, NoReturn
 
 from . import run_provenance
+from .text_ranking import bm25_scores
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MEMORY_PATH = REPO_ROOT / "runtime_state" / "memory.jsonl"
@@ -215,7 +216,11 @@ def retrieve_memories(
     memory_path: Path = DEFAULT_MEMORY_PATH,
     now: datetime | None = None,
 ) -> dict[str, Any]:
-    """Retrieve relevant, non-stale memories with explicit conflict & provenance flags."""
+    """Retrieve relevant, non-stale memories with explicit conflict & provenance flags.
+
+    Matches are ordered by BM25 relevance among the entries the caller may see; the older word
+    counts, confidence and the id only break ties.
+    """
     scopes = allowed_scopes if allowed_scopes is not None else {"research_public"}
     if not scopes.issubset(ALLOWED_SCOPES):
         raise GroundedMemoryError("Requested scope is outside permitted research memory scopes.")
@@ -223,7 +228,8 @@ def retrieve_memories(
     terms = {w for w in re.findall(r"[a-z0-9_]+", query.lower()) if len(w) >= 2}
 
     entries = _load_entries(memory_path)
-    results: list[tuple[int, int, dict[str, Any]]] = []
+    visible: list[tuple[str, dict[str, Any]]] = []
+    results: list[tuple[float, int, int, dict[str, Any]]] = []
     conflicts: list[dict[str, Any]] = []
     stale_skipped = 0
 
@@ -243,27 +249,30 @@ def retrieve_memories(
             continue
 
         haystack = f"{entry.get('topic_key', '')} {entry.get('claim', '')} {entry.get('kind', '')}".lower()
+        visible.append((haystack, {**entry, "effective_status": effective_status}))
+
+    relevance = bm25_scores(query, [haystack for haystack, _ in visible])
+    for (haystack, item), relevant in zip(visible, relevance, strict=True):
         score = sum(1 for t in terms if t in haystack) if terms else 1
-        if terms and score == 0:
+        if terms and score == 0 and relevant == 0:
             continue
 
-        item = {**entry, "effective_status": effective_status}
         whole_word_score = 0
         if prefer_complete_words and terms:
             whole_word_score = len(terms & set(re.findall(r"[a-z0-9_]+", haystack)))
-        results.append((whole_word_score, score, item))
-        if effective_status == "conflicted":
+        results.append((relevant, whole_word_score, score, item))
+        if item["effective_status"] == "conflicted":
             conflicts.append({
-                "memory_id": entry["memory_id"],
-                "topic_key": entry["topic_key"],
-                "claim": entry["claim"],
-                "conflicts_with": entry.get("conflicts_with", []),
+                "memory_id": item["memory_id"],
+                "topic_key": item["topic_key"],
+                "claim": item["claim"],
+                "conflicts_with": item.get("conflicts_with", []),
             })
 
     results.sort(key=lambda match: (
-        -match[0], -match[1], -float(match[2].get("confidence", 0.0)), match[2]["memory_id"]
+        -match[0], -match[1], -match[2], -float(match[3].get("confidence", 0.0)), match[3]["memory_id"]
     ))
-    matched = [item for _, _, item in results[:limit]]
+    matched = [item for *_, item in results[:limit]]
     return {
         "query": query,
         "count": len(matched),

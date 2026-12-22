@@ -24,6 +24,9 @@ on GitHub Actions. Use the always-on CI below; `scripts/run_on_modal.sh` is only
 - When the inventor plateaus on the configured dataset before completing a cycle ("A human should add data
   or a new idea"), the loop tries the next dataset in `config/solaceo-loop-queue.tsv` that same run
   (`src/solaceo_autonomous/loop_queue.py`): development sets only, held-back scores on exposed sets only.
+  Since 2026-12-22 every other recipe comes from a systematic search (`src/solaceo_autonomous/recipe_search.py`),
+  a dataset too small to show a gain is skipped at once, and an old plateau only counts after the search's
+  opening recipes were tried there. Results: `docs/reports/loop-ideas-20261222/`.
   That file is the human "add data" step made ahead of time; when every entry has plateaued the loop stops
   for a human as before. Cycles completed before a stop are now recorded (exit 5) instead of dropped.
 - Every minute it checks whether the public neural page needs rebuilding, and if so rebuilds it, with an
