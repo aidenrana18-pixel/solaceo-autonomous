@@ -851,5 +851,7 @@ reservation), and an arm whose every task is `infra_failed` stops the track as b
 ## 22 December 2026 · Claude: developer portal merged into the neural page
 
 Aiden asked for the Conversation lab dashboard and the neural map to be one page at solaceo.com.au/neural.
-The four saved synthetic lab reports are in `site/lab_runs.json` and reach the page through `status.json`;
-see `docs/NEURAL_PAGE.md`. No scores, gates or region percentages changed.
+The four saved synthetic lab reports reach the page through `status.json`. Aiden also asked for updates to
+run in the cloud with the Mac off, so the `solaceo-neural` workflow (stuck since 13 December waiting for
+the offline Mac runner) is replaced by a job in the Modal CI app. It needs one `modal deploy` after merge.
+See `docs/NEURAL_PAGE.md`. No scoring rules, gates or sealed sets changed.

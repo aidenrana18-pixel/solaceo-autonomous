@@ -8,6 +8,8 @@ that synthetic test data would be sent there). Same scope as `DATA_FLOW_LLM_JUDG
 - This repository's files (code, docs, registered `synthetic_development` datasets), without `.git`.
 - For the manual `redteam` task, the selected failure-analysis artifact (case IDs, labels, mechanism tags, counts and digests, no message text) and any existing generated red-team draft files in the checkout. The task generates more synthetic drafts and returns them to the checkout without registering or pushing them.
 - The Solaceo AI router checkout at the pinned commit (code only, no data).
+- For the neural page, a checkout of Solaceo AI's `main` (code only). Its Conversation lab runs offline on
+  synthetic cases, without the GitHub token; only aggregate counts and fixed labels reach the public page.
 - No user, member, clinical or production data. The control plane still refuses any other
   dataset class, and the policy in `src/solaceo_autonomous/policy.json` is unchanged.
 

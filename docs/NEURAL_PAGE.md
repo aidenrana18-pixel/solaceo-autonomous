@@ -48,16 +48,17 @@ cd site && python -m http.server 8000   # then open http://localhost:8000/neural
 
 The "Conversation lab" button (or `/neural/#lab`) shows the developer dashboard that
 `scripts/solaceo_lab.py` in solaceo-bedrock-prototype writes to `evaluation_runs/solaceo-lab/`.
-`scripts/mac/publish_lab_runs.py` watches that folder on the Mac and pushes each finished run
-to `status.json` on `neural-site`, so it shows up within about a minute (its docstring covers
-install and uninstall). The workflow keeps the runs already on the page; `site/lab_runs.json`
-is the fallback copy. They travel in that file because solaceo.com.au only passes
+When `main` of that repository moves, the cloud job below runs the lab's development split offline and
+adds the report to `status.json` as `lab_runs` (last 20 per split; the page's own copy is the history).
+The reserved split is never run automatically: it is for frozen candidates. They travel in that file because solaceo.com.au only passes
 five named files through. The page is public: aggregate, synthetic results only.
 
 ## How it stays live
 
-`.github/workflows/solaceo-neural.yml` rebuilds `status.json` on every push to `main` or to
-the rolling `autonomous-results` branch (whichever is ahead), and every six hours. It force-pushes
+Everything runs in the cloud, so the Mac can be off. On Modal, `neural` in
+`scripts/modal/solaceo_ci.py` checks once a minute whether `main`, the rolling
+`autonomous-results` branch or Solaceo AI's `main` has moved. If one has, and every six hours anyway,
+`scripts/modal/neural_page.sh` rebuilds `status.json` from whichever registry is ahead and force-pushes
 the page as a single commit to the `neural-site` branch. A static host that deploys that
 branch picks up every change. The page itself also re-reads `status.json` every 15 seconds.
 
@@ -66,9 +67,8 @@ prompts, settings, keys or model files.
 
 ## Putting it on solaceo.com.au/neural (needs the owner)
 
-1. **Merge the pull request.** The workflow runs and creates the `neural-site` branch.
-   If it fails on the push step, open Settings > Actions > General > Workflow permissions
-   and choose "Read and write permissions".
+1. **Deploy the cloud job** (`python3 -m modal deploy scripts/modal/solaceo_ci.py`, see `docs/MODAL.md`).
+   It creates the `neural-site` branch.
 2. **Create the Render site.** In Render: New > Blueprint, connect
    `aidenrana18-pixel/solaceo-autonomous`, choose branch `neural-site`, then Apply. Render
    reads `render.yaml` from that branch and creates a free static site called
