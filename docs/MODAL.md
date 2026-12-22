@@ -21,6 +21,8 @@ on GitHub Actions. Use the always-on CI below; `scripts/run_on_modal.sh` is only
   steps as the old `solaceo-continuous` workflow (`scripts/modal/loop_cycle.sh`), with the same
   settings file, `config/solaceo-loop.env`. To pause it, add `SOLACEO_KILL_SWITCH=on` to that file in a PR.
   To run it once now: `python3 -m modal run scripts/modal/solaceo_ci.py --run-loop`.
+- Every minute it checks whether the public neural page needs rebuilding, and if so rebuilds it, with an
+  offline Conversation lab run when Solaceo AI's `main` moved. See `docs/NEURAL_PAGE.md`.
 - If the loop records nothing for 24 hours, the poller opens an issue titled "Autonomy loop: no
   recorded cycle for 24 hours" with the last run's log. The issue closes itself after the next good run.
 
