@@ -1,0 +1,45 @@
+{
+ "checker_sha256": "7dc8b07f15c089c75320994011dc0b910917fca12e227dfd20ff8f0cf583e59a",
+ "counts": {
+  "practice:logical_deduction_five_objects:checker_alone_vs_label": {
+   "passed": 77
+  },
+  "practice:logical_deduction_three_objects:checker_alone_vs_label": {
+   "passed": 79
+  },
+  "practice:proofwriter:checker_alone_vs_label": {
+   "passed": 210
+  },
+  "practice:proofwriter:direct": {
+   "right:confirmed": 190,
+   "wrong:rejected": 20
+  },
+  "practice:proofwriter:solver": {
+   "right:confirmed": 209,
+   "wrong:rejected": 1
+  },
+  "practice:web_of_lies:checker_alone_vs_label": {
+   "passed": 76
+  },
+  "test:logical_deduction_five_objects:checker_alone_vs_label": {
+   "passed": 173
+  },
+  "test:logical_deduction_three_objects:checker_alone_vs_label": {
+   "passed": 171
+  },
+  "test:proofwriter:checker_alone_vs_label": {
+   "passed": 150
+  },
+  "test:proofwriter:direct": {
+   "right:confirmed": 134,
+   "wrong:rejected": 16
+  },
+  "test:proofwriter:solver": {
+   "right:confirmed": 149
+  },
+  "test:web_of_lies:checker_alone_vs_label": {
+   "passed": 174
+  }
+ },
+ "not_passed": {}
+}

@@ -13,6 +13,7 @@ Arms (claude-haiku-5-5 in both):
   as an arithmetic expression over them; deterministic code evaluates the expression (no ``eval``:
   numbers, + - * / and a few named functions only) and formats the answer. A question that needs no
   arithmetic is answered directly. ``two_pass`` extracts the table in its own call first.
+  ``measure_bars`` adds the bars' pixel lengths, measured by ``picture_reading`` without a model.
 
 The data is public (GPL-3.0 on the Hugging Face copy), probably in training data, and never
 committed; ``freeze`` reads the pinned parquet file and writes the sampled chart images into the
@@ -31,6 +32,7 @@ from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
+from ..picture_reading import PictureError, decode_png, find_bars
 from .core import CampaignError, write_json
 
 NAME = "chartqa"
@@ -54,7 +56,9 @@ INCUMBENT = {"two_pass": False, "retries": 1}
 CANDIDATES = [  # (option, value, failure categories it targets, relative cost rank)
     ("two_pass", True, {"wrong_numeric", "wrong_text"}, 1),
     ("retries", 2, {"calculation_error", "invalid_response"}, 0),
+    ("measure_bars", True, {"wrong_numeric"}, 1),
 ]
+MAX_BARS = 60  # a longer list costs more than it tells
 DIRECT_SCHEMA = {"type": "object", "properties": {"reasoning": {"type": "string"}, "answer": {"type": "string"}},
                  "required": ["reasoning", "answer"]}
 SOLACEO_SCHEMA = {"type": "object", "properties": {
@@ -172,14 +176,32 @@ def direct_prompt(question: str) -> str:
             f"Yes/No).\n\nQuestion: {question}\n")
 
 
-def solaceo_prompt(question: str, table: list[dict[str, Any]] | None = None, problem: str | None = None) -> str:
+def bar_notes(data: bytes) -> str:
+    """The chart's bars as measured from its pixels, or nothing when there are none to measure."""
+    try:
+        found = find_bars(decode_png(data))
+    except PictureError:
+        return ""
+    if found is None or len(found.bars) > MAX_BARS:
+        return ""
+    rows = [f"{i + 1}. colour #{b.colour[0]:02x}{b.colour[1]:02x}{b.colour[2]:02x}, "
+            f"{'x' if found.upright else 'y'}={b.x if found.upright else b.y}, length {n}"
+            for i, (b, n) in enumerate(zip(found.bars, found.lengths(), strict=True))]
+    order = "left to right (stacked parts from the base up)" if found.upright else "top to bottom (stacked parts from the base out)"
+    return ("\nBars measured from the image by code, in pixels, " + order + ". Lengths are exact to about 2 pixels, but a "
+            "bar may be missing. Printed numbers on the chart come first; where a bar has none, use the lengths to "
+            "scale from a value you can read:\n" + "\n".join(rows) + "\n")
+
+
+def solaceo_prompt(question: str, table: list[dict[str, Any]] | None = None, problem: str | None = None,
+                   notes: str = "") -> str:
     text = ("Answer the question about the chart in two parts. First list in `table` every value from the chart "
             "that the answer needs, each with a short `name` (they will be referred to as v1, v2, ... in order). "
             "Then, if the answer needs any arithmetic (a difference, sum, ratio, average, ...), write it in "
             "`expression` over v1, v2, ... and numbers (+ - * / ** and abs, min, max, round, sum, avg, median, "
             "sqrt), and code will compute it; otherwise leave `expression` empty and give `answer`: the value or "
             "word(s) asked for (a number without units or %, a label as written in the chart, or Yes/No).\n\n"
-            f"Question: {question}\n")
+            f"Question: {question}\n" + notes)
     if table is not None:
         text += "\nValues already read from the chart (you may correct them):\n" + json.dumps(table) + "\n"
     if problem:
@@ -199,16 +221,17 @@ def run_task(task: dict[str, Any], arm: str, options: dict[str, Any], call: Call
                 return {"error": "invalid_response"}
             return {"answer": str(reply.get("answer", "")).strip()}
         table = None
+        notes = bar_notes(base64.b64decode(images[0][1])) if options.get("measure_bars") else ""
         if options.get("two_pass"):
             try:
-                table = json.loads(call(solaceo_prompt(task["question"]) + "\nFor now return only `table`.",
+                table = json.loads(call(solaceo_prompt(task["question"], notes=notes) + "\nFor now return only `table`.",
                                         TABLE_SCHEMA, ATTEMPT_TOKENS, images)).get("table")
             except ValueError:
                 table = None
         problem = None
         for _ in range(int(options.get("retries", 1)) + 1):
             try:
-                reply = json.loads(call(solaceo_prompt(task["question"], table, problem), SOLACEO_SCHEMA,
+                reply = json.loads(call(solaceo_prompt(task["question"], table, problem, notes), SOLACEO_SCHEMA,
                                         ATTEMPT_TOKENS, images))
             except ValueError:
                 return {"error": "invalid_response"}

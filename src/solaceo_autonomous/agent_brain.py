@@ -597,6 +597,7 @@ def _run_cycle_lifecycle(
             provenance=f"runtime_state/tasks/{task_id}.json",
             confidence=0.98,
             scope="research_public",
+            observed_utc=datetime.now(timezone.utc).isoformat(),
         )
     except (OSError, ValueError):
         result["memory_warning"] = "The cycle receipt could not be added to research memory."

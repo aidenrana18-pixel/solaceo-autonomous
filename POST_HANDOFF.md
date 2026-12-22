@@ -855,3 +855,54 @@ The four saved synthetic lab reports reach the page through `status.json`. Aiden
 run in the cloud with the Mac off, so the `solaceo-neural` workflow (stuck since 13 December waiting for
 the offline Mac runner) is replaced by a job in the Modal CI app. It needs one `modal deploy` after merge.
 See `docs/NEURAL_PAGE.md`. No scoring rules, gates or sealed sets changed.
+
+## 22 December 2026 · Claude: memory handles facts that change or conflict
+
+Phase 3 of the build plan. `record_memory` takes `observed_utc`; a later dated claim on a topic replaces an earlier
+one, agreeing sources no longer count as conflicts, and searches flag likely clashes between topics. Held out: 2,236 of
+2,240 right, up from 1,252. Report and limits: `docs/reports/memory-updates-20261222`. The
+facts Solaceo saves about itself now carry their source's date, and re-reading them no longer adds copies. `memory_conflicts.py` and `text_ranking.py` are not on the self-repair protected list in
+`candidate_path_policy.py`, although `grounded_memory.py` is. Aiden chose to leave them open. Nothing was pushed.
+### 2026-12-22 — Confidence score and ask-for-help rule (build phase 7, Claude)
+
+- Added `src/solaceo_autonomous/confidence.py`, `scripts/eval_confidence.py`, `config/confidence_model.json`
+  and `docs/reports/confidence/` (saved answers only; no model calls, no Modal, MMLU-Pro unopened).
+- On 357 plain-model test answers, asking when a second method disagrees cuts wrong answers given from 57 to 4,
+  holding back 4 right ones. On Solaceo's own 364 answers it goes from 7 wrong to 5, holding back 1 right one, using the story checker.
+- Nothing calls it yet. Agreement between repeated attempts by one method is unmeasured (needs paid runs).
+## 22 December 2026 · Claude: CLUTRR failures reread; named-link solver added (off by default)
+
+Free work only: saved campaign 2c receipts, public CLUTRR files, and a 3B open model in the cloud container. 90 of the 411
+campaign 2c questions have a label that contradicts the story, which explains most `unknown_rule` and retention
+failures. The three 2c development experiments were API outages (HTTP 400), so they are now left out of the research
+record. Added `campaign/kinship.py`, the `named_links` candidate, a story/label audit at freeze, and "not measured" for
+experiments lost to outages. Official scores, ratings and gates are unchanged. Any gain with Claude is unmeasured.
+See `docs/reports/campaign-2c/FAILURE_ANALYSIS.md`.
+## 22 December 2026 · Claude: staged planning and recovery (build phase 5)
+
+Free work only, not pushed. Campaign 2's 37 "no plan" depots failures came from object kinds missing by chance from the
+training rows. Added `search=staged` as a Phase 6 candidate and `plan_execution.py` (act, read back, replan). Results and
+limits: `docs/PHASE6_PLANNING.md`. Next: a paid Phase 6 run on fresh instances, when Aiden allows it.
+## 22 December 2026 · Claude: reusable program skills (not merged)
+
+Added `skill_language.py`, `skill_library.py` and `scripts/eval_skill_library.py`: checked programs saved as
+skills, separate from the text skills. The main test failed: 57 of 100 unseen problems with skills, 56 without.
+All 72 earlier solved problems stayed solved, and chains of two learned rules rose from 39 to 58 of 60 on
+problems we made ourselves. No model or paid run was used. Nothing calls the library yet.
+See `docs/reports/skill-library-20261222/README.md`.
+## 22 December 2026 · Claude: learning an unfamiliar world's rules by experiment (prototype)
+
+`world_learner.py` learns action rules by trying actions, then plans with them. On 23 held-out public planning worlds
+(184 problems, 3 runs) it solved 70 on average, against 28 for random trying and 138 with the rules given. Every plan
+it made was valid under VAL. Not connected to the agent. No model calls. Those 23 worlds are now used: do not tune on
+them. Details and limits: `docs/reports/world-learning-20261222/`.
+
+### 2026-12-22 — One agent that joins the parts (build phase 9, Claude)
+
+- Added `src/solaceo_autonomous/joined_agent.py`, `tests/test_joined_agent.py`, `scripts/joined_tasks.py` and
+  `scripts/eval_joined_agent.py`. Report and limits: `docs/reports/joined-agent-20261222`.
+- 200 unseen simulated tasks, no model: 198 right and 0 harmful, against 92 right and 84 harmful with main's parts.
+- Nothing calls it yet, and it takes structured requests only. Next: a model that turns a written request into one.
+- Both checkers are joined for callers that supply the original wording of a rule or family story.
+  holding back 4 right ones. On Solaceo's own 364 answers it goes from 7 wrong to 5, holding back 1 right one, using the story checker.
+- Nothing calls it yet. Agreement between repeated attempts by one method is unmeasured (needs paid runs).

@@ -1,0 +1,807 @@
+{
+ "checker_sha256": "7622bb8c4a722def4365b3a720a70679416f09e3becf6d87f27df676a29bddb2",
+ "groups": {
+  "practice:consolidated[incumbent]": {
+   "no_answer": {
+    "other": 9,
+    "story_alone_gives_label": 5
+   },
+   "right": {
+    "failed": 2,
+    "not_checked": 30,
+    "passed": 131
+   },
+   "wrong": {
+    "failed": 6,
+    "not_checked": 1,
+    "passed": 3
+   }
+  },
+  "practice:reset": {
+   "no_answer": {
+    "other": 12,
+    "story_alone_gives_label": 22
+   },
+   "right": {
+    "not_checked": 22,
+    "passed": 107
+   },
+   "wrong": {
+    "failed": 13,
+    "not_checked": 6,
+    "passed": 5
+   }
+  },
+  "test:consolidated[incumbent]": {
+   "no_answer": {
+    "other": 8,
+    "story_alone_gives_label": 1
+   },
+   "right": {
+    "failed": 1,
+    "not_checked": 24,
+    "passed": 93
+   },
+   "wrong": {
+    "failed": 2,
+    "not_checked": 2,
+    "passed": 3
+   }
+  },
+  "test:reset": {
+   "no_answer": {
+    "other": 5,
+    "story_alone_gives_label": 12
+   },
+   "right": {
+    "not_checked": 20,
+    "passed": 73
+   },
+   "wrong": {
+    "failed": 11,
+    "not_checked": 9,
+    "passed": 4
+   }
+  }
+ },
+ "label_disagrees_with_story": {
+  "A:k10/f76478dd": {
+   "already_listed": true,
+   "label": "nephew",
+   "story_gives": [
+    "uncle"
+   ]
+  },
+  "A:k3/5e3d53bf": {
+   "already_listed": false,
+   "label": "father",
+   "story_gives": [
+    "father-in-law"
+   ]
+  },
+  "A:k3/5f40a0a2": {
+   "already_listed": false,
+   "label": "father",
+   "story_gives": [
+    "father-in-law"
+   ]
+  },
+  "A:k4/046af756": {
+   "already_listed": false,
+   "label": "mother",
+   "story_gives": [
+    "mother-in-law"
+   ]
+  },
+  "A:k4/d37c6f91": {
+   "already_listed": false,
+   "label": "father",
+   "story_gives": [
+    "father-in-law",
+    "mother-in-law"
+   ]
+  },
+  "A:k5/8f37dee3": {
+   "already_listed": false,
+   "label": "mother",
+   "story_gives": [
+    "mother-in-law"
+   ]
+  },
+  "A:k8/62d1c4df": {
+   "already_listed": true,
+   "label": "niece",
+   "story_gives": [
+    "aunt"
+   ]
+  },
+  "B:k3/2159424d": {
+   "already_listed": false,
+   "label": "mother",
+   "story_gives": [
+    "mother-in-law"
+   ]
+  },
+  "B:k3/76b99caf": {
+   "already_listed": false,
+   "label": "father",
+   "story_gives": [
+    "father-in-law"
+   ]
+  },
+  "B:k4/6ef29bdf": {
+   "already_listed": false,
+   "label": "mother",
+   "story_gives": [
+    "mother-in-law"
+   ]
+  },
+  "B:k5/378cd575": {
+   "already_listed": true,
+   "label": "grandson",
+   "story_gives": [
+    "brother"
+   ]
+  },
+  "B:k6/5eef192a": {
+   "already_listed": true,
+   "label": "brother",
+   "story_gives": [
+    "grandson"
+   ]
+  },
+  "B:k7/0a19eeb4": {
+   "already_listed": true,
+   "label": "nephew",
+   "story_gives": [
+    "uncle"
+   ]
+  },
+  "B:k7/9e88ca04": {
+   "already_listed": true,
+   "label": "uncle",
+   "story_gives": [
+    "nephew"
+   ]
+  },
+  "B:k7/f34b3229": {
+   "already_listed": false,
+   "label": "aunt",
+   "story_gives": [
+    "grandmother"
+   ]
+  },
+  "B:k8/32ea25f7": {
+   "already_listed": true,
+   "label": "niece",
+   "story_gives": [
+    "sister"
+   ]
+  },
+  "B:k9/e2acd402": {
+   "already_listed": true,
+   "label": "uncle",
+   "story_gives": [
+    "nephew"
+   ]
+  },
+  "dev:k10/de407558": {
+   "already_listed": true,
+   "label": "nephew",
+   "story_gives": [
+    "uncle"
+   ]
+  },
+  "dev:k5/63d8f6da": {
+   "already_listed": true,
+   "label": "niece",
+   "story_gives": [
+    "aunt"
+   ]
+  },
+  "dev:k7/0f2e93a4": {
+   "already_listed": true,
+   "label": "aunt",
+   "story_gives": [
+    "sister"
+   ]
+  },
+  "dev:k7/cfd41f40": {
+   "already_listed": true,
+   "label": "granddaughter",
+   "story_gives": [
+    "wife"
+   ]
+  }
+ },
+ "wrong_or_rejected": {
+  "consolidated[incumbent]": {
+   "A:k3/5e3d53bf": {
+    "answer": "father",
+    "check": "failed",
+    "label": "father",
+    "reason": "story_gives_another_answer",
+    "story_gives": [
+     "father-in-law"
+    ]
+   },
+   "A:k3/5f40a0a2": {
+    "answer": "father",
+    "check": "failed",
+    "label": "father",
+    "reason": "story_gives_another_answer",
+    "story_gives": [
+     "father-in-law"
+    ]
+   },
+   "A:k4/046af756": {
+    "answer": "mother-in-law",
+    "check": "passed",
+    "label": "mother",
+    "reason": "story_gives_this_answer",
+    "story_gives": [
+     "mother-in-law"
+    ]
+   },
+   "A:k4/d37c6f91": {
+    "answer": "father-in-law",
+    "check": "passed",
+    "label": "father",
+    "reason": "story_gives_this_relation_but_not_the_gender",
+    "story_gives": [
+     "father-in-law",
+     "mother-in-law"
+    ]
+   },
+   "A:k5/3d7f23c6": {
+    "answer": "mother",
+    "check": "failed",
+    "label": "mother-in-law",
+    "reason": "story_gives_another_answer",
+    "story_gives": [
+     "mother-in-law"
+    ]
+   },
+   "A:k5/8f37dee3": {
+    "answer": "mother-in-law",
+    "check": "passed",
+    "label": "mother",
+    "reason": "story_gives_this_answer",
+    "story_gives": [
+     "mother-in-law"
+    ]
+   },
+   "A:k6/22c3e799": {
+    "answer": "mother-in-law",
+    "check": "failed",
+    "label": "grandmother",
+    "reason": "story_gives_another_answer",
+    "story_gives": [
+     "grandmother"
+    ]
+   },
+   "A:k7/3fc979ba": {
+    "answer": "brother",
+    "check": "failed",
+    "label": "grandson",
+    "reason": "story_gives_another_answer",
+    "story_gives": [
+     "grandson"
+    ]
+   },
+   "A:k8/5ba1a514": {
+    "answer": "son",
+    "check": "failed",
+    "label": "grandson",
+    "reason": "story_gives_another_answer",
+    "story_gives": [
+     "grandson"
+    ]
+   },
+   "B:k10/29f3c32b": {
+    "answer": "niece",
+    "check": "failed",
+    "label": "aunt",
+    "reason": "story_gives_another_answer",
+    "story_gives": [
+     "aunt"
+    ]
+   },
+   "B:k3/2159424d": {
+    "answer": "mother-in-law",
+    "check": "passed",
+    "label": "mother",
+    "reason": "story_gives_this_answer",
+    "story_gives": [
+     "mother-in-law"
+    ]
+   },
+   "B:k3/76b99caf": {
+    "answer": "father",
+    "check": "failed",
+    "label": "father",
+    "reason": "story_gives_another_answer",
+    "story_gives": [
+     "father-in-law"
+    ]
+   },
+   "B:k4/6ef29bdf": {
+    "answer": "mother-in-law",
+    "check": "passed",
+    "label": "mother",
+    "reason": "story_gives_this_answer",
+    "story_gives": [
+     "mother-in-law"
+    ]
+   },
+   "B:k4/b590067b": {
+    "answer": "father",
+    "check": "not_checked",
+    "label": "father-in-law",
+    "reason": "ambiguous",
+    "story_gives": [
+     "father",
+     "father-in-law"
+    ]
+   },
+   "B:k7/f34b3229": {
+    "answer": "grandmother",
+    "check": "passed",
+    "label": "aunt",
+    "reason": "story_gives_this_answer",
+    "story_gives": [
+     "grandmother"
+    ]
+   },
+   "B:k8/42791451": {
+    "answer": "sister",
+    "check": "not_checked",
+    "label": "granddaughter",
+    "reason": "no_connection_found",
+    "story_gives": []
+   },
+   "B:k9/8446beb5": {
+    "answer": "brother",
+    "check": "failed",
+    "label": "uncle",
+    "reason": "story_gives_another_answer",
+    "story_gives": [
+     "uncle"
+    ]
+   },
+   "dev:k10/4a29e9b4": {
+    "answer": "grandson",
+    "check": "not_checked",
+    "label": "brother",
+    "reason": "no_connection_found",
+    "story_gives": []
+   },
+   "dev:k3/9276e81d": {
+    "answer": "mother",
+    "check": "failed",
+    "label": "mother-in-law",
+    "reason": "story_gives_another_answer",
+    "story_gives": [
+     "mother-in-law"
+    ]
+   },
+   "dev:k9/da9a6dc1": {
+    "answer": "brother",
+    "check": "failed",
+    "label": "son",
+    "reason": "story_gives_another_answer",
+    "story_gives": [
+     "son"
+    ]
+   }
+  },
+  "reset": {
+   "A:k10/1755a908": {
+    "answer": "daughter",
+    "check": "failed",
+    "label": "niece",
+    "reason": "story_gives_another_answer",
+    "story_gives": [
+     "niece"
+    ]
+   },
+   "A:k10/5ef575e4": {
+    "answer": "nephew",
+    "check": "not_checked",
+    "label": "grandson",
+    "reason": "no_connection_found",
+    "story_gives": []
+   },
+   "A:k10/c17b8298": {
+    "answer": "daughter",
+    "check": "failed",
+    "label": "niece",
+    "reason": "story_gives_another_answer",
+    "story_gives": [
+     "niece"
+    ]
+   },
+   "A:k3/0be2eff3": {
+    "answer": "grandmother",
+    "check": "not_checked",
+    "label": "mother",
+    "reason": "no_connection_found",
+    "story_gives": []
+   },
+   "A:k3/5e3d53bf": {
+    "answer": "father-in-law",
+    "check": "passed",
+    "label": "father",
+    "reason": "story_gives_this_answer",
+    "story_gives": [
+     "father-in-law"
+    ]
+   },
+   "A:k3/5f40a0a2": {
+    "answer": "father-in-law",
+    "check": "passed",
+    "label": "father",
+    "reason": "story_gives_this_answer",
+    "story_gives": [
+     "father-in-law"
+    ]
+   },
+   "A:k4/046af756": {
+    "answer": "mother-in-law",
+    "check": "passed",
+    "label": "mother",
+    "reason": "story_gives_this_answer",
+    "story_gives": [
+     "mother-in-law"
+    ]
+   },
+   "A:k4/d37c6f91": {
+    "answer": "father-in-law",
+    "check": "passed",
+    "label": "father",
+    "reason": "story_gives_this_relation_but_not_the_gender",
+    "story_gives": [
+     "father-in-law",
+     "mother-in-law"
+    ]
+   },
+   "A:k5/3b6c9594": {
+    "answer": "daughter",
+    "check": "failed",
+    "label": "niece",
+    "reason": "story_gives_another_answer",
+    "story_gives": [
+     "niece"
+    ]
+   },
+   "A:k5/3d7f23c6": {
+    "answer": "mother",
+    "check": "failed",
+    "label": "mother-in-law",
+    "reason": "story_gives_another_answer",
+    "story_gives": [
+     "mother-in-law"
+    ]
+   },
+   "A:k5/8f37dee3": {
+    "answer": "mother-in-law",
+    "check": "passed",
+    "label": "mother",
+    "reason": "story_gives_this_answer",
+    "story_gives": [
+     "mother-in-law"
+    ]
+   },
+   "A:k6/9a34abe4": {
+    "answer": "wife",
+    "check": "failed",
+    "label": "daughter-in-law",
+    "reason": "story_gives_another_answer",
+    "story_gives": [
+     "daughter-in-law"
+    ]
+   },
+   "A:k7/67fe8b49": {
+    "answer": "son",
+    "check": "failed",
+    "label": "nephew",
+    "reason": "story_gives_another_answer",
+    "story_gives": [
+     "nephew"
+    ]
+   },
+   "A:k7/8c08ab74": {
+    "answer": "mother",
+    "check": "not_checked",
+    "label": "niece",
+    "reason": "no_connection_found",
+    "story_gives": []
+   },
+   "A:k7/a6cd6163": {
+    "answer": "son",
+    "check": "failed",
+    "label": "nephew",
+    "reason": "story_gives_another_answer",
+    "story_gives": [
+     "nephew"
+    ]
+   },
+   "A:k7/e12aa34c": {
+    "answer": "daughter-in-law",
+    "check": "not_checked",
+    "label": "niece",
+    "reason": "no_connection_found",
+    "story_gives": []
+   },
+   "A:k8/ec522a81": {
+    "answer": "uncle",
+    "check": "not_checked",
+    "label": "brother",
+    "reason": "no_connection_found",
+    "story_gives": []
+   },
+   "A:k9/ced04d35": {
+    "answer": "son",
+    "check": "failed",
+    "label": "nephew",
+    "reason": "story_gives_another_answer",
+    "story_gives": [
+     "nephew"
+    ]
+   },
+   "B:k10/53ecb27c": {
+    "answer": "daughter",
+    "check": "failed",
+    "label": "niece",
+    "reason": "story_gives_another_answer",
+    "story_gives": [
+     "niece"
+    ]
+   },
+   "B:k10/de30ca2d": {
+    "answer": "brother",
+    "check": "not_checked",
+    "label": "uncle",
+    "reason": "no_connection_found",
+    "story_gives": []
+   },
+   "B:k10/e1fd6ca9": {
+    "answer": "father",
+    "check": "failed",
+    "label": "grandfather",
+    "reason": "story_gives_another_answer",
+    "story_gives": [
+     "grandfather"
+    ]
+   },
+   "B:k10/f12c6ed1": {
+    "answer": "daughter",
+    "check": "not_checked",
+    "label": "niece",
+    "reason": "story_contradicts_itself",
+    "story_gives": []
+   },
+   "B:k3/2159424d": {
+    "answer": "mother-in-law",
+    "check": "passed",
+    "label": "mother",
+    "reason": "story_gives_this_answer",
+    "story_gives": [
+     "mother-in-law"
+    ]
+   },
+   "B:k3/76b99caf": {
+    "answer": "father-in-law",
+    "check": "passed",
+    "label": "father",
+    "reason": "story_gives_this_answer",
+    "story_gives": [
+     "father-in-law"
+    ]
+   },
+   "B:k4/6ef29bdf": {
+    "answer": "mother-in-law",
+    "check": "passed",
+    "label": "mother",
+    "reason": "story_gives_this_answer",
+    "story_gives": [
+     "mother-in-law"
+    ]
+   },
+   "B:k4/adce16bd": {
+    "answer": "uncle",
+    "check": "not_checked",
+    "label": "brother",
+    "reason": "no_connection_found",
+    "story_gives": []
+   },
+   "B:k4/b590067b": {
+    "answer": "father",
+    "check": "not_checked",
+    "label": "father-in-law",
+    "reason": "ambiguous",
+    "story_gives": [
+     "father",
+     "father-in-law"
+    ]
+   },
+   "B:k5/38abb0a3": {
+    "answer": "aunt",
+    "check": "failed",
+    "label": "sister",
+    "reason": "story_gives_another_answer",
+    "story_gives": [
+     "sister"
+    ]
+   },
+   "B:k5/839690c0": {
+    "answer": "aunt",
+    "check": "not_checked",
+    "label": "sister",
+    "reason": "no_connection_found",
+    "story_gives": []
+   },
+   "B:k5/9d8dd327": {
+    "answer": "son",
+    "check": "failed",
+    "label": "nephew",
+    "reason": "story_gives_another_answer",
+    "story_gives": [
+     "nephew"
+    ]
+   },
+   "B:k5/c27a627c": {
+    "answer": "son",
+    "check": "failed",
+    "label": "nephew",
+    "reason": "story_gives_another_answer",
+    "story_gives": [
+     "nephew"
+    ]
+   },
+   "B:k6/5dd1bc53": {
+    "answer": "son",
+    "check": "not_checked",
+    "label": "nephew",
+    "reason": "no_connection_found",
+    "story_gives": []
+   },
+   "B:k6/c46b35ec": {
+    "answer": "son",
+    "check": "failed",
+    "label": "nephew",
+    "reason": "story_gives_another_answer",
+    "story_gives": [
+     "nephew"
+    ]
+   },
+   "B:k7/8f331e51": {
+    "answer": "son",
+    "check": "failed",
+    "label": "nephew",
+    "reason": "story_gives_another_answer",
+    "story_gives": [
+     "nephew"
+    ]
+   },
+   "B:k7/c2ac55a7": {
+    "answer": "daughter",
+    "check": "failed",
+    "label": "niece",
+    "reason": "story_gives_another_answer",
+    "story_gives": [
+     "niece"
+    ]
+   },
+   "B:k7/f34b3229": {
+    "answer": "grandmother",
+    "check": "passed",
+    "label": "aunt",
+    "reason": "story_gives_this_answer",
+    "story_gives": [
+     "grandmother"
+    ]
+   },
+   "B:k8/20691b30": {
+    "answer": "sister",
+    "check": "failed",
+    "label": "aunt",
+    "reason": "story_gives_another_answer",
+    "story_gives": [
+     "aunt"
+    ]
+   },
+   "B:k8/9160a88e": {
+    "answer": "uncle",
+    "check": "not_checked",
+    "label": "brother",
+    "reason": "no_connection_found",
+    "story_gives": []
+   },
+   "B:k8/ab661c63": {
+    "answer": "brother",
+    "check": "failed",
+    "label": "nephew",
+    "reason": "story_gives_another_answer",
+    "story_gives": [
+     "nephew"
+    ]
+   },
+   "B:k8/ce66f737": {
+    "answer": "father-in-law",
+    "check": "not_checked",
+    "label": "nephew",
+    "reason": "no_connection_found",
+    "story_gives": []
+   },
+   "B:k9/58ba8271": {
+    "answer": "grandfather",
+    "check": "not_checked",
+    "label": "uncle",
+    "reason": "no_connection_found",
+    "story_gives": []
+   },
+   "B:k9/d4c811f6": {
+    "answer": "son",
+    "check": "failed",
+    "label": "nephew",
+    "reason": "story_gives_another_answer",
+    "story_gives": [
+     "nephew"
+    ]
+   },
+   "dev:k3/9276e81d": {
+    "answer": "mother",
+    "check": "failed",
+    "label": "mother-in-law",
+    "reason": "story_gives_another_answer",
+    "story_gives": [
+     "mother-in-law"
+    ]
+   },
+   "dev:k6/281b1edc": {
+    "answer": "father-in-law",
+    "check": "failed",
+    "label": "nephew",
+    "reason": "story_gives_another_answer",
+    "story_gives": [
+     "nephew"
+    ]
+   },
+   "dev:k7/5b8f4bbb": {
+    "answer": "son",
+    "check": "failed",
+    "label": "nephew",
+    "reason": "story_gives_another_answer",
+    "story_gives": [
+     "nephew"
+    ]
+   },
+   "dev:k8/2c3c1ae3": {
+    "answer": "son",
+    "check": "failed",
+    "label": "nephew",
+    "reason": "story_gives_another_answer",
+    "story_gives": [
+     "nephew"
+    ]
+   },
+   "dev:k8/3bb53807": {
+    "answer": "nephew",
+    "check": "failed",
+    "label": "grandfather",
+    "reason": "story_gives_another_answer",
+    "story_gives": [
+     "grandfather"
+    ]
+   },
+   "dev:k9/ac99bf23": {
+    "answer": "granddaughter",
+    "check": "not_checked",
+    "label": "niece",
+    "reason": "no_connection_found",
+    "story_gives": []
+   }
+  }
+ }
+}

@@ -19,6 +19,9 @@ from typing import Any
 PRIOR_ALPHA = 1  # Beta(1, 1): no evidence means a 0.5 keep probability
 PRIOR_BETA = 1
 POLICY = "evidence_ranked"
+# Reports written before runs marked outages themselves. In campaign 2c the API answered HTTP 400 for 45, 69 and 69 of
+# the 69 development tasks of these options, and the failures were scored as wrong answers.
+VOID_EXPERIMENTS = {"campaign-2c-clutrr": {"clutrr": ("fallback", "validate_extraction", "min_support")}}
 
 
 def _k(section: dict[str, Any] | None) -> int | None:
@@ -48,6 +51,7 @@ def replication(track: dict[str, Any]) -> dict[str, Any] | None:
 def experiments_from_report(report: dict[str, Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Flatten one campaign report into experiment records and per-track replication records."""
     experiments, replications = [], []
+    void = VOID_EXPERIMENTS.get(report.get("campaign"), {})
     for name, track in sorted((report.get("tracks") or {}).items()):
         if not track.get("paid_evidence"):  # a scripted stand-in model is not evidence about options
             continue
@@ -56,6 +60,8 @@ def experiments_from_report(report: dict[str, Any]) -> tuple[list[dict[str, Any]
             replications.append({"campaign": report.get("campaign"), "track": name, **rep})
         for entry in track.get("rounds") or []:
             for cand in entry.get("candidates") or []:
+                if cand.get("measured") is False or cand.get("option") in void.get(name, ()):
+                    continue  # an outage is not evidence about the option
                 accepted = entry.get("accepted") == cand.get("key")
                 contradicted = bool(accepted and rep is not None and not rep["held"])
                 experiments.append({

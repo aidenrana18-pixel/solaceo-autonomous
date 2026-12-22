@@ -37,8 +37,10 @@ GROUP_SIZES = {"dev_train": 12, "dev": 5, "A": 20, "B": 20}  # instances per dom
 TASK_OUTPUT_TOKENS = 8_000
 PREPARE_OUTPUT_TOKENS = world.PREPARE_OUTPUT_TOKENS
 BASELINE_ARM = "fixed_planner"
-INCUMBENT = {"feedback_rounds": 2, "examples": 0, "heuristic": "goal_count", "node_limit": 5_000, "resume": True}
+INCUMBENT = {"feedback_rounds": 2, "examples": 0, "heuristic": "goal_count", "node_limit": 5_000, "resume": True,
+             "search": "whole"}
 CANDIDATES = [  # (option, value, failure categories it targets, relative cost rank)
+    ("search", "staged", {"search_exhausted", "no_plan_in_model"}, 0),
     ("heuristic", "hadd", {"search_exhausted", "no_plan_in_model"}, 0),
     ("node_limit", 50_000, {"search_exhausted"}, 1),
     ("feedback_rounds", 4, {"plan_invalid", "goal_not_reached", "schema_invalid", "model_rejects_receipts",
@@ -243,8 +245,9 @@ def plan_with_model(learned: dict[str, Any], render: world.Renderer, task: dict[
             if nxt is None:
                 return {"error": "model_rejects_receipts"}
             state = nxt
-    found = search_mod.search(learned["model"], learned["kinds"], objs, task["domain"], state, goal,
-                              options.get("heuristic", "goal_count"), int(options.get("node_limit", 5_000)))
+    find = search_mod.solve if options.get("search") == "staged" else search_mod.search
+    found = find(learned["model"], learned["kinds"], objs, task["domain"], state, goal,
+                 options.get("heuristic", "goal_count"), int(options.get("node_limit", 5_000)))
     if "plan" not in found:
         return {"error": found["error"], "expanded": found["expanded"]}
     return {"plan": [render.action(s) for s in found["plan"]], "expanded": found["expanded"]}
