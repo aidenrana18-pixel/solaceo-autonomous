@@ -6,7 +6,7 @@ a statement at all or only a guess, a question or a plan. ``weigh`` then sets al
 * only a statement can be the answer. A guess never is, and it never replaces a statement;
 * a later note replaces an earlier one that it contradicts. An earlier one never replaces a later one, whenever it arrives;
 * it must be about the same matter: where somebody lives says nothing against where they work;
-* a correction counts from the moment it was made, and a copy of the corrected note does not undo it, whatever its date;
+* a correction counts from the moment it was made, and a copy of a replaced note does not undo it, whatever its date;
 * two people's instructions do not replace each other;
 * a note about every place does not replace an earlier one about this place;
 * whatever this does not settle is a question for a person: same date, no date, a later doubt, a later note that cannot be read.
@@ -42,7 +42,7 @@ _MAY = re.compile(r"\bmay\b")  # not the month
 _PLAN = _any("(?<!you )will", "won't", "(?:is|are|am) going to", "plan(?:s|ned|ning)?", "next (?:week|month|quarter|year|time)", "tomorrow", "soon", "as of",
              "starting", "from (?:next|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday)", "once the", "scheduled", "intends?")
 _FOR_NOW = _any("until", "till", "for now", "for the (?:time being|moment)", "temporar(?:y|ily)", "for (?:this|the) (?:week|day|month)", "for today", "while",
-                "in the meantime", "meanwhile", "interim")
+                "in the meantime", "meanwhile", "interim", "stopgap")
 _ORDER = _any("always", "must", "should", "please", "has to", "have to", "needs? to", "make sure", "ensure", "(?:is|are) to be")
 _IMPERATIVE = re.compile(
     r"^(?:(?:do not|don't|never)\b|(?:send|give|keep|put|use|bring|take|move|store|place|leave|refer|point|route|direct|order|page|call|ship|deliver|return|"
@@ -79,9 +79,13 @@ def _mask(text: str, question: str, choices: Iterable[str]) -> tuple[str, list[s
     return text, found
 
 
+def _in(words: str, text: str) -> bool:
+    return bool(re.search(rf"(?<!\w){re.escape(words)}(?!\w)", text.replace("\u2019", "'"), re.IGNORECASE))
+
+
 def cues(pattern: re.Pattern[str], text: str, question: str = "") -> list[re.Match[str]]:
     """Where a cue stands, unless it is in the question too or part of a name: "The Wonder Years", "Don't Be Cruel"."""
-    return [m for m in pattern.finditer(text) if m.group().casefold() not in question.casefold()
+    return [m for m in pattern.finditer(text) if not _in(m.group(), question)
             and not (re.match(r"[A-Z][a-z]", m.group()) and re.search(r"[^\s.;:!?,\u2014-]\s+$", text[:m.start()]))]
 
 
@@ -108,7 +112,7 @@ def read_note(claim: str, question: str = "", choices: Collection[str] = ()) -> 
               "it is about later" if cue(_PLAN) else "it is only for a time" if cue(_FOR_NOW) else
               "it names more than one answer" if len(says) > 1 else "it says yes and no" if says & denies else "")
     orders = cue(_ORDER) or any(
-        (m := _IMPERATIVE.match(s)) and m.group().strip().casefold() not in question.casefold() for s in re.split(r"[.;:!?,]\s*", text))
+        (m := _IMPERATIVE.match(s)) and not _in(m.group().strip(), question) for s in re.split(r"[.;:!?,]\s*", text))
     return Reading(frozenset(says), frozenset(denies), unsure, cue(_CORRECTS), orders, cue(_BACK))
 
 
@@ -165,7 +169,7 @@ def _has_own_subject(claim: str, question: str, choices: Collection[str]) -> boo
     """Names somebody or something that is not in the question, so "it" is probably about that."""
     text = _SLOT.sub(" ", _mask(claim, question, choices)[0])
     inside = [w for s in re.split(r"[.;:!?]\s*", text) for w in re.findall(r"[\w']+", s)[1:]]
-    return any(re.search(r"[A-Z0-9]", w) and w.split("'")[0] != "I" and w.casefold() not in question.casefold() for w in inside)
+    return any(re.search(r"[A-Z0-9]", w) and w.split("'")[0] != "I" and not _in(w, question) for w in inside)
 
 
 def _same_matter(a: _Note, b: _Note, question: str) -> bool:
@@ -209,14 +213,19 @@ def _contradicts(a: _Note, b: _Note, question: str) -> bool:
     return memory_conflicts.same_slot(a.entry["claim"], b.entry["claim"]) or bool(words & topic and words - topic - names)
 
 
-def _undoes_a_correction(note: _Note, notes: list[_Note], question: str) -> bool:
-    """The same words as a note that was corrected in the meantime: more likely a copy with a new date than news."""
-    def corrected_by(k: _Note) -> bool:
-        claims = [k.entry.get("corrected_claim")] if k.entry.get("corrected_claim") else []
-        if k.reading.corrects:
-            claims += [x.entry["claim"] for x in notes if x is not note and _replaces(k, x, question)]
-        return any(memory_conflicts.same_claim(note.entry["claim"], c) for c in claims)
-    return any(k is not note and k.value != note.value and _replaces(note, k, question) and corrected_by(k) for k in notes)
+def _looks_copied(note: _Note, notes: list[_Note], question: str) -> bool:
+    """The same words as a note that was replaced in the meantime: a copy with a new date, or news?
+
+    From the same source it is news, unless that note was called wrong. From another source nobody can tell.
+    """
+    for k in notes:
+        if k is note or k.value == note.value or not _replaces(note, k, question):
+            continue
+        old = [x.entry["claim"] for x in notes if x is not note and _replaces(k, x, question)
+               and (k.reading.corrects or x.entry["provenance"] != note.entry["provenance"])]
+        if any(memory_conflicts.same_claim(note.entry["claim"], c) for c in [*old, k.entry.get("corrected_claim") or ""]):
+            return True
+    return False
 
 
 def weigh(entries: Iterable[Mapping[str, Any]], question: str, choices: Collection[str], *, now: datetime,
@@ -249,14 +258,14 @@ def weigh(entries: Iterable[Mapping[str, Any]], question: str, choices: Collecti
         # what a later clear statement has answered since is no longer in the way
         open_ += [n for n in against[id(c)] if not _replaces(c, n, question) and not any(
             _replaces(p, n, question) and (not n.value or n.doubtful or n in against[id(p)]) for p in claims)]
-    copies = [c for c in standing if _undoes_a_correction(c, notes, question)]
+    copies = [c for c in standing if _looks_copied(c, notes, question)]
     if copies and len(copies) == len(standing):
         open_ += copies
 
     if open_:
         out.against = [n.entry for n in {id(n): n for n in [*open_, *standing]}.values()]
         out.abstain = ("put_in_doubt" if all(n.doubtful for n in open_) else "conflicting_memory") + f": {open_[0].quoted}" + (
-            f" against {standing[0].quoted}" if standing[0] is not open_[0] else ", but this was corrected before")
+            f" against {standing[0].quoted}" if standing[0] is not open_[0] else ", but the same words were replaced before")
     elif not standing:
         doubtful = next((n for n in notes if n.doubtful), None)
         out.against = [n.entry for n in notes]

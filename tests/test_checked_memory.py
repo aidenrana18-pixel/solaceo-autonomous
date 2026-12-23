@@ -153,6 +153,20 @@ def test_a_correction_that_points_back_stops_only_what_it_may_be_about(store):
     assert store.ask().answer is None
 
 
+def test_a_replaced_note_that_comes_back_word_for_word(store):
+    store("Ann Lee works in Oxford.", 1)
+    store("Ann Lee works in Leeds.", 5)
+    store("Ann Lee works in Oxford.", 9)
+    assert store.ask().answer == "Oxford"  # its own source says so again
+    store("Ann Lee works in Leeds.", 12, source="desk 2")
+    assert "replaced before" in store.ask().abstain  # an old copy, or news?
+
+
+def test_a_word_of_a_cue_inside_another_word_of_the_question_does_not_hide_it():
+    question = "Who delivers paper to Unit 9?"
+    assert cm.read_note("Actually Tully delivers it.", question, ["Tully"]).points_back
+
+
 def test_too_old_expired_and_unknown_are_not_answers(store):
     store("Ann Lee works in Oxford.", 1)
     assert store.ask(max_age=200 * DAY).answer == "Oxford"
