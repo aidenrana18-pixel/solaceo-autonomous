@@ -937,3 +937,12 @@ them. Details and limits: `docs/reports/world-learning-20261222/`.
 - 960 unused stories: simulated wrong answers rejected 78% -> 82%, published answers rejected 4.3% -> 2.7%. General suite
   test: 15 wrong -> 10 (was 13). A small free model's 9 real mistakes were all caught; asking it twice did not help.
 - No paid runs, not pushed. Report and limits: `docs/reports/confidence-gaps/README.md`. Those 960 stories are now used.
+
+### 2026-12-23 — Order, deadlines, conditions and bans in plain requests (ten-phase plan, phase 2, Claude)
+
+- Added `request_limits.py`, `request_phrasings.py`, `scripts/eval_request_limits.py` and `tests/test_request_limits.py`; extended `request_reader.py` and
+  `joined_agent.py`. The agent keeps every constraint of a request or asks before it changes anything.
+- Two rounds, each frozen first and run once on 120 new independent request pairs: 120 of 120 kept or asked both times, none broken. Told apart 21 and then
+  11 of 120, so the stricter test is not passed. It asks about 9 in 10 new requests. More hand-written wordings did not carry over.
+- Phase 1 baseline: still 0 of 160. No paid runs, no models, not pushed. Report and limits: `docs/reports/request-limits-20261223`.
+  Both pair sets are now scored, and the first one was opened: quote no later score on either as new evidence.
