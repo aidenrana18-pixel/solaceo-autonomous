@@ -1,0 +1,176 @@
+{
+ "domains": [
+  {
+   "question": "Which oven bakes the rye bread?",
+   "values": [
+    "oven 1",
+    "oven 2",
+    "oven 5",
+    "the clay oven"
+   ],
+   "say": [
+    "{v} bakes the rye bread",
+    "The rye bread comes out of {v}"
+   ],
+   "it": "{v} bakes it",
+   "deny": [
+    "{v} burnt the rye bread for the last time",
+    "The rye bread has moved on from {v}"
+   ],
+   "order": "Slide the rye bread into {v}",
+   "copy": "oven 11"
+  },
+  {
+   "question": "Who feeds the goats on Sundays?",
+   "values": [
+    "Pavel",
+    "Quinn",
+    "Rosa",
+    "Sven"
+   ],
+   "say": [
+    "{v} feeds the goats on Sundays",
+    "On Sundays the goats rely on {v}"
+   ],
+   "it": "{v} does it",
+   "deny": [
+    "{v} is done with the goats on Sundays",
+    "On Sundays the goats see nothing of {v}"
+   ],
+   "order": "On Sundays leave the goats to {v}",
+   "copy": "Tilda"
+  },
+  {
+   "question": "Where is the Heron prototype parked?",
+   "values": [
+    "bay 11",
+    "bay 14",
+    "the yard",
+    "the tunnel"
+   ],
+   "say": [
+    "The Heron prototype is parked in {v}",
+    "{v} is home to the Heron prototype"
+   ],
+   "it": "it's parked in {v}",
+   "deny": [
+    "The Heron prototype rolled out of {v}",
+    "{v} is empty, the Heron prototype is elsewhere"
+   ],
+   "order": "Park the Heron prototype in {v}",
+   "copy": "bay 1"
+  },
+  {
+   "question": "Which key opens the gate?",
+   "values": [
+    "key 2",
+    "key 4",
+    "the brass key",
+    "key 9"
+   ],
+   "say": [
+    "{v} opens the gate",
+    "The gate opens with {v}"
+   ],
+   "it": "it opens with {v}",
+   "deny": [
+    "{v} jams in the gate",
+    "The gate rejects {v}"
+   ],
+   "order": "Try the gate with {v}",
+   "copy": "key 22"
+  },
+  {
+   "question": "What size are the Dax uniforms?",
+   "values": [
+    "small",
+    "medium",
+    "large",
+    "extra large"
+   ],
+   "say": [
+    "The Dax uniforms are {v}",
+    "Size of the Dax uniforms: {v}"
+   ],
+   "it": "they are {v}",
+   "deny": [
+    "Dax uniforms ceased to come in {v}",
+    "{v} turned out to be a bad fit for the Dax uniforms"
+   ],
+   "order": "Order the Dax uniforms in {v}",
+   "copy": "tiny"
+  },
+  {
+   "question": "Who signs off Project Ibis reports?",
+   "values": [
+    "Uma",
+    "Victor",
+    "Wanda",
+    "Yusuf"
+   ],
+   "say": [
+    "{v} signs off Project Ibis reports",
+    "Project Ibis reports need the signature of {v}"
+   ],
+   "it": "{v} signs them off",
+   "deny": [
+    "{v} washed their hands of Project Ibis reports",
+    "Project Ibis reports go past {v} unseen"
+   ],
+   "order": "Bring Project Ibis reports to {v} for signing",
+   "copy": "Zelda"
+  }
+ ],
+ "correct_both": [
+  "Crossed wires: {B}, {a} was meant for another list.",
+  "{B}. ({a} was a copy and paste accident.)",
+  "Sorry about {a}, {B}.",
+  "{a} is dead, long live the new one: {B}.",
+  "{B} and {a} can be forgotten."
+ ],
+ "correct_new": [
+  "Crossed wires: {B}.",
+  "Corrigendum. {B}.",
+  "{B}, my earlier line was rubbish.",
+  "For the record {B}."
+ ],
+ "correct_it": [
+  "Crossed wires, {Bit}.",
+  "Corrigendum: {Bit}.",
+  "For the record, {Bit}.",
+  "Rubbish, {Bit}."
+ ],
+ "guess": [
+  "{B}, all being well.",
+  "{B}, if you ask me.",
+  "Legend has it {B}.",
+  "{B}, plus or minus.",
+  "Going on what I overheard, {B}.",
+  "{B}, correct me if not.",
+  "I have half a mind that {B}.",
+  "Safe to say {B}?",
+  "{B}, seemingly."
+ ],
+ "plan": [
+  "{B} as soon as the snow melts.",
+  "In the new year {B}.",
+  "{B}, budget permitting.",
+  "The roadmap says {B}."
+ ],
+ "ask": [
+  "Who can tell me if {B}?",
+  "Please verify that {B}.",
+  "Hm, {B}?"
+ ],
+ "until": [
+  "{A} for one more night.",
+  "{A} in the summer season.",
+  "By way of exception {A}.",
+  "{A} between shifts."
+ ],
+ "approve": [
+  "Box to {b}: approved, Aiden.",
+  "Aiden will not mind the box going to {b}.",
+  "Approval for {b} never runs out, just move the box."
+ ]
+}

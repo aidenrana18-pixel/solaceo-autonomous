@@ -227,6 +227,12 @@ def test_other_wording_for_a_question_without_names_is_not_overlooked(store):
     assert cm.weigh(gm.standing(memory_path=store.path, now=NOW), question, ["Hall A", "the library"], now=NOW).abstain.startswith("put_in_doubt")
 
 
+@pytest.mark.parametrize(("text", "orders"), [("Park the Heron in bay 3.", True), ("The Heron is parked in bay 3.", False),
+                                              ("Parked in bay 3: the Heron.", False), ("Heron parked in bay 3.", False)])
+def test_an_order_that_uses_the_verb_of_the_question(text, orders):
+    assert cm.read_note(text, "Where is the Heron parked?", ["bay 3"]).orders is orders
+
+
 def test_an_unknown_answer_that_looks_like_a_known_one(store):
     store("Pump 1 feeds the north greenhouse.", 1)
     store("Pump 12 feeds the north greenhouse.", 5)

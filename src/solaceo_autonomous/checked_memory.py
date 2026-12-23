@@ -101,6 +101,20 @@ def cues(pattern: re.Pattern[str], text: str, question: str = "") -> list[re.Mat
             and not (re.match(r"[A-Z][a-z]", m.group()) and re.search(r"[^\s.;:!?,\u2014-]\s+$", text[:m.start()]))]
 
 
+_FINITE = _any("is", "are", "was", "were", "has", "have", "gets?", "[a-z]+'s", "[a-z]+'re")
+
+
+def _starts_like_an_order(sentence: str, question: str) -> bool:
+    """A word of the question comes first, as in "Park it in bay 3" after "Where is it parked?", and nothing says that something is so."""
+    words = re.findall(r"[^\W\d]+", sentence)
+    if len(words) < 2 or sentence.startswith("\x00") or _FINITE.search(sentence):
+        return False
+    first = words[0].casefold()
+    named = re.search(rf"\b{re.escape(first)}", question[1:], re.IGNORECASE)
+    return (bool(_stems(first)) and _stems(first) <= _stems(question) and not re.search(r"(?:s|ed)$", first)
+            and not (named and named.group()[0].isupper()) and not _in(f"{first} {words[1]}", question))
+
+
 def read_note(claim: str, question: str = "", choices: Collection[str] = (), wording: Collection[str] = ()) -> Reading:
     """``wording``: more words that are known to say what is asked, such as "employed" when asking about work."""
     text, names = _mask(claim.replace("\u2019", "'"), question, choices)
@@ -140,7 +154,7 @@ def read_note(claim: str, question: str = "", choices: Collection[str] = (), wor
     # "Pay the invoices from ..." after "Which account pays the invoices?", "Swim in ..." after "Which lane does the team swim in?"
     asked = [w for w in re.findall(r"\w+", question) if w.casefold() not in _PLAIN]
     verb = asked[-1].casefold() if asked and _any("do", "does").search(question) else ""
-    orders = orders or any(_in(w + "s", question) or w.casefold() == verb
+    orders = orders or any(_in(w + "s", question) or w.casefold() == verb or _starts_like_an_order(s, question)
                            for s in re.split(r"[.;:!?,]\s*", text) if s.strip() for w in s.split()[:1])
     return Reading(frozenset(says), frozenset(denies), unsure, cue(_CORRECTS), orders, cue(_BACK), tuple(extra))
 
