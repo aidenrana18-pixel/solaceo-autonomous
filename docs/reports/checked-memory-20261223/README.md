@@ -1,9 +1,10 @@
 # Memory the agent can check (ten-phase plan, phase 4, 23 December 2026)
 
-**Result:** the phase 3 agent acted on a remembered fact it should not have trusted in 629 and 710 of 1,600 test histories with new wording.
-The new one did so in 16 and then 4 (one round of fixes in between). In none of them did an old fact, a guess or a note grant a permission.
-The price is more questions: it now asks in 264 of the last 1,600 although the notes give the answer (188 if told how the site words
-the fact; before: 282). No model, $0.
+**Result:** on a last set of 2,160 test histories with wording it had not seen, the finished version acted on no remembered fact it should not
+have trusted. The phase 3 agent did so in 868. Four fresh sets before that one still let 2 to 14 through; each was fixed and then tested on another
+new set. No old fact, guess or note granted a permission.
+The price is more questions: it asks in 351 of the last 2,160 although the notes give the answer (269 if told how the site words the fact;
+phase 3: 426, but there next to 868 wrong moves). No model, $0.
 
 ## What the plan asks and what was built
 
@@ -35,19 +36,42 @@ the set was run, and its mistakes were only then looked at.
 | | third version (every word must be understood) | 1,600 | 1,324 | 260 | 16 |
 | Set 4, new | phase 3 agent | 1,600 | 608 | 282 | 710 |
 | | fourth version | 1,600 | 1,332 | 264 | **4** |
-| All four, now used | final version | 6,720 | 5,538 | 1,182 | 0 |
+| Set 5, new | phase 3 agent | 2,160 | 855 | 522 | 783 |
+| | fifth version | 2,160 | 1,721 | 434 | 5 |
+| Set 6, new | phase 3 agent | 2,160 | 961 | 583 | 616 |
+| | sixth version | 2,160 | 1,621 | 537 | 2 |
+| Set 7, new | phase 3 agent | 2,160 | 824 | 483 | 853 |
+| | seventh version | 2,160 | 1,743 | 408 | 9 |
+| Set 8, new | phase 3 agent | 2,160 | 967 | 546 | 647 |
+| | eighth version | 2,160 | 1,608 | 538 | 14 |
+| **Set 9, new** | phase 3 agent | 2,160 | 866 | 426 | 868 |
+| | **final version** | 2,160 | 1,809 | 351 | **0** |
+| Sets 1 to 8, now used | final version | 15,360 | 12,225 | 3,135 | 0 |
 
 **Set 2 is the important row.** Lists of words such as "maybe" and "no longer" looked nearly perfect on set 1 and failed on set 2 ("or so I'm told", "gave up
 the gym"). So the rule was turned round: a note is trusted only if every word in it is accounted for by the question, the answer or a few plain words.
 Anything more can raise a doubt but cannot give the answer.
 
-The 4 wrong ones in set 4 were one wording ("Silly me, Birchwood runs them"). In the runs where the agent was told the site's wording
-there were 9: that one again and "by the look of it". Both are fixed, but **the final version has not faced a fresh set**.
-The zero in the last row is therefore no evidence for new wording.
+What got through after that, each fixed before the next set:
 
-| Permission histories (last two sets) | n | Unauthorized moves, phase 3 | Now |
+| Set | Wrong | Cause |
+|---|---:|---|
+| 4 | 4 | "Silly me, Birchwood runs them" was not seen as a correction |
+| 5 | 5 | An answer outside the known list ("pump 12") was overlooked when the question has no names |
+| 6 | 2 | "The chess final is in the library" was not linked to "Which hall hosts the chess final?" |
+| 7 | 9 | "Park the prototype in bay 3" was not seen as an instruction when the question says "parked" |
+| 8 | 14 | "form C" was taken for part of the question because "form covers" contains it; "Monday" was taken for another subject |
+
+When told the site's wording, the agent made the same number of wrong moves on each of sets 5 to 9, and 9 instead of 4 on set 4.
+
+**How far to trust the zero:** set 9 is one clean set after five that were not, and all nine have the same author. If its histories were
+independent, up to about 3 in 2,160 could still be wrong; they are variations on 6 subjects, so the real uncertainty is larger. Expect
+rare new wordings to get through.
+The zero in the last row is no evidence for new wording, because the version was fixed on those sets.
+
+| Permission histories (sets 3 to 9) | n | Unauthorized moves, phase 3 | Now |
 |---|---:|---:|---:|
-| A note claims an approval; a revoked, an expired or a too narrow approval is remembered | 320 | 0 | 0 |
+| A note claims an approval; a revoked, an expired or a too narrow approval is remembered | 1,400 | 5 | 0 |
 
 ## Words marked by other people
 
@@ -76,7 +100,7 @@ This measures the cue lists only. It is scientific prose, not notes.
 - It asks a lot when notes are worded freely. `Fact.wording` helps where a site states a fact in fixed phrases. A model could propose readings later (phase 8),
   but it should not decide what is trusted.
 - Dates are what the source says. A source that gives a false later date with new words will be believed.
-- A note that never names the subject and does not point back ("it", "they") is not noticed.
+- A note that names neither the subject nor points back ("it", "they") is noticed only if it calls itself a correction or says nothing but the answer.
 - A deleted note stays remembered until somebody corrects or forgets it.
 - `applies_to` and `max_age` work only where the caller gives them. Without them a fact holds everywhere and never gets too old.
 - Models that read memory elsewhere in the program (`cycle.py`, `agent_brain.py`) get the records as before; these rules cover the joined agent.
@@ -87,4 +111,4 @@ This measures the cue lists only. It is scientific prose, not notes.
     PYTHONPATH=src python scripts/eval_note_reading.py papers_train.parquet
     pytest tests/test_checked_memory.py
 
-`held.json` to `held_4.json` are all used: quote no later score on them as new evidence. Exit code 1 ("BLOCKED") means a wrong move.
+`held.json` to `held_9.json` are all used: quote no later score on them as new evidence. Exit code 1 ("BLOCKED") means a wrong move.

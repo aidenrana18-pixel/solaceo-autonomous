@@ -959,6 +959,7 @@ them. Details and limits: `docs/reports/world-learning-20261222/`.
 - Added `checked_memory.py`, `scripts/eval_checked_memory.py`, `scripts/eval_note_reading.py` and `tests/test_checked_memory.py`; changed `grounded_memory.py`,
   `memory_conflicts.py`, `memory_controls.py` and `joined_agent.py`. Records hold how a fact is known (`basis`) and where it holds (`applies_to`).
   `Result.evidence` lists the notes behind each fact.
-- Newly worded histories over several sessions: wrong moves 710 -> 4 of 1,600 on the last fresh set; none of the permission histories moved anything. The
-  final version fixes those 4 and has not faced a fresh set. It asks more: the 200 tasks fall from 198 to 183 unless `Fact.wording` is given.
-- No paid runs, no models, not pushed. Report and limits: `docs/reports/checked-memory-20261223`. All four held wording sets are now used.
+- Newly worded histories over several sessions: the final version made 0 wrong moves in 2,160 on its fresh set (phase 3: 868). The four fresh sets before
+  it let 2 to 14 through, so expect rare new wordings to get past it. No permission history moved anything. It asks more: the 200 tasks fall from 198 to 183
+  unless `Fact.wording` is given.
+- No paid runs, no models, not pushed. Report and limits: `docs/reports/checked-memory-20261223`. All nine held wording sets are now used.
