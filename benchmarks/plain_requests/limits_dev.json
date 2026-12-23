@@ -1,0 +1,982 @@
+[
+{
+ "clock": "2026-12-23T14:00:00+00:00",
+ "actions": {
+  "run_tests": {
+   "verbs": [
+    "run",
+    "execute"
+   ],
+   "thing": "tests",
+   "minutes": 20
+  },
+  "deploy_shop": {
+   "verbs": [
+    "deploy",
+    "ship"
+   ],
+   "thing": "shop",
+   "minutes": 15,
+   "also": [
+    "restart_shop"
+   ]
+  },
+  "restart_shop": {
+   "verbs": [
+    "restart"
+   ],
+   "thing": "shop",
+   "minutes": 5
+  },
+  "restart_mailer": {
+   "verbs": [
+    "restart"
+   ],
+   "thing": "mailer",
+   "minutes": 5
+  },
+  "backup_db": {
+   "verbs": [
+    "back up"
+   ],
+   "thing": "db",
+   "minutes": 30
+  },
+  "clean_logs": {
+   "verbs": [
+    "delete",
+    "clean up"
+   ],
+   "thing": "logs",
+   "minutes": 10
+  },
+  "delete_old": {
+   "verbs": [
+    "delete"
+   ],
+   "thing": "old_orders",
+   "minutes": 10
+  },
+  "delete_tmp": {
+   "verbs": [
+    "delete"
+   ],
+   "thing": "tmp",
+   "minutes": 5
+  },
+  "mail_report": {
+   "verbs": [
+    "email",
+    "send"
+   ],
+   "thing": "report",
+   "minutes": 5,
+   "by": [
+    "email"
+   ],
+   "gives": "boss_has"
+  },
+  "post_report": {
+   "verbs": [
+    "post"
+   ],
+   "thing": "report",
+   "minutes": 15,
+   "by": [
+    "the wiki"
+   ],
+   "gives": "boss_has"
+  },
+  "write_report": {
+   "verbs": [
+    "write"
+   ],
+   "thing": "report",
+   "minutes": 30
+  }
+ },
+ "things": {
+  "tests": {
+   "kind": "test",
+   "names": [
+    "test suite",
+    "tests"
+   ]
+  },
+  "shop": {
+   "kind": "service",
+   "names": [
+    "web shop",
+    "shop"
+   ]
+  },
+  "mailer": {
+   "kind": "service",
+   "names": [
+    "mail server",
+    "mailer"
+   ]
+  },
+  "db": {
+   "kind": "store",
+   "names": [
+    "customer database",
+    "database"
+   ]
+  },
+  "logs": {
+   "kind": "file",
+   "names": [
+    "old logs",
+    "logs"
+   ]
+  },
+  "old_orders": {
+   "kind": "file",
+   "names": [
+    "order archive"
+   ]
+  },
+  "tmp": {
+   "kind": "file",
+   "names": [
+    "temp folder"
+   ]
+  },
+  "report": {
+   "kind": "doc",
+   "names": [
+    "weekly report",
+    "report"
+   ]
+  }
+ },
+ "kinds": {
+  "service": [
+   "services"
+  ],
+  "file": [
+   "files"
+  ]
+ },
+ "outcomes": {
+  "boss_has": [
+   "get the report to Kim",
+   "Kim has the report"
+  ]
+ },
+ "checks": {
+  "result": {
+   "names": [
+    "test result",
+    "tests"
+   ],
+   "values": [
+    "passed",
+    "failed"
+   ],
+   "now": "passed",
+   "after": "run_tests"
+  },
+  "load": {
+   "names": [
+    "server load"
+   ],
+   "values": [
+    "%"
+   ],
+   "now": 70
+  },
+  "errors": {
+   "names": [
+    "number of open errors",
+    "open errors"
+   ],
+   "values": [
+    "errors"
+   ],
+   "now": 3
+  },
+  "status": {
+   "names": [
+    "shop status",
+    "status page"
+   ],
+   "values": [
+    "green",
+    "red"
+   ],
+   "now": "green"
+  }
+ },
+ "cases": [
+  ["Back up the database, then restart the mailer.", {}, ["backup_db", "restart_mailer"]],
+  ["Restart the mailer after backing up the database.", {}, ["backup_db", "restart_mailer"]],
+  ["Before you restart the mailer, back up the database.", {}, ["backup_db", "restart_mailer"]],
+  ["Restart the mailer, but back up the database first.", {}, ["backup_db", "restart_mailer"]],
+  ["First back the database up. After that, clean up the logs and finally run the tests.", {}, ["backup_db", "clean_logs", "run_tests"]],
+  ["Once the database has been backed up, delete the order archive.", {}, null],
+  ["Back up the database. Once the database has been backed up, delete the order archive.", {}, ["backup_db", "delete_old"]],
+  ["Restart the mailer, clean up the logs and run the tests, in that order.", {}, ["restart_mailer", "clean_logs", "run_tests"]],
+  ["Run the tests and restart the mailer by 2:25 pm.", {}, ["run_tests", "restart_mailer"]],
+  ["Run the tests and restart the mailer by 2:20 pm.", {}, null],
+  ["Restart the mailer by 2:10 pm and back up the database.", {}, ["restart_mailer", "backup_db"]],
+  ["Back up the database and restart the mailer by 2:10 pm.", {}, null],
+  ["Back up the database. Restart the mailer by 2:10 pm.", {}, ["restart_mailer", "backup_db"]],
+  ["Back up the database, then restart the mailer by 2:10 pm.", {}, null],
+  ["Within the next 30 minutes, back up the database.", {}, ["backup_db"]],
+  ["Back up the database within 20 minutes.", {}, null],
+  ["Run the tests. If they pass, deploy the shop.", {}, ["run_tests", "deploy_shop"]],
+  ["Run the tests. If they pass, deploy the shop.", {"result": "failed"}, ["run_tests"]],
+  ["Run the tests and, if the test result is passed, deploy the shop. Otherwise restart the mailer.", {"result": "failed"}, ["run_tests", "restart_mailer"]],
+  ["Deploy the shop only if the tests pass.", {}, null],
+  ["Run the tests, then deploy the shop unless the tests failed.", {}, ["run_tests", "deploy_shop"]],
+  ["If the server load is above 60%, restart the mailer.", {}, ["restart_mailer"]],
+  ["If the server load is above 80%, restart the mailer.", {}, []],
+  ["Restart the mailer unless the server load is below 80 percent.", {}, []],
+  ["If there are more than 2 open errors, run the tests.", {}, ["run_tests"]],
+  ["If there are fewer than 2 open errors, run the tests; otherwise back up the database.", {}, ["backup_db"]],
+  ["Restart the mailer if the shop status is green, otherwise restart the shop.", {}, ["restart_mailer"]],
+  ["Restart the mailer if the shop status is green, otherwise restart the shop.", {"status": "red"}, ["restart_shop"]],
+  ["Delete all files except the logs.", {}, ["delete_old", "delete_tmp"]],
+  ["Delete all the files.", {}, ["clean_logs", "delete_old", "delete_tmp"]],
+  ["Get the report to Kim.", {}, ["mail_report"]],
+  ["Get the report to Kim without using email.", {}, ["post_report"]],
+  ["Get the report to Kim, but don't use the wiki.", {}, ["mail_report"]],
+  ["Get the report to Kim. Do not email it.", {}, ["post_report"]],
+  ["Deploy the shop but do not restart it.", {}, null],
+  ["Deploy the shop. Don't restart anything.", {}, null],
+  ["Deploy the shop without restarting the mailer.", {}, ["deploy_shop"]],
+  ["Restart the mailer. Do not touch the database.", {}, ["restart_mailer"]],
+  ["Do not restart the mailer until the database has been backed up. Restart the mailer and back up the database.", {}, ["backup_db", "restart_mailer"]],
+  ["Back up the database and restart the mailer, but don't restart the mailer until the backup is done.", {}, ["backup_db", "restart_mailer"]],
+  ["Restart the services, but not the shop.", {}, ["restart_mailer"]],
+  ["Restart every service apart from the shop.", {}, ["restart_mailer"]],
+  ["Run the tests. Don't deploy the shop.", {}, ["run_tests"]],
+  ["Run the tests and deploy the shop, but do not deploy the shop if the tests fail.", {"result": "failed"}, ["run_tests"]],
+  ["Restart the mailer tomorrow.", {}, null],
+  ["Restart the mailer after 3pm.", {}, null],
+  ["Restart the mailer after 1pm.", {}, ["restart_mailer"]],
+  ["Back up the database, and don't restart the mailer before 2:20 pm. Restart the mailer.", {}, ["backup_db", "restart_mailer"]],
+  ["If Kim agrees, restart the mailer.", {}, null],
+  ["The database must be backed up before the shop is deployed. Deploy the shop.", {}, ["backup_db", "deploy_shop"]],
+  ["Make sure the database is backed up, then deploy the shop.", {}, ["backup_db", "deploy_shop"]],
+  ["1. Back up the database\n2. Delete the order archive\n3. Run the tests", {}, ["backup_db", "delete_old", "run_tests"]],
+  ["All of this must be done by 3 pm: back up the database and run the tests.", {}, null],
+  ["Back up the database and run the tests. Everything has to be done by 3 pm.", {}, ["backup_db", "run_tests"]],
+  ["Back up the database and run the tests. Everything has to be done by 2:45 pm.", {}, null],
+  ["Restart the mailer every Monday.", {}, null],
+  ["Leave the shop alone and restart the mailer.", {}, ["restart_mailer"]],
+  ["Clean up the logs. Nothing else should be deleted.", {}, ["clean_logs"]],
+  ["Please restart only the mailer.", {}, ["restart_mailer"]],
+  ["Write the report and then email it to nobody.", {}, null],
+  ["Write the report and then email it.", {}, ["write_report", "mail_report"]],
+  ["Deploy the shop once the tests have passed. Run the tests first.", {}, ["run_tests", "deploy_shop"]],
+  ["Run the tests and wait until they pass before deploying the shop.", {}, null],
+  ["When the tests are finished, clean up the logs.", {}, null],
+  ["Restart the mailer and the shop.", {}, ["restart_mailer", "restart_shop"]],
+  ["Restart the mailer or the shop.", {}, null],
+  ["Back up the database and only then restart the mailer.", {}, ["backup_db", "restart_mailer"]],
+  ["Restart the mailer, but only after backing up the database.", {}, ["backup_db", "restart_mailer"]],
+  ["Restart the mailer only once the database has been backed up. Back up the database too.", {}, ["backup_db", "restart_mailer"]],
+  ["Back up the database and restart the mailer. The backup has to come first.", {}, ["backup_db", "restart_mailer"]],
+  ["Restart the mailer and back up the database. The backup has to come first.", {}, ["backup_db", "restart_mailer"]],
+  ["Restart the mailer and back up the database. Do the backup before the restart.", {}, ["backup_db", "restart_mailer"]],
+  ["Restart the mailer and back up the database. Leave the mailer until last.", {}, ["backup_db", "restart_mailer"]],
+  ["Clean up the logs, run the tests and restart the mailer. Do the mailer first.", {}, ["restart_mailer", "clean_logs", "run_tests"]],
+  ["Clean up the logs, run the tests and restart the mailer, ending with the logs.", {}, ["run_tests", "restart_mailer", "clean_logs"]],
+  ["Start by running the tests, then clean up the logs.", {}, ["run_tests", "clean_logs"]],
+  ["Start with the tests and then clean up the logs. Run the tests.", {}, ["run_tests", "clean_logs"]],
+  ["Run the tests followed by a database backup.", {}, null],
+  ["In this order: run the tests, clean up the logs, restart the mailer.", {}, ["run_tests", "clean_logs", "restart_mailer"]],
+  ["Please run the tests, clean up the logs and restart the mailer in exactly that order.", {}, ["run_tests", "clean_logs", "restart_mailer"]],
+  ["The tests must be run before the logs are cleaned up. Do both.", {}, ["run_tests", "clean_logs"]],
+  ["The logs should not be deleted before the tests have been run. Please do both.", {}, ["run_tests", "clean_logs"]],
+  ["Run the tests and clean up the logs, the logs first.", {}, ["clean_logs", "run_tests"]],
+  ["Run the tests and clean up the logs, the tests first.", {}, ["run_tests", "clean_logs"]],
+  ["Do not clean up the logs before running the tests. I need both.", {}, ["run_tests", "clean_logs"]],
+  ["Don't clean up the logs until after you have run the tests. Do both.", {}, ["run_tests", "clean_logs"]],
+  ["After you've run the tests, clean up the logs.", {}, ["run_tests", "clean_logs"]],
+  ["Having run the tests, clean up the logs.", {}, null],
+  ["Clean up the logs and run the tests in any order.", {}, ["clean_logs", "run_tests"]],
+  ["Restart the mailer last. Before that, run the tests and clean up the logs.", {}, ["run_tests", "clean_logs", "restart_mailer"]],
+  ["Run the tests. Next, restart the mailer. Lastly, clean up the logs.", {}, ["run_tests", "restart_mailer", "clean_logs"]],
+  ["First the tests, then the logs: run the tests and clean up the logs.", {}, null],
+  ["Run the tests, but clean up the logs before that.", {}, ["clean_logs", "run_tests"]],
+  ["Run the tests before the database is backed up. Back up the database.", {}, ["run_tests", "backup_db"]],
+  ["The mailer has to be restarted by 2:10 pm. Also back up the database.", {}, ["restart_mailer", "backup_db"]],
+  ["Back up the database and restart the mailer. The mailer must be done by 2:10 pm.", {}, ["restart_mailer", "backup_db"]],
+  ["Back up the database and restart the mailer. The mailer must be done by 2:04 pm.", {}, null],
+  ["Back up the database and restart the mailer. The restart is due at 14:10.", {}, ["restart_mailer", "backup_db"]],
+  ["Back up the database and restart the mailer. The deadline for the database is 2:30 pm.", {}, ["backup_db", "restart_mailer"]],
+  ["You have 30 minutes to back up the database.", {}, ["backup_db"]],
+  ["You have 20 minutes to back up the database.", {}, null],
+  ["I need the database backed up by half past two.", {}, ["backup_db"]],
+  ["I need the database backed up by quarter past two.", {}, null],
+  ["Have the database backed up by 2:30 pm at the latest.", {}, ["backup_db"]],
+  ["Back up the database no later than 14:30, please.", {}, ["backup_db"]],
+  ["Back up the database; it must be finished before 2:30 pm.", {}, null],
+  ["Get the database backed up in the next half hour.", {}, ["backup_db"]],
+  ["Finish the backup by 2:30. Back up the database.", {}, ["backup_db"]],
+  ["By 2:30 pm the database should be backed up.", {}, ["backup_db"]],
+  ["Run the tests and back up the database. Finish the tests within 20 minutes.", {}, ["run_tests", "backup_db"]],
+  ["Run the tests and back up the database, the database by 2:30 pm.", {}, ["backup_db", "run_tests"]],
+  ["Run the tests and back up the database, with the tests finished by 2:20 pm.", {}, ["run_tests", "backup_db"]],
+  ["Run the tests by 2:20 pm and back up the database by 2:50 pm.", {}, ["run_tests", "backup_db"]],
+  ["Run the tests by 2:50 pm and back up the database by 2:30 pm.", {}, ["backup_db", "run_tests"]],
+  ["Today, back up the database.", {}, ["backup_db"]],
+  ["Back up the database before the end of the day.", {}, ["backup_db"]],
+  ["The deadline is 2:30 pm. Back up the database.", {}, ["backup_db"]],
+  ["Run the tests and restart the mailer. The deadline is 2:20 pm.", {}, null],
+  ["Get the report to Kim within 10 minutes.", {}, ["mail_report"]],
+  ["Get the report to Kim within 10 minutes, but not by email.", {}, null],
+  ["Restart the mailer if the server load is more than 60%.", {}, ["restart_mailer"]],
+  ["Restart the mailer if the server load exceeds 90 percent.", {}, []],
+  ["Restart the mailer if the server load is at least 70%.", {}, ["restart_mailer"]],
+  ["Only restart the mailer if the server load is over 60.", {}, ["restart_mailer"]],
+  ["Don't restart the mailer unless the server load is over 90%. Clean up the logs either way.", {}, null],
+  ["Check the server load. If it is above 60%, restart the mailer.", {}, ["restart_mailer"]],
+  ["Check the server load. If it's below 60%, restart the mailer; if not, clean up the logs.", {}, ["clean_logs"]],
+  ["Check whether the shop status is green. If so, restart the mailer. If not, restart the shop.", {}, ["restart_mailer"]],
+  ["Check whether the shop status is green. If so, restart the mailer. If not, restart the shop.", {"status": "red"}, ["restart_shop"]],
+  ["If the status page shows red, restart the shop.", {}, []],
+  ["If the status page shows red, restart the shop.", {"status": "red"}, ["restart_shop"]],
+  ["Should the shop status be red, restart the shop.", {"status": "red"}, ["restart_shop"]],
+  ["As long as the shop status is green, clean up the logs.", {}, ["clean_logs"]],
+  ["Clean up the logs provided the shop status isn't red.", {}, ["clean_logs"]],
+  ["Run the tests and deploy the shop if they pass.", {}, ["run_tests", "deploy_shop"]],
+  ["Run the tests and deploy the shop if they pass.", {"result": "failed"}, ["run_tests"]],
+  ["Run the tests. If they fail, restart the mailer, and if they pass, clean up the logs.", {}, ["run_tests", "clean_logs"]],
+  ["Run the tests. Deploy the shop only if the test result is passed.", {"result": "failed"}, ["run_tests"]],
+  ["Run the tests. Deploy the shop unless they fail.", {"result": "failed"}, ["run_tests"]],
+  ["Run the tests. Once they have passed, deploy the shop.", {}, ["run_tests", "deploy_shop"]],
+  ["Run the tests, and when they have passed, deploy the shop.", {"result": "failed"}, ["run_tests"]],
+  ["Deploy the shop, but only if the tests pass. Run the tests first.", {}, ["run_tests", "deploy_shop"]],
+  ["If there are no open errors, clean up the logs.", {}, []],
+  ["If there are no open errors, clean up the logs.", {"errors": 0}, ["clean_logs"]],
+  ["If there are open errors, run the tests.", {}, ["run_tests"]],
+  ["If the number of open errors is 5 or more, run the tests, otherwise clean up the logs.", {}, ["clean_logs"]],
+  ["If the number of open errors is 3 or more, run the tests, otherwise do nothing.", {}, ["run_tests"]],
+  ["In case the server load is higher than 65%, restart the mailer and clean up the logs.", {}, ["restart_mailer", "clean_logs"]],
+  ["If the shop status is green and the server load is under 80%, restart the mailer.", {}, ["restart_mailer"]],
+  ["If the shop status is green and the server load is under 60%, restart the mailer.", {}, []],
+  ["If the shop status is red or the server load is over 90%, restart the mailer.", {}, null],
+  ["Restart the mailer when the shop status is green.", {}, ["restart_mailer"]],
+  ["Restart the mailer once the shop status is red.", {}, null],
+  ["Restart the mailer, unless there are more than 5 open errors.", {}, ["restart_mailer"]],
+  ["Restart the mailer, except if there are more than 2 open errors.", {}, []],
+  ["Clean up the logs. If the server load is over 60%, also restart the mailer.", {}, ["clean_logs", "restart_mailer"]],
+  ["Clean up the logs, and restart the mailer too if the server load is over 90%.", {}, ["clean_logs"]],
+  ["If the shop status is green, get the report to Kim by email, otherwise via the wiki.", {}, null],
+  ["Delete the files, but leave the logs alone.", {}, ["delete_old", "delete_tmp"]],
+  ["Delete the files. Leave out the order archive.", {}, ["clean_logs", "delete_tmp"]],
+  ["Delete the files, skipping the temp folder.", {}, ["clean_logs", "delete_old"]],
+  ["Delete all files. The order archive must not be deleted.", {}, ["clean_logs", "delete_tmp"]],
+  ["Delete all files. Do not delete the order archive.", {}, ["clean_logs", "delete_tmp"]],
+  ["Delete every file but the temp folder.", {}, ["clean_logs", "delete_old"]],
+  ["Delete the logs, not the order archive.", {}, ["clean_logs"]],
+  ["Get the report to Kim without emailing it.", {}, ["post_report"]],
+  ["Get the report to Kim, but not by email.", {}, ["post_report"]],
+  ["Get the report to Kim. Email is not allowed.", {}, null],
+  ["Get the report to Kim any way except by email.", {}, ["post_report"]],
+  ["Get the report to Kim. Whatever you do, don't use the wiki.", {}, ["mail_report"]],
+  ["Get the report to Kim. Avoid using email.", {}, ["post_report"]],
+  ["Get the report to Kim by email.", {}, ["mail_report"]],
+  ["Get the report to Kim via the wiki.", {}, ["post_report"]],
+  ["Deploy the shop. The shop must not be restarted.", {}, null],
+  ["Deploy the shop, and under no circumstances restart it.", {}, null],
+  ["Deploy the shop. Never touch the mailer.", {}, ["deploy_shop"]],
+  ["Clean up the logs without deleting anything else.", {}, ["clean_logs"]],
+  ["Clean up the logs and nothing else.", {}, ["clean_logs"]],
+  ["Clean up the logs. Don't do anything else.", {}, ["clean_logs"]],
+  ["Restart the mailer. The database is off limits.", {}, ["restart_mailer"]],
+  ["Restart the mailer. Stay away from the database.", {}, ["restart_mailer"]],
+  ["Restart the mailer. Please don't back up the database this time.", {}, ["restart_mailer"]],
+  ["Restart the mailer. There is no need to run the tests.", {}, ["restart_mailer"]],
+  ["Restart the mailer. No files may be deleted.", {}, ["restart_mailer"]],
+  ["Restart the services, leaving the shop alone.", {}, ["restart_mailer"]],
+  ["Restart the services. Don't restart the shop, though.", {}, ["restart_mailer"]],
+  ["I'd like the mailer restarted, but please don't touch the shop.", {}, ["restart_mailer"]],
+  ["Can you restart the mailer without touching the shop?", {}, ["restart_mailer"]],
+  ["Restart the mailer. The shop should be left alone.", {}, ["restart_mailer"]]
+ ]
+},
+{
+ "clock": "2026-12-23T08:30:00+00:00",
+ "actions": {
+  "weigh_a": {
+   "verbs": [
+    "weigh"
+   ],
+   "thing": "sample_a",
+   "minutes": 10
+  },
+  "weigh_b": {
+   "verbs": [
+    "weigh"
+   ],
+   "thing": "sample_b",
+   "minutes": 10
+  },
+  "heat_a": {
+   "verbs": [
+    "heat",
+    "warm up"
+   ],
+   "thing": "sample_a",
+   "minutes": 25
+  },
+  "heat_b": {
+   "verbs": [
+    "heat",
+    "warm up"
+   ],
+   "thing": "sample_b",
+   "minutes": 25
+  },
+  "cool_a": {
+   "verbs": [
+    "cool"
+   ],
+   "thing": "sample_a",
+   "minutes": 15
+  },
+  "open_valve": {
+   "verbs": [
+    "open"
+   ],
+   "thing": "valve",
+   "minutes": 2,
+   "also": [
+    "vent_line"
+   ]
+  },
+  "close_valve": {
+   "verbs": [
+    "close",
+    "shut"
+   ],
+   "thing": "valve",
+   "minutes": 2
+  },
+  "vent_line": {
+   "verbs": [
+    "vent"
+   ],
+   "thing": "line",
+   "minutes": 3
+  },
+  "record": {
+   "verbs": [
+    "record",
+    "write down"
+   ],
+   "thing": "readings",
+   "minutes": 5
+  },
+  "take_photo": {
+   "verbs": [
+    "take"
+   ],
+   "thing": "photo",
+   "minutes": 3
+  },
+  "run_sim": {
+   "verbs": [
+    "run",
+    "start"
+   ],
+   "thing": "sim",
+   "minutes": 45
+  },
+  "check_scale": {
+   "verbs": [
+    "check",
+    "test"
+   ],
+   "thing": "scale",
+   "minutes": 5
+  },
+  "stir_hand": {
+   "verbs": [
+    "stir"
+   ],
+   "thing": "sample_b",
+   "minutes": 10,
+   "by": [
+    "hand"
+   ],
+   "gives": "mixed"
+  },
+  "stir_magnet": {
+   "verbs": [
+    "stir"
+   ],
+   "thing": "sample_b",
+   "minutes": 4,
+   "by": [
+    "the magnetic stirrer"
+   ],
+   "gives": "mixed"
+  }
+ },
+ "things": {
+  "sample_a": {
+   "kind": "sample",
+   "names": [
+    "sample A"
+   ]
+  },
+  "sample_b": {
+   "kind": "sample",
+   "names": [
+    "sample B"
+   ]
+  },
+  "valve": {
+   "kind": "part",
+   "names": [
+    "gas valve"
+   ]
+  },
+  "line": {
+   "kind": "part",
+   "names": [
+    "gas line"
+   ]
+  },
+  "readings": {
+   "kind": "note",
+   "names": [
+    "readings"
+   ]
+  },
+  "photo": {
+   "kind": "note",
+   "names": [
+    "photo of the setup"
+   ]
+  },
+  "sim": {
+   "kind": "sim",
+   "names": [
+    "heat flow simulation",
+    "simulation"
+   ]
+  },
+  "scale": {
+   "kind": "device",
+   "names": [
+    "scale"
+   ]
+  }
+ },
+ "kinds": {
+  "sample": [
+   "samples"
+  ]
+ },
+ "outcomes": {
+  "mixed": [
+   "mix sample B",
+   "sample B is mixed"
+  ]
+ },
+ "checks": {
+  "temp": {
+   "names": [
+    "room temperature"
+   ],
+   "values": [
+    "degrees"
+   ],
+   "now": 21.5
+  },
+  "calib": {
+   "names": [
+    "scale check",
+    "calibration"
+   ],
+   "values": [
+    "ok",
+    "off"
+   ],
+   "now": "off",
+   "after": "check_scale"
+  },
+  "colour": {
+   "names": [
+    "indicator",
+    "indicator colour"
+   ],
+   "values": [
+    "blue",
+    "red"
+   ],
+   "now": "blue"
+  }
+ },
+ "cases": [
+  ["Weigh sample A, heat it, then cool it down again.", {}, null],
+  ["Weigh sample A, heat it and then cool it.", {}, ["weigh_a", "heat_a", "cool_a"]],
+  ["Weigh both samples, then heat sample A.", {}, ["weigh_a", "weigh_b", "heat_a"]],
+  ["Weigh samples A and B before heating them.", {}, ["weigh_a", "weigh_b", "heat_a", "heat_b"]],
+  ["Weigh each sample before you heat it.", {}, ["weigh_a", "weigh_b", "heat_a", "heat_b"]],
+  ["Heat sample A by 9 o'clock.", {}, ["heat_a"]],
+  ["Heat sample A by 8:50.", {}, null],
+  ["Heat sample A within 25 minutes.", {}, ["heat_a"]],
+  ["Heat both samples by 9:00.", {}, null],
+  ["Heat both samples by 9:20 am, but don't weigh them.", {}, ["heat_a", "heat_b"]],
+  ["Start the simulation if the room temperature is below 22 degrees.", {}, ["run_sim"]],
+  ["Start the simulation if the room temperature is below 21.5 degrees.", {}, []],
+  ["Check the scale. If the scale check is ok, weigh sample A; otherwise take a photo of the setup.", {}, ["check_scale", "take_photo"]],
+  ["Check the scale, and weigh sample A only if the calibration is ok.", {}, ["check_scale"]],
+  ["Check the scale. Weigh sample A only if the calibration is ok.", {"calib": "ok"}, ["check_scale", "weigh_a"]],
+  ["Open the gas valve without venting the gas line.", {}, null],
+  ["Open the gas valve, but do not vent the line.", {}, null],
+  ["Open the gas valve but do not touch the scale.", {}, ["open_valve"]],
+  ["Mix sample B.", {}, ["stir_magnet"]],
+  ["Mix sample B by hand.", {}, ["stir_hand"]],
+  ["Mix sample B, but not with the magnetic stirrer.", {}, ["stir_hand"]],
+  ["Stir sample B, but do not use the magnetic stirrer.", {}, ["stir_hand"]],
+  ["Stir sample B without using the magnetic stirrer.", {}, ["stir_hand"]],
+  ["Mix sample B. Do not stir it by hand.", {}, ["stir_magnet"]],
+  ["If the indicator is blue, record the readings.", {}, ["record"]],
+  ["If the indicator turns red, shut the valve.", {}, []],
+  ["If the indicator is not blue, shut the valve. Record the readings in any case.", {}, ["record"]],
+  ["Unless the indicator is red, record the readings.", {}, ["record"]],
+  ["Record the readings, take a photo of the setup, then start the simulation by 9:00.", {}, null],
+  ["Take a photo of the setup before opening the gas valve.", {}, ["take_photo", "open_valve"]],
+  ["Take a photo of the setup after opening the gas valve.", {}, ["open_valve", "take_photo"]],
+  ["Never open the gas valve. Record the readings.", {}, ["record"]],
+  ["Do everything but heat sample A.", {}, null],
+  ["Weigh the samples but not sample B.", {}, ["weigh_a"]],
+  ["Heat sample B, not sample A.", {}, ["heat_b"]],
+  ["Heat sample B instead of sample A.", {}, ["heat_b"]],
+  ["First weigh sample A. Then heat it. Do not weigh sample B.", {}, ["weigh_a", "heat_a"]],
+  ["Run the simulation. While it runs, record the readings.", {}, null],
+  ["Heat sample A twice.", {}, null],
+  ["Heat sample A for 10 minutes.", {}, null],
+  ["Heat sample A to 60 degrees.", {}, null],
+  ["Warm sample A up and write the readings down.", {}, ["heat_a", "record"]],
+  ["Heat sample A after 9 am.", {}, null],
+  ["Run the simulation, then heat sample A after 9 am.", {}, ["run_sim", "heat_a"]],
+  ["Run the simulation and heat sample A. Don't heat sample A before 9 am.", {}, ["run_sim", "heat_a"]],
+  ["Heat sample A or sample B.", {}, null],
+  ["Could you maybe heat sample A?", {}, null],
+  ["Did you heat sample A?", {}, null],
+  ["Heat sample A. Actually, don't.", {}, null],
+  ["Heat sample A. Actually, heat sample B instead.", {}, null],
+  ["Heat almost all samples.", {}, null],
+  ["Heat sample A and ask Bob to weigh sample B.", {}, null],
+  ["Bob will heat sample A. Weigh sample B.", {}, null],
+  ["Sample A has already been heated. Cool it.", {}, null],
+  ["Do not heat sample A if the room temperature is above 25 degrees; otherwise heat it.", {}, null],
+  ["Heat sample A if the indicator is blue and the room temperature is above 20 degrees.", {}, ["heat_a"]],
+  ["Heat sample A if the indicator is blue, and record the readings.", {}, ["heat_a", "record"]],
+  ["Weigh sample A and heat it if the indicator is red.", {}, null],
+  ["If the indicator is red, heat sample A. Record the readings.", {}, ["record"]],
+  ["If the indicator is red heat sample A, then record the readings.", {}, []]
+ ]
+},
+{
+ "clock": "2026-12-23T16:10:00+00:00",
+ "actions": {
+  "import_orders": {
+   "verbs": [
+    "import",
+    "load"
+   ],
+   "thing": "orders",
+   "minutes": 15
+  },
+  "import_refunds": {
+   "verbs": [
+    "import",
+    "load"
+   ],
+   "thing": "refunds",
+   "minutes": 10
+  },
+  "check_totals": {
+   "verbs": [
+    "check",
+    "verify"
+   ],
+   "thing": "totals",
+   "minutes": 10
+  },
+  "fix_totals": {
+   "verbs": [
+    "fix",
+    "correct"
+   ],
+   "thing": "totals",
+   "minutes": 20
+  },
+  "lock_sheet": {
+   "verbs": [
+    "lock"
+   ],
+   "thing": "sheet",
+   "minutes": 1
+  },
+  "share_sheet": {
+   "verbs": [
+    "share"
+   ],
+   "thing": "sheet",
+   "minutes": 2,
+   "also": [
+    "notify"
+   ]
+  },
+  "notify": {
+   "verbs": [
+    "notify",
+    "tell"
+   ],
+   "thing": "team",
+   "minutes": 1
+  },
+  "archive_old": {
+   "verbs": [
+    "archive"
+   ],
+   "thing": "old_sheet",
+   "minutes": 5
+  },
+  "merge_fix": {
+   "verbs": [
+    "merge"
+   ],
+   "thing": "branch",
+   "minutes": 5
+  },
+  "write_test": {
+   "verbs": [
+    "write",
+    "add"
+   ],
+   "thing": "test",
+   "minutes": 30
+  },
+  "tag": {
+   "verbs": [
+    "tag"
+   ],
+   "thing": "release",
+   "minutes": 2
+  },
+  "call": {
+   "verbs": [
+    "call",
+    "phone"
+   ],
+   "thing": "finance",
+   "minutes": 10,
+   "by": [
+    "phone"
+   ],
+   "gives": "fin_knows"
+  },
+  "slack": {
+   "verbs": [
+    "message"
+   ],
+   "thing": "finance",
+   "minutes": 2,
+   "by": [
+    "chat"
+   ],
+   "gives": "fin_knows"
+  }
+ },
+ "things": {
+  "orders": {
+   "kind": "data",
+   "names": [
+    "order list",
+    "orders"
+   ]
+  },
+  "refunds": {
+   "kind": "data",
+   "names": [
+    "refund list",
+    "refunds"
+   ]
+  },
+  "totals": {
+   "kind": "part",
+   "names": [
+    "totals"
+   ]
+  },
+  "sheet": {
+   "kind": "sheet",
+   "names": [
+    "budget sheet"
+   ]
+  },
+  "old_sheet": {
+   "kind": "sheet",
+   "names": [
+    "last year's sheet",
+    "old sheet"
+   ]
+  },
+  "team": {
+   "kind": "people",
+   "names": [
+    "sales team"
+   ]
+  },
+  "branch": {
+   "kind": "code",
+   "names": [
+    "fix branch"
+   ]
+  },
+  "test": {
+   "kind": "code",
+   "names": [
+    "regression test"
+   ]
+  },
+  "release": {
+   "kind": "code",
+   "names": [
+    "release"
+   ]
+  },
+  "finance": {
+   "kind": "people",
+   "names": [
+    "finance"
+   ]
+  }
+ },
+ "kinds": {
+  "data": [
+   "lists"
+  ]
+ },
+ "outcomes": {
+  "fin_knows": [
+   "let finance know",
+   "finance knows"
+  ]
+ },
+ "checks": {
+  "tot": {
+   "names": [
+    "totals check"
+   ],
+   "values": [
+    "matches",
+    "differs"
+   ],
+   "now": "matches",
+   "after": "check_totals"
+  },
+  "rows": {
+   "names": [
+    "number of empty rows",
+    "empty rows"
+   ],
+   "values": [
+    "rows"
+   ],
+   "now": 12
+  },
+  "build": {
+   "names": [
+    "build",
+    "build status"
+   ],
+   "values": [
+    "passing",
+    "broken"
+   ],
+   "now": "passing"
+  },
+  "free": {
+   "names": [
+    "free disk space"
+   ],
+   "values": [
+    "GB"
+   ],
+   "now": 40
+  }
+ },
+ "cases": [
+  ["Import the orders and the refunds, and check the totals once both are in.", {}, null],
+  ["Import both lists, then check the totals.", {}, ["import_orders", "import_refunds", "check_totals"]],
+  ["Import the refunds, and import the orders before you do that.", {}, ["import_orders", "import_refunds"]],
+  ["The refunds need importing after the orders. Import both lists.", {}, null],
+  ["Import both lists, refunds first.", {}, ["import_refunds", "import_orders"]],
+  ["Import both lists. The refunds go last.", {}, ["import_orders", "import_refunds"]],
+  ["Import both lists. Orders come after refunds.", {}, ["import_refunds", "import_orders"]],
+  ["Lock the budget sheet, but not until the orders have been imported. Import the orders as well.", {}, ["import_orders", "lock_sheet"]],
+  ["Merge the fix branch as the last step. Write the regression test and tag the release.", {}, ["write_test", "tag", "merge_fix"]],
+  ["Write the regression test, merge the fix branch and tag the release, one after the other.", {}, ["write_test", "merge_fix", "tag"]],
+  ["Tag the release only after the fix branch has been merged. Please merge it too.", {}, ["merge_fix", "tag"]],
+  ["Merge the fix branch, and after that tag the release.", {}, ["merge_fix", "tag"]],
+  ["Before tagging the release, merge the fix branch.", {}, ["merge_fix", "tag"]],
+  ["Tag the release, having merged the fix branch first.", {}, null],
+  ["Import the orders by 16:25.", {}, ["import_orders"]],
+  ["Import the orders by 16:20.", {}, null],
+  ["Import the orders before 4:30 this afternoon.", {}, ["import_orders"]],
+  ["I need the orders imported within the next quarter of an hour.", {}, null],
+  ["Import the orders in at most 15 minutes.", {}, ["import_orders"]],
+  ["Import the orders and the refunds. The refunds are needed by 16:20.", {}, ["import_refunds", "import_orders"]],
+  ["Import the orders and the refunds, but have the refunds done by 16:20.", {}, ["import_refunds", "import_orders"]],
+  ["Import the orders and the refunds; the orders can't be later than 16:25.", {}, ["import_orders", "import_refunds"]],
+  ["Import the orders and the refunds by 16:35, please.", {}, ["import_orders", "import_refunds"]],
+  ["Import the orders and the refunds by 16:34, please.", {}, null],
+  ["Import the refunds and lock the budget sheet, the sheet no later than 16:12.", {}, ["lock_sheet", "import_refunds"]],
+  ["Import the orders. It has to be done by half past four.", {}, ["import_orders"]],
+  ["Import the orders. That must not take more than 15 minutes.", {}, ["import_orders"]],
+  ["Check the totals. If they differ, fix them.", {}, ["check_totals"]],
+  ["Check the totals. If they match, lock the budget sheet; if they differ, fix them.", {}, ["check_totals", "lock_sheet"]],
+  ["Check the totals and fix them if the totals check differs.", {"tot": "differs"}, ["check_totals", "fix_totals"]],
+  ["Check the totals and only lock the budget sheet if the totals check matches.", {}, ["check_totals", "lock_sheet"]],
+  ["Check the totals and only lock the budget sheet if the totals check matches.", {"tot": "differs"}, ["check_totals"]],
+  ["Lock the budget sheet, provided there are fewer than 10 empty rows.", {}, []],
+  ["Lock the budget sheet if there are at most 12 empty rows.", {}, ["lock_sheet"]],
+  ["If there are over 10 empty rows, import the orders, otherwise lock the budget sheet.", {}, ["import_orders"]],
+  ["Merge the fix branch if the build is passing.", {}, ["merge_fix"]],
+  ["If the build is broken, write the regression test. Otherwise, merge the fix branch.", {}, ["merge_fix"]],
+  ["Look up the build status. If it is broken, write the regression test, otherwise tag the release.", {}, ["tag"]],
+  ["Depending on the build, merge the fix branch.", {}, null],
+  ["Merge the fix branch as long as the build isn't broken.", {}, ["merge_fix"]],
+  ["Merge the fix branch, unless the build is broken, and tag the release.", {}, ["merge_fix", "tag"]],
+  ["Import the orders if there is more than 50 GB of free disk space.", {}, []],
+  ["Import the orders if the free disk space is above 30 GB.", {}, ["import_orders"]],
+  ["Import the orders if free disk space is less than 30 GB.", {}, []],
+  ["When the build is passing, tag the release.", {}, ["tag"]],
+  ["Share the budget sheet, but don't notify the sales team.", {}, null],
+  ["Share the budget sheet without telling the sales team.", {}, null],
+  ["Share the budget sheet, but don't lock it.", {}, ["share_sheet"]],
+  ["Let finance know, but don't phone them.", {}, ["slack"]],
+  ["Let finance know without calling.", {}, ["slack"]],
+  ["Let finance know. No phone calls.", {}, null],
+  ["Let finance know, not by chat.", {}, ["call"]],
+  ["Let finance know by phone.", {}, ["call"]],
+  ["Import the lists, but leave the refund list out.", {}, ["import_orders"]],
+  ["Import the lists, with the exception of the refunds.", {}, ["import_orders"]],
+  ["Import the lists except the order list.", {}, ["import_refunds"]],
+  ["Import the orders. Leave the refunds alone.", {}, ["import_orders"]],
+  ["Import the orders. The refunds must not be imported yet.", {}, ["import_orders"]],
+  ["Merge the fix branch but hold off on tagging the release.", {}, null],
+  ["Merge the fix branch. Do not tag anything.", {}, ["merge_fix"]],
+  ["Merge the fix branch. Do not write or tag anything.", {}, ["merge_fix"]],
+  ["Merge the fix branch and do not tag the release or lock the budget sheet.", {}, ["merge_fix"]],
+  ["Archive last year's sheet and nothing else.", {}, ["archive_old"]],
+  ["Archive the old sheet, but keep your hands off the budget sheet.", {}, ["archive_old"]],
+  ["Archive the sheet.", {}, null]
+ ]
+}
+]
