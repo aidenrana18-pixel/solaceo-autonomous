@@ -23,18 +23,16 @@ No model is needed or called. Evidence and limits: docs/reports/joined-agent-202
 from __future__ import annotations
 
 import hashlib
-import re
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from . import checked_memory, cues, horn_logic, logic_checker, story_checker
 from . import confidence as confidence_mod
-from . import cues, horn_logic, logic_checker, story_checker
-from .campaign.longmemeval import normalise
 from .campaign.planbench_search import solve_grounded
-from .grounded_memory import GroundedMemoryError, record_memory, retrieve_memories
+from .grounded_memory import BASES, GroundedMemoryError, _parse_iso, record_memory, standing
 from .plan_execution import Action, carry_out
 from .request_limits import Ban, Check, Step, When
 from .tool_reliability import ToolRunner
@@ -44,7 +42,6 @@ Atom = tuple[str, ...]
 KinSolver = Callable[[list[dict[str, str]], str, str], dict[str, Any]]
 # (state, goal) -> the known rules of the site: (step, preconditions, adds, deletes), for ``plan_execution``
 Actions = Callable[[frozenset[Atom], frozenset[Atom]], Iterable[Action]]
-LOOK = 8  # how many memories to weigh for one question
 MAX_STEPS = 200
 MAX_REHEARSED = 2000  # steps tried on paper before a real one; beyond it, the agent asks for a simpler request
 
@@ -68,6 +65,7 @@ class Fact:
     choices: Mapping[str, str]
     who: Kin | None = None
     unrelated: tuple[str, ...] = ()  # wording of notes that answer another question: "lives" when asking about work
+    max_age: timedelta | None = None  # what was last seen longer ago than this has to be asked again
 
 
 @dataclass(frozen=True)
@@ -89,7 +87,8 @@ class Site:
 
     call: Callable[[Atom], tuple[str, dict[str, Any]]]
     read_state: str = "read_state"  # returns {"facts": [[...], ...]}
-    read_notes: str = "read_notes"  # returns {"notes": [{"text", "date", "source"}, ...]}
+    read_notes: str = "read_notes"  # returns {"notes": [{"text", "date", "source"}, ...]}; a note may add "basis", "applies_to" and
+    # "expires", as in ``record_memory``
     send_message: str = "send_message"  # takes {"text"}
     read_gauge: str = "read_gauge"  # takes {"gauge"}, returns {"value"}: None while there is nothing to see
     takes: Callable[[Atom], timedelta] = lambda step: timedelta()  # how long a planned step lasts, as far as known
@@ -100,6 +99,7 @@ class Result:
     status: str  # done, ask, refused or impossible
     reason: str
     facts: dict[str, str] = field(default_factory=dict)
+    evidence: dict[str, list[dict[str, Any]]] = field(default_factory=dict)  # fact -> the notes it rests on, to be checked
     steps: list[Atom] = field(default_factory=list)
     trace: list[str] = field(default_factory=list)
     left_out: list[str] = field(default_factory=list)  # what was not due, and why
@@ -112,49 +112,23 @@ class _Stop(Exception):
 
 
 # ------------------------------------------------------------------------------- facts from memory
-def _names(question: str) -> set[str]:
-    """The words that say who or what is asked about; every note used as evidence must contain them all."""
-    words = question.replace("\u2019", "'").split()
-    named = " ".join(w.removesuffix("?").removesuffix("'s") for w in words[1:] if re.search(r"[A-Z0-9]", w))
-    return set(normalise(named)) or set(normalise(question))
-
-
-def _value(claim: str, fact: Fact) -> str | None:
-    """The one known answer the claim gives. Longer names win, so "New York City" is not read as "New York"."""
-    text, found = claim.casefold(), []
-    for name in sorted(fact.choices, key=len, reverse=True):
-        pattern = rf"(?<!\w){re.escape(name.casefold())}(?!\w)"
-        if name.casefold() not in fact.question.casefold() and re.search(pattern, text):
-            found.append(name)
-            text = re.sub(pattern, " ", text)
-    return found[0] if len(found) == 1 else None
-
-
-def recall(fact: Fact, memory_path: Path) -> dict[str, Any]:
-    """What memory says, as evidence for ``confidence``: a value with its sources, or a reason to abstain."""
+def recall(fact: Fact, memory_path: Path, *, workspace: str = "", now: datetime | None = None) -> dict[str, Any]:
+    """What memory says, as evidence for ``confidence``: a value and the notes that carry it, or a reason to abstain."""
     base = {"kind": "memory:recall", "group": "memory"}
-    found = retrieve_memories(fact.question, limit=LOOK, memory_path=memory_path)
-    names = _names(fact.question)
-    other = {e["memory_id"] for e in found["entries"]
-             if any(re.search(rf"\b{re.escape(w)}\b", e["claim"], re.IGNORECASE) for w in fact.unrelated)}
-    about = {e["memory_id"]: e for e in found["entries"]
-             if names <= set(normalise(e["claim"])) and e["memory_id"] not in other}
-    for pair in found["possible_conflicts"]:
-        if not set(pair["memory_ids"]) & set(about) or set(pair["memory_ids"]) & other:
-            continue
-        if pair["current"] is None:
-            return {**base, "abstain": "conflicting_memory"}
-        for old in set(pair["memory_ids"]) - {pair["current"]}:
-            about.pop(old, None)
-    if any(e["effective_status"] == "conflicted" for e in about.values()):
-        return {**base, "abstain": "conflicting_memory"}
-    values = [v for v in (_value(e["claim"], fact) for e in about.values()) if v is not None]
-    if not values:
-        return {**base, "abstain": "not_in_memory"}
-    if len(set(values)) > 1:
-        return {**base, "abstain": "conflicting_memory"}
+    now = now or datetime.now(UTC)
+    found = checked_memory.weigh(standing(applies_to=workspace, memory_path=memory_path, now=now), fact.question, fact.choices,
+                                 now=now, unrelated=fact.unrelated, max_age=fact.max_age)
+    if found.answer is None:
+        return {**base, "abstain": found.abstain}
     # Two notes that agree are not two attempts at the problem, so they are not passed as "agree"/"samples".
-    return {**base, "answer": values[0]}
+    return {**base, "answer": found.answer, "notes": found.used}
+
+
+def _when(text: Any) -> datetime | None:
+    try:
+        return _parse_iso(text) if text else None
+    except (ValueError, AttributeError, TypeError):
+        return None
 
 
 def find_person(kin: Kin, solver: KinSolver | None) -> dict[str, Any]:
@@ -185,9 +159,11 @@ class JoinedAgent:
                  confidence: confidence_mod.ConfidenceModel | None = None,
                  kin_solver: KinSolver | None = None,
                  safety: Callable[[str], str | None] = cues.route,
-                 clock: Callable[[], datetime] = lambda: datetime.now(UTC)) -> None:
+                 clock: Callable[[], datetime] = lambda: datetime.now(UTC), workspace: str = "") -> None:
+        """``workspace`` names the place this agent works in. What it learns there is remembered as true only there."""
         self.tools, self.site, self.actions, self.memory_path = tools, site, actions, memory_path
         self.confidence = confidence or confidence_mod.load()
+        self.workspace = workspace
         self.kin_solver, self.safety = kin_solver, safety
         self._seen: set[str] = set()
         self.clock = clock  # gives a time with its time zone
@@ -274,10 +250,24 @@ class JoinedAgent:
                 continue
             self._seen.add(digest)
             try:
-                record_memory(kind="fact", topic_key=f"note/{digest}", claim=note["text"], provenance=note["source"],
-                              observed_utc=note.get("date"), memory_path=self.memory_path)
+                self._remember(note, digest, out)
             except (GroundedMemoryError, ValueError, KeyError) as exc:
                 out.trace.append(f"note not used: {exc}")
+
+    def _remember(self, note: Mapping[str, Any], digest: str, out: Result) -> None:
+        """A date or an end that cannot be used is no reason to leave a note out: then an older one would win."""
+        now, seen, ends = self.clock(), _when(note.get("date")), _when(note.get("expires"))
+        if note.get("date") and (seen is None or seen > now):
+            out.trace.append(f"the date of a note is unreadable or still to come, so it counts as undated: {note['text']}")
+            seen = None
+        seems = checked_memory.basis_of(note["text"])
+        basis = note.get("basis") or seems
+        if seems == "guess" or basis not in BASES or (note.get("expires") and not ends):
+            basis = "guess"
+        record_memory(kind="fact", topic_key=f"note/{digest}", claim=note["text"], provenance=note["source"],
+                      observed_utc=seen and seen.isoformat(), basis=basis,
+                      applies_to=note.get("applies_to", self.workspace), expires_utc=ends and ends.isoformat(),
+                      memory_path=self.memory_path, now=now)
 
     def _goal(self, request: Request, out: Result) -> frozenset[Atom]:
         """The goal with every remembered fact filled in, or a question for the person."""
@@ -291,7 +281,10 @@ class JoinedAgent:
                 person = self._sure(f"Who is {fact.who.of}'s {fact.who.relation}?",
                                     find_person(fact.who, self.kin_solver))
                 fact = replace(fact, question=fact.question.replace("{who}", person), who=None)
-            answer = self._sure(fact.question, recall(fact, self.memory_path))
+            found = recall(fact, self.memory_path, workspace=self.workspace, now=self.clock())
+            answer = self._sure(fact.question, found)
+            out.evidence[fact.name] = [{k: n.get(k) for k in ("memory_id", "claim", "provenance", "observed_utc", "basis", "applies_to")}
+                                       for n in found.get("notes", ())]
             if out.facts.get(fact.name, answer) != answer:
                 out.trace.append(f"{fact.question} {out.facts[fact.name]} -> {answer}")
             out.facts[fact.name] = answer

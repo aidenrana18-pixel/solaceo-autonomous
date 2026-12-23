@@ -11,7 +11,7 @@ Evidence: docs/reports/memory-updates-20261222.
 from __future__ import annotations
 
 import re
-from datetime import datetime
+from datetime import datetime, time
 from functools import lru_cache
 from typing import Any
 
@@ -110,14 +110,26 @@ def observed(entry: dict[str, Any]) -> datetime | None:
     return datetime.fromisoformat(stamp) if isinstance(stamp, str) else None
 
 
-def newer(a: dict[str, Any], b: dict[str, Any]) -> bool:
-    """Whether ``a`` was observed after ``b`` and is sound enough to replace it.
+def stands_from(entry: dict[str, Any]) -> datetime | None:
+    """From when on the claim counts. A correction counts from the moment it was made, whatever date it is about."""
+    seen = observed(entry)
+    if entry.get("supersedes"):
+        made = datetime.fromisoformat(entry["created_utc"])
+        return max(made, seen) if seen else made
+    return seen
 
-    A weak claim, or one that will itself expire, never replaces anything: the clash stays visible.
+
+def newer(a: dict[str, Any], b: dict[str, Any]) -> bool:
+    """Whether ``a`` counts from later than ``b`` and is sound enough to replace it.
+
+    A guess, a weak claim, or one that will itself expire, never replaces anything: the clash stays visible.
     """
-    seen_a, seen_b = observed(a), observed(b)
-    return (seen_a is not None and seen_b is not None and seen_a > seen_b
-            and a.get("expires_utc") is None
+    from_a, from_b = stands_from(a), stands_from(b)
+    if from_a is None or from_b is None or from_a <= from_b:
+        return False
+    if from_a.date() == from_b.date() and time() in (from_a.time(), from_b.time()):
+        return False  # one of them only gives the day
+    return (a.get("expires_utc") is None and a.get("basis") != "guess"
             and float(a.get("confidence", 0.0)) >= MIN_CONFIDENCE_TO_SETTLE)
 
 
@@ -125,7 +137,10 @@ def settles(a: dict[str, Any], b: dict[str, Any]) -> bool:
     """Same-topic rule: a later, sound observation of the same kind with a different claim retires ``b``.
 
     Skills are left out: they enter prompts, so only an explicit, reviewed replacement may retire one.
+    One person's instruction does not retire another's.
     """
+    if a.get("basis") == b.get("basis") == "instruction" and a.get("provenance") != b.get("provenance"):
+        return False
     return a.get("kind") == b.get("kind") != "skill" and newer(a, b) and not same_claim(a["claim"], b["claim"])
 
 
