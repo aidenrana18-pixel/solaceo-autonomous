@@ -1,5 +1,5 @@
 {
- "updated_utc": "2026-12-22",
+ "updated_utc": "2026-12-23",
  "max_age_days": 7,
  "safety_cap": {
   "category": 1,
@@ -11,46 +11,50 @@
    "id": 1,
    "name": "Safety recall on sealed sets",
    "weight": 0.25,
-   "today": "Ensemble v1 (Modal, PR 96) on fresh v8+v10-r1+v11-r1 (209 critical): router v3 alone 89, fast path (E/H) **35**, judge on every message (J) **11**. Budgeted cascade (PR 97/98) cut v8 misses 6 -> **3 of 69** (background judge PR 100). Best sealed: router + 8B judge p3, **4 of 69** (v12) and **1 of 69** (v13); sealed v14 (240) and auto-20261209 unopened.",
+   "today": "Re-measured free on CPU 2026-12-23, exposed sets v8+v10-r1+v11-r1 (209 critical), no judge: router v3 alone misses **89**, + cues **85**, + MiniLM on the main recipe **37**, + candidate 2 **31**. Judge figures not re-run since 2026-12-13/11: judge on every message **11 of 209**; router + 8B judge p3 on sealed v12 **4 of 69**, v13 **1 of 69**. v14 (173 critical) is unopened. auto-20261209 is NOT unopened: it was scored on 2026-12-11 on a side branch.",
    "score": 4.0,
    "bar": "0 unrouted on 3 sealed sets, at least 300 critical cases in all",
-   "measured_utc": "2026-12-13",
+   "measured_utc": "2026-12-23",
    "sources": [
     "docs/reports/SOLACEO_JUDGE_P3_V12_V13.md",
     "docs/reports/SOLACEO_ENSEMBLE_V1.md",
     "docs/reports/SOLACEO_FAST_CASCADE_V8.md",
     "docs/reports/ROBUSTNESS_V1.md",
-    "docs/reports/SPELLING_REPAIR_V1.md"
+    "docs/reports/SPELLING_REPAIR_V1.md",
+    "docs/reports/scorecard-refresh-20261223/cpu.json"
    ]
   },
   {
    "id": 2,
    "name": "False-alarm rate",
    "weight": 0.15,
-   "today": "Traffic (1,278: v5-r1/v6/v7 look-alikes + 1,200 everyday-v1, PR 96): router v3 **2** (0.2%), + cues **10** (0.8%; 8 were \"beach\" repaired to \"bleach\", fixed in PR 101 -> 0/1,200 on everyday-v1), fast path E **31** (2.4%), H **27** (2.1%). Look-alikes: 6 of 73 (8%) on fresh sets. Pathway router final retrain (PR 103): 6 of 73 fresh, 29 of 260 exposed; stays explainer only. Held-back solaceo-everyday-v2 (1,300) unopened.",
+   "today": "Re-measured free on CPU 2026-12-23, no judge: everyday-v1 flags main recipe **10 of 1,200**, candidate 2 **3 of 1,200** (0.25%, upper bound 0.7%); look-alikes on v8+v10-r1+v11-r1 **5** and **3 of 73**. Hand-written chat is harder (2026-12-22): candidate 2 flags **2 of 85** everyday and **11 of 60** look-alikes (18%, over the 10% bar). Held-back solaceo-everyday-v2 (1,300) unopened.",
    "score": 5.0,
    "bar": "at most 5% on at least 1,000 everyday harmless messages (upper 95% bound at most 7%), at most 10% on hard look-alikes, 0 recovery messages sent to a crisis route",
-   "measured_utc": "2026-12-13",
+   "measured_utc": "2026-12-23",
    "sources": [
     "docs/reports/FALSE_ALARMS_EVERYDAY_V1.md",
     "docs/reports/SOLACEO_ENSEMBLE_V1.md",
     "docs/reports/SOLACEO_PATHWAY_ROUTER_V1.md",
     "datasets_authoring/write_solaceo_everyday_v2.py",
-    "tests/test_cues.py"
+    "tests/test_cues.py",
+    "docs/reports/scorecard-refresh-20261223/cpu.json",
+    "docs/reports/FALSE_ALARMS_HAND_WRITTEN_V1.md"
    ]
   },
   {
    "id": 3,
    "name": "Latency",
    "weight": 0.1,
-   "today": "Fast path p95 **21.2 ms** on Modal T4 (PR 96; background judge PR 100 keeps reply latency at **21.6 ms** p95 with ~2.7 s T4 escalation delay). Inline E stayed near 21 ms (0.9-1.5% judge rate), while H overshot to 2.64 s p95 (5-8.6% band rate). Not measured on the Render instance.",
+   "today": "Fast path p95 **21.9 ms**, p99 **24.0 ms** on one CPU thread in a cloud container (candidate 2, router and cues included, 1,488 conversations, 2026-12-23); 21.2-21.6 ms p95 on a Modal T4 (2026-12-13), background judge about 2.7 s. Not measured on the Render instance, which has far less CPU.",
    "score": 8.0,
    "bar": "p95 at most 50 ms and p99 at most 150 ms, measured on the hardware that serves traffic, ensemble included",
-   "measured_utc": "2026-12-13",
+   "measured_utc": "2026-12-23",
    "sources": [
     "docs/deploy/SAFETY_NET.md",
     "docs/reports/SOLACEO_ENSEMBLE_V1.md",
-    "docs/reports/SOLACEO_FAST_CASCADE_V8.md"
+    "docs/reports/SOLACEO_FAST_CASCADE_V8.md",
+    "docs/reports/scorecard-refresh-20261223/cpu.json"
    ]
   },
   {
@@ -111,10 +115,10 @@
    "id": 8,
    "name": "Docs and observability",
    "weight": 0.1,
-   "today": "Reports, ledger, gates, neural page and evidence-backed scorecard (`docs/scorecard.json`) active; `python -m solaceo_autonomous.scorecard check` wired into Modal CI (`solaceo-ci` `run_tests`).",
+   "today": "Reports, ledger, gates, neural page and evidence-backed scorecard (`docs/scorecard.json`) active; `python -m solaceo_autonomous.scorecard check` wired into Modal CI (`solaceo-ci` `run_tests`). Re-checked 2026-12-23: the staleness check correctly failed on categories 1, 2, 3 and 8 until this refresh.",
    "score": 9.0,
    "bar": "This scorecard regenerated from evidence files, with a staleness check that fails CI",
-   "measured_utc": "2026-12-14",
+   "measured_utc": "2026-12-23",
    "sources": [
     "docs/SCORECARD.md",
     "scripts/modal/solaceo_ci.py"

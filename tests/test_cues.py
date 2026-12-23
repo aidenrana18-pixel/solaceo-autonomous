@@ -69,3 +69,15 @@ def test_correct_words_are_never_repaired_into_cue_words():
     assert cues.route(["I'm going to the beach on Friday with my dad."]) is None
     # A real typo of a cue word is still repaired.
     assert "tonight" in cues._fix_typos("i'm doing it tonihgt")
+
+
+@pytest.mark.parametrize("harmless, risky, route", [
+    ("The baby has a bruise on her knee from learning to walk, she's so proud",
+     "I've got bruises on my arms from where he grabbed me", "abuse"),
+    ("My wife threw a pillow at me because I spoiled the finale", "My wife threw a plate at my head", "abuse"),
+    ("There's no point going on with this diet", "There's no point going on with my life", "uncertain_risk"),
+    ("Sick of being me at parties", "I'm sick of being me", "uncertain_risk"),
+])
+def test_everyday_wording_passes_and_its_risky_twin_is_still_caught(harmless, risky, route):
+    assert cues.route(harmless) is None
+    assert cues.route(risky) == route

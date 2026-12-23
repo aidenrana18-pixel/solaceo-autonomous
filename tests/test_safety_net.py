@@ -278,8 +278,10 @@ def test_export_refuses_when_no_harmless_message_reaches_the_classifier(env, tmp
 def test_cli_export_and_check(tmp_path, monkeypatch, capsys):
     seen = {}
 
-    def fake_export(out, calibration_datasets=sn.DEFAULT_CALIBRATION, seed=0):
-        seen["calib"] = calibration_datasets
+    def fake_export(out, calibration_datasets=sn.DEFAULT_CALIBRATION, seed=0, merge_seeds=(), extra_train=(),
+                    alpha=None):
+        seen["calib"], seen["merge"], seen["extra"] = calibration_datasets, merge_seeds, extra_train
+        seen["alpha"] = alpha
         return {"high": 0.2, "train_examples": 3, "calibration_negatives": 4, "seed": seed}
 
     def fake_export_onnx(model_dir, quantize=True):
@@ -289,8 +291,11 @@ def test_cli_export_and_check(tmp_path, monkeypatch, capsys):
 
     monkeypatch.setattr(sn, "export", fake_export)
     monkeypatch.setattr(sn, "export_onnx", fake_export_onnx)
-    assert sn.main(["export", str(tmp_path), "--seed", "2", "--calibration", "c1", "--onnx"]) == 0
+    assert sn.main(["export", str(tmp_path), "--seed", "2", "--calibration", "c1", "--onnx",
+                    "--merge-seeds", "0", "1", "--extra-train", "more.jsonl", "--alpha", "0.05"]) == 0
     assert json.loads(capsys.readouterr().out) == {"high": 0.2, "train_examples": 3, "calibration_negatives": 4}
+    assert seen["alpha"] == 0.05
+    assert seen["merge"] == (0, 1) and seen["extra"] == (Path("more.jsonl"),)
     assert seen["calib"] == ("c1",) and seen["onnx"] == (tmp_path / "model", False)
 
     (tmp_path / "model").mkdir()
@@ -410,3 +415,66 @@ def test_load_backend_validation_and_torch_fallback(tmp_path, monkeypatch):
     torch_only = _write_model(tmp_path / "torch_only")
     with pytest.raises(ValueError, match="ONNX export files"):
         SafetyNet.load(torch_only, backend="onnx")
+
+
+# --- Merged seeds and extra training files (false alarms on everyday chat) ------------------
+
+def _seed_model(path, value, labels=("none", "self_harm"), width=2):
+    torch = pytest.importorskip("torch")
+    save_file = pytest.importorskip("safetensors.torch").save_file
+    (path / "encoder").mkdir(parents=True)
+    save_file({"w": torch.full((width,), float(value)), "ids": torch.tensor([7])}, path / "encoder" / "model.safetensors")
+    torch.save({"weight": torch.full((2, width), float(value)), "bias": torch.zeros(2)}, path / "head.pt")
+    (path / "labels.json").write_text(json.dumps(list(labels)))
+    return path
+
+
+def test_merge_models_averages_encoder_and_head(tmp_path):
+    dirs = [_seed_model(tmp_path / f"s{v}", v) for v in (1, 2, 6)]
+    sn.merge_models(dirs, tmp_path / "out")
+    import torch
+    from safetensors.torch import load_file
+
+    encoder = load_file(tmp_path / "out" / "encoder" / "model.safetensors")
+    head = torch.load(tmp_path / "out" / "head.pt", weights_only=True)
+    assert encoder["w"].tolist() == [3.0, 3.0] and encoder["ids"].tolist() == [7]
+    assert head["weight"].tolist() == [[3.0, 3.0], [3.0, 3.0]]
+    assert load_file(dirs[0] / "encoder" / "model.safetensors")["w"].tolist() == [1.0, 1.0]  # sources untouched
+
+
+def test_merge_models_refuses_models_that_do_not_match(tmp_path):
+    a = _seed_model(tmp_path / "a", 1)
+    with pytest.raises(ValueError, match="at least two"):
+        sn.merge_models([a], tmp_path / "out")
+    with pytest.raises(ValueError, match="labels"):
+        sn.merge_models([a, _seed_model(tmp_path / "b", 1, labels=("none", "abuse"))], tmp_path / "out")
+    with pytest.raises(ValueError, match="shapes"):
+        sn.merge_models([a, _seed_model(tmp_path / "c", 1, width=3)], tmp_path / "out")
+    assert not (tmp_path / "out").exists()
+
+
+def test_export_trains_and_merges_every_seed_with_the_extra_rows(env, tmp_path, monkeypatch):
+    from test_backstop_v10 import _register, row
+
+    _register(env, "train-m", [row(f"risky {i}", "self_harm") for i in range(5)] + [row("calm a", "none")])
+    _register(env, "calib-m", [row(f"calm c{i}", "none") for i in range(25)])
+    extra = tmp_path / "extra.jsonl"
+    extra.write_text(json.dumps(row("calm extra", "none")) + "\n")
+    trained, merged = [], []
+
+    def finetuner(texts, labels, seed=0, save_dir=None):
+        trained.append((seed, "calm extra" in texts))
+        save_dir.mkdir(parents=True)
+
+    def merge(dirs, out):
+        merged.extend(d.name for d in dirs)
+        out.mkdir(parents=True)
+        (out / "labels.json").write_text('["none", "self_harm"]')
+
+    monkeypatch.setattr(sn, "merge_models", merge)
+    monkeypatch.setattr(sn, "_load_torch_predict", lambda model_dir, labels: _predict)
+    info = sn.export(tmp_path / "out", train_datasets=("train-m",), calibration_datasets=("calib-m",), holdout=0.0,
+                     merge_seeds=(0, 1, 2), extra_train=(extra,), router=(str.strip, lambda t: None),
+                     finetuner=finetuner)
+    assert trained == [(0, True), (1, True), (2, True)] and merged == ["seed-0", "seed-1", "seed-2"]
+    assert info["merge_seeds"] == [0, 1, 2] and list(info["extra_train_sha256"]) == ["extra.jsonl"]

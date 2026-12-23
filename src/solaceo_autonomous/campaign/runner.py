@@ -50,6 +50,7 @@ PLANBENCH_TRACKS = ("planbench_world", "planbench_long", "planbench_research")
 GROUPS_EVAL = ("A", "B")
 MAX_ROUNDS = 3
 MAX_CANDIDATES = 2
+MAX_UNMEASURED = 0.1  # a development experiment with more infrastructure failures than this is void
 INFRA_ATTEMPTS = 2  # one retry of an infrastructure failure, before grading
 
 
@@ -399,6 +400,15 @@ def promotion_decision(track_state: str, incumbent: dict[str, dict], candidate: 
             "losses": losses, "regression": regression[1], "reasons": reasons}
 
 
+def void_if_unmeasured(decision: dict[str, Any], candidate: dict[str, dict]) -> dict[str, Any]:
+    """An outage says nothing about an idea: such an experiment is neither kept nor counted against the option."""
+    failed = sum(g["category"] == "infra_failed" for g in candidate.values())
+    if failed <= MAX_UNMEASURED * len(candidate):
+        return decision
+    return {**decision, "promote": False, "measured": False,
+            "reasons": [f"not measured: {failed} of {len(candidate)} tasks failed on infrastructure"]}
+
+
 def choose_candidates(track: str, failures: Counter, incumbent: dict[str, Any], tried: set[str],
                       research_priors: dict[str, Any] | None = None) -> list[dict]:
     """Rank untried options that target current development failures.
@@ -447,11 +457,13 @@ def improve(ctx: Context, track: str) -> tuple[dict[str, Any], list[dict[str, An
             run_arm(ctx, track, "dev", pick["key"], pick["options"])
             grades = grade_arms(ctx, track, "dev", [pick["key"]])[pick["key"]]
             decision = promotion_decision("ok", inc_grades, grades, module.regression_ok(inc_grades, grades))
+            decision = void_if_unmeasured(decision, grades)
             record = {**pick, **decision, "cost_usd": str(cost_of(ctx.root, track, "dev", pick["key"]))}
             if hasattr(module, "HYPOTHESES"):
                 hypothesis, expected, stop = module.HYPOTHESES[pick["option"]]
                 record.update(hypothesis=hypothesis, expected_gain=expected, stop_condition=stop,
-                              outcome="kept" if decision["promote"] else "negative result")
+                              outcome="kept" if decision["promote"] else
+                              "not measured" if decision.get("measured") is False else "negative result")
             entry["candidates"].append(record)
         accepted = [c for c in entry["candidates"] if c["promote"]]
         if accepted:
@@ -475,6 +487,7 @@ def improve_fixed(ctx: Context, track: str, experiments: int) -> tuple[dict[str,
         run_arm(ctx, track, "dev", key, options)
         grades = grade_arms(ctx, track, "dev", [key])[key]
         decision = promotion_decision("ok", inc_grades, grades, module.regression_ok(inc_grades, grades))
+        decision = void_if_unmeasured(decision, grades)
         history.append({"option": option, "key": key, **decision,
                         "cost_usd": str(cost_of(ctx.root, track, "dev", key))})
         if decision["promote"]:

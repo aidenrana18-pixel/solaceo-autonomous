@@ -17,18 +17,28 @@ and ``retention`` (k = 2 to 4, the earlier skills). Correct means the final rela
 answer. Whether the extracted chain equals the published chain is recorded separately
 (``chain_match``), as are extraction and composition failures, so a right answer from a shortened
 chain is visible without being scored as a miscopy.
+
+With ``named_links`` on, the model instead lists every family fact in the story with both names, and
+``kinship.solve`` turns facts round, joins them, composes them with the learned rules, and abstains when the story
+does not settle the answer.
+
+Some published stories contradict their own label (docs/reports/campaign-2c/FAILURE_ANALYSIS.md). ``freeze`` marks
+them with ``story_conflict`` from the story and label alone. Selection and the official score are unchanged; the
+report also gives the score on the questions without a conflict.
 """
 from __future__ import annotations
 
 import ast
 import csv
 import json
+import re
 from collections import Counter, defaultdict
 from collections.abc import Callable
 from pathlib import Path
 from random import Random
 from typing import Any
 
+from . import kinship
 from .core import file_sha256, write_json
 
 NAME = "clutrr"
@@ -41,8 +51,9 @@ PREPARE_OUTPUT_TOKENS = 1_000
 EXTRACT_TOKENS = 1_500  # campaign 2 used 300; 74% of its calls hit that cap before answering
 COMPOSE_TOKENS = 300
 BASELINE_ARM = "reset"
-INCUMBENT = {"min_support": 1, "validate_extraction": False, "fallback": False}
+INCUMBENT = {"min_support": 1, "validate_extraction": False, "fallback": False, "named_links": False}
 CANDIDATES = [  # (option, value, failure categories it targets, relative cost rank)
+    ("named_links", True, {"unknown_rule", "wrong_extraction", "invalid_response"}, 1),
     ("validate_extraction", True, {"wrong_extraction", "invalid_response"}, 2),
     ("min_support", 2, {"wrong_composition"}, 0),
     ("fallback", True, {"unknown_rule"}, 1),
@@ -53,6 +64,12 @@ LABEL_VOCAB = sorted(set(EDGE_VOCAB) | {"nephew", "niece", "mother-in-law", "fat
                                          "daughter-in-law"})
 EXTRACT_SCHEMA = {"type": "object", "properties": {"chain": {"type": "array", "items": {
     "type": "string", "enum": EDGE_VOCAB}, "maxItems": 12}}, "required": ["chain"], "additionalProperties": False}
+FACTS_SCHEMA = {"type": "object", "properties": {"facts": {"type": "array", "items": {
+    "type": "object", "properties": {
+        "person": {"type": "string"}, "relation": {"type": "string", "enum": kinship.RELATIONS},
+        "of": {"type": "string"}, "of_sex": {"type": "string", "enum": ["male", "female", "unknown"]}},
+    "required": ["person", "relation", "of", "of_sex"], "additionalProperties": False}}},
+    "required": ["facts"], "additionalProperties": False}
 COMPOSE_SCHEMA = {"type": "object", "properties": {"relation": {"type": "string", "enum": LABEL_VOCAB}},
                   "required": ["relation"], "additionalProperties": False}
 UPSTREAM = {"name": "CLUTRR", "url": "https://github.com/facebookresearch/clutrr",
@@ -93,6 +110,8 @@ def freeze(data_dir: Path, inputs: Path, grader: Path, seed: int, sizes: dict | 
                 tasks[group][tid] = {"id": tid, "kind": kind, "story": row["story"],
                                      "people": list(ast.literal_eval(row["query"]))}
                 labels[tid] = {"kind": kind, "k": k, "target": row["target_text"], "chain": _chain(row["edge_types"])}
+                if row.get("genders") and row.get("story_edges"):  # both name who each published edge joins
+                    labels[tid]["story_conflict"] = bool(_conflicts(row))
             cursor += per_group[group]
             if cursor > len(rows):
                 raise ValueError(f"not enough CLUTRR rows for k={k}")
@@ -102,12 +121,21 @@ def freeze(data_dir: Path, inputs: Path, grader: Path, seed: int, sizes: dict | 
     write_json(grader / "labels.json", labels)
     upstream = {**UPSTREAM, "revision": _git(data_dir.parent),
                 "files": {n: file_sha256(data_dir / n) for n in ("train.csv", "validation.csv", "test.csv")}}
+    checked = [label["story_conflict"] for label in labels.values() if "story_conflict" in label]
     return {"upstream": upstream, "splits": {g: sorted(t) for g, t in tasks.items()},
+            "story_conflicts": {"checked": len(checked), "conflicting": sum(checked)},
             "group_sizes": sizes, "task_output_tokens": TASK_OUTPUT_TOKENS,
             "selection": "published test file; per chain length k, rows ordered by id and shuffled with the seed, "
                          "dealt to dev, A, B; k>=5 is 'long', k<=4 is 'retention'; rules are learned only from "
                          "the published train and validation files",
             "training_rows": len(published)}
+
+
+def _conflicts(row: dict[str, str]) -> list[dict[str, Any]]:
+    people = [entry.split(":") for entry in row["genders"].split(",")]
+    edges = [(people[a][0], relation, people[b][0]) for (a, b), relation in
+             zip(ast.literal_eval(row["story_edges"]), _chain(row["edge_types"]), strict=True)]
+    return kinship.label_conflicts(row["story"], edges, {name: sex for name, sex in people})
 
 
 def _git(path: Path) -> str:
@@ -185,8 +213,10 @@ def prepare_key(arm: str, options: dict[str, Any]) -> str:
 def prepare(unit: str, arm: str, options: dict[str, Any], call: Callable, root: Path) -> dict[str, Any] | None:
     if arm == BASELINE_ARM:
         return None
-    rules = consolidate(load_inputs(root))
-    return {"rules": rules, "rule_count": len(rules), "training_rows": len(load_inputs(root))}
+    chains = load_inputs(root)
+    rules = consolidate(chains)
+    return {"rules": rules, "rule_count": len(rules), "training_rows": len(chains),
+            "ties": kinship.learn_ties(chains, rules)}
 
 
 def extraction_prompt(task: dict[str, Any]) -> str:
@@ -196,6 +226,15 @@ def extraction_prompt(task: dict[str, Any]) -> str:
             f"previous one (for example 'granddaughter' if the next person is the previous person's granddaughter). "
             f"Write one item per link between two people along the path; do not merge links. "
             f"Use only these words: {', '.join(EDGE_VOCAB)}.")
+
+
+def facts_prompt(task: dict[str, Any]) -> str:
+    return (f"Story: {task['story']}\n\nList every family relation the story states between two named people. Each "
+            f"item means \"person is of's relation\". For example, \"[Ann] took her son [Bo] to school\" gives "
+            f"person Bo, relation son, of Ann, of_sex female. Keep the direction the sentence uses and do not work "
+            f"out relations the story does not state. If a sentence relates one person to several people, write one "
+            f"item for each. Write names without brackets. of_sex is the sex of the \"of\" person if the story "
+            f"shows it, else unknown.")
 
 
 def compose_prompt(first: str, second: str) -> str:
@@ -222,6 +261,34 @@ def _extract(task: dict[str, Any], options: dict[str, Any], call: Callable) -> l
     return list(votes.most_common(1)[0][0]) if votes else None
 
 
+def _read_facts(task: dict[str, Any], call: Callable) -> list[dict[str, str]] | None:
+    """The facts the model read, with names as the story spells them; facts about people not in it are dropped."""
+    names = {name.lower(): name for name in [*re.findall(r"\[([^\]]+)\]", task["story"]), *task["people"]]}
+    try:
+        raw = json.loads(call(facts_prompt(task), FACTS_SCHEMA, EXTRACT_TOKENS))["facts"]
+        facts = [{**f, "person": names.get(f["person"].strip("[] ").lower()),
+                  "of": names.get(f["of"].strip("[] ").lower())} for f in raw]
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return None
+    facts = [f for f in facts if f["person"] and f["of"] and f.get("relation") in kinship.RELATIONS]
+    return facts or None
+
+
+def _solve_named_links(task: dict[str, Any], options: dict[str, Any], call: Callable,
+                       prepared: dict[str, Any] | None) -> dict[str, Any]:
+    memory = (prepared or {}).get("memory")
+    if not memory:
+        return {"error": "memory_missing"}
+    facts = _read_facts(task, call)
+    if facts is None:
+        return {"error": "invalid_response"}
+    result = kinship.solve(facts, *task["people"], memory["rules"], int(options.get("min_support", 1)),
+                           memory.get("ties"))
+    if result["answer"] is None:
+        result["error"] = result["abstain"]
+    return {**result, "facts": facts}
+
+
 def _compose_with_model(first: str, second: str, call: Callable) -> str | None:
     try:
         label = json.loads(call(compose_prompt(first, second), COMPOSE_SCHEMA, COMPOSE_TOKENS))["relation"]
@@ -234,6 +301,8 @@ def run_task(task: dict[str, Any], arm: str, options: dict[str, Any], call: Call
              prepared: dict[str, Any] | None, root: Path) -> dict[str, Any]:
     from .providers import ModelFailure
     try:
+        if arm != BASELINE_ARM and options.get("named_links"):
+            return _solve_named_links(task, options, call, prepared)
         chain = _extract(task, options, call)
         if chain is None:
             return {"error": "invalid_response"}
@@ -257,7 +326,8 @@ def run_task(task: dict[str, Any], arm: str, options: dict[str, Any], call: Call
                     return {"error": "invalid_response", "chain": chain}
             reduced = [current]
         if len(reduced) > 1:
-            return {"error": "unknown_rule", "chain": chain, "stuck_at": reduced}
+            return {"answer": None, "abstain": "unknown_rule", "error": "unknown_rule", "chain": chain,
+                    "stuck_at": reduced}
         return {"chain": chain, "answer": reduced[0]}
     except ModelFailure as exc:
         return {"error": exc.kind}
@@ -276,12 +346,16 @@ def grade_in_worker(job: dict[str, Any]) -> dict[str, Any]:
                 category = answer["error"]
             elif answer.get("answer") == label["target"]:
                 category = "correct"
+            elif "facts" in answer:
+                category = "wrong_extraction"  # the rules are fixed, so a wrong answer comes from the facts read
             elif answer.get("chain") != label["chain"]:
                 category = "wrong_extraction"
             else:
                 category = "wrong_composition"
             graded[task] = {"correct": category == "correct", "category": category, "kind": label["kind"],
                             "k": label["k"], "chain_match": answer.get("chain") == label["chain"]}
+            if "story_conflict" in label:
+                graded[task]["story_conflict"] = label["story_conflict"]
         out[arm] = graded
     return out
 

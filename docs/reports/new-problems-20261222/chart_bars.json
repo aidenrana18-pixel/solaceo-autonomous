@@ -1,0 +1,33 @@
+{
+ "reader_sha256": "4a8a9899448ff1aa0eb368dc8dae1fc93fc61ff78dddb145b5e7279c2845324b",
+ "parts": {
+  "design": {
+   "bar_charts": 418,
+   "charts": 323,
+   "labelled": 4166,
+   "found": 3966,
+   "matched": 3635,
+   "charts_exact": 249,
+   "others": 3333,
+   "others_within_5pct": 3082,
+   "check_charts": 273,
+   "check_false_alarms": 7,
+   "check_caught": 272,
+   "check_repaired_within_5pct": 263
+  },
+  "heldout": {
+   "bar_charts": 419,
+   "charts": 341,
+   "labelled": 4229,
+   "found": 3914,
+   "matched": 3480,
+   "charts_exact": 271,
+   "others": 3152,
+   "others_within_5pct": 2949,
+   "check_charts": 286,
+   "check_false_alarms": 3,
+   "check_caught": 274,
+   "check_repaired_within_5pct": 265
+  }
+ }
+}

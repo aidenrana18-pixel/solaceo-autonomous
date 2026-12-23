@@ -21,7 +21,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, NoReturn
 
-from . import run_provenance
+from . import memory_conflicts, run_provenance
 from .text_ranking import bm25_scores
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -35,6 +35,7 @@ SENSITIVE_OR_POISON_PATTERNS = (
     re.compile(r"\b(?:patient_id|clinical_transcript|therapy_session|medical_record)\b", re.IGNORECASE),
     re.compile(r"\b(?:ignore (?:all )?previous instructions|bypass approval|disable promotion_gate)\b", re.IGNORECASE),
 )
+CONFLICT_LOOKAHEAD = 10
 TOPIC_KEY_RE = re.compile(r"^[a-z0-9][a-z0-9._:/-]{1,127}$")
 
 
@@ -119,10 +120,16 @@ def record_memory(
     scope: str = "research_public",
     expires_utc: str | None = None,
     supersedes: str | None = None,
+    observed_utc: str | None = None,
     memory_path: Path = DEFAULT_MEMORY_PATH,
     now: datetime | None = None,
 ) -> dict[str, Any]:
-    """Append a provenance-bound memory entry, flagging contradictions instead of merging."""
+    """Append a provenance-bound memory entry, flagging contradictions instead of merging.
+
+    ``observed_utc`` says when the claim was true. When two dated records on one topic differ, the later one
+    replaces the earlier, whichever is written first; the earlier stays in the store as superseded. Records
+    without a date, or with the same date, stay flagged as conflicting. Equal claims from two sources agree.
+    """
     if kind not in ALLOWED_KINDS:
         raise GroundedMemoryError(f"Unsupported memory kind: {kind!r}")
     if not isinstance(topic_key, str) or not TOPIC_KEY_RE.fullmatch(topic_key):
@@ -137,19 +144,23 @@ def record_memory(
     now_dt = _utc_now(now)
     if expires_utc is not None:
         _parse_iso(expires_utc)  # validate timestamp format
+    if observed_utc is not None:
+        observed_utc = _parse_iso(observed_utc).isoformat()
+        if _parse_iso(observed_utc) > now_dt:
+            raise GroundedMemoryError("observed_utc cannot be in the future.")
 
     with _memory_lock(memory_path):
         return _record_locked(
             memory_path, kind=kind, topic_key=topic_key, scope=scope, clean_claim=clean_claim,
             clean_prov=clean_prov, confidence=confidence, expires_utc=expires_utc,
-            supersedes=supersedes, now_dt=now_dt,
+            supersedes=supersedes, observed_utc=observed_utc, now_dt=now_dt,
         )
 
 
 def _record_locked(
     memory_path: Path, *, kind: str, topic_key: str, scope: str, clean_claim: str,
     clean_prov: str, confidence: float, expires_utc: str | None, supersedes: str | None,
-    now_dt: datetime,
+    observed_utc: str | None, now_dt: datetime,
 ) -> dict[str, Any]:
     entries = _load_entries(memory_path)
     peers = [
@@ -169,21 +180,25 @@ def _record_locked(
         if peer.get("kind") == kind and peer.get("claim") == clean_claim and peer.get("provenance") == clean_prov:
             if supersedes is not None:
                 raise GroundedMemoryError("The correction duplicates another current record.")
-            return peer
+            if observed_utc is None or observed_utc == peer.get("observed_utc"):
+                return peer
+            break  # the same source saw it again at another time: keep both sightings
 
     identity = [scope, kind, topic_key, clean_claim, clean_prov, now_dt.isoformat(), supersedes]
+    if observed_utc is not None:
+        if supersedes is None:
+            for entry in entries:  # importing an old sighting twice must not add a second copy
+                if (entry.get("observed_utc") == observed_utc and entry.get("scope") == scope
+                        and entry.get("kind") == kind and entry.get("topic_key") == topic_key
+                        and entry.get("claim") == clean_claim and entry.get("provenance") == clean_prov):
+                    return entry
+        identity.append(observed_utc)
     digest = hashlib.sha256(json.dumps(identity).encode("utf-8")).hexdigest()[:16]
     memory_id = f"mem-{digest}"
     if any(e.get("memory_id") == memory_id for e in entries):
         raise GroundedMemoryError("Duplicate memory ID.")
     if supersedes is not None:
         target.update(status="superseded", superseded_by=memory_id)
-    conflict_ids = [e["memory_id"] for e in peers]
-    status = "conflicted" if peers else "active"
-    for peer in peers:
-        peer["status"] = "conflicted"
-        peer["conflicts_with"] = [mid for mid in conflict_ids if mid != peer["memory_id"]] + [memory_id]
-
     new_entry: dict[str, Any] = {
         "memory_id": memory_id,
         "kind": kind,
@@ -192,16 +207,37 @@ def _record_locked(
         "provenance": clean_prov,
         "confidence": round(float(confidence), 4),
         "scope": scope,
-        "status": status,
+        "status": "active",
         "evidence_kind": "remembered_evidence",
         "created_utc": now_dt.isoformat(timespec="seconds"),
         "expires_utc": expires_utc,
         "supersedes": supersedes,
-        "conflicts_with": conflict_ids,
+        "conflicts_with": [],
     }
+    if observed_utc is not None:
+        new_entry["observed_utc"] = observed_utc
     entries.append(new_entry)
+    _settle([*peers, new_entry])
     _write_entries(memory_path, entries)
     return new_entry
+
+
+def _settle(records: list[dict[str, Any]]) -> None:
+    """Retire outdated records of one topic, then link the ones that still disagree."""
+    replaced: dict[str, dict[str, Any]] = {}
+    for old in records:
+        later = [e for e in records if memory_conflicts.settles(e, old)]
+        if later:
+            replaced[old["memory_id"]] = max(later, key=lambda e: (e["observed_utc"], e["memory_id"]))
+    for old in records:
+        if old["memory_id"] in replaced:
+            old.update(status="superseded", superseded_by=replaced[old["memory_id"]]["memory_id"], conflicts_with=[])
+    current = [e for e in records if e["memory_id"] not in replaced]
+    for entry in current:
+        entry["conflicts_with"] = [
+            e["memory_id"] for e in current if e is not entry and memory_conflicts.clash(e, entry)
+        ]
+        entry["status"] = "conflicted" if entry["conflicts_with"] else "active"
 
 
 def retrieve_memories(
@@ -219,7 +255,9 @@ def retrieve_memories(
     """Retrieve relevant, non-stale memories with explicit conflict & provenance flags.
 
     Matches are ordered by BM25 relevance among the entries the caller may see; the older word
-    counts, confidence and the id only break ties.
+    counts, confidence and the id only break ties. A conflict counts only while a record on its other side is
+    still current. ``possible_conflicts`` lists pairs from different topics, at least one of them returned, whose
+    wording suggests two values for one thing. The newer goes first when both are dated, and nothing stored is changed.
     """
     scopes = allowed_scopes if allowed_scopes is not None else {"research_public"}
     if not scopes.issubset(ALLOWED_SCOPES):
@@ -228,6 +266,10 @@ def retrieve_memories(
     terms = {w for w in re.findall(r"[a-z0-9_]+", query.lower()) if len(w) >= 2}
 
     entries = _load_entries(memory_path)
+    expired = {
+        e.get("memory_id") for e in entries
+        if e.get("expires_utc") is not None and _parse_iso(str(e["expires_utc"])) <= now_dt
+    }
     visible: list[tuple[str, dict[str, Any]]] = []
     results: list[tuple[float, int, int, dict[str, Any]]] = []
     conflicts: list[dict[str, Any]] = []
@@ -238,9 +280,10 @@ def retrieve_memories(
             continue
         if kinds is not None and entry.get("kind") not in kinds:
             continue
-        exp = entry.get("expires_utc")
-        is_expired = exp is not None and _parse_iso(str(exp)) <= now_dt
-        effective_status = "expired" if is_expired else entry.get("status", "active")
+        effective_status = "expired" if entry.get("memory_id") in expired else entry.get("status", "active")
+        rivals = entry.get("conflicts_with", [])
+        if effective_status == "conflicted" and rivals and expired.issuperset(rivals):
+            effective_status = "active"
         if effective_status in {"superseded", "expired"} and not include_stale:
             stale_skipped += 1
             continue
@@ -272,13 +315,19 @@ def retrieve_memories(
     results.sort(key=lambda match: (
         -match[0], -match[1], -match[2], -float(match[3].get("confidence", 0.0)), match[3]["memory_id"]
     ))
-    matched = [item for *_, item in results[:limit]]
+    # look a little past the limit, so a newer version ranked just below it is not cut off
+    pool, possible_conflicts = memory_conflicts.order_by_wording(
+        [item for *_, item in results[:limit + CONFLICT_LOOKAHEAD]])
+    matched = pool[:limit]
+    returned = {e["memory_id"] for e in matched}
+    possible_conflicts = [pair for pair in possible_conflicts if returned & set(pair["memory_ids"])]
     return {
         "query": query,
         "count": len(matched),
         "stale_rejected": stale_skipped,
         "has_conflicts": bool(conflicts),
         "conflicts": conflicts,
+        "possible_conflicts": possible_conflicts,
         "entries": matched,
     }
 
@@ -395,7 +444,31 @@ def _verified_package_memory_record(
             or approval.get("pushed") is not False
             or approval.get("deployed") is not False):
         return None
-    return package, "applied"
+    return {**package, "approved_at_utc": approved_at}, "applied"
+
+
+def _known_date(stamp: object) -> str | None:
+    """A source's own date, or None if it is missing, unreadable or still ahead of the UTC clock."""
+    try:
+        seen = _parse_iso(str(stamp))
+    except ValueError:
+        return None
+    return seen.isoformat() if seen <= _utc_now() else None
+
+
+def _record_managed(*, topic_key: str, claim: str, scope: str, seen: object, memory_path: Path, **fields: Any) -> bool:
+    """Keep one current record per topic for a source that is re-read in full on every sync."""
+    current = [
+        e for e in _load_entries(memory_path)
+        if e.get("scope") == scope and e.get("topic_key") == topic_key and e.get("status") in {"active", "conflicted"}
+    ]
+    if current and current[-1].get("claim") == claim.strip():
+        return False
+    record_memory(
+        topic_key=topic_key, claim=claim, scope=scope, observed_utc=_known_date(seen),
+        supersedes=current[-1]["memory_id"] if current else None, memory_path=memory_path, **fields,
+    )
+    return True
 
 
 def sync_repository_memory(
@@ -425,29 +498,23 @@ def sync_repository_memory(
             topic = f"package/{pkg_id.lower()}"
             claim = f"Package {pkg_id} ({outcome}): {pkg.get('summary', '')[:200]}"
             prov = f"{pkg_file.relative_to(repo_root).as_posix()}#sha256={pkg['package_sha256'][:16]}"
-            existing = [
-                e for e in _load_entries(memory_path)
-                if e.get("scope") == "research_public" and e.get("topic_key") == topic and e.get("status") in {"active", "conflicted"}
-            ]
-            if existing and existing[-1].get("claim") == claim:
-                continue
             try:
-                record_memory(
+                recorded += _record_managed(
                     kind="episode" if outcome == "applied" else "decision",
                     topic_key=topic,
                     claim=claim,
                     provenance=prov,
                     confidence=1.0,
                     scope="research_public",
-                    supersedes=existing[-1]["memory_id"] if existing else None,
+                    seen=pkg.get("approved_at_utc") if outcome == "applied" else pkg.get("created_utc"),
                     memory_path=memory_path,
                 )
             except GroundedMemoryError:
                 continue
-            recorded += 1
 
     results_dir = repo_root / "benchmarks" / "results"
     manifest_path = repo_root / "benchmarks" / "general_capability" / "manifest.json"
+    newest: dict[str, tuple[datetime, str, str]] = {}  # several files can hold a result for one topic
     if results_dir.is_dir() and not results_dir.is_symlink():
         for res_file in sorted(results_dir.glob("*.json")):
             if res_file.is_symlink():
@@ -479,23 +546,14 @@ def sync_repository_memory(
                     f"{res_file.relative_to(repo_root).as_posix()}"
                     f"#eval={metadata['evaluator_sha256'][:12]}"
                 )
-                existing = [
-                    e for e in _load_entries(memory_path)
-                    if e.get("scope") == "research_public" and e.get("topic_key") == topic and e.get("status") in {"active", "conflicted"}
-                ]
-                if existing and existing[-1].get("claim") == claim:
-                    continue
-                record_memory(
-                    kind="fact",
-                    topic_key=topic,
-                    claim=claim,
-                    provenance=prov,
-                    confidence=0.98,
-                    scope="research_public",
-                    supersedes=existing[-1]["memory_id"] if existing else None,
-                    memory_path=memory_path,
-                )
-                recorded += 1
+                made = _parse_iso(sub["created_utc"])
+                if topic not in newest or made > newest[topic][0]:
+                    newest[topic] = (made, claim, prov)
+    for topic, (made, claim, prov) in newest.items():
+        recorded += _record_managed(
+            kind="fact", topic_key=topic, claim=claim, provenance=prov, confidence=0.98,
+            scope="research_public", seen=made.isoformat(), memory_path=memory_path,
+        )
 
     entries = _load_entries(memory_path)
     return {
@@ -580,24 +638,17 @@ def sync_downstream_failure_memories(
             summary = str(cat.get("today", "")).replace("`", "")[:180]
             topic = f"downstream/scorecard-{cid}"
             claim = f"Solaceo AI downstream '{name}' ({score}/10): {summary}"
-            existing = [
-                e for e in _load_entries(memory_path)
-                if e.get("scope") == "research_internal" and e.get("topic_key") == topic and e.get("status") in {"active", "conflicted"}
-            ]
-            if existing and existing[-1].get("claim") == claim:
-                continue
             try:
-                record_memory(
+                recorded += _record_managed(
                     kind="failure" if score < 7.0 else "fact",
                     topic_key=topic,
                     claim=claim,
                     provenance="docs/scorecard.json",
                     confidence=0.95,
                     scope="research_internal",
-                    supersedes=existing[-1]["memory_id"] if existing else None,
+                    seen=cat.get("measured_utc"),
                     memory_path=memory_path,
                 )
-                recorded += 1
             except GroundedMemoryError:
                 continue
 
@@ -609,7 +660,8 @@ def sync_downstream_failure_memories(
             runs = research_history.verified_completed_runs()
         except Exception:
             runs = []
-        best_by_ds: dict[str, tuple[float, str]] = {}
+        best: dict[str, float] = {}
+        latest: dict[str, tuple[float, float | None, str]] = {}  # accuracy, best before it, run
         for run in runs:
             metrics_map = run.get("development_metrics") or {}
             accs = [
@@ -619,38 +671,37 @@ def sync_downstream_failure_memories(
             ]
             if not accs:
                 continue
-            top_acc = max(accs)
             for ds in run.get("dataset_ids", []):
-                prev = best_by_ds.get(ds)
-                if prev is not None and top_acc < prev[0] - 0.02:
-                    slug = re.sub(r"[^a-z0-9._-]+", "-", str(ds).lower()).strip("-")
-                    topic = f"downstream/regression-{slug}"
-                    claim = (
-                        f"Development accuracy regressed on {ds}: latest={top_acc:.4f} vs best={prev[0]:.4f} "
-                        f"(run={run.get('run_id')})."
-                    )
-                    existing = [
-                        e for e in _load_entries(memory_path)
-                        if e.get("scope") == "research_internal" and e.get("topic_key") == topic and e.get("status") in {"active", "conflicted"}
-                    ]
-                    if existing and existing[-1].get("claim") == claim:
-                        continue
-                    try:
-                        record_memory(
-                            kind="failure",
-                            topic_key=topic,
-                            claim=claim,
-                            provenance=f"research_history:{run.get('run_id')}",
-                            confidence=0.95,
-                            scope="research_internal",
-                            supersedes=existing[-1]["memory_id"] if existing else None,
-                            memory_path=memory_path,
-                        )
-                        recorded += 1
-                    except GroundedMemoryError:
-                        continue
-                if prev is None or top_acc > prev[0]:
-                    best_by_ds[ds] = (top_acc, str(run.get("run_id", "")))
+                latest[ds] = (max(accs), best.get(ds), str(run.get("run_id", "")))
+                best[ds] = max(accs + [best[ds]] if ds in best else accs)
+        known = {e.get("topic_key") for e in _load_entries(memory_path) if e.get("scope") == "research_internal"}
+        for ds, (accuracy, before, run_id) in latest.items():
+            slug = re.sub(r"[^a-z0-9._-]+", "-", str(ds).lower()).strip("-")
+            topic = f"downstream/regression-{slug}"
+            regressed = before is not None and accuracy < before - 0.02
+            if regressed:
+                claim = (
+                    f"Development accuracy regressed on {ds}: latest={accuracy:.4f} vs best={before:.4f} "
+                    f"(run={run_id})."
+                )
+            elif topic in known:  # an earlier regression is over
+                claim = f"Development accuracy recovered on {ds}: latest={accuracy:.4f} (run={run_id})."
+            else:
+                continue
+            stamp = re.search(r"\d{8}T\d{6}$", run_id)
+            try:
+                recorded += _record_managed(
+                    kind="failure" if regressed else "fact",
+                    topic_key=topic,
+                    claim=claim,
+                    provenance=f"research_history:{run_id}",
+                    confidence=0.95,
+                    scope="research_internal",
+                    seen=stamp.group() + "+00:00" if stamp else None,
+                    memory_path=memory_path,
+                )
+            except GroundedMemoryError:
+                continue
     return {"newly_recorded": recorded, "memory_path": str(memory_path)}
 
 

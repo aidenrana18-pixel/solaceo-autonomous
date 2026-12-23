@@ -396,7 +396,16 @@ class ClutrrTrack(Track):
                 row["n"] += 1
                 row["correct"] += g["correct"]
         gate = learning_gain and retained and rating.exact_answer_gate(long_groups, by_kind["long"]["pooled_candidate"])
+        sound = {}  # a second view, never used by the gate: questions whose story agrees with the published label
+        for gr in GROUPS_EVAL:
+            for arm in (base, frozen):
+                rows = [g for g in grades_all[gr][arm].values() if g.get("story_conflict") is False]
+                if rows:
+                    sound.setdefault(gr, {})[arm] = {
+                        task_kind: {"correct": sum(g["correct"] for g in rows if g["kind"] == task_kind),
+                                    "n": sum(g["kind"] == task_kind for g in rows)} for task_kind in self.module.KINDS}
         return Evaluation(gate, retained, "improvement", {
+            **({"without_story_conflicts": sound} if sound else {}),
             "by_category": by_kind,
             "accuracy_by_chain_length": dict(sorted(by_k.items(), key=lambda kv: int(kv[0][1:]))),
             "replicated_learning_gain": learning_gain, "earlier_skills_retained": retained,
