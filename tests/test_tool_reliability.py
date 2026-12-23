@@ -116,6 +116,7 @@ def test_a_permanent_failure_is_not_sent_again_until_something_changes():
     runner.run("write", {"text": "a"})
     assert "already failed" in runner.run("write", {"text": "a"}).reason
     assert box.sent == 1
+    assert runner.run("write", {"text": "a"}).vague  # still no proof when the refusal is repeated from memory
     runner.run("write", {"text": "b"})
     assert runner.run("write", {"text": "a"}).status == "done"
 
@@ -173,11 +174,13 @@ READ, WRITE = Tool("r", print, read_only=True), Tool("w", print)
 
 
 @pytest.mark.parametrize("result, tool, kind", [
-    ({"error": {"code": 503, "message": "x"}}, READ, "refused"), ({"ok": False}, READ, "permanent"),
+    ({"error": {"code": 503, "message": "x"}}, READ, "refused"), ({"ok": False}, READ, "vague"),
     ({"status": 404, "message": "no"}, READ, "permanent"), ({"status_code": 504}, WRITE, "unsure"),
     ({"status": "error", "retryable": True}, READ, "refused"), ({"error": "busy", "retryable": False}, READ, "permanent"),
     ('{"error": "try again"}', READ, "refused"), ("Error: no such file", READ, "permanent"),
-    ({"status": "failed", "id": 3}, WRITE, "permanent"),
+    ({"status": "failed", "id": 3}, WRITE, "vague"),
+    ({"error": "An unknown error occurred"}, WRITE, "vague"), ({"status": 409, "message": "not found"}, WRITE, "vague"),
+    ({"error": "it broke", "retryable": False}, WRITE, "permanent"), ("Error: permission denied", READ, "permanent"),
 ])
 def test_errors_are_found_wherever_they_hide(result, tool, kind):
     assert find_error(result, tool)[0] == kind

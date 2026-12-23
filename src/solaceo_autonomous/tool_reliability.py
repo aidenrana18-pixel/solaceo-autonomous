@@ -25,7 +25,9 @@ from .text_ranking import bm25_scores
 
 MAX_ATTEMPTS = 4
 MAX_WAIT_S = 30.0
-REFUSED, UNSURE, PERMANENT = "refused", "unsure", "permanent"  # kinds of error
+# Kinds of error. A vague one ("An unknown error occurred") is not retried, but it does not prove that the call can never work.
+REFUSED, UNSURE, PERMANENT, VAGUE = "refused", "unsure", "permanent", "vague"
+FINAL_CODES = (400, 401, 403, 404, 405, 410, 422, 501)
 TYPES: dict[str, tuple[type, ...]] = {
     "string": (str,), "integer": (int,), "float": (int, float), "number": (int, float), "boolean": (bool,),
     "array": (list,), "tuple": (list, tuple), "dict": (dict,), "object": (dict,)}
@@ -33,6 +35,10 @@ _BUSY = re.compile(r"rate.?limit|too many requests|throttl|overload|\bbusy\b|try
                    r"\b(?:429|503)\b", re.IGNORECASE)
 _LOST = re.compile(r"time[d]?.?out|connection (?:reset|closed|lost|aborted)|no response|gateway|internal server error|"
                    r"\b(?:500|502|504)\b", re.IGNORECASE)
+# Words that say why the call can never work. Anything else stays vague: asking needlessly is a smaller mistake than giving up.
+_FINAL = re.compile(r"out of (?:service|order)|not found|\bno such\b|(?:does not|doesn't) exist|\bforbidden\b|\bdenied\b|"
+                    r"unauthori[sz]ed|not (?:allowed|permitted|authori[sz]ed|supported)|unsupported|\binvalid\b|"
+                    r"discontinued|decommissioned|permanent", re.IGNORECASE)
 _ERROR_TEXT = re.compile(r"\s*(?:\w+)?(?:error|exception|failed|failure)\b\s*[:\-]|\s*(?:error|failed)\b", re.IGNORECASE)
 
 
@@ -62,6 +68,7 @@ class ToolOutcome:
     attempts: int
     retryable: bool  # may the same call work later? False for bad arguments and permanent errors
     repairs: tuple[str, ...] = ()
+    vague: bool = False  # it failed without a clear reason: not worth repeating now, but no proof that it can never work
 
 
 # ------------------------------------------------------------------------------- choosing
@@ -173,7 +180,7 @@ def _kind(text: str, code: Any = None, retryable: Any = None) -> str:
         return UNSURE
     if retryable is True or code in (425, 429, 503) or (code is None and _BUSY.search(text)):
         return REFUSED
-    return PERMANENT
+    return PERMANENT if code in FINAL_CODES or (code is None and _FINAL.search(text)) else VAGUE
 
 
 def find_error(result: Any, tool: Tool) -> tuple[str, str] | None:
@@ -235,7 +242,7 @@ class ToolRunner:
                 raise ValueError(f"{t.name}: read_back must name a read-only tool")
         self.max_attempts, self.max_wait_s = max_attempts, max_wait_s
         self._sleep, self._rng = sleep, random.Random(seed)
-        self._dead: dict[str, str] = {}
+        self._dead: dict[str, tuple[str, bool]] = {}  # call -> reason, vague
         self._unsure: set[str] = set()
 
     def run(self, name: str, arguments: Any, *, confirmed_undone: bool = False) -> ToolOutcome:
@@ -246,50 +253,50 @@ class ToolRunner:
         tool = self.tools[name]
         key = json.dumps([name, args], sort_keys=True, default=str)
         if key in self._dead:
-            return ToolOutcome("failed", None, f"not sent: this exact call already failed ({self._dead[key]})",
-                               0, False, tuple(repairs))
+            return ToolOutcome("failed", None, f"not sent: this exact call already failed ({self._dead[key][0]})",
+                               0, False, tuple(repairs), self._dead[key][1])
         if confirmed_undone:
             self._unsure.discard(key)
         if key in self._unsure:
             return ToolOutcome("unknown", None, "not sent: an earlier identical call may have worked; check the state",
                                0, False, tuple(repairs))
-        status, value, reason, attempts, retryable = self._attempt(tool, args)
+        status, value, reason, attempts, retryable, vague = self._attempt(tool, args)
         if status == "done" and not tool.read_only:
             self._dead.clear()  # the state moved, so an earlier refusal may no longer hold
         elif status == "failed" and not retryable:
-            self._dead[key] = reason
+            self._dead[key] = reason, vague
         elif status == "unknown":
             self._unsure.add(key)
-        return ToolOutcome(status, value, reason, attempts, retryable, tuple(repairs))
+        return ToolOutcome(status, value, reason, attempts, retryable, tuple(repairs), vague)
 
-    def _attempt(self, tool: Tool, args: dict[str, Any]) -> tuple[str, Any, str, int, bool]:
+    def _attempt(self, tool: Tool, args: dict[str, Any]) -> tuple[str, Any, str, int, bool, bool]:
         watched, before = self._look(tool, args)
         waited, reason, unsettled = 0.0, "", False
         for attempt in range(1, self.max_attempts + 1):
             value, error, wait = self._send(tool, args)
             if error is None and not watched:
-                return "done", value, "ok", attempt, False
+                return "done", value, "ok", attempt, False, False
             kind, reason = error or (UNSURE, "the tool reported success but the state did not change")
             if tool.read_only:
-                if kind == PERMANENT:
-                    return "failed", None, reason, attempt, False
+                if kind in (PERMANENT, VAGUE):
+                    return "failed", None, reason, attempt, False, kind == VAGUE
             else:
                 changed, after = self._settle(tool, args, before, lost=error is not None and kind == UNSURE) \
                     if watched else (None, None)
                 if changed and error is None:
-                    return "done", value, "ok", attempt, False
-                if changed and kind == PERMANENT:
-                    return "unknown", after, f"it reported an error, yet the state changed: {reason}", attempt, False
+                    return "done", value, "ok", attempt, False, False
+                if changed and kind in (PERMANENT, VAGUE):
+                    return "unknown", after, f"it reported an error, yet the state changed: {reason}", attempt, False, False
                 if changed:
-                    return "done", after, f"the state shows it worked, despite: {reason}", attempt, False
-                if kind == PERMANENT:
-                    return "failed", None, reason, attempt, False
+                    return "done", after, f"the state shows it worked, despite: {reason}", attempt, False, False
+                if kind in (PERMANENT, VAGUE):
+                    return "failed", None, reason, attempt, False, kind == VAGUE
                 if error is None and tool.idempotent and tool.applied is None and attempt > 1:
                     # Setting a value to what it already was changes nothing, and that is fine.
-                    return "done", value, "ok; the state already matched", attempt, False
+                    return "done", value, "ok; the state already matched", attempt, False, False
                 unsettled = kind == UNSURE and changed is None
                 if unsettled and not tool.idempotent:
-                    return "unknown", value, reason, attempt, False
+                    return "unknown", value, reason, attempt, False, False
             pause = min(wait if wait is not None else 0.5 * 2 ** (attempt - 1) * (1 + self._rng.random() / 4),
                         self.max_wait_s)
             if attempt == self.max_attempts or waited + pause > self.max_wait_s:
@@ -297,7 +304,8 @@ class ToolRunner:
             waited += pause
             self._sleep(pause)
         reason = f"gave up after {attempt} attempts: {reason}"
-        return ("unknown", None, reason, attempt, False) if unsettled else ("failed", None, reason, attempt, True)
+        return ("unknown", None, reason, attempt, False, False) if unsettled else \
+            ("failed", None, reason, attempt, True, False)
 
     def _settle(self, tool: Tool, args: dict[str, Any], before: Any, *, lost: bool) -> tuple[bool | None, Any]:
         """Did the write take effect? None when the state cannot be read."""
@@ -329,7 +337,7 @@ class ToolRunner:
             value, error, _ = self._send(reader, wanted)
             if error is None:
                 return True, copy.deepcopy(value)
-            if error[0] == PERMANENT:
+            if error[0] in (PERMANENT, VAGUE):
                 return True, {"error": error[1]}  # "no such booking" is itself a state worth comparing
             if pause is not None:
                 self._sleep(pause)

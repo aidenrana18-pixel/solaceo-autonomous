@@ -28,11 +28,12 @@ class Site:
         self.after_move: list[dict[str, Any]] = []  # notes that turn up after the first move
         self.broken: set[str] = set()
         self.busy = 0
+        self.error = "is out of service"
         self.lose_reply = False
 
     def move(self, frm: str, to: str) -> dict[str, Any]:
         if to in self.broken:
-            return {"ok": False, "error": f"{to} is out of service"}
+            return {"ok": False, "error": f"{to} {self.error}"}
         if self.busy:
             self.busy -= 1
             return {"ok": False, "error": "service busy, try again"}
@@ -135,6 +136,14 @@ def test_out_of_service_is_impossible_but_busy_is_not(tmp_path):
     site = Site([note(OXFORD)])
     site.busy = 10_000  # it may work later, so nothing is proved
     assert site.agent(tmp_path / "b").run(request()).status == "ask"
+
+
+@pytest.mark.parametrize("error", ["An unknown error occurred", "", "something went wrong"])
+def test_an_unclear_error_is_no_proof_that_the_task_is_impossible(tmp_path, error):
+    site = Site([note(OXFORD)])
+    site.broken, site.error = {"s1"}, error
+    out = site.agent(tmp_path).run(request())
+    assert out.status == "ask" and "s1" not in site.moves and not site.sent
 
 
 def test_a_message_that_may_have_arrived_is_not_sent_again(tmp_path):

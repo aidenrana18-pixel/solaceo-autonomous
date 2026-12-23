@@ -244,7 +244,7 @@ class JoinedAgent:
 
     # -- acting
     def _work(self, request: Request, out: Result) -> None:
-        unsettled: set[Atom] = set()  # steps whose latest failure may pass later, so they prove nothing for good
+        unsettled: set[Atom] = set()  # steps whose latest failure may pass later, or gave no clear reason: no proof
         unsure: set[Atom] = set()
 
         def act(step: Atom) -> dict[str, Any]:
@@ -252,8 +252,8 @@ class JoinedAgent:
             # carry_out repeats an unknown step only after the state has shown that it did not happen
             got = self.tools.run(name, args, confirmed_undone=step in unsure)
             (unsure.add if got.status == "unknown" else unsure.discard)(step)
-            (unsettled.discard if got.status == "done" or (got.status == "failed" and not got.retryable)
-             else unsettled.add)(step)
+            for_good = got.status == "failed" and not got.retryable and not got.vague
+            (unsettled.discard if got.status == "done" or for_good else unsettled.add)(step)
             out.trace.append(f"{' '.join(step)}: {got.status} ({got.reason})")
             if got.status == "done":
                 out.steps.append(step)
