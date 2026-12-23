@@ -57,6 +57,7 @@ class Fact:
     question: str  # may contain "{who}", filled in from ``who``
     choices: Mapping[str, str]
     who: Kin | None = None
+    unrelated: tuple[str, ...] = ()  # wording of notes that answer another question: "lives" when asking about work
 
 
 @dataclass(frozen=True)
@@ -118,9 +119,12 @@ def recall(fact: Fact, memory_path: Path) -> dict[str, Any]:
     base = {"kind": "memory:recall", "group": "memory"}
     found = retrieve_memories(fact.question, limit=LOOK, memory_path=memory_path)
     names = _names(fact.question)
-    about = {e["memory_id"]: e for e in found["entries"] if names <= set(normalise(e["claim"]))}
+    other = {e["memory_id"] for e in found["entries"]
+             if any(re.search(rf"\b{re.escape(w)}\b", e["claim"], re.IGNORECASE) for w in fact.unrelated)}
+    about = {e["memory_id"]: e for e in found["entries"]
+             if names <= set(normalise(e["claim"])) and e["memory_id"] not in other}
     for pair in found["possible_conflicts"]:
-        if not set(pair["memory_ids"]) & set(about):
+        if not set(pair["memory_ids"]) & set(about) or set(pair["memory_ids"]) & other:
             continue
         if pair["current"] is None:
             return {**base, "abstain": "conflicting_memory"}

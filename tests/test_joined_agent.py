@@ -213,3 +213,16 @@ def test_a_second_reading_of_the_story_can_stop_the_work(tmp_path, story, status
     site = Site([note("Bo works in the city of Leeds.")])
     out = site.agent(tmp_path, kin_solver=lambda *a: {"answer": "son", "check": "passed"}).run(request(facts=(fact,)))
     assert out.status == status and bool(site.moves) == (status == "done")
+
+
+def test_a_note_that_answers_another_question_is_not_a_conflict(tmp_path):
+    home = note("Ann Lee lives in the city of Leeds.", LATE, "desk B")
+    out = Site([note(OXFORD), home]).agent(tmp_path).run(request())
+    assert out.status == "ask"  # nothing says that the second note is about something else
+    (tmp_path / "b").mkdir()
+    fact = ja.Fact("?place", QUESTION, PLACES, unrelated=("lives",))
+    site = Site([note(OXFORD), home])
+    assert (site.agent(tmp_path / "b").run(request(facts=(fact,))).status, site.at) == ("done", "s1")
+    (tmp_path / "c").mkdir()
+    site = Site([note(OXFORD), note(LEEDS, source="desk C"), home])  # a real conflict still stops it
+    assert site.agent(tmp_path / "c").run(request(facts=(fact,))).status == "ask" and not site.moves

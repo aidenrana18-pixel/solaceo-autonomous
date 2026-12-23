@@ -921,3 +921,11 @@ them. Details and limits: `docs/reports/world-learning-20261222/`.
 - Added `repair_checks.py`, `repair_probe_worker.py`, `repair_locate.py` and `scripts/check_fixes.py`. On 27 held-out SymPy bugs they
   picked a right fix in 78.7% of trials, against 67.1% with existing tests only. The fixes came from other AI systems.
 - Nothing calls it yet. Method and limits: `docs/CODE_REPAIR_CHECKS.md`.
+
+### 2026-12-23 — Plain-English requests for the joined agent
+
+- Added `src/solaceo_autonomous/request_reader.py`, `scripts/eval_request_reader.py`, `tests/test_request_reader.py` and
+  `benchmarks/plain_requests`. Report and limits: `docs/reports/request-reader-20261223`.
+- Rules only, no model. 1,374 held-out crowd-written requests: 47% right at once, 65% after its questions are answered. None of 41
+  requests that must not be acted on were acted on. Both held-out sets are now used.
+- `joined_agent.Fact` has an optional `unrelated` field, so notes that answer another question are not taken for a conflict.
