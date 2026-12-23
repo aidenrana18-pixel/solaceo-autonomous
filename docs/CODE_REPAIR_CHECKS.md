@@ -38,7 +38,7 @@ On the build bugs it was 74.9% against 58.5%.
 | Existing tests only | 33% | 11% |
 | These checks | 40% | 5% |
 
-The pick's agreement score says how far to trust it: at 0.7 or more the pick was right 90% of the time (about
+**Do not treat a high agreement score as a checked fix: this did not hold on other projects (see the end).** On these SymPy bugs, at 0.7 or more the pick was right 90% of the time (about
 42% of trials), from 0.5 to 0.7 78%, below 0.5 64%, and 53% when the probes could not see the bug at all.
 
 | Bug finding, held-out | Words only | Words + what the example runs |
@@ -105,3 +105,19 @@ On the 27 SymPy bugs above, the new `choose()` gives 82.6% (78.7% before). Those
 - Checking five fixes to a Sphinx bug took 38 seconds on four cores. Time limits are wall-clock, so a busy machine
   can change a few results.
 - Only pytest and Django's runner. Other projects fall back to calling plain test functions.
+
+# Independent check (23 Dec 2026)
+
+A second author ran both versions, unchanged, on bugs outside SymPy (Django, Matplotlib, Astropy, scikit-learn), with other draws of
+fixes and settings fixed beforehand. The new version was scored only on bugs in neither half of its own split.
+
+| Bugs with both right and wrong fixes | Bugs | Existing tests only | These checks | Gain (95% interval) |
+|---|---:|---:|---:|---|
+| 22 December version | 69 | 63.1% | 65.0% | 1.9 points (-0.7 to 4.5): not shown to help |
+| New version | 46 | 62.1% | **69.7%** | 7.7 points (2.2 to 12.9) |
+
+- The new version was better on 25 bugs, worse on 13 and the same on 8. Django: 76.3% against 64.1%. Matplotlib showed
+  no gain (61.3% against 61.8%); its picture-comparison tests could not run.
+- It rejected 28% of wrong fixes, fewer than the tests alone (31%), and 4% of right ones (tests 6%).
+- **At agreement of 0.7 or more the pick was right only 50% of the time** (7% of trials, 19 bugs, so a rough figure). Often every
+  fix drawn was wrong and the wrong ones agreed with each other.
