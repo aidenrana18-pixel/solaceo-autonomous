@@ -254,7 +254,8 @@ def _contradicts(a: _Note, b: _Note, question: str) -> bool:
     # An answer that is not among the known ones: the words of the question or of ``b``, and then something else.
     names, words = names_in(question), _stems(a.entry["claim"])
     topic = (_stems(question) | _stems(b.entry["claim"])) - names - _stems(b.value or "")
-    return memory_conflicts.same_slot(a.entry["claim"], b.entry["claim"]) or bool(words & topic and words - topic - names)
+    return memory_conflicts.same_slot(a.entry["claim"], b.entry["claim"]) or bool(
+        words - topic - names and (words & topic or not topic))  # no topic: the question has no names, and ``a`` has all its words
 
 
 def _looks_copied(note: _Note, notes: list[_Note], question: str) -> bool:

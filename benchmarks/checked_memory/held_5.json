@@ -1,0 +1,176 @@
+{
+ "domains": [
+  {
+   "question": "Which pump feeds the north greenhouse?",
+   "values": [
+    "pump 1",
+    "pump 4",
+    "pump 6",
+    "pump 9"
+   ],
+   "say": [
+    "{v} feeds the north greenhouse",
+    "The north greenhouse gets its water from {v}"
+   ],
+   "it": "{v} feeds that one",
+   "deny": [
+    "{v} dried up for the north greenhouse",
+    "The north greenhouse was cut from {v}"
+   ],
+   "order": "Hook the north greenhouse up to {v}",
+   "copy": "pump 12"
+  },
+  {
+   "question": "Who chairs the Baltic committee?",
+   "values": [
+    "Agnes",
+    "Bruno",
+    "Celia",
+    "Dmitri"
+   ],
+   "say": [
+    "{v} chairs the Baltic committee",
+    "The Baltic committee has {v} in the chair"
+   ],
+   "it": "{v} chairs it",
+   "deny": [
+    "{v} stepped down from the Baltic committee",
+    "The Baltic committee voted {v} out"
+   ],
+   "order": "Ask {v} to chair the Baltic committee",
+   "copy": "Edda"
+  },
+  {
+   "question": "Where do the lost umbrellas go?",
+   "values": [
+    "the front desk",
+    "locker 7",
+    "the basement",
+    "room 20"
+   ],
+   "say": [
+    "Lost umbrellas go to {v}",
+    "We put lost umbrellas in {v}"
+   ],
+   "it": "they go to {v}",
+   "deny": [
+    "{v} refuses lost umbrellas",
+    "Lost umbrellas are banned from {v}"
+   ],
+   "order": "Lost umbrellas to {v}, thanks",
+   "copy": "the porch"
+  },
+  {
+   "question": "What language is the Kestrel manual in?",
+   "values": [
+    "Dutch",
+    "Finnish",
+    "Greek",
+    "Polish"
+   ],
+   "say": [
+    "The Kestrel manual is in {v}",
+    "The Kestrel manual is written in {v}"
+   ],
+   "it": "it's in {v}",
+   "deny": [
+    "The Kestrel manual dropped {v}",
+    "Nobody ever wrote the Kestrel manual in {v}"
+   ],
+   "order": "Print the Kestrel manual in {v}",
+   "copy": "Czech"
+  },
+  {
+   "question": "Which truck carries the Sunday milk?",
+   "values": [
+    "truck 3",
+    "truck 5",
+    "truck 8",
+    "the red van"
+   ],
+   "say": [
+    "{v} carries the Sunday milk",
+    "The Sunday milk travels on {v}"
+   ],
+   "it": "it travels on {v}",
+   "deny": [
+    "{v} broke down, so forget it for the Sunday milk",
+    "The Sunday milk switched away from {v}"
+   ],
+   "order": "Load the Sunday milk onto {v}",
+   "copy": "truck 14"
+  },
+  {
+   "question": "When does the Oslo call start?",
+   "values": [
+    "9:15",
+    "10:30",
+    "14:00",
+    "16:45"
+   ],
+   "say": [
+    "The Oslo call starts at {v}",
+    "The start of the Oslo call is {v}"
+   ],
+   "it": "it starts at {v}",
+   "deny": [
+    "The Oslo call never starts at {v} any longer",
+    "{v} is too early for the Oslo call"
+   ],
+   "order": "Dial into the Oslo call at {v}",
+   "copy": "18:20"
+  }
+ ],
+ "correct_both": [
+  "My bad, {B}. I typed {a} by accident.",
+  "{B}, so please delete {a}.",
+  "Turns out {a} was nonsense: {B}.",
+  "{a} -> replaced. {B}.",
+  "It was {a} once. {B}."
+ ],
+ "correct_new": [
+  "My bad, {B}.",
+  "Turns out {B}.",
+  "Fresh from the office: {B}.",
+  "Second attempt: {B}."
+ ],
+ "correct_it": [
+  "My bad, {Bit}.",
+  "Turns out {Bit}.",
+  "Second attempt, {Bit}.",
+  "Ah no, {Bit}."
+ ],
+ "guess": [
+  "{B}, from memory.",
+  "{B}, unless something changed.",
+  "It would make sense that {B}.",
+  "{B}, going by the timetable.",
+  "Kim reckons {B}.",
+  "A little bird told me: {B}.",
+  "{B}, though I never checked.",
+  "{B} I'm fairly sure.",
+  "In all likelihood {B}."
+ ],
+ "plan": [
+  "{B} once winter is over.",
+  "From 2028 {B}.",
+  "The board wants this: {B}.",
+  "{B}, starting whenever the paint dries."
+ ],
+ "ask": [
+  "Has it been settled that {B}?",
+  "Tell me if {B}.",
+  "{B}: true or false?"
+ ],
+ "until": [
+  "{A} just this once.",
+  "{A} for the length of the festival.",
+  "Exceptionally, {A}.",
+  "{A} as an experiment."
+ ],
+ "approve": [
+  "Aiden waved it through: box to {b}.",
+  "The box has clearance for {b}, signed Aiden.",
+  "You have my permission to bring the box to {b}."
+ ]
+}

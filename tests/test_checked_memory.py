@@ -220,6 +220,13 @@ def test_a_note_that_names_only_most_of_it_is_a_doubt_and_no_answer(store):
     assert cm.read_note("Stop the night bus at Elm Street.", "Where does the night bus stop?").orders
 
 
+def test_an_unknown_answer_that_looks_like_a_known_one(store):
+    store("Pump 1 feeds the north greenhouse.", 1)
+    store("Pump 12 feeds the north greenhouse.", 5)
+    question = "Which pump feeds the north greenhouse?"
+    assert cm.weigh(gm.standing(memory_path=store.path, now=NOW), question, ["pump 1", "pump 4"], now=NOW).answer is None
+
+
 def test_too_old_expired_and_unknown_are_not_answers(store):
     store("Ann Lee works in Oxford.", 1)
     assert store.ask(max_age=200 * DAY).answer == "Oxford"
