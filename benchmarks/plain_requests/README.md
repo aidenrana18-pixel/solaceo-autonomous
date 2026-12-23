@@ -12,7 +12,7 @@ parts joined by `;`:
 Written by Claude, not collected from users. Site: things red_box, blue_box, crate, parcel_1, parcel_2; places leeds, oxford,
 york; people Ann Lee, Bob Ray, Cara Diaz, Tom Lee, Mia Ray.
 
-`limits_dev.json` holds 314 requests with an order, a time, a condition or something forbidden, in three made-up workspaces
+`limits_dev.json` holds 416 requests with an order, a time, a condition or something forbidden, in three made-up workspaces
 (`scripts/eval_request_limits.py`). It was written while building, so it is a practice set and never evidence. For an independent
 test, see the request pairs of phase 2 of the ten-phase plan.
 

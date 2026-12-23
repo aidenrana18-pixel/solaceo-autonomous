@@ -9,6 +9,8 @@ There is no model here, only a grammar and the ``Vocabulary`` of one site. The a
   agent keeps to. Where it is not clear how far one reaches ("do A and B if C"), it asks;
 * all ways to read the sentence are tried. If two of them mean different work, it asks;
 * a name that fits several things or places is a question with its options, never a pick;
+* what cannot be read as it stands is tried once more with rarer ways to say things (``request_phrasings`` and the parts
+  marked ``wide``). What the first try understood is never changed by that;
 * what was passed over (a colour the site does not record, "from the desk") is listed in ``Reading.notes``.
 
 Rules are not taken from the request: it can ask for them to be checked, but only the caller supplies them.
@@ -26,6 +28,7 @@ from typing import Any
 from .campaign.kinship import RELATIONS
 from .joined_agent import Fact, JoinedAgent, Kin, Request, Result
 from .request_limits import ANY, Ban, Check, Spoken, Step, Unclear, When, spoken, window
+from .request_phrasings import reword
 
 MAX_CHARS = 1000
 MAX_READINGS = 400
@@ -256,6 +259,52 @@ _DONE_NOW = _set("is done|are done|is finished|are finished|is complete|are comp
                  "has been done|have been done|has been finished|are completed|is through|is out of the way|is behind you|is ready|has been completed")
 _ANYWAY = _set("in any case|either way|regardless|in either case|anyway|whatever it says|whatever the result|no matter which|no matter what it says|"
                "whichever it is|always|in both cases")
+# The wide pass: only for a request that could not be read without these.
+_WIDE_DUE = (*_DUE, *_set("|".join(f"{a} {b}" for a in ("must be", "has to be", "have to be", "needs to be", "need to be", "should be", "is to be", "being",
+             "") for b in ("over", "settled", "sorted", "through", "in", "there", "wrapped up", "ready", "done", "finished", "complete", "completed", "out",
+             "delivered", "on my desk", "in hand"))), *_set(
+             "can not wait past|can not be later than|must not slip past|no later than|just has to happen|only has to happen|just needs to happen|"
+             "just has to be done|only has to be done|just needs to be done"))
+_WIDE_FIRST = _set("the first thing you do|the first thing to do|the first thing|the first step|the first one|the first job|first in line|up first")
+_WIDE_LAST = _set("the last thing you do|the last thing to do|the last thing|the last step|the last one|the last job|at the tail end")
+_REVERSED = _set("in reverse|in reverse order|in the reverse order|in the opposite order|in opposite order|the other way round|the other way around|"
+                 "but the other way round|but the other way around|reverse this order|reverse that order|reverse the order|but in reverse|"
+                 "but in reverse order|but in the opposite order|in the reverse of that order")
+_SWAPPED = _set("swap the last two|switch the last two|swap the last two around|the last two swapped")
+_ACTUALLY = _set("- actually no ,|- actually ,|- actually|- no ,|actually no ,|actually ,|actually|no ,|sorry ,|- sorry ,|, but|but|or rather ,|- or rather ,")
+_KEEP_ORDER = (*_IN_ORDER, *_set("follow this order|follow that order|stick to this order|stick to that order|keep to this order|keep to that order|"
+               "keep this order|keep that order|in the order listed|in the order i listed them|in the listed order|that order matters|this order matters|"
+               "the order matters|order matters|one by one in this order|in just that order|in just this order"))
+_NO_RUSH = (*_set("|".join(f"{a} {b}" for a in ("the other", "the other one", "the others", "the rest", "the other two", "the other ones", "everything else")
+            for b in ("can follow", "can wait", "can come later", "can be done later", "can be later", "whenever", "whenever you like", "any time",
+                      "can be done any time", "can be in any order", "can come in any order", "can be done in any order", "in any order", "is not urgent",
+                      "are not urgent", "can follow later", "can happen later", "can happen whenever", "can happen any time", "has no deadline",
+                      "have no deadline", "has no rush", "when you can"))),
+            *_set("|".join(f"{a} {b}" for a in ("there is no rush for", "no rush for", "there is no hurry for", "no hurry for", "there is no rush on",
+                                                "no rush on", "there is no deadline for", "no deadline for", "there is no rush with", "take your time with")
+                           for b in ("the other", "the other one", "the others", "the rest", "the other two", "everything else"))))
+_BOTH_YOURS = _set("both are yours|both of them are yours|both are your job|both are your jobs|both are up to you|both are for you|both are on you|take care of both|"
+                   "take care of both of them|see to both|handle both|deal with both|do both|please do both|both are needed|both need doing|both are to be done|"
+                   "i need both|i need both of them|i want both|we need both|i am counting on you for both|i'm counting on you for both|"
+                   "i'm counting on you for the two of them|i am counting on you for the two of them|all are yours|all three are yours|take care of all three|"
+                   "take care of all of them|do all three|both jobs are yours|both tasks are yours|you are doing both|both fall to you")
+_YOURS = _set("is your job too|is your job as well|is also your job|is yours too|is yours as well|is up to you too|is on you too|is your task too|"
+              "is also yours|is also up to you|is for you too|is for you as well|is your job|is needed too|is needed as well|needs doing too|needs doing as well|is part of the job")
+_OFF = _set("|".join(f"{a} {b}" for a in ("is", "are") for b in (
+    "off the table", "out of bounds", "ruled out", "not an option", "not allowed", "forbidden", "out of the question", "prohibited", "a no - go", "no option",
+    "not permitted", "not acceptable", "banned", "not wanted", "off limits", "not on", "not to be used", "excluded", "unacceptable", "not okay", "not ok")))
+_STAY = _set("open|closed|running|plugged in|connected|in place|intact|locked|unlocked|private|available|online|on|off|up|as it is|as they are|frozen|sealed|"
+             "active|public|unlabelled|unlabeled|unsent|empty|full")
+_SPARED = _set("excepted|excluded|aside|not included|being the exception|being the only exception")
+_REASON_FOR = {"they", "he", "she", "it", "somebody", "someone", "people", "a", "an", "the"}
+_LIMITING = set((
+    "not no never none nothing only must should shall to need needs before after until till unless if when while once first last then and but or nor "
+    "except without wait stop also too please instead ask tell let allowed allow careful sure later earlier today tomorrow tonight now soon by again still yet "
+    "forbidden dangerous want wants because so do does don't you your").split())
+_SUBJECT = {"the", "my", "our", "his", "her", "their"}
+_WHO = {"i", "we", "they", "he", "she"}
+_NEEDS = _set("needs|need|wants|want|will need|will want|expects|expect|is expecting|are expecting|is waiting for|are waiting for|must have|has to have|"
+              "have to have|would like|asked for|has asked for|collects|collect|picks up|pick up|is counting on|are counting on")
 _ONE = ("it", "that", "this", "the item", "the object")
 _IS = {"it", "that", "everything", "what", "where", "who", "this", "there", "here", "all", "job", "work"}
 
@@ -358,6 +407,9 @@ class _Ref:
     others: bool = False  # "anything else"
     only: bool = False  # "only the crate"
     counted: bool = False  # "parcels 1 and 2": named one by one
+    short: bool = False  # "the wedding one": part of a name
+    which: str = ""  # "former", "latter", "other": one of the two that were named
+    ordered: bool = False  # "one by one: A, B, C"
 
 
 @dataclass(frozen=True)
@@ -378,12 +430,14 @@ class _Clause:
 
 
 _THEN = _Clause("then")
-_MARKS = {"then", "first", "stop", "if", "else", "time", "order", "only", "loose", "nothing", "early", "late", "so", "inorder", "also", "anyway"}
+_MARKS = {"then", "first", "stop", "if", "else", "time", "order", "only", "loose", "nothing", "early", "late", "so", "inorder", "also", "anyway",
+          "reversed", "swapped", "reason"}
 
 
 class _Ask(Exception):
-    def __init__(self, question: str, options: Iterable[str] = (), phrase: str = "", unfinished: bool = False) -> None:
+    def __init__(self, question: str, options: Iterable[str] = (), phrase: str = "", unfinished: bool = False, unknown: bool = False) -> None:
         super().__init__(question)
+        self.unknown = unknown  # words that mean nothing here
         self.unfinished = unfinished  # a reading that leaves something hanging gives way to one that does not
         self.question, self.options, self.phrase = question, tuple(options), phrase
 
@@ -441,8 +495,8 @@ class _Index:
 
 # --------------------------------------------------------------------------------------- the grammar
 class _Parser:
-    def __init__(self, text: str, vocab: Vocabulary) -> None:
-        self.toks, self.v = _tokens(text), vocab
+    def __init__(self, text: str, vocab: Vocabulary, wide: bool = False) -> None:
+        self.toks, self.v, self.wide = _tokens(text), vocab, wide
         self.seen: dict[Any, Found] = {}
         self.far = 0
         self.things, self.places = _Index(_heads(vocab) if vocab.acts else vocab.things), _Index(vocab.places)
@@ -463,6 +517,46 @@ class _Parser:
                 self.gauges[key] = (*self.gauges.get(key, ()), g)
         verbs = sorted({v.lower() for a in vocab.acts for v in a.verbs})
         self.act_verbs = {form: [(words, v) for v in verbs for words in _form(v, form)] for form in ("base", "ing", "done")}
+        self.due = _WIDE_DUE if wide else _DUE
+        self.first, self.last = (*_FIRST, *(_WIDE_FIRST if wide else ())), (*_LAST, *(_WIDE_LAST if wide else ()))
+        self.short = self.shorts() if wide else {}
+        self.said_gauges = dict(self.gauges)  # their own names only
+        if wide:
+            self.more_gauges()
+
+    def more_gauges(self) -> None:
+        """ "the ticket is open" for the state of the ticket, "50 photos" for the number of photos, "14 days left" for days left on it."""
+        states = {"state", "status", "result", "outcome", "condition", "availability", "approval", "check", "convergence"}
+        out: dict[tuple[str, ...], tuple[str, ...]] = {}
+        for key, names in self.gauges.items():
+            of = key.index("of") if "of" in key else 0
+            at = min((key.index(w) for w in ("of", "on", "in", "for", "since", "from") if w in key), default=0)
+            parts = [key[of + 1:]] if of and (key[of - 1] in states or key[:of] in (("number",), ("count",), ("amount",))) else []
+            parts += [key[:-1]] if len(key) > 1 and key[-1] in states | {"count"} else []
+            parts += [key[:at]] if at and key[:at] not in (("number",), ("count",), ("amount",)) and key[at - 1] not in states else []
+            for part in parts:
+                part = part[1:] if part[:1] == ("the",) else part
+                if part and part not in self.gauges and not any(part == w for form in self.act_verbs.values() for w, _ in form):
+                    out[part] = tuple(dict.fromkeys((*out.get(part, ()), *names)))
+        self.gauges |= out
+
+    def shorts(self) -> dict[tuple[str, ...], tuple[str, ...]]:
+        """Parts of names: "the wedding (one)" for the wedding album. A word that already means something else here is left out."""
+        taken = {w for form in self.act_verbs.values() for words, _ in form for w in words} | {w for k in self.kinds for w in k}
+        taken |= {w for a in self.v.acts for m in a.means for w in _bare(m).split()} | {"of", "the", "a", "an", "and", "to", "for", "in", "on", "'s", "with", "from"}
+        out: dict[tuple[str, ...], tuple[str, ...]] = {}
+        for obj, wordings in self.v.things.items():
+            for wording in wordings:
+                words = [t.low for t in _tokens(_bare(wording))]
+                for i in range(len(words)):
+                    for j in range(i + 1, len(words) + 1):
+                        part = tuple(words[i:j])
+                        if j - i == len(words) or part[0] in taken or part[-1] in taken or not re.search(r"[a-z]{2}", part[-1]):
+                            continue
+                        for key in {part, *((*part[:-1], p) for p in _plural(part[-1]))}:
+                            if key not in self.things.rows and obj not in out.get(key, ()):
+                                out[key] = (*out.get(key, ()), obj)
+        return out
 
     # -- small pieces: each returns every way to read what starts at i, as (value, next position)
     def low(self, i: int) -> str:
@@ -610,6 +704,10 @@ class _Parser:
                 if got is None:
                     continue
                 key, end = got
+                if self.wide and all(p for _, _, p in self.things.rows[key]) and key in self.kinds:
+                    continue  # "the bookings" are all of them, also the one that is only called "the bus"
+                if self.wide and self.low(end) == "one":
+                    end += 1
                 fits, plural, extra = self.things.fits(key, looks)
                 wanted = count if count is not None else "all" if plural else 1
                 notes = tuple(f"the site does not record \"{w}\"" for w in extra)
@@ -625,16 +723,50 @@ class _Parser:
                 for end in self.one(j, (words,)):
                     yield from self._after_thing(_Ref(self.words(i, end), members, "all" if words[-1].endswith("s") or self.low(i) in (
                         "every", "each") else 1), i, end, ())
+        if self.wide:
+            yield from self.wide_thing(i)
         for j in self.one(i, _set("only|nothing but|just")):
             for ref, end in self.thing(j):
                 yield _with(ref, only=True), end
         yield from self.numbered(i)
 
+    def wide_thing(self, i: int) -> Iterable[tuple[_Ref, int]]:
+        for j in self.one(i, _set("the former|the former one|the first one|the latter|the latter one|the second one|the other|the other one")):
+            word = self.low(i + 1)
+            yield _Ref(self.words(i, j), which={"first": "former", "second": "latter"}.get(word, word)), j
+        for j in self.maybe(i, _set("the|this|that|my|our|both the|both")):
+            for n in range(6, 0, -1):  # the longest part of a name
+                key = tuple(t.low for t in self.toks[j:j + n])
+                if len(key) == n and key in self.short and not self.things.at(self.toks, j):
+                    for end in self.maybe(j + n, _set("one|ones")):
+                        if end > j + n or key[-1] not in _LOOKS:
+                            yield from self._after_thing(_Ref(self.words(i, end), self.short[key], short=True), i, end, ())
+                    break
+        for j in self.maybe(i, _set("all|the|both|all the|all of the|these")):  # "all three groups", and what they are
+            number = _NUMBERS.get(self.low(j), 0)
+            at = j + 1 if number else j
+            for members, k in [(m, e) for w, m in self.kinds.items() for e in self.one(at, (w,))]:
+                if number and number != len(members):
+                    continue
+                if number:
+                    yield from self._after_thing(_Ref(self.words(i, k), members, "all"), i, k, ())
+                for m in self.maybe(k, _set("one by one|one at a time|one after the other|one after another|in this order|in that order|in order|, please")):
+                    for c in self.one(m, _set(":|-|,")) if self.low(m) != "," or number else []:
+                        for refs, end in self.things_list(c):
+                            named = [tuple(f for f in r.fits if f in members) for r in refs]
+                            if len(refs) < 2 or any(len(f) != 1 or r.pronoun or r.notes or r.minus for f, r in zip(named, refs, strict=True)) \
+                                    or len(set(named)) < len(named) or number and len(named) != number:
+                                continue
+                            ref = _Ref(self.words(i, end), tuple(f[0] for f in named), "all", counted=True, ordered=m > k and self.low(k) != ",")
+                            for last in self.maybe(end, _set("-")):
+                                yield ref, last
+
     @_memo
     def spared(self, i: int) -> Iterable[tuple[Any, int]]:
         """ "everything except the crate" """
         for j in self.one(i, _set("except|except for|, except|, except for|but|other than|apart from|excluding|besides|"
-                                  "with the exception of|, with the exception of|, other than|, apart from|, excluding|, besides|, but")):
+                                  "with the exception of|, with the exception of|, other than|, apart from|, excluding|, besides|, but" + (
+                                      "|save for|, save for|bar|leaving out|, leaving out|minus|aside from|, aside from|not counting|, not counting" if self.wide else ""))):
             yield from self.things_list(j)
 
     def _after_thing(self, ref: _Ref, i: int, j: int, _: tuple) -> Iterable[tuple[_Ref, int]]:
@@ -894,6 +1026,8 @@ class _Parser:
             yield from self.overall(i)
             yield from self.relations(i)
             yield from self.looks(i)
+            if self.wide:
+                yield from self.remarks(i)
             for j in [e for k in self.maybe(i, _set("i need|i want|do|we need|please do|get|i would like")) for e in self.one(k, _set(
                     "both|all of it|both of them|all of them|all three|all of this|both of these|it all|both things|everything|all of these|both jobs|all of that"))]:
                 for end in self.maybe(j, _set("done|must be done|have to be done|need to be done|should be done|to be done|finished|to happen|are needed|"
@@ -908,7 +1042,8 @@ class _Parser:
             for k in self.maybe(j, _DONE_WHAT):
                 for m in self.maybe(k, _set("is|are|has|have|has been|have been|is all|are all|have all")):
                     for end in self.one(m, _DONE):
-                        yield None, end
+                        if self.low(end) not in ("is", "are"):  # "whenever there are more than five"
+                            yield None, end
         for j in self.one(i, _set("afterwards|afterward|after|at the end|when done|at the very end|when finished")):
             yield None, j
 
@@ -994,7 +1129,13 @@ class _Parser:
                         if late and not things:
                             continue
                         for means, end in self.by_means(m):
-                            yield (_Clause("act", things, means, verb),), end
+                            value = (_Clause("act", things, means, verb), *((_Clause("order"),) if any(t.ordered for t in things) else ()))
+                            yield value, end
+                            for n in self.one(end, _set(", then|then|and then|, and then|followed by|, followed by|and after that|, and after that")) if (
+                                    self.wide and things) else []:  # "run the coarse one, then the fine one"
+                                for more, last in self.things_list(n):
+                                    if not any(t.pronoun for t in more):
+                                        yield (*value, _THEN, _Clause("act", more, text=verb)), last
         if form != "base":
             for name, wordings in self.v.outcomes.items():
                 for end in self.one(i, {f for w in wordings for f in _form(w, form)}):
@@ -1015,6 +1156,23 @@ class _Parser:
                         for m in self.one(k, (words,)):
                             for means, end in self.by_means(m):
                                 yield (_Clause("act", things, means, verb),), end
+                                for n in self.one(end, _set("and|, and|,")) if self.wide and start > i else []:
+                                    for more, last in self.want_more(n):
+                                        yield (_Clause("act", things, means, verb), *more), last
+                for k in self.one(j, _set("needs|need|wants|could do with")) if self.wide else []:  # "the bug needs fixing"
+                    for words, verb in self.act_verbs["ing"]:
+                        for m in self.one(k, (words,)):
+                            yield (_Clause("act", things, text=verb),), m
+
+    def want_more(self, i: int) -> Iterable[tuple[tuple[_Clause, ...], int]]:
+        """The second half of "I want the album copied and the trash emptied"."""
+        for things, j in self.things_list(i):
+            for words, verb in self.act_verbs["done"]:
+                for k in self.one(j, (words,)):
+                    yield (_Clause("act", things, text=verb),), k
+                    for n in self.one(k, _set("and|, and|,")):
+                        for more, end in self.want_more(n):
+                            yield (_Clause("act", things, text=verb), *more), end
 
     @_memo
     def by_means(self, i: int) -> Iterable[tuple[Any, int]]:
@@ -1043,9 +1201,13 @@ class _Parser:
         for things, j in self.things_list(i):
             if not any(t.pronoun for t in things):
                 yield (_Clause("about", things),), j
-            for k in self.one(j, _set("is|are|has been|have been|gets|get|is being|was|were")):
+            for k in self.one(j, _set("is|are|has been|have been|gets|get|is being|was|were" + (
+                    "|is to be|are to be|must be|has to be|have to be|should be|needs to be|need to be|will be|being" if self.wide else ""))):
                 for words, verb in self.act_verbs["done"]:
-                    for end in self.one(k, (words,)):
+                    for end in self.one(k, (words, words[:1]) if self.wide else (words,)):  # "write it down": "is written"
+                        yield (_Clause("act", things, text=verb),), end
+                for words, verb in self.act_verbs["base"] if self.wide else ():  # "until the trash is empty"
+                    for end in self.one(k, (words,) if words in (("empty",), ("clean",), ("open",), ("complete",), ("dry",), ("cool",), ("warm",)) else ()):
                         yield (_Clause("act", things, text=verb),), end
         for j in self.maybe(i, _set("the|that|this|a|an|your|our")):
             for words, verb in self.nouns():
@@ -1067,6 +1229,10 @@ class _Parser:
             words = verb.split()
             forms = {("".join(words),), tuple(words), *_form(verb, "ing"), *((w,) for w in (words[0] + "ment", words[0] + "al") if len(words) == 1),
                      *((re.sub(r"e$", "", words[0]) + end,) for end in ("ion", "ation", "ition") if len(words) == 1)}
+            if self.wide and len(words) == 1:  # "registration", "the scores", "the analysis"
+                forms |= {(w,) for w in _plural(words[0])} | {(re.sub(r"er$", "r", words[0]) + "ation",), (re.sub(r"y$", "", words[0]) + "ication",),
+                                                             (re.sub(r"yse$|yze$", "ysis", words[0]),), (re.sub(r"ize$|ise$", "isation", words[0]),),
+                                                             (re.sub(r"ize$|ise$", "ization", words[0]),), (re.sub(r"e$", "", words[0]) + "ure",)}
             out += [(f, verb) for f in sorted(forms)]
         return out
 
@@ -1086,19 +1252,26 @@ class _Parser:
         subjects = list(self.refs_list(i))
         for ref, j in subjects:
             for c in self.maybe(j, _set(",")):
-                for d in self.one(c, _DUE):
+                for d in self.due_for(c):
                     for said, end in self.times(d):
                         yield tuple(_Clause("relation", text="time", refs=(ref,), said=replace(x, mode="by") if x.mode == "on" and d > c else x)
                                     for x in said), end
-                    for said, end in self.until(d, "by") if self.low(d - 1) == "than" else ():
+                    for said, end in self.until(d, "by") if self.low(d - 1) in ("than", "past") else ():
                         yield (_Clause("relation", text="time", refs=(ref,), said=said),), end
+            for value, end in self.wide_relations(j, lambda op, *refs, subject=ref: about(op, *(r or subject for r in refs))) if self.wide and self.low(j) == "with" else []:
+                yield value, end
             for m in self.one(j, _COMES):
-                for h in self.one(m, _HAPPEN):
-                    for end in self.one(h, _FIRST):
+                for end in self.one(m, _set("come second|comes second|goes second|go second|is second")) if self.wide else []:
+                    yield about("second", ref), end
+                for k in self.one(m, _set("precede|precedes")) if self.wide else []:
+                    for other, end in self.refs_list(k):
+                        yield about("before", ref, other), end
+                for h in self.one(m, _HAPPEN + _set("being") if self.wide else _HAPPEN):
+                    for end in self.one(h, self.first):
                         yield about("first", ref), end
-                    for end in self.one(h, _LAST):
+                    for end in self.one(h, self.last):
                         yield about("last", ref), end
-                    for op, table in (("before", _set("before|ahead of|prior to|earlier than")),
+                    for op, table in (("before", _set("before|ahead of|prior to|earlier than|in advance of")),
                                       ("after", _set("after|only after|once|only once|when|not until|not before|later than|until after"))):
                         for k in self.one(h, table):
                             for other, end in self.refs_list(k):
@@ -1118,20 +1291,28 @@ class _Parser:
                     yield about(op, ref), end
         for j in self.one(i, _set("leave|save|keep|do|hold|put|take|leaving|saving|keeping|doing|with|and with|deal with|get|see to|handle|tackle|have")):
             for ref, k in self.refs_list(j):
-                for end in self.one(k, _FIRST):
+                for end in self.one(k, self.first):
                     yield about("first", ref), end
-                for end in self.one(k, _LAST):
+                for end in self.one(k, self.last):
                     yield about("last", ref), end
                 for op, table in (("before", _set("before|ahead of")), ("after", _set("after|only after"))):
                     for m in self.one(k, table):
                         for other, end in self.refs_list(m):
                             yield about(op, ref, other), end
+        for j in self.one(i, _set("i would like|we would like|i want|we want|i need|we need")) if self.wide else []:  # "I need the fine run and the coarse run"
+            for ref, end in self.refs_list(j):
+                if all(c.kind == "about" and c.text and c.things for c in ref):
+                    yield tuple(_Clause("act", c.things, text=c.text) for c in ref), end
         for j in self.one(i, _set("have|get|finish|i need|we need|i want|we want|i would like|be done with|complete|with|make sure|please have|i must have|"
-                                  "make sure that|see to it that|be finished with|do")):
+                                  "make sure that|see to it that|be finished with|do" + ("|making sure|making sure that|ensure|ensuring|ensuring that|and have|having|i must have|"
+                                                                                         "we would like|please get" if self.wide else ""))):
             for ref, k in self.refs_list(j):
-                for d in self.one(k, _DUE):
+                for d in self.due_for(k):
                     for said, end in self.times(d):
-                        yield tuple(_Clause("relation", text="time", refs=(ref,), said=x) for x in said), end
+                        yield tuple(_Clause("relation", text="time", refs=(ref,), said=replace(x, mode="by") if self.wide and x.mode == "on" else x)
+                                    for x in said), end
+        if self.wide:
+            yield from self.wide_relations(i, about)
         for j in self.one(i, _set("the deadline for|the time limit for|the cut off for")):
             for ref, k in self.refs_list(j):
                 for d in self.one(k, _set("is")):
@@ -1139,6 +1320,58 @@ class _Parser:
                         yield tuple(_Clause("relation", text="time", refs=(ref,), said=replace(x, mode="by") if x.mode == "on" else x) for x in said), end
                     for said, end in self.until(d, "by"):
                         yield (_Clause("relation", text="time", refs=(ref,), said=said),), end
+
+    def due_for(self, i: int) -> list[int]:
+        """ "must be ready", also "must be ready for the meeting (at ten)"."""
+        out = self.one(i, self.due)
+        for j in [k for d in out if d > i and self.wide for k in self.one(d, _set("for the|for my|for our|for a|for her|for his|for their|when the"))]:
+            out += [n for n in range(j + 1, j + 5) if self.low(n) in ("at", "by", "before", "tomorrow", "today") and all(
+                re.fullmatch(r"[a-z]+|-", self.low(k)) and self.low(k) not in ("and", "or", "not", "but") for k in range(j, n))]
+        return out
+
+    def wide_relations(self, i: int, about: Callable[..., tuple[_Clause, ...]]) -> Iterable[tuple[Any, int]]:
+        for j in self.one(i, _set("hold off on|hold off with|hold off|wait with|leave|leaving|hold|holding|save|saving|keep|keeping|postpone|delay|do not start on")):
+            for ref, k in self.refs_list(j):  # "leaving the codebook until the scoring is out of the way"
+                for m in self.one(k, _set("until|till|until after|for after")):
+                    for other, n in self.refs_list(m):
+                        for end in self.maybe(n, (*_DONE_NOW, *_set("is there|are there|is in|is in place"))):
+                            yield about("after", ref, other), end
+        for j in self.one(i, _set("do that|do it|do this|do that one|do so|that one|that")):  # "lock it, but do that before the totals are done"
+            for op, words in (("before", "before|ahead of"), ("after", "after|only after|only once|once")):
+                for k in self.one(j, _set(words)):
+                    for other, n in self.refs_list(k):
+                        for end in self.maybe(n, _DONE_NOW):
+                            yield about(op, (), other), end
+        for j in self.one(i, _set("with")):  # "with the run behind you"
+            for ref, k in self.refs_list(j):
+                for end in self.one(k, _set("behind you|out of the way|already done|already finished|done|finished")):
+                    yield about("after", (), ref), end
+        subject = i + 1 if self.low(i) in _WHO else i  # "the board needs the scores by noon"
+        ends = [subject] if subject > i else [i + n for n in (2, 3)] if self.low(i) in _SUBJECT else [i + 1] if i < len(self.toks) and self.toks[i].raw[:1].isupper() else []
+        for j in ends:
+            for k in self.one(j, _NEEDS):
+                for ref, m in self.refs_list(k):
+                    for d in self.maybe(m, self.due):
+                        for said, end in self.times(d):
+                            yield tuple(_Clause("relation", text="time", refs=(ref,), said=replace(x, mode="by") if x.mode == "on" else x) for x in said), end
+
+    @_memo
+    def remarks(self, i: int) -> Iterable[tuple[Any, int]]:
+        """What is said about the work as a whole: "both are yours", "swap the last two", "the rest can follow"."""
+        for end in self.one(i, _BOTH_YOURS):
+            yield (_Clause("both"),), end
+        for ref, j in self.ref(i):
+            for end in self.one(j, _YOURS):
+                yield (*ref, _Clause("both")) if ref[0].kind == "act" else (_Clause("both"),), end
+        for end in self.one(i, _NO_RUSH):
+            yield (_Clause("loose", text="other"),), end
+        for j in self.maybe(i, _ACTUALLY):
+            for end in self.one(j, _REVERSED):
+                yield (_Clause("reversed"),), end
+            for end in self.one(j, _SWAPPED):
+                yield (_Clause("swapped"),), end
+            for end in self.one(j, _KEEP_ORDER):
+                yield (_Clause("order"),), end
 
     def until(self, i: int, mode: str) -> list[tuple[Spoken, int]]:
         """A bare time ("5 pm"), read as if ``mode`` stood before it."""
@@ -1151,7 +1384,7 @@ class _Parser:
         """ "Look at the test result", "check whether the tests passed": what the next "if" is about."""
         for j in self.one(i, _set("look at|check|read|see|look up|have a look at|take a look at|find out|consult|check on|look over|go and look at|get")):
             for d in self.maybe(j, _set("the|its|our|your|what the|what")):
-                for names, k in self.gauge_name(d):
+                for names, k in [g for g in self.gauge_name(d) if tuple(t.low for t in self.toks[d:g[1]]) in self.said_gauges]:
                     for end in self.maybe(k, _set("says|shows|is|reads|say|show|are")):
                         yield (_Clause("look", text=names[0]),) if len(names) == 1 else (_Clause("look"),), end
             for k in self.one(j, _set("whether|if")):
@@ -1227,11 +1460,19 @@ class _Parser:
 
     def gauge(self, i: int) -> Iterable[tuple[Any, int]]:
         """ "the tests pass", "the load is above 80%", "there are no more than 3 errors" """
-        named = [e for j in self.maybe(i, _set("the|all the|all|all of the|any of the|our|your|my|both|its|their")) for e in self.gauge_name(j)]
+        named = [e for j in self.maybe(i, _set("the|all the|all|all of the|any of the|our|your|my|both|its|their" + (
+            "|a|an" if self.wide else ""))) for e in self.gauge_name(j)]
         named += [((), j) for j in self.one(i, _set("it|they|that|this|the result|the results"))]
+        be = _BE
+        if self.wide:
+            named = [(n, e) for n, j in named for e in self.maybe(j, _set("there|then"))]
+            named += [(n, e) for v in self.one(i, _set("is|are|was|were|does|do|did|has|have")) for d in self.maybe(v, _set("the|all the|all|our|your|my"))
+                      for n, e in self.gauge_name(d)]  # "is the ticket open"
+            be = (*be, *_set("end up|ends up|ended up|ends up with|end up with|came out|come out|came back|comes back with|came back with|came in|comes in|is at|"
+                             "are at|sits at|is still|has been|have been|turned out|hits|reaches|showed|said|has ended up|"))
         for names, j in named:
             fits = names or tuple(self.v.gauges)
-            for k in self.maybe(j, _BE):
+            for k in sorted(set(self.maybe(j, be))):
                 for m, holds in [(k, True), *((x, False) for x in self.one(k, _set("not|do not|does not|did not|is not|are not")))]:
                     for n in self.maybe(m, _set("still|already|currently|now|all|back|showing|reading|at|a|an|the|as|come back")):
                         for value, end in self.shown(n, fits):
@@ -1241,10 +1482,19 @@ class _Parser:
                                 yield ("gauge", names, value, holds), end
                 for value, end in self.number(k, fits) if k == j and names else []:
                     yield ("gauge", names, value, True), end
-        for j in self.one(i, _set("there is|there are|we have|you see|you find|it shows|")):
+        for j in self.one(i, _set("there is|there are|we have|you see|you find|it shows|" + ("|it has|they have|we get" if self.wide else ""))):
             for value, m in self.number(j, tuple(self.v.gauges)):
                 for names, end in [e for k in self.maybe(m, _set("of|of the")) for e in self.gauge_name(k)]:
                     yield ("gauge", names, value, True), end
+        if self.wide:
+            for j in self.one(i, _set("there is|there are|we have|we get|you get|you see|you find|it shows|it has|they have|it is|we are at|you have|it gets|")):
+                for g, gauge in self.v.gauges.items():  # "more than 400 rows per second": the unit says which one
+                    plain = {e for _, e in self.number(j, ())}
+                    for value, end in self.number(j, (g,)) if gauge.unit else []:
+                        if end not in plain and sum(x.unit == gauge.unit for x in self.v.gauges.values()) == 1:
+                            yield ("gauge", (g,), value, True), end
+            for value, end in self.number(i, ()):  # "...; 20 or fewer"
+                yield ("gauge", (), value, True), end
         for j in self.one(i, _set("there are no|there is no|there are not any")):
             for names, end in self.gauge_name(j):
                 yield ("gauge", names, ("is", "0"), True), end
@@ -1298,6 +1548,8 @@ class _Parser:
     def ifs(self, i: int, lead: bool) -> Iterable[tuple[Any, int]]:
         for table, holds, wait in ((_IF, True, False), (_UNLESS, False, False), (_WAIT, True, True)):
             for j in self.one(i, table):
+                if self.wide:
+                    j = max(self.maybe(j, _set("you see that|you have seen that|you find that|it turns out that|it turns out")))
                 found = [(c, e) for c, e in self.tests(j) if not (wait and any(x[0] == "did" for x in c))]
                 if wait and self.time(i):  # "once it is there" only means "then"
                     continue
@@ -1470,6 +1722,11 @@ class _Parser:
                                       "is to stay|are to stay|must be left|should be left")):
                 for end in self.one(k, _STILL):
                     yield (_Clause("ban", things, text="touch"),), end
+            for end in (*self.one(j, _SPARED), *self.one(j, _OFF)) if self.wide else ():
+                yield (_Clause("ban", things, text="same" if self.low(end - 1) in ("excepted", "excluded", "aside", "included", "exception") else "touch"),), end
+            for k in self.one(j, _set("stays|stay|must stay|should stay|has to stay|is to stay|remains|must remain")) if self.wide else ():
+                for end in self.one(k, _STAY):
+                    yield (_Clause("ban", things, text="touch"),), end
             for end in self.one(j, _set("is off limits|are off limits|is not to be touched")):
                 yield (_Clause("ban", things, text="touch"),), end
         for j in self.one(i, _set("leave|keep|leaving|keeping")):
@@ -1480,6 +1737,26 @@ class _Parser:
             for things, k in self.things_list(j):
                 for end in self.one(k, tuple(("left", *w) for w in _OUT) if self.low(j - 1) == "with" else _OUT):
                     yield (_Clause("ban", things, text="same"),), end
+        if self.wide:
+            for means, j in self.means(i):
+                for end in self.one(j, _OFF):
+                    yield (_Clause("ban", place=means, text="means"),), end
+            for found, j in self.banned(i, "ing"):
+                for end in self.one(j, _OFF):
+                    yield found, end
+            for j in self.one(i, _set("keep|keeping|leave|leaving|have")):
+                for things, k in self.spared_things(j):
+                    for end in self.one(k, _STAY):
+                        yield (_Clause("ban", things, text="touch"),), end
+            for j in self.one(i, _set("with")):
+                for things, k in self.spared_things(j):
+                    for end in self.one(k, _set("left alone|left as it is|left as they are|left untouched|untouched|unchanged|left in place|left out of it|kept as they are")):
+                        yield (_Clause("ban", things, text="touch"),), end
+            for j in self.one(i, _set("i do not want|we do not want|i would not want|we do not need|nobody wants|i do not need|i would hate to see")):
+                for things, k in self.spared_things(j):
+                    for m in self.maybe(k, _set("to be|to get|getting|being")):
+                        for found, end in self.banned(m, "done"):
+                            yield tuple(replace(b, things=things) for b in found), end
         for j in self.one(i, _set("leave out|skip|omit|leaving out|skipping|omitting|ignore|minus|excluding|pass over|spare")):
             for things, end in self.things_list(j):
                 yield (_Clause("ban", things, text="same"),), end
@@ -1506,7 +1783,8 @@ class _Parser:
                 for g in self.one(k, _set("go|end up|be")):
                     for place, end in self.destination(g):
                         yield (_Clause("ban", things, place, "move"),), end
-        for j in self.one(i, _set("not|and not|but not|, not|, but not|and definitely not|rather than|instead of")):  # "..., not the crate"
+        for j in self.one(i, _set("not|and not|but not|, not|, but not|and definitely not|rather than|instead of" + (
+                "|just not|only not|, just not|, only not|but just not|certainly not|so not|so no|no" if self.wide else ""))):  # "..., not the crate"
             if i == 0 or self.low(i - 1) in (".", "!", ";"):
                 continue
             for things, end in self.things_list(j):
@@ -1529,6 +1807,9 @@ class _Parser:
                     for value, j in self.clause(start, "ing"):
                         if value[0].kind != "ban":
                             yield from self.rest(j, value)
+            if self.wide and marks and marks[-1].kind == "else":  # "..., or else the warm sample"
+                for things, j in self.things_list(at):
+                    yield from self.rest(j, (*now, _Clause("same", things)))
             if marks and marks[-1].kind in ("if", "else", "so"):
                 for j in self.one(at, _NOTHING):
                     yield from self.rest(j, (*now, _Clause("nothing")))
@@ -1581,7 +1862,26 @@ class _Parser:
                 for end in self.maybe(k, _DONE_NOW):
                     yield value, end
 
-    def trailing(self, i: int) -> Iterable[tuple[tuple[_Clause, ...], int]]:
+    def reason(self, i: int) -> list[int]:
+        """Why a limit was given: "all but the west one, a customer is using it". Only if it says nothing about the work."""
+        starts = self.one(i, _set("because|since|as")) or [i]
+        said = {t.low for t in self.toks}
+        names = {w for ix in (self.things, self.places) for k in ix.rows for w in k} | {w for t in (self.kinds, self.gauges, self.short) for k in t for w in k}
+        names |= {w for form in self.act_verbs.values() for words, _ in form for w in words} | {w for a in self.v.acts for m in a.means for w in _bare(m).split()}
+        out = []
+        for j in starts if said else []:
+            if self.low(j) not in _REASON_FOR:
+                continue
+            end = j
+            while end < len(self.toks) and self.low(end) not in {*".;,!", ""}:
+                end += 1
+            words = [t.low for t in self.toks[j:end]]
+            if 3 <= len(words) <= 9 and self.low(end) in {*".;!", ""} and not (names - {"the", "a", "of", "in", "on", "it"} | _LIMITING) & set(words) \
+                    and not any(re.search(r"\d", w) for w in words):
+                out.append(end)
+        return out
+
+    def trailing(self, i: int, done: tuple[_Clause, ...] = ()) -> Iterable[tuple[tuple[_Clause, ...], int]]:
         """What can stand after the work it belongs to."""
         for j in self.maybe(i, _set(",|but|, but|and|, and")):
             plain = self.low(j - 1) != "and" or j == i
@@ -1589,10 +1889,13 @@ class _Parser:
                 yield tuple(_Clause("time", said=x) for x in said), k
             for clause, k in self.ifs(j, False) if plain else []:
                 yield (clause,), k
+            if self.wide and any(c.kind in ("ban", "relation", "time") or any(t.minus for t in c.things) for c in done):
+                for k in self.reason(j if j > i else i + 1) if self.low(i) in (",", ";", "-") else []:
+                    yield (_Clause("reason", text=self.words(j if j > i else i + 1, k)),), k
             if plain:
                 for value, k in self.doing(j, "after|once|only after|but only after"):
                     yield tuple(replace(c, shift=-1) for c in value), k
-                for value, k in self.doing(j, "before"):
+                for value, k in self.doing(j, "before|ahead of|prior to|in advance of" if self.wide else "before"):
                     yield (_THEN, *value), k
                 for op, words in (("after", "after|once|only after|only once|when|as soon as|not until|not before|until after|but only after|but only once|but not until|but not before"), ("before", "before|ahead of")):
                     for value, k in self.spoken_of(j, words):
@@ -1601,9 +1904,28 @@ class _Parser:
                     yield (_Clause("order"),), k
                 for k in self.one(j, _NO_ORDER):
                     yield (_Clause("loose"),), k
-                for k in self.one(j, _FIRST):
+                if self.wide:
+                    yield from self.remarks(j)
+                    for k in self.one(j, _set("which|and that|and it|and this")):
+                        for d in self.one(k, self.due):
+                            for said, end in self.times(d) if d > k else ():
+                                yield tuple(_Clause("relation", text="time", refs=((),), said=replace(x, mode="by") if x.mode == "on" else x) for x in said), end
+                    for _, k in self.time(j):  # "restart the runner when that is done"
+                        yield (_Clause("late"),), k
+                    for k in self.one(j, _set("once you have it|once you have them|when you have it|when you have them|after that|later|and that last")):
+                        yield (_Clause("late"),), k
+                    for k in self.one(j, _set("that can be after lunch|that can wait|that one can wait|that can come later|that is not urgent|that one is not urgent|"
+                                              "that can follow|that can be later|that has no rush")):
+                        yield (_Clause("loose"),), k
+                    for op, words in (("before", "before|ahead of"), ("after", "after|once you have done")):
+                        for m in self.one(j, _set(words)):
+                            for k in self.one(m, _set("both|both of them|both of those|either|either of them|either of those|the two of them|all of that|all of those")):
+                                yield (_Clause("early" if op == "before" else "late"),), k
+                    for k in self.one(j, _set("in between|between the two|between those two|between them")):
+                        yield (_Clause("between"),), k
+                for k in self.one(j, self.first):
                     yield (_Clause("early"),), k
-                for k in self.one(j, _LAST):
+                for k in self.one(j, self.last):
                     yield (_Clause("late"),), k
             for value, k in self.relations(j) if j > i or self.low(i) in ("starting", "finishing", "ending", "beginning", "leaving", "with", "saving") else []:
                 if plain or self.low(j) in ("start", "finish", "end", "begin", "leave", "do", "save"):
@@ -1625,12 +1947,16 @@ class _Parser:
         if done[-1].kind == "message":
             for value, j in self.doing(i, "after|once|when|as soon as"):
                 yield from self.rest(j, done + tuple(replace(c, shift=-1) for c in value))
+        if done[-1].kind == "ban" and self.wide:
+            for value, j in self.trailing(i, done):
+                if value[0].kind == "reason":
+                    yield from self.rest(j, done + value)
         if done[-1].kind not in ("ban", "nothing", "rules"):
-            for value, j in self.trailing(i):
+            for value, j in self.trailing(i, done):
                 for end in self.ending(j):
                     yield from self.rest(end, done + value)
         starts = set()
-        for j in {k for p in (",", ".", ";", "!") for k in self.one(i, ((p,),))} | {i}:
+        for j in {k for p in (",", ".", ";", "!", *(("?", "-", ":") if self.wide else ())) for k in self.one(i, ((p,),))} | {i}:
             starts |= {j} if j > i else set()
             for k in self.one(j, _JOIN):
                 if done[-1].kind == "both" and self.low(k - 1) == "but":
@@ -1645,7 +1971,7 @@ class _Parser:
                 yield from self.rest(end, done + value)
         for j in starts:
             between = {t.low for t in self.toks[i:j]}
-            marks = ((_Clause("stop"),) if between & set(".!;?") else ()) + ((_THEN,) if between & _ORDERED else ())
+            marks = ((_Clause("stop"),) if between & set(".!;?-:") else ()) + ((_THEN,) if between & _ORDERED else ())
             marks += (_Clause("also"),) if "also" in between else ()
             yield from self.readings(j, done + marks)
 
@@ -1670,6 +1996,7 @@ class _Event:
     timed: bool = False
     asked_if: bool = False  # has a condition of its own
     extra: bool = False  # "also", "too": it stands by itself
+    loose: bool = False  # its place in the order is given apart, not by "then"
     whole: bool = False  # said of a whole kind of things, so single ones can still be taken out
 
     def excludes(self, other: _Event) -> bool:
@@ -1700,12 +2027,20 @@ class _Meaning:
         self.relations: list[tuple[_Clause, tuple[list[_Ask | tuple[str, ...]], ...], int, int]] = []
         self.last_gauge = ""
         self.each = False  # "each sample": "it" is any of them
+        self.recent: tuple[str, ...] = ()  # the things named last
+        self.ruled_out: tuple[str, ...] = ()  # the things that the ban just before is about
 
     def alike(self, objects: Iterable[str]) -> bool:
         return self.v.any_copy and len({tuple(self.v.things[o]) for o in objects}) == 1
 
     def pick(self, ref: _Ref) -> tuple[str, ...]:
         self.notes += ref.notes
+        if ref.which:
+            two = list(dict.fromkeys(o for e in self.events for a in e.atoms for o in sorted(self.about(a)) if o))
+            if len(two) != 2 or ref.which == "other" and (len(self.recent) != 1 or self.recent[0] not in two):
+                raise _Ask(f'Which one is "{ref.phrase}"?', two, ref.phrase)
+            self.recent = (two[0] if ref.which == "former" else two[1] if ref.which == "latter" else two[self.recent[0] == two[0]],)
+            return self.recent
         if ref.carried:
             raise _Ask(f'"{ref.phrase} {ref.carried}": should only {ref.phrase} be moved, or both together?')
         if ref.pronoun:
@@ -1731,7 +2066,7 @@ class _Meaning:
             fits = tuple(o for o in fits if self.v.things[o] == self.v.things[answer])
         if not fits:
             raise _Ask(f'I know of no "{ref.phrase}" here.')
-        if len(fits) > 1 and ref.count == 1 and ref.phrase.lower().startswith("the ") and not self.alike(fits):
+        if len(fits) > 1 and ref.count == 1 and (ref.short or ref.phrase.lower().startswith("the ")) and not self.alike(fits):
             named = [o for o in fits if any(o in self.about(a) for e in self.events for a in e.atoms)]
             fits = tuple(named) if len(named) == 1 else fits  # "lock the budget sheet, then share the sheet"
         if ref.count == "all":
@@ -1748,6 +2083,7 @@ class _Meaning:
         if not got:
             raise _Ask(f'Which do you mean by "{ref.phrase}"?', fits, ref.phrase)
         self.used |= set(got)
+        self.recent = got
         for obj in got:
             for relation in ref.states:
                 self.make(relation, obj)
@@ -1820,6 +2156,13 @@ class _Meaning:
         return made
 
     def do(self, c: _Clause) -> None:
+        if c.kind == "same":  # "..., or else the warm sample"
+            before = {n for a in (self.events[-2].atoms if len(self.events) > 1 else ()) if a[0] == "did" for n in a[1].split("|")}
+            verbs = [v for v in dict.fromkeys(v.lower() for a in self.v.acts if a.name in before for v in a.verbs)
+                     if all(self.acts(v, o) for o in self.pick(c.things[0]))]
+            if not verbs:
+                raise _Ask(f'What should I do with "{c.things[0].phrase}"?')
+            c = replace(c, kind="act", text=verbs[0])
         if c.kind == "outcome":
             fits = [a for a in self.acts("", means=c.place.phrase) if str(c.text) in a.gives]
             if not fits:
@@ -1887,6 +2230,8 @@ class _Meaning:
             if len({a.thing for a in self.v.acts if a.name in acts}) > 1 and not things:
                 raise _Ask(f'What does "{c.text}" refer to?')
             found = [("did", "|".join(sorted(acts)))]
+        if found:
+            self.recent = tuple(sorted({o for a in found for o in self.about(a) if o}))
         if not found:
             raise _Ask(f'What about {" and ".join(r.phrase for r in c.things) or c.text}?', unfinished=True)
         return found
@@ -1898,7 +2243,7 @@ class _Meaning:
         out: list[Check] = []
         for kind, what, value, holds in raw:
             if kind == "ask":
-                raise _Ask(f'I cannot check "{what}" myself. Is it so?', ("yes", "no"), what)
+                raise _Ask(f'I cannot check "{what}" myself. Is it so?', ("yes", "no"), what, unknown=True)
             if kind == "gauge":
                 out.append(self.gauge(what, value, holds))
             elif kind == "did":
@@ -1939,6 +2284,9 @@ class _Meaning:
         if len(names) != 1:
             raise _Ask("Which result do you mean?", names)
         self.last_gauge = names[0]
+        turned = f"not {value[1]}"
+        if not holds and turned in self.v.gauges[names[0]].values:  # "not merged" can be a value by itself
+            value, holds = (value[0], turned), True
         after = self.v.gauges[names[0]].after
         return Check(("reads", names[0], *value), holds, frozenset({("did", after)}) if after else frozenset())
 
@@ -1964,6 +2312,9 @@ class _Meaning:
         things: set[str] = set()
         for ref in c.things:
             if ref.others:
+                continue
+            if ref.pronoun and not self.last and self.ruled_out:  # "keep the drive plugged in, don't eject it"
+                things |= set(self.ruled_out)
                 continue
             fits = self.pick(ref) if ref.pronoun or not self.alike(ref.fits) else ref.fits
             things |= set(fits)
@@ -2020,6 +2371,8 @@ class _Meaning:
                 first = 1
             elif c.kind in ("rules", "there", "loose", "nothing"):
                 self.rules |= c.kind == "rules"
+                if c.text == "other" and not any(x.kind in ("relation", "time", "early", "late") for x in clauses[:n]):
+                    raise _Ask("Which one can wait, and until when?")
                 if c.kind == "there":
                     self.find(c.place)
             elif c.kind == "look":
@@ -2027,6 +2380,8 @@ class _Meaning:
                 if c.when:
                     got = self.when(c)
                     last_if = got if isinstance(got, When) else None
+            elif c.kind == "reason":
+                self.notes.append(f'passed over "{c.text}"')
             elif c.kind == "also":
                 also = True
             elif c.kind == "anyway":
@@ -2043,6 +2398,8 @@ class _Meaning:
             elif c.kind in ("early", "late"):
                 if not self.events:
                     raise _Ask("What should come first?")
+                own = self.events[-1].clause
+                self.events[-1].loose = own == 0 or clauses[own - 1].kind != "then"
                 self.relations.append((replace(c, kind="relation", text="first" if c.kind == "early" else "last", refs=((),)), ([],), -1, self.events[-1].clause))
             elif c.kind == "inorder":
                 in_order.add(sentence)
@@ -2069,6 +2426,10 @@ class _Meaning:
             elif c.kind == "else":
                 if last_if is None:
                     raise _Ask('Otherwise than what?')
+                if last_if.wait:  # "when it is green, do A; otherwise B": not something to wait for
+                    for e in self.events:
+                        e.when = [replace(w, wait=False) if w.key == last_if.key else w for w in e.when]
+                    last_if = replace(last_if, wait=False)
                 lead, led = [replace(last_if, holds=not last_if.holds)], False
             elif c.kind == "time" and c.lead:
                 lead_time.append(c)
@@ -2080,20 +2441,38 @@ class _Meaning:
                 self.limit(c, [e for e in (self.events if c.text == "all" else here) if not e.timed], c.text != "all")
             elif c.kind == "only":  # "only do A if ...", or "only do A"
                 self.only |= not any(x.kind == "if" and not x.lead for x in clauses[n:])
+            elif c.kind in ("reversed", "swapped"):
+                self.events = [x for e in self.events for x in self.split(e)]
+                turned = [e for e in self.events if e.sentence == max(x.sentence for x in self.events)]
+                if len(turned) < 2 or any(e.when or e.message for e in turned):
+                    raise _Ask("Which order do you mean?")
+                listed = turned[::-1] if c.kind == "reversed" else [*turned[:-2], turned[-1], turned[-2]]
+                low = min(e.rank for e in turned)
+                for k, e in enumerate(listed):
+                    e.rank = low + k / 100
+            elif c.kind == "between":  # "A, then B, and C in between"
+                if len(here) != 3 or here[0].rank >= here[1].rank:
+                    raise _Ask("Between which two?")
+                here[2].rank = (here[0].rank + here[1].rank) / 2
             elif c.kind == "order":
+                if not here and self.events:  # "A, B and C. Follow this order."
+                    sentence_before = max(e.sentence for e in self.events)
+                    here = [e for e in self.events if e.sentence == sentence_before]
                 self.events = [x for e in self.events for x in (self.split(e) if e in here else [e])]
-                here = [e for e in self.events if e.sentence == sentence]
+                here = [e for e in self.events if e.sentence == (here[-1].sentence if here else sentence)]
                 if len(here) < 2:
                     raise _Ask("In which order?", unfinished=True)
                 for k, e in enumerate(here):
                     e.rank += k / 100
             elif c.kind == "ban":
                 if lead or lead_time:
-                    raise _Ask("Does that hold only then, or all the time?")
+                    raise _Ask("Does that hold only then, or all the time?", unfinished=clauses[n - 1].kind == "else" and c.text == "touch")
                 self.bans.append((c, self.ban(c)))
                 if c.things and not any(r.others for r in c.things):
                     self.last = ()  # "it" could now be either
+                    self.ruled_out = tuple(sorted({o for r in c.things for o in (self.ruled_out if r.pronoun else r.fits)}))
             else:
+                self.ruled_out = ()
                 if first and any(e.sentence >= 0 for e in self.events) and first == 2:
                     rank, first = rank + 1, 0
                 first = 2 if first == 1 else first
@@ -2122,7 +2501,7 @@ class _Meaning:
                     self.limit(t, [event], False)
         if self.waiting:
             raise _Ask(f"What should happen with {next(iter(self.waiting.values()))}?", unfinished=True)
-        if not any(e.atoms for e in self.events) and not self.both and not any(c.text in ("first", "last") for c, *_ in self.relations):
+        if not any(e.atoms for e in self.events) and not self.both and not any(c.text in ("first", "last", "second") for c, *_ in self.relations):
             raise _Ask("What should be moved, and where to?" if not self.v.acts else "What should I do?", unfinished=True)
         for c in overall:
             self.limit(c, self.events, False)
@@ -2171,7 +2550,7 @@ class _Meaning:
             return
         self.events = [x for e in self.events for x in (self.split(e) if e.atoms else [e])]
         edges: list[tuple[_Event, _Event]] = []
-        for c, refs, lead, where in self.relations:
+        for c, refs, lead, where in sorted(self.relations, key=lambda r: r[0].text == "second"):
             found = []
             for k, ref in enumerate(refs):
                 if k and lead >= 0 and not ref:  # "before that, ..."
@@ -2190,10 +2569,14 @@ class _Meaning:
                 continue
             one = found[0]
             other = found[1] if len(found) > 1 else [e for e in self.events if all(e is not x for x in one)]
+            if len(found) > 1 and any(a is b for a in one for b in other):
+                raise _Ask("Which should come first?")
+            if c.text == "second" and (len(one), len(other)) != (1, 1):
+                raise _Ask("Second after what?")
             edges += [(a, b) if c.text in ("before", "first") else (b, a) for a in one for b in other if a is not b]
         if not edges:
             return
-        edges += [(a, b) for a in self.events for b in self.events if a.rank < b.rank - 0.001]
+        edges += [(a, b) for a in self.events for b in self.events if a.rank < b.rank - 0.001 and not (a.loose or b.loose)]
         depth = {id(e): 0.0 for e in self.events}
         for _ in range(len(self.events) + 1):
             changed = False
@@ -2222,7 +2605,7 @@ class _Meaning:
             answer = self.answers.get(words)
             if answer != "do it too":
                 raise _Ask(f'You did not ask for this yourself: {words}. Should I do it too, or wait until it has been done?', ("do it too", "wait"), words)
-        event = _Event(1000 + len(self.events), 1000, 0, list(wanted))
+        event = _Event(1000 + len(self.events), 1000, 0, list(wanted), loose=True)
         self.events.append(event)
         return [event]
 
@@ -2434,20 +2817,34 @@ def read(text: str, vocab: Vocabulary, *, policy: Mapping[str, Any] | None = Non
     text = _lines(text)
     if not text.strip() or len(text) > MAX_CHARS:
         return Reading(None, "What should be done?" if not text.strip() else "Please give one short request.")
-    parser = _Parser(text, vocab)
-    if "?" in text and not {t.low for t in parser.toks} & {"can", "could", "would", "will", "mind", "please"}:
-        return Reading(None, "Is that a question, or should I do it?")
+
+    def understand(words: str, wide: bool) -> tuple[Reading, bool]:
+        return _understand(text, _Parser(words, vocab, wide), policy, policy_text, answers or {}, now)
+
+    got, stuck = understand(text, False)
+    if stuck and vocab.acts:  # other ways to say it, only for what could not be read as it stands
+        other, still = understand(reword(text), True)
+        if not still:
+            return other
+    return got
+
+
+def _understand(text: str, parser: _Parser, policy: Mapping[str, Any] | None, policy_text: tuple[str, str] | None, answers: Mapping[str, str],
+                now: datetime | None) -> tuple[Reading, bool]:
+    """The reading, and whether the words themselves were the problem."""
+    if any(t.low == "?" for t in parser.toks) and not {t.low for t in parser.toks} & {"can", "could", "would", "will", "mind", "please"}:
+        return Reading(None, "Is that a question, or should I do it?"), True
     readings = list(islice(parser.readings(), MAX_READINGS + 1))
     if not readings:
         rest = parser.words(parser.far, len(parser.toks))
         return Reading(None, f'I could not work out "{rest.rstrip(" .!?,;")}".' if re.search(r"\w", rest)
-                       else "What should be moved, and where to?")
+                       else "What should be moved, and where to?" if not parser.v.acts else "I could not work out how the parts of this belong together."), True
     if len(readings) > MAX_READINGS:
-        return Reading(None, "This is too long for me to read safely. Please split it up.")
+        return Reading(None, "This is too long for me to read safely. Please split it up."), False
     meanings: list[tuple[Request, tuple[str, ...]]] = []
     asks: list[_Ask] = []
     for clauses in dict.fromkeys(readings):
-        meaning = _Meaning(vocab, answers or {}, now)
+        meaning = _Meaning(parser.v, answers, now)
         try:
             meaning.run(clauses)
             if meaning.rules and policy is None:
@@ -2462,11 +2859,10 @@ def read(text: str, vocab: Vocabulary, *, policy: Mapping[str, Any] | None = Non
         asks = [a for a in asks if not a.unfinished]
     if asks:
         best = max(asks, key=lambda a: len(a.options))
-        return Reading(None, best.question, best.options, best.phrase)
+        return Reading(None, best.question, best.options, best.phrase), all(a.unfinished or a.unknown for a in asks)
     if len(meanings) > 1:
-        return Reading(None, "I can read this in more than one way. Which is right?",
-                       tuple(describe(r) for r, _ in meanings))
-    return Reading(meanings[0][0], notes=meanings[0][1])
+        return Reading(None, "I can read this in more than one way. Which is right?", tuple(describe(r) for r, _ in meanings)), False
+    return Reading(meanings[0][0], notes=meanings[0][1]), False
 
 
 def _lines(text: str) -> str:
