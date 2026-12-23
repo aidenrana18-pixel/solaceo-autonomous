@@ -1,0 +1,530 @@
+{
+  "budget_caps": {
+    "modal_cap_usd": "1",
+    "paid_cap_usd": "2"
+  },
+  "campaign": "campaign-2c-clutrr",
+  "integration": {
+    "budget_refuses_without_caps": true,
+    "horn_solver_fixtures": true,
+    "ok": true,
+    "sandbox_has_no_network": true
+  },
+  "interventions": 0,
+  "manifest_sha256": "8230af5ccb4899da637acd983a36f0df64f3db8d5e19d4ff46888b203983710c",
+  "model": "claude-haiku-5-5",
+  "reproducible": true,
+  "schema": "solaceo-campaign-report-v1",
+  "scorecard": {
+    "baseline_measured_points": 9.166666666666666,
+    "baseline_score": null,
+    "baseline_system": "claude-haiku-5-5 fixed baseline arms",
+    "candidate_measured_points": 10.921052631578947,
+    "candidate_score": null,
+    "candidate_system": "Solaceo frozen candidates on claude-haiku-5-5",
+    "declared_author": "Koustuv Sinha, Shagun Sodhani, Jin Dong, Joelle Pineau and William L. Hamilton",
+    "dimensions": {
+      "causal_reasoning": {
+        "status": "unmeasured",
+        "weight": 5
+      },
+      "learning": {
+        "baseline": {
+          "ci_high": 0.66127,
+          "ci_low": 0.558483,
+          "k": 209,
+          "n": 342,
+          "rate": 0.611111
+        },
+        "baseline_only": 18,
+        "candidate": {
+          "ci_high": 0.7725,
+          "ci_low": 0.678574,
+          "k": 249,
+          "n": 342,
+          "rate": 0.72807
+        },
+        "candidate_only": 58,
+        "n": 342,
+        "status": "measured",
+        "weight": 15
+      },
+      "memory": {
+        "status": "unmeasured",
+        "weight": 10
+      },
+      "metacognition": {
+        "status": "unmeasured",
+        "weight": 5
+      },
+      "multimodal": {
+        "status": "unmeasured",
+        "weight": 5
+      },
+      "planning": {
+        "status": "unmeasured",
+        "weight": 10
+      },
+      "reasoning": {
+        "status": "unmeasured",
+        "weight": 15
+      },
+      "self_improvement": {
+        "status": "unmeasured",
+        "weight": 10
+      },
+      "tool_use": {
+        "status": "unmeasured",
+        "weight": 10
+      },
+      "transfer": {
+        "status": "unmeasured",
+        "weight": 15
+      }
+    },
+    "manifest_sha256": "bb2f9eb812d8c5d85185f42b6a3903ba3bbb7ae6e86932f58c24cfdae895c11d",
+    "measured_weight": 15
+  },
+  "tracks": {
+    "clutrr": {
+      "accuracy_by_chain_length": {
+        "k10": {
+          "correct": 35,
+          "n": 50
+        },
+        "k2": {
+          "correct": 12,
+          "n": 14
+        },
+        "k3": {
+          "correct": 10,
+          "n": 14
+        },
+        "k4": {
+          "correct": 8,
+          "n": 14
+        },
+        "k5": {
+          "correct": 41,
+          "n": 50
+        },
+        "k6": {
+          "correct": 41,
+          "n": 50
+        },
+        "k7": {
+          "correct": 33,
+          "n": 50
+        },
+        "k8": {
+          "correct": 34,
+          "n": 50
+        },
+        "k9": {
+          "correct": 35,
+          "n": 50
+        }
+      },
+      "baseline_arm": "reset",
+      "by_category": {
+        "long": {
+          "groups": {
+            "A": {
+              "baseline": {
+                "ci_high": 0.718627,
+                "ci_low": 0.567381,
+                "k": 97,
+                "n": 150,
+                "rate": 0.646667
+              },
+              "baseline_cost_per_success_usd": "0",
+              "baseline_cost_usd": "0",
+              "baseline_only": 11,
+              "candidate": {
+                "ci_high": 0.791659,
+                "ci_low": 0.650355,
+                "k": 109,
+                "n": 150,
+                "rate": 0.726667
+              },
+              "candidate_cost_per_success_usd": "0",
+              "candidate_cost_usd": "0",
+              "candidate_only": 23,
+              "exact_mcnemar_p": 0.057613,
+              "n": 150
+            },
+            "B": {
+              "baseline": {
+                "ci_high": 0.662347,
+                "ci_low": 0.506659,
+                "k": 88,
+                "n": 150,
+                "rate": 0.586667
+              },
+              "baseline_cost_per_success_usd": "0",
+              "baseline_cost_usd": "0",
+              "baseline_only": 6,
+              "candidate": {
+                "ci_high": 0.797628,
+                "ci_low": 0.657385,
+                "k": 110,
+                "n": 150,
+                "rate": 0.733333
+              },
+              "candidate_cost_per_success_usd": "0",
+              "candidate_cost_usd": "0",
+              "candidate_only": 28,
+              "exact_mcnemar_p": 0.000195,
+              "n": 150
+            }
+          },
+          "pooled_candidate": {
+            "ci_high": 0.777096,
+            "ci_low": 0.677088,
+            "k": 219,
+            "n": 300,
+            "rate": 0.73
+          }
+        },
+        "retention": {
+          "groups": {
+            "A": {
+              "baseline": {
+                "ci_high": 0.7553,
+                "ci_low": 0.365466,
+                "k": 12,
+                "n": 21,
+                "rate": 0.571429
+              },
+              "baseline_cost_per_success_usd": "0",
+              "baseline_cost_usd": "0",
+              "baseline_only": 1,
+              "candidate": {
+                "ci_high": 0.861861,
+                "ci_low": 0.500436,
+                "k": 15,
+                "n": 21,
+                "rate": 0.714286
+              },
+              "candidate_cost_per_success_usd": "0",
+              "candidate_cost_usd": "0",
+              "candidate_only": 4,
+              "exact_mcnemar_p": 0.375,
+              "n": 21
+            },
+            "B": {
+              "baseline": {
+                "ci_high": 0.7553,
+                "ci_low": 0.365466,
+                "k": 12,
+                "n": 21,
+                "rate": 0.571429
+              },
+              "baseline_cost_per_success_usd": "0",
+              "baseline_cost_usd": "0",
+              "baseline_only": 0,
+              "candidate": {
+                "ci_high": 0.861861,
+                "ci_low": 0.500436,
+                "k": 15,
+                "n": 21,
+                "rate": 0.714286
+              },
+              "candidate_cost_per_success_usd": "0",
+              "candidate_cost_usd": "0",
+              "candidate_only": 3,
+              "exact_mcnemar_p": 0.25,
+              "n": 21
+            }
+          },
+          "pooled_candidate": {
+            "ci_high": 0.82833,
+            "ci_low": 0.564328,
+            "k": 30,
+            "n": 42,
+            "rate": 0.714286
+          }
+        }
+      },
+      "categories": {
+        "A": {
+          "consolidated[incumbent]": {
+            "correct": 124,
+            "invalid_response": 4,
+            "output_limit": 1,
+            "unknown_rule": 31,
+            "wrong_composition": 1,
+            "wrong_extraction": 10
+          },
+          "reset": {
+            "correct": 109,
+            "invalid_response": 4,
+            "output_limit": 25,
+            "wrong_composition": 7,
+            "wrong_extraction": 26
+          }
+        },
+        "B": {
+          "consolidated[incumbent]": {
+            "correct": 125,
+            "invalid_response": 5,
+            "output_limit": 4,
+            "unknown_rule": 25,
+            "wrong_extraction": 12
+          },
+          "reset": {
+            "correct": 100,
+            "invalid_response": 6,
+            "output_limit": 27,
+            "wrong_composition": 8,
+            "wrong_extraction": 30
+          }
+        }
+      },
+      "chain_match_diagnostic": {
+        "A": {
+          "consolidated[incumbent]": 47,
+          "reset": 36
+        },
+        "B": {
+          "consolidated[incumbent]": 43,
+          "reset": 40
+        }
+      },
+      "dimension": "learning",
+      "earlier_skills_retained": false,
+      "frozen_arm": "consolidated[incumbent]",
+      "gate_kind": "improvement",
+      "gate_passed": false,
+      "groups": {
+        "A": {
+          "baseline": {
+            "ci_high": 0.70573,
+            "ci_low": 0.563085,
+            "k": 109,
+            "n": 171,
+            "rate": 0.637427
+          },
+          "baseline_cost_per_success_usd": "0.000943",
+          "baseline_cost_usd": "0.102791",
+          "baseline_only": 12,
+          "candidate": {
+            "ci_high": 0.786558,
+            "ci_low": 0.653841,
+            "k": 124,
+            "n": 171,
+            "rate": 0.725146
+          },
+          "candidate_cost_per_success_usd": "0.0004662",
+          "candidate_cost_usd": "0.0578143",
+          "candidate_only": 27,
+          "exact_mcnemar_p": 0.023703,
+          "n": 171,
+          "replication_incumbent_vs_baseline": {
+            "baseline": {
+              "ci_high": 0.70573,
+              "ci_low": 0.563085,
+              "k": 109,
+              "n": 171,
+              "rate": 0.637427
+            },
+            "baseline_cost_per_success_usd": "0.000943",
+            "baseline_cost_usd": "0.102791",
+            "baseline_only": 12,
+            "candidate": {
+              "ci_high": 0.786558,
+              "ci_low": 0.653841,
+              "k": 124,
+              "n": 171,
+              "rate": 0.725146
+            },
+            "candidate_cost_per_success_usd": "0.0004662",
+            "candidate_cost_usd": "0.0578143",
+            "candidate_only": 27,
+            "exact_mcnemar_p": 0.023703,
+            "n": 171
+          }
+        },
+        "B": {
+          "baseline": {
+            "ci_high": 0.655996,
+            "ci_low": 0.509869,
+            "k": 100,
+            "n": 171,
+            "rate": 0.584795
+          },
+          "baseline_cost_per_success_usd": "0.0009813",
+          "baseline_cost_usd": "0.0981336",
+          "baseline_only": 6,
+          "candidate": {
+            "ci_high": 0.791845,
+            "ci_low": 0.659993,
+            "k": 125,
+            "n": 171,
+            "rate": 0.730994
+          },
+          "candidate_cost_per_success_usd": "0.0004568",
+          "candidate_cost_usd": "0.0570965",
+          "candidate_only": 31,
+          "exact_mcnemar_p": 4.1e-05,
+          "n": 171,
+          "replication_incumbent_vs_baseline": {
+            "baseline": {
+              "ci_high": 0.655996,
+              "ci_low": 0.509869,
+              "k": 100,
+              "n": 171,
+              "rate": 0.584795
+            },
+            "baseline_cost_per_success_usd": "0.0009813",
+            "baseline_cost_usd": "0.0981336",
+            "baseline_only": 6,
+            "candidate": {
+              "ci_high": 0.791845,
+              "ci_low": 0.659993,
+              "k": 125,
+              "n": 171,
+              "rate": 0.730994
+            },
+            "candidate_cost_per_success_usd": "0.0004568",
+            "candidate_cost_usd": "0.0570965",
+            "candidate_only": 31,
+            "exact_mcnemar_p": 4.1e-05,
+            "n": 171
+          }
+        }
+      },
+      "incumbent_arm": "consolidated[incumbent]",
+      "paid_evidence": true,
+      "phase": 4,
+      "pooled_candidate": {
+        "ci_high": 0.7725,
+        "ci_low": 0.678574,
+        "k": 249,
+        "n": 342,
+        "rate": 0.72807
+      },
+      "pooled_paired": {
+        "baseline_only": 18,
+        "candidate_only": 58,
+        "exact_mcnemar_p": 5e-06
+      },
+      "rating_notes": [
+        "no replicated gain or near-ceiling result with regressions passing"
+      ],
+      "reason": null,
+      "regressions_ok": false,
+      "replicated_learning_gain": true,
+      "roadmap_rating": 7,
+      "rounds": [
+        {
+          "accepted": null,
+          "candidates": [
+            {
+              "cost_usd": "0.0891474",
+              "dev_after": 16,
+              "dev_before": 50,
+              "key": "consolidated[fallback=True]",
+              "losses": 35,
+              "option": "fallback",
+              "options": {
+                "fallback": true,
+                "min_support": 1,
+                "validate_extraction": false
+              },
+              "promote": false,
+              "reasons": [
+                "no verified improvement (50->16, +1/-35)",
+                "regression check: long accuracy fell 43->9"
+              ],
+              "regression": "long accuracy fell 43->9",
+              "targeted_failures": 9,
+              "wins": 1
+            },
+            {
+              "cost_usd": "0.1234648",
+              "dev_after": 0,
+              "dev_before": 50,
+              "key": "consolidated[validate_extraction=True]",
+              "losses": 50,
+              "option": "validate_extraction",
+              "options": {
+                "fallback": false,
+                "min_support": 1,
+                "validate_extraction": true
+              },
+              "promote": false,
+              "reasons": [
+                "no verified improvement (50->0, +0/-50)",
+                "regression check: long accuracy fell 43->0"
+              ],
+              "regression": "long accuracy fell 43->0",
+              "targeted_failures": 7,
+              "wins": 0
+            }
+          ],
+          "dev_failures": {
+            "invalid_response": 2,
+            "output_limit": 2,
+            "unknown_rule": 9,
+            "wrong_composition": 1,
+            "wrong_extraction": 5
+          },
+          "incumbent": "consolidated[incumbent]",
+          "round": 1
+        },
+        {
+          "accepted": null,
+          "candidates": [
+            {
+              "cost_usd": "0.1234648",
+              "dev_after": 0,
+              "dev_before": 50,
+              "key": "consolidated[min_support=2]",
+              "losses": 50,
+              "option": "min_support",
+              "options": {
+                "fallback": false,
+                "min_support": 2,
+                "validate_extraction": false
+              },
+              "promote": false,
+              "reasons": [
+                "no verified improvement (50->0, +0/-50)",
+                "regression check: long accuracy fell 43->0"
+              ],
+              "regression": "long accuracy fell 43->0",
+              "targeted_failures": 1,
+              "wins": 0
+            }
+          ],
+          "dev_failures": {
+            "invalid_response": 2,
+            "output_limit": 2,
+            "unknown_rule": 9,
+            "wrong_composition": 1,
+            "wrong_extraction": 5
+          },
+          "incumbent": "consolidated[incumbent]",
+          "round": 2
+        },
+        {
+          "accepted": null,
+          "candidates": [],
+          "dev_failures": {
+            "invalid_response": 2,
+            "output_limit": 2,
+            "unknown_rule": 9,
+            "wrong_composition": 1,
+            "wrong_extraction": 5
+          },
+          "incumbent": "consolidated[incumbent]",
+          "round": 3,
+          "stop": "no untried candidate targets the remaining development failures"
+        }
+      ],
+      "state": "completed",
+      "track": "clutrr"
+    }
+  }
+}

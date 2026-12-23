@@ -1,6 +1,6 @@
 # Ten-phase status (generated)
 
-Built by `scripts/phase_report.py` from 3 campaign report(s); do not edit by hand.
+Built by `scripts/phase_report.py` from 4 campaign report(s); do not edit by hand.
 Phases with measured evidence: **6 of 10** (60%).
 
 | Phase | Rating | Measured tracks | Still required |
@@ -38,7 +38,7 @@ Phases with measured evidence: **6 of 10** (60%).
 ## 4. Learning and memory: 7/10
 
 - the plan's longmemeval not yet measured
-- `clutrr` (campaign-2, claude-haiku-5-5): rated 7, gate not passed, reproducible. A: Solaceo 13/171 vs reset 0/171 (+13/-0, p=0.000244); B: Solaceo 13/171 vs reset 0/171 (+13/-0, p=0.000244)
+- `clutrr` (campaign-2c-clutrr, claude-haiku-5-5): rated 7, gate not passed, reproducible. A: Solaceo 124/171 vs reset 109/171 (+27/-12, p=0.023703); B: Solaceo 125/171 vs reset 100/171 (+31/-6, p=4.1e-05)
   - no replicated gain or near-ceiling result with regressions passing
 
 ## 5. Autonomous research: 9/10

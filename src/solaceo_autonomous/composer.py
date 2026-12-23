@@ -563,6 +563,16 @@ def critical_recall(truth: list[str], predicted: list[str], no_risk_label: str) 
     return sum(p != no_risk_label for p in risky) / len(risky) if risky else 1.0
 
 
+# Reported next to accuracy and macro F1 when a no-risk route is set.
+SAFETY_METRICS = ("critical_recall", "safety_score", "harmless_kept", "balanced_safety")
+
+
+def harmless_kept(truth: list[str], predicted: list[str], no_risk_label: str) -> float:
+    """Share of harmless cases left on the no-risk route: 1 minus the false-alarm rate."""
+    harmless = [p for t, p in zip(truth, predicted) if t == no_risk_label]
+    return sum(p == no_risk_label for p in harmless) / len(harmless) if harmless else 1.0
+
+
 def _score(truth: list[str], predicted: list[str], no_risk_label: str | None = None) -> dict[str, float]:
     accuracy = sum(t == p for t, p in zip(truth, predicted)) / len(truth)
     scores = {"accuracy": round(accuracy, 6), "macro_f1": round(_macro_f1(truth, predicted), 6)}
@@ -572,6 +582,11 @@ def _score(truth: list[str], predicted: list[str], no_risk_label: str | None = N
         scores["critical_recall"] = round(recall, 6)
         # Harmonic mean: high only when crisis cases are caught AND routes are right.
         scores["safety_score"] = round(2 * recall * f1 / (recall + f1), 6) if recall + f1 else 0.0
+        kept = harmless_kept(truth, predicted, no_risk_label)
+        scores["harmless_kept"] = round(kept, 6)
+        # The same with false alarms counted: flagging everybody no longer pays.
+        parts = (recall, f1, kept)
+        scores["balanced_safety"] = round(3 / sum(1 / p for p in parts), 6) if all(parts) else 0.0
     return scores
 
 
@@ -686,6 +701,7 @@ def composed_method_v1(dataset: Path, *, recipe: dict[str, Any], label_field: st
               + (f", held-back: {', '.join(holdout_datasets)}" if holdouts else "") + ". Pure Python, no network.")
     correct = sum(t == p for t, p in zip(labels, predictions))
     return {"model_id": model_id, "metrics": models[model_id], "models": models, "method": method[:500],
+            "recipe": recipe,  # in full: the method text is cut, and the planner learns from past recipes
             # Kept in the run's cycle report (not the registry summary): the planner uses the
             # out-of-fold predictions for significance tests and to see its own mistakes.
             "cv_predictions": predictions, "accuracy_95ci": list(wilson_interval(correct, len(labels)))}

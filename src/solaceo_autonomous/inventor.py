@@ -15,11 +15,17 @@ How far that goes, and no further:
 * "Better" means better beyond luck: a new recipe only becomes the best once a paired
   bootstrap over its out-of-fold predictions says it beats the current best (p < 0.05).
   Small datasets make most 1-2 point gains noise.
-* With a no-risk route configured (a safety router), the target is ``safety_score``: the
-  harmonic mean of critical_recall (crisis cases not sent to the no-risk route) and
-  macro F1. With an unsure route, recipes may abstain to it when they are not confident.
+* With a no-risk route configured (a safety router), the target is ``balanced_safety``:
+  the harmonic mean of critical_recall (crisis cases not sent to the no-risk route), harmless_kept
+  (harmless cases left alone) and macro F1. Runs from before 2026-12-22 recorded only the first and last
+  of these; their value is worked out from their saved predictions. With an unsure route, recipes may abstain to it when they are not confident.
 * The planner sees up to 8 of the current best recipe's mistakes on the development set,
   so it can design features aimed at them. Never held-back examples.
+* Every other recipe comes from ``recipe_search`` (the whole menu, ranked by what past recipes scored)
+  instead of the model, starting with the first; it also steps in when the model's drafts are rejected
+  or repeated.
+* It stops (needs a human) when the dataset is too small to show a gain: fixing half of the best
+  recipe's mistakes, with nothing lost, would still not pass the bootstrap.
 * It stops (needs a human) after ``max_recipes`` inventions on a dataset or when
   ``plateau`` inventions in a row fail to beat the best score: searching longer on the
   same data mostly finds noise.
@@ -32,7 +38,7 @@ from collections import Counter
 from datetime import UTC, datetime
 from typing import Any
 
-from . import composer
+from . import composer, recipe_search
 from .cycle import EVIDENCE_FIELDS, BaselinePlanner, CycleBlocked, ModelPlanner, Plan
 from .research_planner import PlannerError
 
@@ -81,6 +87,21 @@ def _recipe_from_method(method: str) -> dict[str, Any] | None:
         return None
 
 
+def _recipe_of(run: dict[str, Any]) -> dict[str, Any] | None:
+    """The recipe of an invented run. The method text is cut at 500 characters, which loses most
+    ensembles, so fall back to the full recipe in the run's cycle report."""
+    from . import control_plane as cp
+
+    recipe = _recipe_from_method(run.get("method", ""))
+    if recipe is not None or not run.get("method", "").startswith("Invented recipe ") or "run_id" not in run:
+        return recipe
+    try:
+        report = json.loads((cp.RUNS / run["run_id"] / "cycle-report.json").read_text(encoding="utf-8"))
+        return composer.validate_recipe(report["stages"]["execute"]["recipe"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
 IDEA_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
@@ -118,7 +139,7 @@ def lessons(completed_runs: list[dict[str, Any]], *, min_count: int = 3, limit: 
     """
     by_dataset: dict[str, list[tuple[float, dict[str, Any]]]] = {}
     for run in completed_runs:
-        recipe = _recipe_from_method(run.get("method", ""))
+        recipe = _recipe_of(run)
         primary = [m.get("accuracy", 0.0) for k, m in run["development_metrics"].items()
                    if k.startswith("composed-") and _primary(k)]
         if recipe and primary:
@@ -144,7 +165,7 @@ class InventorPlanner:
                  label_field: str = "strategy", text_field: str = "text", group_field: str = "pair_id",
                  holdout_datasets: tuple[str, ...] = (), max_recipes: int = 30, plateau: int = 8,
                  no_risk_label: str | None = None, unsure_label: str | None = None,
-                 seed: int | None = None) -> None:
+                 seed: int | None = None, search_every: int = 2, max_fix_share: float = 0.5) -> None:
         self.provider = provider
         self.goal = goal
         self.policy = policy
@@ -157,7 +178,9 @@ class InventorPlanner:
         self.plateau = plateau
         self.no_risk_label = no_risk_label or None
         self.unsure_label = unsure_label or None
-        self.objective = "safety_score" if self.no_risk_label else "accuracy"
+        self.search_every = search_every  # 1 recipe in this many comes from recipe_search; 0 leaves it as fallback only
+        self.max_fix_share = max_fix_share
+        self.objective = "balanced_safety" if self.no_risk_label else "accuracy"
         self._truth: list[str] | None = None
         self._texts: list[str] | None = None
         self.rng = random.Random(seed)
@@ -210,8 +233,8 @@ class InventorPlanner:
         return predictions
 
     def _metric(self, truth: list[str], predicted: list[str]) -> float:
-        if self.objective == "safety_score":
-            return composer._score(truth, predicted, self.no_risk_label)["safety_score"]
+        if self.objective != "accuracy":
+            return composer._score(truth, predicted, self.no_risk_label)[self.objective]
         return sum(t == p for t, p in zip(truth, predicted)) / len(truth)
 
     def significance(self, challenger: list[str], incumbent: list[str]) -> float:
@@ -227,10 +250,45 @@ class InventorPlanner:
                 worse += 1
         return (worse + 1) / (BOOTSTRAP_SAMPLES + 1)
 
+    def fixes_needed(self, run: dict[str, Any]) -> tuple[int, int] | None:
+        """(fewest mistakes a new recipe must fix to count as better, mistakes the run makes).
+
+        A kind case for the challenger: it keeps every right answer and fixes mistakes spread over error
+        types. None when the run has no saved predictions to test against.
+        """
+        predictions = self._predictions(run) if _invented(run) else None
+        if predictions is None:
+            return None
+        truth = self._examples()[1]
+        seen: Counter[tuple[str, str]] = Counter()
+        wrong = []
+        for i, (t, p) in enumerate(zip(truth, predictions, strict=True)):
+            if t != p:
+                wrong.append((seen[(t, p)], i))
+                seen[(t, p)] += 1
+        order = [i for _, i in sorted(wrong)]
+        low, high = 1, len(order) + 1
+        while low < high:  # more fixes never hurt, so the first count that passes can be bisected
+            middle = (low + high) // 2
+            fixed = list(predictions)
+            for i in order[:middle]:
+                fixed[i] = truth[i]
+            if self.significance(fixed, predictions) < ALPHA:
+                high = middle
+            else:
+                low = middle + 1
+        return low, len(order)
+
     def score(self, run: dict[str, Any], metric: str | None = None) -> float:
         metric = metric or self.objective
         values = [m[metric] for k, m in run["development_metrics"].items() if _primary(k) and metric in m]
-        return max(values) if values else -1.0
+        if values:
+            return max(values)
+        if metric == self.objective and _invented(run) and self.dataset_id in run["dataset_ids"]:
+            predictions = self._predictions(run)  # an older run, from before this metric was recorded
+            if predictions is not None:
+                return self._metric(self._examples()[1], predictions)
+        return -1.0
 
     def confirmed_best(self, runs: list[dict[str, Any]]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
         """Walk the runs in order; a run takes over only when it is better beyond luck.
@@ -280,28 +338,43 @@ class InventorPlanner:
             raise CycleBlocked(f"{BUDGET_EXHAUSTED}: {len(invented)} recipes tried on {self.dataset_id}. "
                                "A human should add data or a new held-back set before searching further.")
         recent = invented[-self.plateau:]
-        if len(recent) == self.plateau and not any(r in takeovers for r in recent):
+        tried_ids = {k for r in runs for k in r["development_metrics"]}
+        stalled = len(recent) == self.plateau and not any(r in takeovers for r in recent)
+        # A stall under the old way of finding ideas says nothing about the search: its few
+        # opening recipes still get their turn on this dataset before a stall counts.
+        if stalled and not self._opening_left(tried_ids):
             raise CycleBlocked(f"{PLATEAU}: none of the last {self.plateau} recipes beat the confirmed best "
                                f"({best['run_id']}) beyond luck on {self.dataset_id}. A human should add data or a new idea.")
-        # Until a run has recorded the safety score there is nothing to beat on it: aim at accuracy.
-        metric = self.objective if self.score(best) >= 0 else "accuracy"
+        needed = self.fixes_needed(best)
+        if needed is not None and needed[1] and needed[0] > self.max_fix_share * needed[1]:
+            fix = f"{needed[0]} of them" if needed[0] <= needed[1] else "more than all of them"
+            raise CycleBlocked(f"{PLATEAU}: {self.dataset_id} is too small to show a gain. The confirmed best "
+                               f"({best['run_id']}) makes {needed[1]} mistakes and a new recipe would have to fix "
+                               f"{fix}, with nothing lost, to count as better than luck. A human should add data.")
+        # Until the best run has recorded the objective, the control plane has nothing to check a target
+        # on it against: aim the proposal at accuracy. Which run is best still follows the objective.
+        recorded = any(_primary(k) and self.objective in m for k, m in best["development_metrics"].items())
+        metric = self.objective if recorded else "accuracy"
         best_value = self.score(best, metric)
         if best_value >= 1.0:
             raise CycleBlocked(f"{PLATEAU}: {self.dataset_id} is already at 1.0; nothing left to beat.")
 
-        tried_ids = {k for r in runs for k in r["development_metrics"]}
         history = []
         for run in invented[-12:]:
-            recipe = _recipe_from_method(run.get("method", ""))
+            recipe = _recipe_of(run)
             if recipe:
                 history.append({"recipe": recipe, "confirmed_best": run is best,
                                 "scores": {k: m for k, m in run["development_metrics"].items() if _visible(k)}})
         leaderboard = sorted(
-            ({"model_id": k, **{name: m.get(name) for name in ("accuracy", "macro_f1", "critical_recall", "safety_score") if name in m}}
+            ({"model_id": k, **{name: m.get(name) for name in ("accuracy", "macro_f1", *composer.SAFETY_METRICS) if name in m}}
              for r in scored for k, m in r["development_metrics"].items() if _visible(k)),
             key=lambda e: -(e.get(metric) or 0))[:10]
-        idea, recipe = self._draft(leaderboard, history, tried_ids, best=best, metric=metric,
-                                   lessons=lessons(observation["completed_runs"]))
+        searched = None
+        if self.search_every and (stalled or len(invented) % self.search_every == 0):
+            searched = self._search(observation["completed_runs"], tried_ids)
+        idea, recipe = searched or self._draft(leaderboard, history, tried_ids, best=best, metric=metric,
+                                               lessons=lessons(observation["completed_runs"]),
+                                               completed_runs=observation["completed_runs"])
 
         # Preflight wants the target above every score in the evidence run (grouped and
         # held-back included), so aim above the highest of them.
@@ -311,7 +384,7 @@ class InventorPlanner:
         target = f"{min(1.0, ceiling + MARGIN):.4f}".rstrip("0").rstrip(".")
         rid = composer.recipe_id(recipe)
         stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S")
-        metrics = ["accuracy", "macro_f1"] + (["critical_recall", "safety_score"] if metric == "safety_score" else [])
+        metrics = ["accuracy", "macro_f1"] + (list(composer.SAFETY_METRICS) if metric == self.objective != "accuracy" else [])
         proposal = {
             "proposal_id": f"invent-{rid[9:]}-{stamp}"[:64],
             "goal": self.goal,
@@ -339,9 +412,31 @@ class InventorPlanner:
         evidence = {key: best[key] for key in EVIDENCE_FIELDS}
         return Plan(proposal, OPERATION, self.dataset_id, args, evidence)
 
+    def _opening_left(self, tried: set[str]) -> bool:
+        """Whether the systematic search has opening recipes this dataset has not seen."""
+        if not self.search_every:
+            return False
+        return any(composer.recipe_id(r) not in tried for r in recipe_search.opening(
+            embeddings=embeddings_available(), abstain=bool(self.unsure_label)))
+
+    def _search(self, completed_runs: list[dict[str, Any]], tried: set[str]) -> tuple[str, dict[str, Any]] | None:
+        """The next recipe from the systematic search, or None when its whole menu has been tried."""
+        scored = []
+        for run in completed_runs:
+            recipe, value = _recipe_of(run), self.score(run)
+            if recipe and value >= 0:
+                scored.append((run["dataset_ids"][0], recipe, value))
+        recipe = recipe_search.suggest(scored, self.dataset_id, tried, embeddings=embeddings_available(),
+                                       abstain=bool(self.unsure_label), multi_turn=self.text_field == "turns")
+        if recipe is None:
+            return None
+        return ("Systematic search of the approved menu: similar recipes did well, or nothing similar was tried.",
+                recipe)
+
     def _draft(self, leaderboard: list[dict[str, Any]], history: list[dict[str, Any]],
                tried: set[str], *, best: dict[str, Any] | None = None,
-               metric: str = "accuracy", lessons: list[str] | None = None) -> tuple[str, dict[str, Any]]:
+               metric: str = "accuracy", lessons: list[str] | None = None,
+               completed_runs: list[dict[str, Any]] | None = None) -> tuple[str, dict[str, Any]]:
         embeddings = embeddings_available()
         abstain = bool(self.unsure_label)
         tune = len(self._examples()[1]) <= composer.MAX_TUNE_RECORDS
@@ -361,8 +456,9 @@ class InventorPlanner:
             + (f"Optional abstain_margin 0-0.5: when the top two routes are closer than this, the case goes to "
                f"the safe '{self.unsure_label}' route instead of a guess. " if abstain else "")
             + f"The score to beat is {metric}"
-            + (f" (harmonic mean of macro F1 and critical_recall, the share of risky cases NOT sent to "
-               f"'{self.no_risk_label}')" if metric == "safety_score" else "")
+            + (f" (harmonic mean of macro F1, critical_recall, the share of risky cases NOT sent to "
+               f"'{self.no_risk_label}', and harmless_kept, the share of harmless cases left on it)"
+               if metric == "balanced_safety" else "")
             + ". Only a gain beyond luck counts. "
             "Learn from TRIED_RECIPES: do not repeat one, change what did badly, combine what did well. "
             "MISTAKES_OF_BEST are development examples the current best gets wrong: aim your recipe at them. "
@@ -399,8 +495,11 @@ class InventorPlanner:
                 feedback = "\n\nYOUR_PREVIOUS_RECIPE_WAS_ALREADY_TRIED. Invent a different one."
                 continue
             return idea, recipe
-        # A small model may keep repeating itself; keep exploring with a random neighbour
-        # of the best recipe so far rather than stalling. Still only a recipe.
+        # A small model may keep repeating itself; keep exploring with the systematic search, then an
+        # ensemble or a random neighbour of the best recipe, rather than stalling. Still only a recipe.
+        searched = self._search(completed_runs, tried) if completed_runs else None
+        if searched is not None:
+            return searched
         ensemble = self._top_ensemble(history, tried, embeddings, abstain)
         if ensemble is not None and self.rng.random() < 0.5:
             return ("Average of the best recipes so far (the model's own drafts were rejected or repeated).",

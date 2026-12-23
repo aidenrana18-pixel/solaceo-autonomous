@@ -252,12 +252,14 @@ def test_clutrr_grading_categories_and_regression_check():
                "t4": {"error": "unknown_rule"}, "t5": {"state": "infra_failed"}}
     graded = clutrr.grade_in_worker({"labels": {t: label for t in answers}, "answers": {"arm": answers}})["arm"]
     assert {t: g["category"] for t, g in graded.items()} == {
-        "t1": "correct", "t2": "wrong_composition", "t3": "wrong_extraction", "t4": "unknown_rule",
+        "t1": "correct", "t2": "wrong_composition", "t3": "correct", "t4": "unknown_rule",
         "t5": "infra_failed"}
+    # A right answer with a shortened chain counts as correct; the mismatch is only a diagnostic.
+    assert graded["t3"]["chain_match"] is False and graded["t1"]["chain_match"] is True
     assert clutrr.exposure_strings({}) == {}
     assert clutrr.regression_ok(graded, graded) == (True, "ok")
     worse = {**graded, "t1": {**graded["t1"], "correct": False}}
-    assert clutrr.regression_ok(graded, worse) == (False, "long accuracy fell 1->0")
+    assert clutrr.regression_ok(graded, worse) == (False, "long accuracy fell 2->1")
 
 
 # ------------------------------------------------------------------------------- BBH logic
@@ -546,3 +548,55 @@ def test_retry_infra_failures_reruns_only_those_tasks_and_counts_an_intervention
     assert again["categories"]["A"][again["frozen_arm"]].get("infra_failed", 0) == 0
     assert report["interventions"] == 1
     assert (root / "receipts/minif2f.infra_retried.jsonl").exists()
+
+
+def test_track_whose_model_calls_all_fail_is_blocked_not_rated(tmp_path: Path, toy_track):
+    """Campaign 4 (18 Dec): every Claude call returned HTTP 400 (no API credit), yet four tracks were
+    graded on empty answers and rated 6-7. An arm with no successful task must stop the track."""
+    from solaceo_autonomous.campaign.core import InfraError
+    root = tmp_path / "c"
+    backend = InProcessBackend()
+    caps = {"toy_sums": {"paid_usd": "1", "modal_usd": "1"}}
+    manifest = runner.freeze_campaign(
+        root, name="toy", seed=3, proofwriter_archive=None, quixbugs_repo=None, original_manifest=None,
+        run_job=lambda j: backend.run(j, 60)[0], model_id="claude-haiku-5-5",
+        track_caps=caps, extra_sources={"toy_seed_ok": True})
+    outage = {"on": True}
+
+    def model(prompt, schema):
+        if outage["on"]:
+            raise InfraError("Claude API request failed with HTTP 400.")
+        return _slip(prompt, schema)
+
+    ctx = runner.Context(root=root, manifest=manifest, model=ScriptedModel(model, model_id="claude-haiku-5-5"),
+                         backend=backend, budget=Budget({}, caps), workers=2)
+    report = runner.run_campaign(ctx, ["toy_sums"])
+    ev = report["tracks"]["toy_sums"]
+    assert ev["state"] == "blocked"
+    assert "InfraOutage" in ev["reason"] and "nothing was measured" in ev["reason"]
+    assert ev["roadmap_rating"] <= 3
+    # After the outage, the owner-approved retry reruns the failed tasks and the track completes.
+    outage["on"] = False
+    assert runner.retry_infra_failures(root, "toy_sums", reason="credit restored")["moved"] > 0
+    again = runner.run_campaign(ctx, ["toy_sums"])["tracks"]["toy_sums"]
+    assert again["state"] == "completed"
+
+
+def test_partial_infra_failures_still_grade(tmp_path: Path, toy_track):
+    from solaceo_autonomous.campaign.core import InfraError
+    root = tmp_path / "c"
+    backend = InProcessBackend()
+    caps = {"toy_sums": {"paid_usd": "1", "modal_usd": "1"}}
+    manifest = runner.freeze_campaign(
+        root, name="toy", seed=3, proofwriter_archive=None, quixbugs_repo=None, original_manifest=None,
+        run_job=lambda j: backend.run(j, 60)[0], model_id="claude-haiku-5-5",
+        track_caps=caps, extra_sources={"toy_seed_ok": True})
+
+    def model(prompt, schema):
+        if int(prompt.split("What is ")[1].split(" +")[0]) % 5 == 0:
+            raise InfraError("URLError: DNS")
+        return _slip(prompt, schema)
+
+    ctx = runner.Context(root=root, manifest=manifest, model=ScriptedModel(model, model_id="claude-haiku-5-5"),
+                         backend=backend, budget=Budget({}, caps), workers=2)
+    assert runner.run_campaign(ctx, ["toy_sums"])["tracks"]["toy_sums"]["state"] == "completed"

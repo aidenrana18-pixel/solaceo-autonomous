@@ -9,6 +9,10 @@
    "manifest_sha256": "4d62bf1ba4facd1f2af6cfd2f513c39e7d43b95014a478326518a0405e18a32e"
   },
   {
+   "campaign": "campaign-2c-clutrr",
+   "manifest_sha256": "8230af5ccb4899da637acd983a36f0df64f3db8d5e19d4ff46888b203983710c"
+  },
+  {
    "campaign": "campaign-3-minif2f",
    "manifest_sha256": "f65e3b8bdacb029c6d1c70a8289345c05bafcc111a5e9f01109b46fd0643ab90"
   }
@@ -196,6 +200,60 @@
   },
   {
    "accepted": false,
+   "campaign": "campaign-2c-clutrr",
+   "contradicted": false,
+   "cost_usd": "0.0891474",
+   "dev_after": 16,
+   "dev_before": 50,
+   "kept": false,
+   "losses": 35,
+   "option": "fallback",
+   "predicted_keep_probability": null,
+   "promoted": false,
+   "replicated": null,
+   "round": 1,
+   "targeted_failures": 9,
+   "track": "clutrr",
+   "wins": 1
+  },
+  {
+   "accepted": false,
+   "campaign": "campaign-2c-clutrr",
+   "contradicted": false,
+   "cost_usd": "0.1234648",
+   "dev_after": 0,
+   "dev_before": 50,
+   "kept": false,
+   "losses": 50,
+   "option": "validate_extraction",
+   "predicted_keep_probability": null,
+   "promoted": false,
+   "replicated": null,
+   "round": 1,
+   "targeted_failures": 7,
+   "track": "clutrr",
+   "wins": 0
+  },
+  {
+   "accepted": false,
+   "campaign": "campaign-2c-clutrr",
+   "contradicted": false,
+   "cost_usd": "0.1234648",
+   "dev_after": 0,
+   "dev_before": 50,
+   "kept": false,
+   "losses": 50,
+   "option": "min_support",
+   "predicted_keep_probability": null,
+   "promoted": false,
+   "replicated": null,
+   "round": 2,
+   "targeted_failures": 1,
+   "track": "clutrr",
+   "wins": 0
+  },
+  {
+   "accepted": false,
    "campaign": "campaign-3-minif2f",
    "contradicted": false,
    "cost_usd": "0.0682381",
@@ -336,7 +394,7 @@
    },
    "fallback": {
     "kept": 0,
-    "tried": 1
+    "tried": 2
    },
    "feedback": {
     "kept": 1,
@@ -352,7 +410,7 @@
    },
    "min_support": {
     "kept": 0,
-    "tried": 1
+    "tried": 2
    },
    "node_limit": {
     "kept": 2,
@@ -368,7 +426,7 @@
    },
    "validate_extraction": {
     "kept": 0,
-    "tried": 1
+    "tried": 2
    },
    "vocabulary": {
     "kept": 1,
@@ -379,15 +437,15 @@
    "clutrr": {
     "fallback": {
      "kept": 0,
-     "tried": 1
+     "tried": 2
     },
     "min_support": {
      "kept": 0,
-     "tried": 1
+     "tried": 2
     },
     "validate_extraction": {
      "kept": 0,
-     "tried": 1
+     "tried": 2
     }
    },
    "minif2f": {

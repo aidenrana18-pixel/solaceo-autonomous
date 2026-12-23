@@ -674,40 +674,39 @@ def test_improvement_loop_runs_research_evaluate_learn_and_stops_for_approval(
 def test_modal_self_repair_runner_evaluate_dev_contract(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Stub `modal` when not installed in local venv so the runner module loads and is verified directly.
-    if "modal" not in sys.modules:
-        class _FakeImage:
-            @classmethod
-            def debian_slim(cls, **_kw: Any) -> "_FakeImage":
-                return cls()
+    # Always stub `modal`: the real package (loaded by test_modal_ci when installed) can't be called locally.
+    class _FakeImage:
+        @classmethod
+        def debian_slim(cls, **_kw: Any) -> "_FakeImage":
+            return cls()
 
-            def apt_install(self, *_a: Any) -> "_FakeImage":
-                return self
+        def apt_install(self, *_a: Any) -> "_FakeImage":
+            return self
 
-            def pip_install(self, *_a: Any) -> "_FakeImage":
-                return self
+        def pip_install(self, *_a: Any) -> "_FakeImage":
+            return self
 
-        class _FakeRemoteFn:
-            def __init__(self, fn: Any) -> None:
-                self._fn = fn
-                self.remote = fn
-                self.local = fn
+    class _FakeRemoteFn:
+        def __init__(self, fn: Any) -> None:
+            self._fn = fn
+            self.remote = fn
+            self.local = fn
 
-            def __call__(self, *args: Any, **kwargs: Any) -> Any:
-                return self._fn(*args, **kwargs)
+        def __call__(self, *args: Any, **kwargs: Any) -> Any:
+            return self._fn(*args, **kwargs)
 
-        class _FakeApp:
-            def __init__(self, **_kw: Any) -> None:
-                pass
+    class _FakeApp:
+        def __init__(self, **_kw: Any) -> None:
+            pass
 
-            def function(self, **_kw: Any):
-                return lambda fn: _FakeRemoteFn(fn)
+        def function(self, **_kw: Any):
+            return lambda fn: _FakeRemoteFn(fn)
 
-            def local_entrypoint(self):
-                return lambda fn: fn
+        def local_entrypoint(self):
+            return lambda fn: fn
 
-        fake_modal = types.SimpleNamespace(Image=_FakeImage, App=_FakeApp)
-        monkeypatch.setitem(sys.modules, "modal", fake_modal)
+    fake_modal = types.SimpleNamespace(Image=_FakeImage, App=_FakeApp)
+    monkeypatch.setitem(sys.modules, "modal", fake_modal)
 
     runner_path = (
         Path(__file__).resolve().parents[1] / "scripts" / "modal" / "solaceo_self_repair_runner.py"

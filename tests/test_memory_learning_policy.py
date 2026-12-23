@@ -464,7 +464,8 @@ def test_retrieval_prefers_a_relevant_skill_over_more_confident_substrings(tmp_p
     gm.synthesize_skill(skill_name=term, checklist=f"Internal {term}.", scope="research_internal",
                         confidence=1.0, provenance="synthetic", memory_path=path)
     query = f"{term} after restart"
-    baseline = gm.retrieve_memories(query, kinds={"skill"}, active_only=True, limit=1, memory_path=path)
+    plain = gm.retrieve_memories(query, kinds={"skill"}, active_only=True, limit=2, memory_path=path)
     ranked = gm.retrieve_skills(query, limit=1, memory_path=path)
-    assert baseline["entries"][0]["memory_id"] == distractor["memory_id"]
+    # plain retrieval used to put the more confident substring match first; BM25 ranks real words
+    assert [e["memory_id"] for e in plain["entries"]] == [relevant["memory_id"], distractor["memory_id"]]
     assert ranked["entries"][0]["memory_id"] == relevant["memory_id"]

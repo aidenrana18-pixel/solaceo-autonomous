@@ -837,3 +837,21 @@ report row is amended to match.
 
 - Aiden approved rerunning the 16 group A candidate tasks that were `infra_failed` in the Mac DNS outage (18:45–18:55 AEDT). `retry-infra` (226f515) moved exactly 16 receipts to `minif2f.infra_retried.jsonl` and logged one manual intervention; the run and verify then used the frozen code at af5268b. Only those 16 made new calls (model $0.03).
 - Group A: Solaceo 48/60 vs direct 36/60 (+13/-1, p=0.0018). Group B unchanged: 53/60 vs 42/60 (p=0.001). Pooled 101/120 (84.2%, CI 76.6–89.6%) vs 78/120, p=2e-6. Gate not passed (pooled lower bound below 0.90). Track rating 7; Phase 2 now 8/10 in phase_report. `verify`: byte_identical true.
+
+## 19 December 2026 · Claude: campaign 4 invalid (API credit exhausted); runner fixes
+
+Campaign 4 (seed 20261222, manifest `26cac81b…`, fixed runner from #151) ran on Aiden's approval at
+16:57 UTC on 18 Dec. Every Claude call returned HTTP 400 "credit balance is too low": 1,828 receipts, 0
+successful calls, $0 actually billed. The runner still counted each failed call at its reservation, so the
+$5 cap read as spent and ARC-AGI-2 was blocked; four tracks were graded on empty answers and rated 6–7.
+Those ratings are artifacts and were not published; the run stays only in `~/solaceo-campaigns/campaign-4`.
+Fixes on `claude/runner-failed-calls-20261219`: HTTP error responses charge $0 (transport failures keep the
+reservation), and an arm whose every task is `infra_failed` stops the track as blocked (`InfraOutage`).
+
+## 22 December 2026 · Claude: developer portal merged into the neural page
+
+Aiden asked for the Conversation lab dashboard and the neural map to be one page at solaceo.com.au/neural.
+The four saved synthetic lab reports reach the page through `status.json`. Aiden also asked for updates to
+run in the cloud with the Mac off, so the `solaceo-neural` workflow (stuck since 13 December waiting for
+the offline Mac runner) is replaced by a job in the Modal CI app. It needs one `modal deploy` after merge.
+See `docs/NEURAL_PAGE.md`. No scoring rules, gates or sealed sets changed.

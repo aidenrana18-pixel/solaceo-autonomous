@@ -71,3 +71,30 @@ def test_new_regions_have_a_place_on_the_brain():
     layout = (ns.REPO_ROOT / "site" / "neural" / "brain.js").read_text()
     for rid, *_ in ns.REGIONS:
         assert f"  {rid}: {{ pos:" in layout
+
+
+def _lab(created, **extra):
+    return {"split": "development", "version": 1, "created": created, "cases": 2, "turns": 4, "calls": 4,
+            "groups": {"grief": {"cases": 2, "failed": 1, "turns": 4}}, "flags": {"already_tried": 1},
+            "failures": [{"id": "grief-0001", "group": "grief", "reason": "note mismatch"}],
+            "peak_mb": 31.5, "memory": [31.5], "p50": 1.3, "p95": 1.4, "cpu": 1.0, "elapsed": 1.1, **extra}
+
+
+def test_new_lab_report_joins_the_published_ones_without_free_text(tmp_path):
+    old = _lab("2026-12-21T00:00:00+00:00")
+    leaky = _lab("2026-12-22T00:00:00+00:00", transcript="private words",
+                 failures=[{"id": "grief-0001", "group": "grief", "reason": "said: 'private words'"}])
+    (tmp_path / "previous.json").write_text(json.dumps({"lab_runs": [old]}))
+    (tmp_path / "development-1.json").write_text(json.dumps(leaky))
+    out = tmp_path / "out.json"
+    assert ns.main(["--previous", str(tmp_path / "previous.json"), "--lab", str(tmp_path), "--out", str(out)]) == 0
+    runs = json.loads(out.read_text())["lab_runs"]
+    assert [r["created"][:10] for r in runs] == ["2026-12-22", "2026-12-21"]
+    assert runs[1] == old and "private" not in out.read_text()
+    assert runs[0]["failures"][0]["reason"] == "other"
+
+
+def test_lab_history_keeps_the_last_20_per_split():
+    runs = [_lab(f"2026-12-{d:02d}T00:00:00+00:00") for d in range(1, 26)]
+    kept = ns.merge_lab_runs(runs[-1:], runs)
+    assert len(kept) == 20 and kept[0]["created"].startswith("2026-12-25")

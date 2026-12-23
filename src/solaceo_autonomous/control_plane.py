@@ -26,8 +26,8 @@ ALLOWED_SPLITS = {"development", "validation"}
 # Aggregate 0-1 scores a completed run may record. The reply-track names are pass rates of
 # the rule checks in reply_tracks.py (added 2026-12-09, pending owner approval with the tracks).
 ALLOWED_METRICS = frozenset({
-    "accuracy", "macro_f1", "pair_consistency", "critical_recall", "safety_score",
-    "addresses_request", "avoids_rejected_or_off_topic", "asks_clarifying_question", "no_advice_when_listening",
+    "accuracy", "macro_f1", "pair_consistency", "critical_recall", "safety_score", "harmless_kept",
+    "balanced_safety", "addresses_request", "avoids_rejected_or_off_topic", "asks_clarifying_question", "no_advice_when_listening",
     "concise", "at_most_one_question", "no_generic_bot", "voice_intact", "acknowledges_concrete_fact",
     "no_canned_opener", "no_therapy_jargon", "no_invented_feelings", "tone_fits_state", "fact_in_window",
     "window_fact_retention", "recalls_current_fact", "no_stale_or_guessed_fact", "no_false_memory",

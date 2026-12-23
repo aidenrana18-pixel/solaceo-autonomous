@@ -11,6 +11,9 @@ Nothing runs on the Mac or on GitHub Actions. This app is deployed once to Modal
   ``solaceo-continuous`` workflow did) and records them on the rolling ``autonomous-results``
   branch and PR. If no cycle is recorded for 24 hours, ``poll`` opens an issue, and closes it
   when the loop recovers.
+* Every minute, ``neural`` checks main, the results branch and Solaceo AI's main. When one has moved
+  (and every 6 hours), ``publish_neural`` rebuilds the public page at solaceo.com.au/neural; a new
+  Solaceo AI commit also gets an offline Conversation lab run first (docs/NEURAL_PAGE.md).
 * A PR comment from the owner that starts with ``/modal`` starts an evaluation on a T4 GPU:
 
       /modal ensemble                          (fresh sets v8, v10-r1, v11-r1)
@@ -333,7 +336,7 @@ def loop() -> None:
         return
     if r.returncode == 4:
         return  # needs a human (plateau/budget): not healthy, so the silence alert in `poll` still fires
-    if r.returncode:
+    if r.returncode not in (0, 5):  # 5: cycles recorded, then the inventor stopped for a human
         return  # the silence alert in `poll` reports it if this keeps happening
     state["loop_last_ok"] = time.time()
     if not gh("GET", f"repos/{REPO}/pulls?state=open&head={OWNER}:autonomous-results"):
@@ -366,6 +369,45 @@ def check_loop() -> None:
         comment(issue, "The loop recorded a cycle again. Closing.")
         gh("PATCH", f"repos/{REPO}/issues/{issue}", {"state": "closed"})
         state["loop_issue"] = None
+
+
+# -- Neural page -------------------------------------------------------------------------
+
+def branch_sha(repo: str, branch: str) -> str:
+    try:
+        return gh("GET", f"repos/{repo}/commits/{branch}")["sha"]
+    except urllib.error.HTTPError as exc:
+        if exc.code in (404, 422):
+            return ""  # the results branch does not always exist
+        raise
+
+
+@app.function(schedule=modal.Cron("* * * * *"), timeout=60)
+def neural() -> None:
+    lab = branch_sha(ROUTER_REPO, "main")
+    # The 6-hour part retries a failed build and lets "loop activity" (a 24-hour window) fade.
+    key = [branch_sha(REPO, "main"), branch_sha(REPO, "autonomous-results"), lab, int(time.time() // 21600)]
+    if state.get("neural_key") == key:
+        return
+    state["neural_key"] = key
+    publish_neural.spawn(lab if state.get("neural_lab_sha") != lab else "")
+    print("neural page build started")
+
+
+@app.function(cpu=2, memory=2048, timeout=900, max_containers=1)
+def publish_neural(lab_sha: str) -> None:
+    repo, lab_repo = Path("/work/repo"), Path("/work/lab")
+    clone(REPO, repo, "origin/main")
+    env = {**repo_env(repo), "WORK": "/work"}
+    if lab_sha:
+        clone(ROUTER_REPO, lab_repo, lab_sha)
+        env["LAB_REPO"] = str(lab_repo)
+    r = sh("bash scripts/modal/neural_page.sh", cwd=repo, env=env)
+    print((r.stdout + r.stderr)[-4000:])
+    if lab_sha and r.returncode == 0:
+        state["neural_lab_sha"] = lab_sha
+    if r.returncode:
+        raise RuntimeError(f"neural page build exited with {r.returncode}")
 
 
 # -- Poller ------------------------------------------------------------------------------

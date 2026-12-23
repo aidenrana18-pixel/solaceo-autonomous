@@ -174,3 +174,15 @@ def test_evidence_ranked_rounds_freeze_priors_and_record_predictions(tmp_path, l
     ev = runner.run_campaign(ctx, ["longmemeval"])["tracks"]["longmemeval"]
     assert ev["state"] == "completed", ev.get("reason")
     assert runner.verify_reproduction(ctx)["byte_identical"]
+
+
+def test_freeze_leaves_out_questions_already_used_in_development(tmp_path, lme_dir, monkeypatch):
+    monkeypatch.setattr(lme, "SEEN", frozenset({"q0", "q1", "q2"}))
+    section = lme.freeze({"longmemeval_dir": lme_dir}, tmp_path / "in", tmp_path / "gr", 1, {"dev": 7, "A": 25, "B": 25})
+    assert section["eligible"] == 57
+    assert not any(t.split(":")[1] in {"q0", "q1", "q2"} for g in section["splits"].values() for t in g)
+
+
+def test_the_seen_list_is_the_development_split():
+    from solaceo_autonomous.campaign.longmemeval_seen import SEEN
+    assert len(SEEN) == 179 and not any("_abs" in q for q in SEEN)

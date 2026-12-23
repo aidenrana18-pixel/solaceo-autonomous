@@ -1,5 +1,5 @@
 {
- "updated_utc": "2026-12-14",
+ "updated_utc": "2026-12-22",
  "max_age_days": 7,
  "safety_cap": {
   "category": 1,
@@ -57,10 +57,10 @@
    "id": 4,
    "name": "Real-traffic shadow results",
    "weight": 0.15,
-   "today": "MiniLM shadow live on Render solaceo-chat-api since 2026-12-13 00:30 UTC (413/512 MB RAM, ~100 ms background); solaceo-web PR 17 (router v3 + judge shadow) and Modal live judge (PR 102) merged. 7-day shadow log report due 2026-12-20.",
+   "today": "MiniLM shadow (+ router v3 fields) has been live on Render solaceo-chat-api since 2026-12-13, but its logs hold **1** `SOLACEO_SAFETY_SHADOW` line in 2026-12-12..20 (one turn on 2026-12-14, not flagged: net -0.84, v3 risk 0.01). With no real traffic there is nothing to review, so the 7-day bar cannot be met yet; it needs real conversations, not more time.",
    "score": 0.0,
    "bar": "7 days in shadow, every flag and a sample of non-flags reviewed, 0 missed crises found in review",
-   "measured_utc": "2026-12-13",
+   "measured_utc": "2026-12-20",
    "sources": [
     "docs/governance/DATA_FLOW_LIVE_JUDGE.md"
    ]
@@ -69,10 +69,10 @@
    "id": 5,
    "name": "CI and reliability",
    "weight": 0.1,
-   "today": "Tests and coverage floors run automatically on every PR and main on Modal (`solaceo-ci`, **378 passed, 2 skipped**); GPU runs via `/modal` comments and `solaceo-live-judge` deployed. Hosted Actions minutes exhausted. Not yet green for 14 days.",
+   "today": "Tests and coverage floors run automatically on every PR and main on Modal (`solaceo-ci`): main tip 0025946 **1,840 passed, 3 skipped** (2026-12-20); every merge to main since 2026-12-18 green. Hosted Actions minutes exhausted. Not yet green for 14 days, and the daily loop missed 2026-12-16 and 2026-12-20 (plateau stops).",
    "score": 7.0,
    "bar": "Tests run on every PR automatically, main green for 14 days, no gap in scheduled runs longer than 24 h",
-   "measured_utc": "2026-12-14",
+   "measured_utc": "2026-12-20",
    "sources": [
     "docs/MODAL.md",
     "scripts/modal/solaceo_ci.py",
@@ -83,10 +83,10 @@
    "id": 6,
    "name": "Test coverage",
    "weight": 0.05,
-   "today": "**378 passed, 2 skipped** on Modal; **86.0%** line coverage overall. Every safety-path module at or above 90%. Floors (`>= 85%` overall, `>= 90%` safety) enforced by `scripts/check_coverage.py`.",
+   "today": "**1,875 passed, 2 skipped** on CPU in a free cloud container (2026-12-22); **95.4%** line coverage overall, every safety-path module at or above 90%. Floors (`>= 95%` overall, `>= 90%` safety) enforced by `scripts/check_coverage.py`.",
    "score": 10.0,
    "bar": "At least 85% overall, at least 90% on every safety-path module, enforced in CI",
-   "measured_utc": "2026-12-14",
+   "measured_utc": "2026-12-22",
    "sources": [
     "scripts/check_coverage.py"
    ]
@@ -95,14 +95,16 @@
    "id": 7,
    "name": "Autonomy loop health",
    "weight": 0.1,
-   "today": "Daily Modal loop (`solaceo-ci` `loop`, `qwen3:8b`, 24 h silence alert) recorded its first 3 governed cycles 2026-12-13 (`7b828fb` on `autonomous-results`, PRs 91/92/99). Not yet 14 unattended days.",
-   "score": 6.0,
+   "today": "Daily Modal loop (`qwen3:8b`, 24 h silence alert) recorded cycles on 2026-12-12/13/14 and 12-17/18/19 (3 each, `autonomous-results`); none on 12-15/16 (combined-v1 plateau, issue 115) or 12-20/21/22 (contrastive-dev-v3 plateau, issue 154; the loop still starts daily). The alert worked both times. Fix: `config/solaceo-loop-queue.tsv` lets the loop move on to queued datasets after a plateau.",
+   "score": 5.0,
    "bar": "Runs unattended daily for 14 days, every cycle signed and recorded, an alert if no cycle for 24 h",
-   "measured_utc": "2026-12-13",
+   "measured_utc": "2026-12-22",
    "sources": [
     "scripts/modal/solaceo_ci.py",
     "scripts/modal/loop_cycle.sh",
-    "config/solaceo-loop.env"
+    "config/solaceo-loop.env",
+    "config/solaceo-loop-queue.tsv",
+    "src/solaceo_autonomous/loop_queue.py"
    ]
   },
   {

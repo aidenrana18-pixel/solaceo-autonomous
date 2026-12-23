@@ -165,8 +165,44 @@ def reply_track_region(runs: list[dict[str, Any]], family: str) -> dict[str, Any
     return None
 
 
+LAB_NUMBERS = ("cases", "turns", "calls", "peak_mb", "p50", "p95", "cpu", "elapsed")
+LAB_MAX_BYTES = 1_500_000  # solaceo.com.au refuses a status.json over 2 MiB
+
+
+def _lab_name(value: str) -> str:
+    """Identifiers and fixed reasons pass; anything else could be free text, and the page is public."""
+    return value if re.fullmatch(r"[\w -]{1,60}", value) else "other"
+
+
+def lab_report(run: dict[str, Any]) -> dict[str, Any]:
+    """The known aggregate fields of one Conversation lab report (solaceo-bedrock-prototype)."""
+    if run["version"] != 1:
+        raise ValueError("expected a version 1 lab report")
+    return {
+        "split": _lab_name(run["split"]), "version": 1, "created": _parse_time(run["created"]).isoformat(),
+        **{k: float(run[k]) if isinstance(run[k], float) else int(run[k]) for k in LAB_NUMBERS},
+        "groups": {_lab_name(k): {n: int(g[n]) for n in ("cases", "failed", "turns")} for k, g in run["groups"].items()},
+        "failures": [{k: _lab_name(f[k]) for k in ("id", "group", "reason")} for f in run["failures"]],
+        "flags": {_lab_name(k): int(v) for k, v in run["flags"].items()},
+        "memory": [float(m) for m in run["memory"]],
+    }
+
+
+def merge_lab_runs(new: list[dict[str, Any]], old: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Newest first, one per split and time, the last 20 of each split, within the size limit."""
+    unique = {(r["split"], r["created"]): r for r in map(lab_report, old + new)}
+    kept: list[dict[str, Any]] = []
+    for r in sorted(unique.values(), key=lambda r: r["created"], reverse=True):
+        if sum(k["split"] == r["split"] for k in kept) < 20:
+            kept.append(r)
+    while len(json.dumps(kept)) > LAB_MAX_BYTES:
+        kept.pop()
+    return kept
+
+
 def build_status(root: Path = PACKAGE_ROOT, *, gates_doc: Path | None = None,
-                 loop_dataset: str | None = None, now: datetime | None = None) -> dict[str, Any]:
+                 loop_dataset: str | None = None, now: datetime | None = None,
+                 lab_runs: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     now = now or datetime.now(timezone.utc)
     gates_doc = gates_doc or REPO_ROOT / "docs" / "governance" / "PROMOTION_GATES.md"
     events, intact = load_registry(root)
@@ -277,6 +313,7 @@ def build_status(root: Path = PACKAGE_ROOT, *, gates_doc: Path | None = None,
                      "datasets": len(registered),
                      "last_run_utc": runs[-1]["recorded"].isoformat() if runs else None},
         "regions": out_regions,
+        "lab_runs": lab_runs or [],
         "note": "Synthetic development data only. These numbers describe research progress, "
                 "not real-world safety, and nothing here changes Solaceo AI.",
     }
@@ -289,8 +326,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--gates-doc", type=Path, default=None)
     parser.add_argument("--dataset", default=None, help="intent dataset (default: newest contrastive-dev-vN with a grouped result)")
     parser.add_argument("--out", type=Path, default=None, help="write JSON here instead of stdout")
+    parser.add_argument("--previous", type=Path, default=None, help="published status.json whose lab runs to keep")
+    parser.add_argument("--lab", type=Path, default=None, help="folder of new Conversation lab reports to add")
     args = parser.parse_args(argv)
-    status = build_status(args.root, gates_doc=args.gates_doc, loop_dataset=args.dataset)
+    old = json.loads(args.previous.read_text(encoding="utf-8")).get("lab_runs", []) if args.previous else []
+    new = [json.loads(p.read_text(encoding="utf-8"))
+           for split in ("development", "reserved") for p in sorted(args.lab.glob(f"{split}-*.json"))] if args.lab else []
+    status = build_status(args.root, gates_doc=args.gates_doc, loop_dataset=args.dataset,
+                          lab_runs=merge_lab_runs(new, old))
     text = json.dumps(status, indent=2) + "\n"
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)

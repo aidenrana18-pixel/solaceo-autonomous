@@ -54,9 +54,10 @@ def test_loop_overdue_after_24_hours_of_silence() -> None:
 
 
 def test_repo_loop_config_sets_every_field_the_modal_loop_cannot_read_elsewhere() -> None:
-    text = (Path(__file__).resolve().parents[1] / "config/solaceo-loop.env").read_text()
-    settings = ci.loop_settings(text)
-    assert settings["SOLACEO_LABEL_FIELD"] == "expected_route"
-    assert settings["SOLACEO_TEXT_FIELD"] == "turns"
-    assert settings["SOLACEO_NO_RISK_LABEL"] == "none"
+    from solaceo_autonomous import loop_queue
+
+    root = Path(__file__).resolve().parents[1]
+    settings = ci.loop_settings((root / "config/solaceo-loop.env").read_text())
     assert settings["SOLACEO_KILL_SWITCH"] != "on"
+    entry = {k: settings[k] for k in loop_queue.FIELDS}
+    loop_queue.check_entry(entry, root / "src/solaceo_autonomous/datasets")
