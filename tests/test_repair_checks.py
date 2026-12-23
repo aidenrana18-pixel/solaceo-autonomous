@@ -80,7 +80,7 @@ def test_right_fix_wins_although_it_breaks_a_test_that_had_the_bug_in_it(shop):
     best, verdicts = checks.choose(before, results, fixes)
     assert best == 2
     assert verdicts[2].visible and "test_clamp" in str(checks.broken_tests(before, results[2]))
-    assert verdicts[0].reasons == ["changes nothing, though another fix does"]
+    assert verdicts[0].reasons == ["changes nothing, though other fixes do"]
     assert verdicts[4].reasons == ["the code does not load"]
 
 

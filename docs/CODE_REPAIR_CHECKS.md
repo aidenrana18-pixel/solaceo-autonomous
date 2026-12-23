@@ -9,7 +9,7 @@ no model call and never see a reference fix or a hidden test.
 - `repair_checks.py` builds small programs from the bug report's example and from the nearest existing
   assertions, makes variations of them, and compares what the original code and every fix do. `choose()`
   drops fixes that do not load, break existing tests that most other fixes keep, or change nothing when
-  another fix does. It then picks the fix whose behaviour the others agree with most.
+  other fixes do. It then picks the fix whose behaviour the others agree with most.
 - `repair_probe_worker.py` runs the programs inside the sandbox, on the target project's own Python.
 - `repair_locate.py` ranks files and functions by the report's words and by what its example runs.
 - `scripts/check_fixes.py` does all of this from the command line.
@@ -56,3 +56,52 @@ The pick's agreement score says how far to trust it: at 0.7 or more the pick was
 - Variations change one thing at a time and never drop a minus sign.
 - Time limits are wall-clock, so a busy machine can change a few results.
 - After the settings were fixed, only style changes were made, plus splitting the worker's `main()` in two.
+
+# On other projects (23 Dec 2026)
+
+The checks above only fitted SymPy: they looked for tests in one place, ran only plain test functions, and
+needed a runnable example in the bug report. Django has almost none of those.
+
+## What was added
+
+- `repair_run.py` works out what to run on any project. It ranks the project's test files by how much they have
+  to do with the change, tries the best eight, and keeps three that run here, those that reach the changed
+  functions first.
+- `repair_test_worker.py` runs them with the project's own tool, pytest or Django's runner, inside the sandbox.
+- `recording_tests()` rewrites the closest tests so that each check records the values it looks at instead of
+  stopping, each also in up to eight versions with one small change. The worker also notes what the changed
+  functions returned. Two runs on the original code drop whatever is not steady.
+- `choose()` now rejects a fix for changing nothing only when two other fixes change something, and settles ties
+  by how much of the edit the fixes share.
+
+## Result
+
+SWE-bench Verified, same method as above: fixes by public AI systems, official verdicts, trials of 5 fixes, 200 per
+bug, 12 systems per bug. 84 bugs from PyPI releases, 25 for building and 59 held out. Sphinx, requests
+and seaborn were never used for building. Settings were fixed before the held-out run.
+
+| Held-out bugs with both right and wrong fixes (52 bugs) | Right fix picked |
+|---|---:|
+| Random pick | 59.2% |
+| Most common identical fix | 60.8% |
+| 22 December version | 64.3% |
+| The project's own nearest tests only | 70.8% |
+| **These checks** | **80.3%** |
+
+The gain over the project's own tests is 9.5 points (95% interval 5.4 to 13.5, resampling bugs): better on 34 bugs,
+worse on 10. On the 22 bugs from projects never used for building it is 78.7% against 71.6% (interval of the gain
+0.3 to 13.5). Wrong fixes rejected: 42%; right fixes rejected: 9%. With agreement of 0.7 or more the pick was right
+93% of the time, but that is only about one trial in six. In about half of the trials the probes saw no difference
+from the original code; the pick was then right 77% of the time.
+
+On the 27 SymPy bugs above, the new `choose()` gives 82.6% (78.7% before). Those bugs were already exposed.
+
+## Limits
+
+- Public bugs, and fixes by other AI systems, not by Solaceo. It still needs several fixes that differ.
+- In the study, tests were picked by looking at all of a bug's fixes (about 11), not only the 5 in a trial.
+- SymPy was checked with the results saved on 22 December, not run again through `repair_run.py`.
+- scikit-learn and pylint are not covered (none of their bugs reproduced from PyPI releases), nor Matplotlib (not tried).
+- Checking five fixes to a Sphinx bug took 38 seconds on four cores. Time limits are wall-clock, so a busy machine
+  can change a few results.
+- Only pytest and Django's runner. Other projects fall back to calling plain test functions.

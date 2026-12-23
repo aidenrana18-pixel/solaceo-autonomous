@@ -62,7 +62,11 @@ def run_program(program, setup, make_symbol, seconds, modules=()):
     space = {"__name__": "__probe__"}
     exec(setup, space)  # noqa: S102
     seen = []
-    for node in ast.parse(program).body:
+    try:
+        statements = ast.parse(program).body
+    except SyntaxError:  # the project's Python can be older than the one that wrote the program
+        return ["raise:SyntaxError"]
+    for node in statements:
         for _attempt in range(6):
             try:
                 signal.setitimer(signal.ITIMER_REAL, seconds)
@@ -168,7 +172,9 @@ def trace(programs, tree, setup, make_symbol, seconds, modules=()):
 def work(job):
     """Do one job in this process and return its result."""
     tree = os.path.realpath(job["tree"])
-    sys.path.insert(0, tree)
+    for folder in ("lib", "src", ""):
+        if os.path.isdir(os.path.join(tree, folder)):
+            sys.path.insert(0, os.path.join(tree, folder))
     warnings.simplefilter("ignore")
     signal.signal(signal.SIGALRM, _alarm)
     result = {}

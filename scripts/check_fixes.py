@@ -1,73 +1,20 @@
 """Choose between proposed fixes to one bug, without a model or a hidden test.
 
-    python scripts/check_fixes.py --tree path/to/project --report bug.txt fix1.diff fix2.diff ...
+    python scripts/check_fixes.py --tree path/to/project --python path/to/its/python --report bug.txt fix1.diff ...
 
-Fixes are applied to throwaway copies. Their code is untrusted: by default it runs with no network
-and an empty environment (Linux ``unshare``), as the current user. ``--find`` only lists where the
-bug is likely to be.
+Works on projects whose tests run with pytest or with Django's own runner. Fixes are applied to throwaway
+copies. Their code is untrusted: by default it runs with no network and an empty environment (Linux
+``unshare``), as the current user. ``--find`` only lists where the bug is likely to be.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-import re
-import shutil
-import subprocess
-import tempfile
-from collections.abc import Sequence
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from solaceo_autonomous import repair_checks, repair_locate
-
-ISOLATE = ["unshare", "-rn", "env", "-i", "PATH=/usr/bin:/bin", "PYTHONHASHSEED=0", "PYTHONDONTWRITEBYTECODE=1"]
-
-
-def changed_files(fix: str) -> list[str]:
-    return [f for f in re.findall(r"(?m)^\+\+\+ (?:b/)?(\S+)", fix) if f.endswith(".py")]
-
-
-def check(tree: Path, report: str, fixes: Sequence[str], python: str, setup: str = "") -> dict:
-    """Run every step and return the pick (an index or None) with the findings for each fix."""
-    command = [*ISOLATE, python]
-    touched = sorted({f for fix in fixes for f in changed_files(fix) if (tree / f).is_file() and "/tests/" not in f})
-    tests = [t for f in touched if (tree / (t := f"{Path(f).parent}/tests/test_{Path(f).name}")).is_file()][:4]
-    modules = [f[:-3].replace("/", ".").removesuffix(".__init__") for f in touched][:12]
-
-    def job(root: Path, **more: object) -> dict:
-        return repair_checks.run_worker(command, {"tree": str(root), "setup": setup, "modules": modules, **more})
-
-    def with_variations(programs: list[str], each: int) -> list[str]:
-        names = repair_checks.called_names(programs)
-        siblings = job(tree, names=names).get("siblings", {}) if names else {}
-        return programs + [v for k, p in enumerate(programs) for v in repair_checks.vary(p, siblings, each, k)]
-
-    examples = repair_checks.extract_programs(report)
-    probes = with_variations(examples, 60 // max(1, len(examples)))
-    related = [p for t in tests for p in repair_checks.programs_from_tests((tree / t).read_text(), report, 12)][:24]
-    probes += with_variations(related, max(2, 48 // max(1, len(related))))
-    work = {"probes": probes, "tests": tests, "probe_budget": 45, "test_budget": 45, "seconds": 2}
-
-    def run(fix: str) -> dict:
-        with tempfile.TemporaryDirectory() as folder:
-            copy = Path(folder) / "tree"
-            shutil.copytree(tree, copy, symlinks=True, ignore=shutil.ignore_patterns(".git"))
-            applied = subprocess.run(["patch", "-p1", "-s", "-f", "--no-backup-if-mismatch", "-r", "/dev/null"],
-                                     cwd=copy, input=fix, text=True, capture_output=True, check=False)
-            return {"broken": "patch"} if applied.returncode else job(copy, **work)
-
-    before = job(tree, **work)
-    if before.get("broken"):
-        raise SystemExit(f"The original code does not run here: {before['broken']}")
-    with ThreadPoolExecutor(4) as pool:
-        results = list(pool.map(run, fixes))
-    best, verdicts = repair_checks.choose(before, results, fixes)
-    return {
-        "pick": best,
-        "probes_see_the_bug": best is not None and verdicts[best].visible,
-        "fixes": [{"rejected": v.reasons, "agreement": round(v.agreement, 3)} for v in verdicts],
-    }
+from solaceo_autonomous.repair_run import ISOLATE, check
 
 
 def main() -> None:
