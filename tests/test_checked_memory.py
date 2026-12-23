@@ -220,6 +220,13 @@ def test_a_note_that_names_only_most_of_it_is_a_doubt_and_no_answer(store):
     assert cm.read_note("Stop the night bus at Elm Street.", "Where does the night bus stop?").orders
 
 
+def test_other_wording_for_a_question_without_names_is_not_overlooked(store):
+    store("Hall A hosts the chess final.", 1)
+    store("The chess final is in the library.", 5)
+    question = "Which hall hosts the chess final?"
+    assert cm.weigh(gm.standing(memory_path=store.path, now=NOW), question, ["Hall A", "the library"], now=NOW).abstain.startswith("put_in_doubt")
+
+
 def test_an_unknown_answer_that_looks_like_a_known_one(store):
     store("Pump 1 feeds the north greenhouse.", 1)
     store("Pump 12 feeds the north greenhouse.", 5)

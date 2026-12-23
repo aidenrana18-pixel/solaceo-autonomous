@@ -286,7 +286,9 @@ def weigh(entries: Iterable[Mapping[str, Any]], question: str, choices: Collecti
         if other and other.search(claim):
             continue
         shared = len(names & _stems(claim))
-        about, near = shared == len(names), len(names) / 2 < shared < len(names)
+        about = shared == len(names)
+        # Without a name in the question all its words count, and other wording shares fewer: "is in the library" for "hosts".
+        near = not about and (shared > len(names) / 2 or (names == _stems(question) and shared >= min(2, len(names) / 2)))
         r = read_note(claim, question, choices, wording)
         if near and (r.says or r.denies):
             notes.append(_Note(entry, r, False, near=True))  # "skips Elm Street" when asked where the bus stops
