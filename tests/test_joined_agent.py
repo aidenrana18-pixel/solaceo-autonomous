@@ -6,6 +6,7 @@ from typing import Any
 import pytest
 
 from solaceo_autonomous import joined_agent as ja
+from solaceo_autonomous.permissions import sandbox_gate
 from solaceo_autonomous.tool_reliability import Tool, ToolRunner
 
 EARLY, LATE = "2026-01-01T00:00:00+00:00", "2026-02-01T00:00:00+00:00"
@@ -58,7 +59,8 @@ class Site:
         at = {p: frozenset({("at", "box", p)}) for p in ("s0", "s1", "s2")}
         rules = [(("move", a, b), at[a], at[b], at[a]) for a in at for b in at if a != b]
         site = ja.Site(call=lambda step: ("move", {"frm": step[1], "to": step[2]}))
-        return ja.JoinedAgent(ToolRunner(tools, sleep=lambda s: None, seed=1), site, lambda state, goal: rules,
+        gate = sandbox_gate(tmp_path / "approvals.jsonl", tools)
+        return ja.JoinedAgent(ToolRunner(tools, sleep=lambda s: None, seed=1, gate=gate), site, lambda state, goal: rules,
                               tmp_path / "memory.jsonl", **kw)
 
 

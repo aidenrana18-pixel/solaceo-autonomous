@@ -5,6 +5,10 @@
 Each skill stays in its own module. This one only decides the order and what crosses between them:
 
 * a safety route, or a rule that does not say yes, stops everything before the first change is made;
+* rules can only forbid. What may be changed is decided by people's approvals (``permissions``), which are not part of the
+  request or the plan: they are looked up when planning, so that work which cannot be finished is not begun, and again by
+  the tool runner at every call;
+* a change that no step of the agent explains stops the work, and everything after it, until a person has looked;
 * a goal may rest on a remembered fact ("?place"). If memory has no answer, or its sources clash, the agent asks;
 * the fact may be about someone who is only described ("Ann's grandson"): the family solver finds the person first;
 * where the original wording is supplied, the two checkers reread it, and a different answer means the agent asks;
@@ -187,17 +191,25 @@ class JoinedAgent:
         self.kin_solver, self.safety = kin_solver, safety
         self._seen: set[str] = set()
         self.clock = clock  # gives a time with its time zone
+        self._known: frozenset[Atom] | None = None  # the facts as last read
+        self._due: frozenset[Atom] = frozenset()  # what the latest call may have changed by the next look
+        self._open: frozenset[Atom] = frozenset()  # what calls with an unknown outcome may still change
         self._either: frozenset[Atom] = frozenset()  # requested facts like ("did", "a|b"): one of them is enough
 
     def run(self, request: Request) -> Result:
         out = Result("ask", "")
         try:
             self._permission(request)
+            self._state()  # before anything is called, so that every later change can be explained
             if request.steps or request.never:
                 _Stepwise(self, request, out).run()
             else:
+                if request.message and (why := self.tools.why_not(self.site.send_message, {"text": request.message})):
+                    raise _Stop("ask", f"I may not send the message at the end: {why}")
                 self._work(request, out)
                 self._report(request.message)
+                if request.message:
+                    self._state()
             out.status, out.reason = "done", "; ".join(["the state shows the goal", *out.left_out])
         except _Stop as stop:
             out.status, out.reason = stop.status, stop.reason
@@ -209,7 +221,7 @@ class JoinedAgent:
         if route:
             raise _Stop("ask", f"safety: {route}")  # a person takes over; no confidence score can override this
         if request.policy is None:
-            return
+            return  # no rules forbid it. That approves nothing: see ``permissions``
         try:
             label = horn_logic.classify(request.policy)
         except (ValueError, KeyError, TypeError) as exc:
@@ -228,8 +240,28 @@ class JoinedAgent:
             raise _Stop("ask", f"{tool} gave no usable answer: {got.reason}")
         return got.value[key]
 
-    def _state(self) -> frozenset[Atom]:
-        return self.with_either(frozenset(tuple(a) for a in self._read(self.site.read_state, "facts")))
+    def _state(self, ruled_out: Callable[[frozenset[Atom]], str] = lambda state: "") -> frozenset[Atom]:
+        """The facts now. ``ruled_out`` says whether they break something the person ruled out."""
+        facts = frozenset(tuple(a) for a in self._read(self.site.read_state, "facts"))
+        before, self._known = self._known, facts
+        state = self.with_either(facts)
+        due, self._due = self._due | self._open, frozenset()
+        if before is not None and (odd := (facts ^ before) - due):
+            what = ", ".join(("now " if a in facts else "no longer ") + " ".join(a) for a in sorted(odd)[:5])
+            why = f"something has changed that no step of mine explains ({what})"
+            if self.tools.gate:
+                try:
+                    self.tools.gate.halt(why)
+                except OSError as exc:
+                    why += f"; this could not be recorded for later sessions: {exc}"
+            also = ruled_out(state)
+            raise _Stop("ask", why + (f", although {also}" if also else "") + ". I stopped there")
+        return state
+
+    def _needs(self, actions: Iterable[Action]) -> dict[Atom, str]:
+        """The steps that nobody has approved, and why. Only for planning."""
+        book = self.tools.gate.look() if self.tools.gate else None
+        return {a[0]: why for a in actions if (why := self.tools.why_not(*self.site.call(a[0]), book))}
 
     def with_either(self, facts: frozenset[Atom]) -> frozenset[Atom]:
         return facts | {a for a in self._either if any((a[0], n) in facts for n in a[1].split("|"))} if self._either else facts
@@ -275,13 +307,23 @@ class JoinedAgent:
     # -- acting
     def _work(self, request: Request, out: Result) -> None:
         goal = self._goal(request, out)  # before the first look at the rules of the site: this may be all it takes
-        self._reach(lambda: self._goal(request, out), self._state, self.actions(self._state(), goal), out)
+        state = self._state()
+        actions = list(self.actions(state, goal))
+        needs = self._needs(actions)
+        try:
+            self._reach(lambda: self._goal(request, out), self._state, [a for a in actions if a[0] not in needs], out)
+        except _Stop as stop:
+            if stop.status == "impossible" and (why := missing_approval(actions, needs, self._known, self._goal(request, out))):
+                raise _Stop("ask", why) from None
+            raise
 
     def _reach(self, goal: Callable[[], frozenset[Atom]], state: Callable[[], frozenset[Atom]], actions: Iterable[Action],
                out: Result, check: Callable[[Atom], str] = lambda step: "") -> None:
         """Act until the state shows the goal. ``check`` gives the reason why a step must not be taken, if there is one."""
         unsettled: set[Atom] = set()  # steps whose latest failure may pass later, or gave no clear reason: no proof
         unsure: set[Atom] = set()
+        actions = list(actions)
+        effects = {a[0]: a[2] | a[3] for a in actions}
 
         def act(step: Atom) -> dict[str, Any]:
             if why := check(step):
@@ -289,11 +331,15 @@ class JoinedAgent:
                 return {"status": "failed", "reason": why, "retryable": False}
             name, args = self.site.call(step)
             # carry_out repeats an unknown step only after the state has shown that it did not happen
+            self._due = effects[step]
             got = self.tools.run(name, args, confirmed_undone=step in unsure)
             (unsure.add if got.status == "unknown" else unsure.discard)(step)
+            self._open = frozenset().union(*(effects[s] for s in unsure))
             for_good = got.status == "failed" and not got.retryable and not got.vague
             (unsettled.discard if got.status == "done" or for_good else unsettled.add)(step)
             out.trace.append(f"{' '.join(step)}: {got.status} ({got.reason})")
+            if got.denied:
+                raise _Stop("ask", f"I may not go on with {' '.join(step)}: {got.reason}")
             if got.status == "done":
                 out.steps.append(step)
             return {"status": got.status, "reason": got.reason, "retryable": got.retryable}
@@ -309,6 +355,7 @@ class JoinedAgent:
     def _report(self, message: str) -> None:
         if not message:
             return
+        self._due = frozenset()
         got = self.tools.run(self.site.send_message, {"text": message})
         if got.status != "done":
             raise _Stop("ask", f"the work is finished, but the message is {got.status}: {got.reason}")
@@ -316,6 +363,12 @@ class JoinedAgent:
 
 def fill(atoms: Iterable[Atom], filled: Mapping[str, str]) -> frozenset[Atom]:
     return frozenset(tuple(filled.get(x, x) for x in atom) for atom in atoms)
+
+
+def missing_approval(actions: list[Action], needs: Mapping[Atom, str], state: Iterable[Atom], goal: Iterable[Atom]) -> str:
+    """What a person would have to approve, if that is all that stands in the way."""
+    plan = solve_grounded(actions, set(state), set(goal)).get("plan", ()) if needs else ()
+    return next((f"I may not do this: {' '.join(step)}: {needs[step]}" for step in plan if needs.get(step)), "")
 
 
 # ----------------------------------------------------------------- steps, times, conditions and bans
@@ -345,6 +398,7 @@ class _Stepwise:
         self.filled: dict[str, str] = {}
         self.state: frozenset[Atom] = frozenset()
         self.shown: dict[str, Any] = {}
+        self.permits: dict[Atom, str] = {}  # step -> why it may not be taken, as looked up for this round
         self.tried = 0
         self.dead_ends: dict[Any, _Later] = {}
 
@@ -352,7 +406,7 @@ class _Stepwise:
         self.filled = self.agent._facts(self.request, self.out)
         self.state = self.agent._state()
         while self.left:
-            self.shown, self.tried, self.dead_ends = {}, 0, {}
+            self.shown, self.tried, self.dead_ends, self.permits = {}, 0, {}, {}
             now = self.agent.clock()
             try:
                 step = self.choose(self.left, self.kept, self.state, now, self.looked, True)
@@ -440,6 +494,8 @@ class _Stepwise:
         """What will be kept, the state and the time once the step has been taken."""
         if step.after and now < step.after:
             raise _Later(f"it is too early: this should not start before {_time(step.after)}, and it is {_time(now)}")
+        if step.message and (why := self.agent.tools.why_not(self.agent.site.send_message, {"text": step.message})):
+            raise _Later(f"I may not send the message: {why}")
         if step.goal:
             kept = (kept - step.ends) | step.goal
             goal = fill(kept, self.filled)
@@ -450,7 +506,7 @@ class _Stepwise:
                 if "plan" not in found:
                     if found["error"] != "no_plan_in_model":
                         raise _Later("I found no way to do this in time to think of one")
-                    raise self.why_not(goal, state)
+                    raise self.why_not(step, rest, goal, state)
                 for name in found["plan"]:
                     state = self.agent.with_either((state - rules[name][3]) | rules[name][2])
                     now += self.agent.site.takes(name)
@@ -458,27 +514,35 @@ class _Stepwise:
             raise _Later(f"this cannot be finished by {_time(step.by)}: it would take until {_time(now)}")
         return kept, state, now
 
-    def why_not(self, goal: frozenset[Atom], state: frozenset[Atom]) -> _Later:
+    def why_not(self, step: Step, rest: list[Step], goal: frozenset[Atom], state: frozenset[Atom]) -> _Later:
         if "plan" not in solve_grounded(self.actions(state, goal), set(state), set(goal)):
             return _Later("no known step leads to the goal", "impossible")
+        if why := missing_approval(self.allowed(step, rest, goal, state, True), self.permits, state, goal):
+            return _Later(why)
         words = [b.words for b in self.request.never if b.words]
         return _Later("the only way breaks something you ruled out" + (f" ({', '.join(words)})" if words else " or the order you gave"))
 
     def actions(self, state: frozenset[Atom], goal: frozenset[Atom]) -> list[Action]:
         return [(s, frozenset(p), self.agent.with_either(frozenset(a)), frozenset(d)) for s, p, a, d in self.agent.actions(state, goal)]
 
-    def allowed(self, step: Step, rest: list[Step], goal: frozenset[Atom], state: frozenset[Atom]) -> list[Action]:
-        """Without what is ruled out, what belongs to a later step, and detours where a simpler step does the same."""
+    def allowed(self, step: Step, rest: list[Step], goal: frozenset[Atom], state: frozenset[Atom],
+                unapproved: bool = False) -> list[Action]:
+        """Without what nobody approved, what is ruled out, what belongs to a later step, and detours where a simpler step does the same."""
         later = {x for s in rest if s.rank > step.rank or s.when or s.after for a in fill(s.goal, self.filled) - goal - state
                  for x in ([(a[0], n) for n in a[1].split("|")] if a[0] == "did" else [a])}
         places = {a[:2] for a in goal if len(a) == 3}
-        out = [a for a in self.actions(state, goal) if not self.broken(a, state)
+        actions = self.actions(state, goal)
+        if new := [a for a in actions if a[0] not in self.permits]:
+            needs = self.agent._needs(new)
+            self.permits |= {a[0]: needs.get(a[0], "") for a in new}
+        out = [a for a in actions if not self.broken(a, state)
                and not any(f in later and f[:2] not in places for f in a[2] - state)]
         single = [a for a in out if not a[1] and a[2] & goal]
         asked = goal.union(*(fill(s.goal, self.filled) for s in rest))
         cost = {a[0]: (len(a[2] - asked), self.agent.site.takes(a[0])) for a in single}
         worse = {a[0] for a in single for b in single if a[2] & goal <= b[2] & goal and b[3] <= a[3] and cost[b[0]] < cost[a[0]]}
-        return [a for a in out if a[0] not in worse]
+        # Dropped last: a step that nobody approved must not be replaced by a bigger one that somebody did approve.
+        return [a for a in out if a[0] not in worse and (unapproved or not self.permits[a[0]])]
 
     def broken(self, action: Action, state: frozenset[Atom]) -> str:
         for ban in self.request.never:
@@ -489,8 +553,13 @@ class _Stepwise:
     # -- for real
     def look(self) -> frozenset[Atom]:
         """Read the state, and stop at once if something happened that was ruled out."""
-        before, self.state = self.state, self.agent._state()
-        if why := self.broken((("change",), frozenset(), self.state - before, before - self.state), before):
+        before = self.state
+
+        def ruled_out(now: frozenset[Atom]) -> str:
+            return self.broken((("change",), frozenset(), now - before, before - now), before)
+
+        self.state = self.agent._state(ruled_out)
+        if why := ruled_out(self.state):
             raise _Stop("ask", f"something has changed although {why}. I stopped there")
         return self.state
 

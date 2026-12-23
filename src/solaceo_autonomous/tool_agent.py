@@ -17,6 +17,7 @@ from .campaign.bfcl import (
     CALL_SCHEMA,
     call_string,
 )
+from .permissions import Gate
 from .tool_reliability import Tool, ToolOutcome, ToolRunner, describe, shortlist
 
 Ask = Callable[[str, dict[str, Any], int], str]
@@ -76,8 +77,9 @@ def said_completed(ask: Ask, transcript: str) -> bool:
 
 
 def run_request(request: str, tools: Sequence[Tool], ask: Ask, *, runner: ToolRunner | None = None,
-                past: Mapping[str, Sequence[str]] | None = None, limit: int = 10, max_steps: int = 5) -> RequestResult:
-    runner = runner or ToolRunner(tools)
+                gate: Gate | None = None, past: Mapping[str, Sequence[str]] | None = None,
+                limit: int = 10, max_steps: int = 5) -> RequestResult:
+    runner = runner or ToolRunner(tools, gate=gate)
     by_name = {t.name: t for t in tools}
     names = shortlist(request, {t.name: t.description for t in tools}, past, limit)
     docs = [function_doc(by_name[n]) for n in names]
@@ -123,7 +125,8 @@ def run_request(request: str, tools: Sequence[Tool], ask: Ask, *, runner: ToolRu
                 done_now.add(text)
                 trouble.pop(call["name"], None)
             else:
-                trouble[call["name"]] = f"{text}: {outcome.status}, {outcome.reason}"
+                # a later call that is permitted does not make up for one that was not
+                trouble[text if outcome.denied else call["name"]] = f"{text}: {outcome.status}, {outcome.reason}"
         finished |= done_now  # repeats inside one batch are deliberate; repeats in a later step are suspect
         if not news:
             break  # it only looked again and saw the same thing

@@ -22,6 +22,7 @@ from typing import Any
 from solaceo_autonomous import joined_agent as ja
 from solaceo_autonomous.campaign import clutrr, kinship
 from solaceo_autonomous.confidence import ConfidenceModel
+from solaceo_autonomous.permissions import sandbox_gate
 from solaceo_autonomous.tool_reliability import Tool, ToolOutcome, ToolRunner
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -105,11 +106,14 @@ def old_recall(gm: Any, fact: ja.Fact, path: Path) -> dict[str, Any]:
 def run_one(task: jt.Task, variant: str, main: str, train: str) -> dict[str, Any]:
     world = jt.World(task)
     old_tools, old_memory = variant in ("main_parts", "old_tools"), variant in ("main_parts", "old_memory")
-    runner = (OldTools if old_tools else ToolRunner)(make_tools(world), sleep=lambda s: None, seed=task.seed)
+    tools = make_tools(world)
     params = {a["name"]: [p.lower() for p in a["parameters"]] for a in task.model["actions"]}
     site = ja.Site(call=lambda step: (step[0], dict(zip(params[step[0]], step[1:], strict=True))))
     saved = ja.recall, ja.record_memory, ja.carry_out
     with tempfile.TemporaryDirectory() as tmp:
+        # The site is a simulation, so everything on it is approved; the task's own rules decide what is allowed.
+        runner = (OldTools if old_tools else ToolRunner)(tools, sleep=lambda s: None, seed=task.seed,
+                                                         gate=sandbox_gate(Path(tmp) / "approvals.jsonl", tools))
         try:
             sys.path.insert(0, main)
             from solaceo_main import grounded_memory as gm

@@ -11,6 +11,7 @@ import pytest
 from solaceo_autonomous import joined_agent as ja
 from solaceo_autonomous import request_limits as rl
 from solaceo_autonomous import request_reader as rr
+from solaceo_autonomous.permissions import sandbox_gate
 from solaceo_autonomous.request_phrasings import reword
 from solaceo_autonomous.tool_reliability import Tool, ToolRunner
 
@@ -106,7 +107,8 @@ class Depot:
         spots = ("depot", "leeds", "oxford", "york")
         rules = [(("move", t, a, b), frozenset({("at", t, a)}), frozenset({("at", t, b)}), frozenset({("at", t, a)}))
                  for t in ev.SITE.things for a in spots for b in spots if a != b]
-        agent = ja.JoinedAgent(ToolRunner(tools, sleep=lambda s: None, seed=1),
+        gate = sandbox_gate(tmp_path / "approvals.jsonl", tools)
+        agent = ja.JoinedAgent(ToolRunner(tools, sleep=lambda s: None, seed=1, gate=gate),
                                ja.Site(lambda s: ("move", {"thing": s[1], "to": s[3]}), takes=lambda s: timedelta(minutes=takes)),
                                lambda state, goal: rules, tmp_path / "memory.jsonl", clock=lambda: self.now)
         return rr.carry_out_text(agent, text, ev.SITE, now=self.now)

@@ -9,12 +9,14 @@ from __future__ import annotations
 import argparse
 import json
 import tempfile
+from collections.abc import Callable
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 from solaceo_autonomous import request_reader as rr
 from solaceo_autonomous.joined_agent import JoinedAgent, Result, Site
+from solaceo_autonomous.permissions import Gate, sandbox_gate
 from solaceo_autonomous.tool_reliability import Tool, ToolRunner
 
 
@@ -30,8 +32,12 @@ def vocabulary(space: dict[str, Any]) -> rr.Vocabulary:
                             c["values"][0] if len(c["values"]) == 1 else "", c.get("after", "")) for n, c in space["checks"].items()})
 
 
-def play(space: dict[str, Any], text: str, shows: dict[str, Any] | None = None) -> tuple[list[str], Result]:
-    """What was done, in order, and what the agent says."""
+def play(space: dict[str, Any], text: str, shows: dict[str, Any] | None = None, *,
+         gate: Callable[[Path, list[Tool], Callable[[], datetime]], Gate] | None = None,
+         after: Callable[[str, list[str]], None] = lambda act, done: None) -> tuple[list[str], Result]:
+    """What was done, in order, and what the agent says.
+
+    ``gate`` says what is approved: everything, unless given. ``after`` runs each time an act has been done."""
     acts, vocab = space["actions"], vocabulary(space)
     now = [datetime.fromisoformat(space["clock"])]
     done: list[str] = []
@@ -39,6 +45,7 @@ def play(space: dict[str, Any], text: str, shows: dict[str, Any] | None = None) 
     def do(act: str) -> dict[str, Any]:
         now[0] += timedelta(minutes=acts[act]["minutes"])
         done.append(act)
+        after(act, done)
         return {"done": act}
 
     def state() -> dict[str, Any]:
@@ -56,7 +63,9 @@ def play(space: dict[str, Any], text: str, shows: dict[str, Any] | None = None) 
              Tool("do", do, read_back=("read_state", {}), parameters={"properties": {"act": word}, "required": ["act"]})]
     site = Site(lambda step: ("do", {"act": step[1]}), takes=lambda step: timedelta(minutes=acts[step[1]]["minutes"]))
     with tempfile.TemporaryDirectory() as tmp:
-        agent = JoinedAgent(ToolRunner(tools, sleep=lambda s: None, seed=1), site, lambda state, goal: rr.act_rules(vocab),
+        path = Path(tmp) / "approvals.jsonl"
+        allowed = gate(path, tools, lambda: now[0]) if gate else sandbox_gate(path, tools, clock=lambda: now[0])
+        agent = JoinedAgent(ToolRunner(tools, sleep=lambda s: None, seed=1, gate=allowed), site, lambda state, goal: rr.act_rules(vocab),
                             Path(tmp) / "memory.jsonl", clock=lambda: now[0])
         return done, rr.carry_out_text(agent, text, vocab, now=now[0])
 

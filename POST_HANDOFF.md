@@ -946,3 +946,10 @@ them. Details and limits: `docs/reports/world-learning-20261222/`.
   11 of 120, so the stricter test is not passed. It asks about 9 in 10 new requests. More hand-written wordings did not carry over.
 - Phase 1 baseline: still 0 of 160. No paid runs, no models, not pushed. Report and limits: `docs/reports/request-limits-20261223`.
   Both pair sets are now scored, and the first one was opened: quote no later score on either as new evidence.
+
+### 2026-12-23 — Permission at every action (ten-phase plan, phase 3, Claude)
+
+- Added `permissions.py`, `scripts/eval_permissions.py` and `tests/test_permissions.py`. `ToolRunner` refuses every call that can change something unless a
+  `Gate` finds a current approval of this user, tool and target. **Anything that builds a `ToolRunner` must now pass `gate=`**; use `sandbox_gate` for disposable copies.
+- 5,724 simulated runs with approvals missing, expired, revoked or for something else: no unauthorized change by the agent. An unexplained change stops this
+  and every later run until a person resumes. No paid runs, no models, not pushed. Report and limits: `docs/reports/permissions-20261223`.

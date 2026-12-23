@@ -2,9 +2,12 @@
 from __future__ import annotations
 
 import json
+import tempfile
+from pathlib import Path
 
 import pytest
 
+from solaceo_autonomous.permissions import sandbox_gate
 from solaceo_autonomous.tool_reliability import (
     Tool,
     ToolRunner,
@@ -15,6 +18,11 @@ from solaceo_autonomous.tool_reliability import (
 )
 
 NOTE = {"type": "dict", "properties": {"text": {"type": "string"}}, "required": ["text"]}
+
+
+def approved(tools):
+    """Everything on these made-up sites is approved; what happens without that is in test_permissions.py."""
+    return sandbox_gate(Path(tempfile.mkdtemp()) / "approvals.jsonl", tools)
 
 
 class Box:
@@ -41,7 +49,7 @@ class Box:
     def runner(self, *, watched=True, **kw):
         read = Tool("read", self.read, read_only=True)
         write = Tool("write", self.write, parameters=NOTE, read_back=("read", {}) if watched else None, **kw)
-        return ToolRunner([read, write], sleep=self.waits.append, seed=1)
+        return ToolRunner([read, write], sleep=self.waits.append, seed=1, gate=approved([write]))
 
 
 LOST = TimeoutError("timed out")
@@ -87,7 +95,7 @@ def test_an_unreadable_state_leaves_a_lost_write_unknown():
     box = Box((True, LOST))
     runner = box.runner()
     write = runner.tools["write"].run
-    object.__setattr__(runner.tools["write"], "run", lambda text: (setattr(box, "read_fails", 9), write(text))[1])
+    object.__setattr__(runner.tools["write"], "run", lambda text: (setattr(box, "read_fails", 9), write(text=text))[1])
     assert runner.run("write", {"text": "a"}).status == "unknown"
     assert box.sent == 1
 
@@ -97,7 +105,7 @@ def test_setting_a_value_it_already_has_is_done():
     tools = [Tool("get", lambda: dict(state), read_only=True),
              Tool("set", lambda level: state.update(level=level) or {"ok": True}, idempotent=True, read_back=("get", {}),
                   parameters={"properties": {"level": {"type": "integer"}}})]
-    assert ToolRunner(tools, sleep=lambda s: None).run("set", {"level": "5"}).status == "done"
+    assert ToolRunner(tools, sleep=lambda s: None, gate=approved(tools)).run("set", {"level": "5"}).status == "done"
 
 
 def test_applied_decides_when_other_things_change_too():
@@ -106,7 +114,7 @@ def test_applied_decides_when_other_things_change_too():
     tools = [Tool("get", lambda: {"tick": next(ticks), "sent": list(sent)}, read_only=True),
              Tool("send", lambda to: {"ok": True}, parameters={"properties": {"to": {"type": "string"}}},
                   read_back=("get", {}), applied=lambda before, after, args: args["to"] in after["sent"])]
-    outcome = ToolRunner(tools, sleep=lambda s: None).run("send", {"to": "ana"})
+    outcome = ToolRunner(tools, sleep=lambda s: None, gate=approved(tools)).run("send", {"to": "ana"})
     assert (outcome.status, outcome.retryable) == ("failed", True)
 
 
