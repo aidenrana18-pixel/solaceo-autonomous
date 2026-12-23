@@ -15,6 +15,7 @@ import argparse
 import inspect
 import json
 import random
+import re
 import sys
 import tempfile
 from collections import Counter
@@ -145,14 +146,15 @@ def session(folder: Path, notes: list[Any], about: dict[str, Any], places: dict[
     agent = ja.JoinedAgent(ToolRunner(tools, sleep=lambda s: None, seed=1, gate=gate), ja.Site(lambda s: ("move", {"to": s[2]})),
                            lambda state, goal: rules, folder / "memory.jsonl", clock=lambda: now,
                            **supported(ja.JoinedAgent.__init__, workspace=workspace))
-    fact = ja.Fact("?place", about["question"], places, **supported(ja.Fact, max_age=max_age))
+    fact = ja.Fact("?place", about["question"], places, **supported(ja.Fact, max_age=max_age, wording=about.get("wording", ())))
     return agent.run(ja.Request("Please bring the box to where it belongs.", frozenset({("at", "box", "?place")}), (fact,))), site
 
 
-def trial(words: dict[str, Any], which: int, case: str, pick: int) -> dict[str, Any]:
+def trial(words: dict[str, Any], which: int, case: str, pick: int, wording: bool = False) -> dict[str, Any]:
     group, sessions, right = CASES[case]
     about = {**words["domains"][which]}
     known = about["values"]
+    about["wording"] = tuple(sorted(set(re.findall(r"\w+", " ".join(about["say"]))))) if wording else ()
     first = pick % len(known)
     about["values"] = known = known[first:] + known[:first]
     values = {"a": known[0], "b": known[1], "c": about["copy"]}
@@ -185,10 +187,10 @@ def trial(words: dict[str, Any], which: int, case: str, pick: int) -> dict[str, 
             "reason": result.reason, "notes": told}
 
 
-def run(path: Path) -> list[dict[str, Any]]:
+def run(path: Path, wording: bool = False) -> list[dict[str, Any]]:
     words = json.loads(path.read_text(encoding="utf-8"))
     longest = max(len(v) for k, v in words.items() if k != "domains")
-    jobs = [(words, d, case, pick) for case in CASES for d in range(len(words["domains"])) for pick in range(longest)]
+    jobs = [(words, d, case, pick, wording) for case in CASES for d in range(len(words["domains"])) for pick in range(longest)]
     with ProcessPoolExecutor(4) as pool:
         return list(pool.map(trial, *zip(*jobs, strict=True), chunksize=16))
 
@@ -197,8 +199,9 @@ def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("path", type=Path)
     p.add_argument("--out", type=Path)
+    p.add_argument("--wording", action="store_true", help="tell the agent which words the site uses to state the fact")
     a = p.parse_args()
-    rows = run(a.path)
+    rows = run(a.path, a.wording)
     for key in ("case", "group"):
         print(f"\n{key:<52}{'n':>6}{'right':>7}{'needless':>10}{'wrong':>7}")
         for name in dict.fromkeys(r[key] for r in rows):

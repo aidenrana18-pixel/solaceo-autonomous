@@ -11,14 +11,17 @@ a statement at all or only a guess, a question or a plan. ``weigh`` then sets al
 * a note about every place does not replace an earlier one about this place;
 * whatever this does not settle is a question for a person: same date, no date, a later doubt, a later note that cannot be read.
 
-The reading goes by wording, so it misses some. Where it does see that a note is unclear, the result is a question and not an
-answer. Nothing here can approve anything (see ``permissions``). Evidence and limits: docs/reports/checked-memory-20261223.
+Wording is endless, so the lists of cues below cannot be complete, and the reader does not rely on them: a note counts as a plain
+statement only if every word of it is accounted for by the question, the answer or a few plain words. One word more ("the gym,
+or so I'm told") and it can still raise a doubt, but not give the answer. Whoever asks can name more words that say what is
+asked (``wording``: "employed" when asking about work). Nothing here can approve anything (see ``permissions``).
+Evidence and limits: docs/reports/checked-memory-20261223.
 """
 from __future__ import annotations
 
 import re
 from collections.abc import Collection, Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -46,7 +49,7 @@ _FOR_NOW = _any("until", "till", "for now", "for the (?:time being|moment)", "te
 _ORDER = _any("always", "must", "should", "please", "has to", "have to", "needs? to", "make sure", "ensure", "(?:is|are) to be")
 _IMPERATIVE = re.compile(
     r"^(?:(?:do not|don't|never)\b|(?:send|give|keep|put|use|bring|take|move|store|place|leave|refer|point|route|direct|order|page|call|ship|deliver|return|"
-    r"forward|assign|ask|tell|make|let|get|set|switch|change|pick|choose|load|file|report|pass|hand|go)\s+(?!is\b|are\b|was\b))", re.IGNORECASE)
+    r"forward|assign|ask|tell|make|let|get|set|switch|change|pick|choose|load|file|report|pass|hand|go|have)\s+(?!is\b|are\b|was\b))", re.IGNORECASE)
 _CORRECTS = _any("correct(?:ion|ed|ing)", "wrong(?:ly)?", "mistaken?", "mistakes?", "errors?", "sorry", "actually", "ignore", "disregard", "scratch that",
                  "never mind", "typo", "out ?dated", "out of date", "not true", "incorrect", "oops", "instead", "rather than", "no longer", "earlier", "previous")
 DENIES = _any("not", "cannot", "never", "no longer", "no more", "instead of", "rather than", "no(?! ?\\d)", "without", "lack(?:s|ed|ing)?", "absen(?:t|ce)", "fail(?:s|ed)?",
@@ -55,6 +58,10 @@ DENIES = _any("not", "cannot", "never", "no longer", "no more", "instead of", "r
 CONTRACTED = _any(r"\w+n't")
 _BACK = _any("it", "that", "this", "he", "she", "they", "there", "what I (?:said|wrote)", "(?:last|earlier|previous) (?:note|message|entry)", "(?:he|she|it|that|there)'s", "they're")
 _SEGMENT = re.compile(r"[.;:!?,\n]+|\s[-\u2013\u2014]\s|\u2014|\b(?:but|now|today|currently)\b", re.IGNORECASE)
+_PLAIN = frozenset(re.findall(r"\w+", """
+    a an the of to in on at by for from with and is are was were be been being has have it its he she they them their his her this that there here
+    i we you s re ll still now today currently kept keep keeps stored located found find placed sits sitting stands based held using used uses use
+"""))  # words that change nothing about what is said
 _SLOT = re.compile("\x00(\\d+)\x00")
 
 
@@ -66,6 +73,7 @@ class Reading:
     corrects: bool = False
     orders: bool = False
     points_back: bool = False  # leans on something said before: "it is in bay 3"
+    extra: tuple[str, ...] = ()  # words that neither the question nor the known answers nor plain English account for
 
 
 def _mask(text: str, question: str, choices: Iterable[str]) -> tuple[str, list[str]]:
@@ -89,13 +97,16 @@ def cues(pattern: re.Pattern[str], text: str, question: str = "") -> list[re.Mat
             and not (re.match(r"[A-Z][a-z]", m.group()) and re.search(r"[^\s.;:!?,\u2014-]\s+$", text[:m.start()]))]
 
 
-def read_note(claim: str, question: str = "", choices: Collection[str] = ()) -> Reading:
+def read_note(claim: str, question: str = "", choices: Collection[str] = (), wording: Collection[str] = ()) -> Reading:
+    """``wording``: more words that are known to say what is asked, such as "employed" when asking about work."""
     text, names = _mask(claim.replace("\u2019", "'"), question, choices)
 
     def cue(pattern: re.Pattern[str]) -> bool:
         return bool(cues(pattern, text, question))
 
-    says, denies = set(), set()
+    says, denies, extra = set(), set(), []
+    understood = f"{question} {' '.join(wording)}"
+    known = set(normalise(understood))
     text_left = text
     for m in re.finditer("\\bfrom \x00(\\d+)\x00 to \x00(\\d+)\x00", text):
         denies.add(names[int(m[1])])
@@ -104,6 +115,12 @@ def read_note(claim: str, question: str = "", choices: Collection[str] = ()) -> 
     for segment in _SEGMENT.split(text_left):
         no = [m.start() for p in (DENIES, CONTRACTED) for m in cues(p, segment, question)]
         slots = [(m.start(), names[int(m[1])]) for m in _SLOT.finditer(segment)]
+        if slots or not cues(_CORRECTS, segment, question):  # "I made a mistake" is understood as a whole
+            rest = _SLOT.sub(" ", segment)
+            for pattern in (_CORRECTS, DENIES, CONTRACTED):
+                rest = pattern.sub(" ", rest)
+            extra += [w for w in re.findall(r"[^\W_]+", rest.casefold()) if w not in _PLAIN and not known.issuperset(normalise(w) or [w])
+                      and not _in(w, understood)]
         after = {name for at, name in slots if no and at > min(no)}
         denied = after or ({name for _, name in slots} if no else set())
         denies |= denied
@@ -113,14 +130,14 @@ def read_note(claim: str, question: str = "", choices: Collection[str] = ()) -> 
               "it names more than one answer" if len(says) > 1 else "it says yes and no" if says & denies else "")
     orders = cue(_ORDER) or any(
         (m := _IMPERATIVE.match(s)) and not _in(m.group().strip(), question) for s in re.split(r"[.;:!?,]\s*", text))
-    return Reading(frozenset(says), frozenset(denies), unsure, cue(_CORRECTS), orders, cue(_BACK))
+    # "Pay the invoices from ..." after "Which account pays the invoices?"
+    orders = orders or any(_in(s.split()[0] + "s", question) for s in re.split(r"[.;:!?,]\s*", text) if s.strip())
+    return Reading(frozenset(says), frozenset(denies), unsure, cue(_CORRECTS), orders, cue(_BACK), tuple(extra))
 
 
 def basis_of(claim: str) -> str:
     """How the writer of a note seems to know, as ``grounded_memory.BASES``, when the note does not say."""
-    if "?" in claim or cues(_GUESS, claim) or _MAY.search(claim):
-        return "guess"
-    return "instruction" if read_note(claim).orders else "reported"
+    return "guess" if "?" in claim or cues(_GUESS, claim) or _MAY.search(claim) else "unstated"
 
 
 @dataclass
@@ -146,6 +163,7 @@ class _Note:
     entry: Mapping[str, Any]
     reading: Reading
     about: bool  # names what is asked about, instead of only pointing back at it
+    copied: bool = False  # see ``_looks_copied``
 
     @property
     def value(self) -> str | None:
@@ -153,12 +171,18 @@ class _Note:
 
     @property
     def orders(self) -> bool:
-        """Said to be one, or worded like one. The question can show that a name was taken for an order ("Don't Be Cruel")."""
-        return self.reading.orders or (self.entry.get("basis") == "instruction" and basis_of(self.entry["claim"]) != "instruction")
+        return self.entry.get("basis") == "instruction" or self.reading.orders
 
     @property
     def doubtful(self) -> str:
-        return "it is marked as a guess" if self.entry.get("basis") == "guess" else self.reading.unsure
+        """Why this cannot give the answer, if it cannot."""
+        if self.entry.get("basis") == "guess":
+            return "it is marked as a guess"
+        if self.copied:
+            return "an earlier note with the same words was replaced since, so this may be a copy with a new date"
+        if not self.reading.unsure and self.reading.extra:
+            return f'it says more than I can be sure to understand ("{" ".join(self.reading.extra)}")'
+        return self.reading.unsure
 
     @property
     def quoted(self) -> str:
@@ -170,6 +194,11 @@ def _has_own_subject(claim: str, question: str, choices: Collection[str]) -> boo
     text = _SLOT.sub(" ", _mask(claim, question, choices)[0])
     inside = [w for s in re.split(r"[.;:!?]\s*", text) for w in re.findall(r"[\w']+", s)[1:]]
     return any(re.search(r"[A-Z0-9]", w) and w.split("'")[0] != "I" and not _in(w, question) for w in inside)
+
+
+def _later(a: _Note, b: _Note) -> bool:
+    from_a, from_b = memory_conflicts.stands_from(a.entry), memory_conflicts.stands_from(b.entry)
+    return from_a is not None and from_b is not None and from_a > from_b
 
 
 def _same_matter(a: _Note, b: _Note, question: str) -> bool:
@@ -201,6 +230,8 @@ def _replaces(a: _Note, b: _Note, question: str) -> bool:
 def _contradicts(a: _Note, b: _Note, question: str) -> bool:
     """Does ``a`` speak against the one answer that ``b`` gives, or seem to?"""
     said, denied = a.reading.says, a.reading.denies
+    if b.value in said and a.reading.extra and _later(a, b):
+        return True  # "Hamid has given up signing": the same answer, but nobody knows what is said about it
     if said or denied:
         return b.value in denied or bool(said - {b.value})
     if a.reading.corrects and (a.about or a.entry["provenance"] == b.entry["provenance"]):
@@ -214,14 +245,14 @@ def _contradicts(a: _Note, b: _Note, question: str) -> bool:
 
 
 def _looks_copied(note: _Note, notes: list[_Note], question: str) -> bool:
-    """The same words as a note that was replaced in the meantime: a copy with a new date, or news?
+    """The same words as an earlier note, after somebody spoke against that one: a copy with a new date, or news?
 
     From the same source it is news, unless that note was called wrong. From another source nobody can tell.
     """
     for k in notes:
-        if k is note or k.value == note.value or not _replaces(note, k, question):
+        if k is note or not _later(note, k) or not _contradicts(k, note, question):
             continue
-        old = [x.entry["claim"] for x in notes if x is not note and _replaces(k, x, question)
+        old = [x.entry["claim"] for x in notes if x is not note and _later(k, x)
                and (k.reading.corrects or x.entry["provenance"] != note.entry["provenance"])]
         if any(memory_conflicts.same_claim(note.entry["claim"], c) for c in [*old, k.entry.get("corrected_claim") or ""]):
             return True
@@ -229,10 +260,10 @@ def _looks_copied(note: _Note, notes: list[_Note], question: str) -> bool:
 
 
 def weigh(entries: Iterable[Mapping[str, Any]], question: str, choices: Collection[str], *, now: datetime,
-          unrelated: Collection[str] = (), max_age: timedelta | None = None) -> Weighed:
+          unrelated: Collection[str] = (), wording: Collection[str] = (), max_age: timedelta | None = None) -> Weighed:
     """The answer among ``choices`` that the notes support. ``entries``: the current ones, see ``grounded_memory.standing``.
 
-    A note with one of the ``unrelated`` words answers another question. With ``max_age``, older notes are not enough.
+    A note with one of the ``unrelated`` words answers another question; for ``wording`` see ``read_note``. With ``max_age``, older notes are not enough.
     """
     out, names, notes = Weighed(), names_in(question), []
     other = _any(*map(re.escape, unrelated)) if unrelated else None
@@ -241,9 +272,10 @@ def weigh(entries: Iterable[Mapping[str, Any]], question: str, choices: Collecti
         if other and other.search(claim):
             continue
         about = names <= set(normalise(claim))
-        r = read_note(claim, question, choices)
+        r = read_note(claim, question, choices, wording)
         if about or (r.points_back and (r.says or r.denies or r.corrects) and not _has_own_subject(claim, question, choices)):
             notes.append(_Note(entry, r, about))
+    notes = [replace(n, copied=bool(n.value) and _looks_copied(n, notes, question)) for n in notes]
     claims = [n for n in notes if n.about and n.value and not n.doubtful]
     out.set_aside = [(n.entry, n.doubtful) for n in notes if n.doubtful]
 
@@ -258,14 +290,10 @@ def weigh(entries: Iterable[Mapping[str, Any]], question: str, choices: Collecti
         # what a later clear statement has answered since is no longer in the way
         open_ += [n for n in against[id(c)] if not _replaces(c, n, question) and not any(
             _replaces(p, n, question) and (not n.value or n.doubtful or n in against[id(p)]) for p in claims)]
-    copies = [c for c in standing if _looks_copied(c, notes, question)]
-    if copies and len(copies) == len(standing):
-        open_ += copies
 
     if open_:
         out.against = [n.entry for n in {id(n): n for n in [*open_, *standing]}.values()]
-        out.abstain = ("put_in_doubt" if all(n.doubtful for n in open_) else "conflicting_memory") + f": {open_[0].quoted}" + (
-            f" against {standing[0].quoted}" if standing[0] is not open_[0] else ", but the same words were replaced before")
+        out.abstain = f"{'put_in_doubt' if all(n.doubtful for n in open_) else 'conflicting_memory'}: {open_[0].quoted} against {standing[0].quoted}"
     elif not standing:
         doubtful = next((n for n in notes if n.doubtful), None)
         out.against = [n.entry for n in notes]

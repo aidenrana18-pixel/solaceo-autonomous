@@ -71,6 +71,7 @@ class Fact:
     choices: Mapping[str, str]
     who: Kin | None = None
     unrelated: tuple[str, ...] = ()  # wording of notes that answer another question: "lives" when asking about work
+    wording: tuple[str, ...] = ()  # more words that say what is asked: "employed" when asking about work
     max_age: timedelta | None = None  # what was last seen longer ago than this has to be asked again
 
 
@@ -123,7 +124,7 @@ def recall(fact: Fact, memory_path: Path, *, workspace: str = "", now: datetime 
     base = {"kind": "memory:recall", "group": "memory"}
     now = now or datetime.now(UTC)
     found = checked_memory.weigh(standing(applies_to=workspace, memory_path=memory_path, now=now), fact.question, fact.choices,
-                                 now=now, unrelated=fact.unrelated, max_age=fact.max_age)
+                                 now=now, unrelated=fact.unrelated, wording=fact.wording, max_age=fact.max_age)
     if found.answer is None:
         return {**base, "abstain": found.abstain}
     # Two notes that agree are not two attempts at the problem, so they are not passed as "agree"/"samples".

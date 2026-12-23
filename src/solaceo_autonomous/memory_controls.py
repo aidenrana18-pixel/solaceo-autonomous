@@ -42,7 +42,7 @@ def correct(
 ) -> dict[str, Any]:
     """Supersede an exact record while retaining scope, place, expiry, confidence, kind and observation date.
 
-    The correction counts from now on. What was a guess becomes a report by whoever corrects it.
+    The correction counts from now on. A guess becomes a report by whoever corrects it.
     """
     entry = _find(gm._load_entries(memory_path), memory_id, scope)
     _editable(entry)
@@ -55,7 +55,7 @@ def correct(
         kind=entry["kind"], topic_key=entry["topic_key"], claim=claim, provenance=provenance,
         scope=scope, confidence=entry["confidence"], expires_utc=expiry,
         observed_utc=entry.get("observed_utc"), supersedes=memory_id, memory_path=memory_path,
-        basis="reported" if entry.get("basis") == "guess" else entry.get("basis", "unstated"),
+        basis="instruction" if entry.get("basis") == "instruction" else "reported",
         applies_to=entry.get("applies_to", ""), now=now,
     )
     return {"memory_id": updated["memory_id"], "scope": scope, "status": updated["status"],

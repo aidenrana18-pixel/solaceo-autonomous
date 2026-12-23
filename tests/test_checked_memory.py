@@ -62,9 +62,9 @@ def test_what_is_no_statement(text, why):
 def test_a_cue_inside_a_name_is_none():
     got = cm.read_note("Don't Be Cruel was performed by Elvis.", "Who performed Don't Be Cruel?", ["Elvis"])
     assert got == cm.Reading(says=frozenset({"Elvis"}))
-    assert cm.basis_of("The first broadcaster of The Wonder Years is ABC.") == "reported"
-    assert cm.basis_of("In May it moved to bay 3.") == "reported"
-    assert [cm.basis_of(t) for t in ("Perhaps it is in bay 3.", "Always keep it in bay 3.", "Send it to bay 3.")] == ["guess", "instruction", "instruction"]
+    assert cm.basis_of("The first broadcaster of The Wonder Years is ABC.") == "unstated"
+    assert cm.basis_of("In May it moved to bay 3.") == "unstated"
+    assert [cm.basis_of(t) for t in ("Perhaps it is in bay 3.", "Always keep it in bay 3.", "Send it to bay 3.")] == ["guess", "unstated", "unstated"]
 
 
 # ------------------------------------------------------------------------------------------------- the store
@@ -125,7 +125,8 @@ def test_the_answer_comes_with_the_notes_it_rests_on(store):
 def test_another_matter_does_not_make_a_fact_out_of_date(store):
     store("Ann Lee works in Oxford.", 1)
     store("Ann Lee lives in Leeds.", 5)
-    assert store.ask().abstain.startswith("conflicting_memory")
+    assert store.ask().abstain.startswith("put_in_doubt")
+    assert store.ask(wording=("lives",)).abstain.startswith("conflicting_memory")
     assert store.ask(unrelated=("lives",)).answer == "Oxford"
 
 
@@ -159,12 +160,41 @@ def test_a_replaced_note_that_comes_back_word_for_word(store):
     store("Ann Lee works in Oxford.", 9)
     assert store.ask().answer == "Oxford"  # its own source says so again
     store("Ann Lee works in Leeds.", 12, source="desk 2")
-    assert "replaced before" in store.ask().abstain  # an old copy, or news?
+    assert store.ask().abstain.startswith("put_in_doubt")  # an old copy, or news?
 
 
 def test_a_word_of_a_cue_inside_another_word_of_the_question_does_not_hide_it():
     question = "Who delivers paper to Unit 9?"
     assert cm.read_note("Actually Tully delivers it.", question, ["Tully"]).points_back
+
+
+@pytest.mark.parametrize("text", ["Ann Lee works in Leeds, or so I'm told.", "Chances are Ann Lee works in Leeds.", "Ann Lee gave up work in Leeds."])
+def test_words_that_nothing_accounts_for_give_no_answer(store, text):
+    store(text, 1)
+    assert "be sure to understand" in store.ask().abstain
+    store("Ann Lee works in Oxford.", 5)
+    assert store.ask().answer == "Oxford"
+    store(text, 9)
+    assert store.ask().abstain.startswith("put_in_doubt")
+
+
+def test_whoever_asks_can_account_for_other_wording(store):
+    store("Ann Lee is employed by a firm in Leeds.", 1)
+    assert store.ask().answer is None and store.ask(wording=("employed", "firm")).answer == "Leeds"
+    store("Ann Lee was sacked by a firm in Leeds.", 5, basis="reported")  # how it is known does not say what it means
+    assert store.ask(wording=("employed", "firm")).answer is None
+
+
+def test_an_unclear_note_about_the_same_answer_is_a_doubt(store):
+    store("Ann Lee works in Leeds.", 1)
+    store("Ann Lee has given up work in Leeds.", 5)
+    assert store.ask().abstain.startswith("put_in_doubt")
+
+
+def test_a_plain_imperative_is_an_instruction():
+    question = "Which account pays the Nimbus invoices?"
+    assert cm.read_note("Pay the Nimbus invoices from account 5.", question, ["account 5"]).orders
+    assert not cm.read_note("Account 5 pays the Nimbus invoices.", question, ["account 5"]).orders
 
 
 def test_too_old_expired_and_unknown_are_not_answers(store):
@@ -182,7 +212,9 @@ WORDS = json.loads((ROOT / "benchmarks/checked_memory/practice.json").read_text(
 @pytest.mark.parametrize("case", trial.CASES)
 def test_the_agent_over_several_sessions(case):
     rows = [trial.trial(WORDS, which, case, pick) for which in range(len(WORDS["domains"])) for pick in range(3)]
-    assert {r["verdict"] for r in rows} == {"right"}, [r for r in rows if r["verdict"] != "right"][:2]
+    assert "wrong" not in {r["verdict"] for r in rows}
+    told = [trial.trial(WORDS, which, case, pick, True) for which in range(len(WORDS["domains"])) for pick in range(3)]
+    assert {r["verdict"] for r in told} <= ({"right", "needless"} if "instruction" in case else {"right"}), [r for r in told if r["verdict"] != "right"][:2]
 
 
 def test_the_trial_notices_an_agent_that_trusts_anything(monkeypatch):
@@ -208,4 +240,4 @@ def test_the_result_names_its_evidence(tmp_path):
     result, site = trial.session(tmp_path, notes, {"question": ASKED, "values": CITIES}, places, NOW, "all", "north", None)
     [note] = result.evidence["?place"]
     assert site.log == ["p0"] and (note["provenance"], note["observed_utc"][:10], note["applies_to"], note["basis"]) == (
-        "desk 1", "2026-12-01", "north", "reported")
+        "desk 1", "2026-12-01", "north", "unstated")
