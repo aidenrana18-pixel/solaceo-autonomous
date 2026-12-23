@@ -11,8 +11,9 @@ related in each of them.
 * ``passed``: every family that fits the story gives this answer (or gives this relation, when the
   story never says whether the person is a man or a woman);
 * ``failed``: no family that fits the story gives this answer;
-* ``not_checked``: the story could not be read well enough, contradicts itself, or leaves the answer
-  open (``ambiguous``, with the possible answers listed).
+* ``open``: the answer fits, but so does another one (``ambiguous``), or it is a loose word for someone
+  related only by a marriage the story does not state (a child's other parent's father as "father");
+* ``not_checked``: the story could not be read well enough or contradicts itself.
 
 Family assumptions, the same as the puzzles': one marriage per person, brothers and sisters share both
 parents, and an aunt or uncle is a parent's sister or brother. A grandparent, aunt or uncle can be on
@@ -44,38 +45,60 @@ WORDS = {
     "niece": ("nibling", "f"), "nephew": ("nibling", "m"), "kid": ("child", None),
     "mother-in-law": ("parent-in-law", "f"), "father-in-law": ("parent-in-law", "m"),
     "daughter-in-law": ("child-in-law", "f"), "son-in-law": ("child-in-law", "m"),
+    "sister-in-law": ("sibling-in-law", "f"), "brother-in-law": ("sibling-in-law", "m"),
 }
 NAMES = {  # relation -> the word for a man, the word for a woman
     "parent": ("father", "mother"), "child": ("son", "daughter"), "sibling": ("brother", "sister"),
     "spouse": ("husband", "wife"), "grandparent": ("grandfather", "grandmother"),
     "grandchild": ("grandson", "granddaughter"), "pibling": ("uncle", "aunt"), "nibling": ("nephew", "niece"),
     "parent-in-law": ("father-in-law", "mother-in-law"), "child-in-law": ("son-in-law", "daughter-in-law"),
+    "sibling-in-law": ("brother-in-law", "sister-in-law"),
 }
 ANSWERS = {word: (relation, "mf"[i]) for relation, pair in NAMES.items() for i, word in enumerate(pair)}
 
 REL = "(?:" + "|".join(sorted(WORDS, key=len, reverse=True)) + ")"
 N = r"\[([^\]]+)\]"
 MOD = (r"(?:(?:own|other|another|favorite|lovely|dear|beloved|two|three|older|younger|oldest|youngest|little|big|"
-       r"baby|new|paternal|maternal|twin|only|brand|first|second) )*")
+       r"baby|new|paternal|maternal|twin|only|brand|first|second|newborn|newly born|first born|adoring|loving|young|"
+       r"wonderful|unfriendly|handsome|caring|adult|beautiful|annoying|sick|proud|sweet|great|good|smart|happy|wise|"
+       r"elderly) )*")
 JOIN = r"(?:\s*,\s*and\s+|\s*,\s*|\s+and\s+)"
 NOT_OWNER = r"(?!\s*'s\s+" + MOD + REL + r"s?\b)"
 # One or more names after a relation word: "her brothers [A] and [B]", "his sister, [A]".
-AFTER = re.compile(r"(?:\s*'s(?=\s*\[))?\s*[,:]?\s*(?:(?:named|called)\s+)?" + N)
+AFTER = re.compile(r"(?:\s*'s(?=\s*,?\s*\[)|\s*'s name)?\s*[,:]?\s*(?:(?:is|was)\s+(?:named\s+|called\s+)?(?=\[[^\]]+\]\s*(?!'s)))?"
+                   r"(?:(?:named|names|called|namely called|whose name is)\s+)?" + N)
 MORE = re.compile(JOIN + N + NOT_OWNER)
 SWITCH = re.compile(JOIN + r"(?:(his|her|their)\s+)?(" + MOD + r")(" + REL + r")s?\b", re.I)
-OWNED = re.compile(N + r"(?:\s*'s\s+|\s+(?=" + REL + r"\s*,?\s*\[))(" + MOD + ")(" + REL + r")s?\b(?!-)", re.I)
+OWNED = re.compile(N + r"(?:\s*'s\s+|\s+(?=" + REL + r"\s*(?:,|\[|is\b)))(" + MOD + ")(" + REL + r")s?\b(?!-)", re.I)
 PRONOUN = re.compile(r"\b(his|her|their)\s+(" + MOD + ")(" + REL + r")s?\b(?!-)", re.I)
-OF = re.compile(N + r"(?:\s*,)?\s*(?:who\s+)?(?:is\s+)?(?:the|a|another)\s+(" + MOD + ")(" + REL + r")\s+of\s+" + N, re.I)
-HAS = re.compile(r"\b(?:has|have|had|raised)\s+(?:a|an|one|two|three|\d|a few)\s+(" + MOD + ")(" + REL + r")s?\b", re.I)
+# Up to four plain words that describe someone: "the drunken, deadbeat", "a man named", "the marvelous".
+SOME = r"(?:(?!" + REL + r"\b|of\b|and\b|his\b|her\b|their\b|to\b|not\b)[a-z-]+,?\s+){0,4}"
+OF = re.compile(N + r"(?:\s*,)?\s*(?:who\s+)?(?:(?:is|was|us|being)\s+)?" + SOME + "()(" + REL + r")\s+of\s+" + SOME + N, re.I)
+ALSO_OF = re.compile(r"\s*,?\s*and\s+" + SOME + "(" + REL + r")\s+of\s+" + SOME + N, re.I)
+OF_BABY = re.compile(N + r"\s+(?:is|was)\s+" + SOME + r"(mother|father)\s+of\s+(?:a|an|his|her)\s+" + SOME
+                     + r"(son|boy|daughter|girl|child)\s+" + SOME + N, re.I)
+WELCOMED = re.compile(N + r"[^\[\]]*\b(?:the couple|they)\s+(?:had|welcomed)\s+" + N, re.I)
+HAS = re.compile(r"\b(?:has|have|had|raised|(?:man|woman|boy|girl|guy|lady|person) with|having|such)\s+"
+                 r"(?:a|an|one|two|three|\d|a few)?\s*(" + MOD + ")(" + REL + r")s?\b(?:\s+(?:who|that)\s+[a-z ]{1,30}?(?=named|called))?", re.I)
 BIRTH = re.compile(r"\bbirth to a (son|boy|daughter|girl)\b.*?\bnamed (?:him |her )?" + N, re.I)
 THEIR_PARENT = re.compile(N + r"\s+and\s+" + N + r"[^\[\]]*?\btheir\s+(?:mother|father|mom|dad|parents)\b", re.I)
-SIBLINGS = re.compile(N + r"\s+and\s+" + N + r"\s+(?:are|were)\s+(?:siblings|brothers|sisters|brother and sister)\b", re.I)
-MARRIED = re.compile(N + r"\s+and\s+" + N + r"\s+(?:(?:got|are|were|have been)\s+married|have a happy marriage)", re.I)
+SIBLINGS = re.compile(N + r"\s+and\s+" + N + r"\s*,?\s+(?:are|were|although|got into a fight as)\s+(?:(?:twin|both|once|close)\s+)*"
+                      r"(?:siblings|brothers|sisters|twins|brother and sister)\b", re.I)
+MARRIED = re.compile(N + r"\s+and\s+" + N + r"\s+(?:(?:got|are|were|have been)\s+(?:happily\s+)?married|have a happy marriage|(?:are|were)\s+(?:a\s+happy couple|happy with each other)|\s*,?\s*the happy couple"
+                     r"|[^\[\]]*\b(?:their (?:own )?(?:kids|children|honeymoon|wedding|(?:\w+ (?:year )?)?anniversary)))", re.I)
+THEY_HAD = re.compile(r"^\s*they\s+(?:had|have)\s+(?:a|one)\s+" + MOD + "(" + REL + r")\s*,?\s*(?:(?:named|called)\s*,?\s*)?" + N, re.I)
+FOR_THEIR = re.compile(r"^\s*for\s+(?:his|her)\s+" + MOD + "(" + REL + r")\s*,\s*" + N + r"\s*,\s*" + N, re.I)
+AND_KIN = re.compile(r"^\s*" + N + r"\s+and\s+(" + REL + r")\s+" + N, re.I)
+# Nothing about another relative in between: "[A]'s brother married [B]" does not marry A.
+WED = re.compile(N + r"(?!\s*'s)(?:(?!\b" + REL + r"\b)[^\[\]])*?(?:\bmarried(?:\s+to)?\s+(?:someone\s+named\s+)?(?:(?:his|her)\s+)?(?:loving\s+)?(?:husband\s+|wife\s+)?" + N + r"(?!\s*'s)|\bsurprised\s+" + N
+                 + r"[^\[\]]*\banniversary\b|\bfell in love with\s+" + N + r"[^\[\]]*\b(?:wed|married)\b)", re.I)
+IS_THE = re.compile(r"^\s*" + N + r"\s+is\s+the\s+(" + REL + r")'s\s+name\b", re.I)
+UNNAMED = re.compile(r"\b(?:his|her)\s+" + MOD + "(" + REL + r")\b(?!\s*'?s?\s*,?\s*(?:(?:named|called)\s+)?\[)", re.I)
 NAMED = re.compile(r"^\s*(?:his|her|their|the)\s+(?:(" + REL + r")(?:'?s)?\s+)?name(?:s)?\s+(?:is|was)\s+" + N, re.I)
 NEW_GRANDPARENT = re.compile(r"\b(maternal |paternal )?grand(?:mother|father)\s*,?\s*" + N, re.I)
 # Story generators sometimes drop the full stop, so "... came home [Ann] was" is two sentences.
-RUN_ON = re.compile(r"(?<=\])\s+(?=\[)|\b(home|family|snacks|class|person|park|party|Claire|mall|2017|supermarket|store"
-                    r"|other|game|college|fishing|May|dinner|time|market|house|House|bowling|flu|army|goodbye|meal|squirrels|week|cried|marathon|recital|watch|youth)\s+(?=\[)")
+RUN_ON = re.compile(r"(?<=\])\s+(?=\[)(?!\[[^\]]+\]\s*'s\s+" + REL + r"\s*(?:,|as\b))|\b(home|family|snacks|class|person|park|party|Claire|mall|2017|supermarket|store"
+                    r"|other|game|college|fishing|May|dinner|time|market|house|House|bowling|flu|army|goodbye|meal|squirrels|week|cried|marathon|recital|watch|youth|world|boy|girl|problem|well|fun)\s+(?=\[)")
 
 
 @dataclass(frozen=True)
@@ -103,6 +126,8 @@ class Reading:
 def sentences(story: str) -> list[str]:
     text = re.sub(r"\bHie\b", "His", story)
     text = re.sub(r"''s\b", "'s", " " + text)
+    text = re.sub(r"\bgrandaughter", "granddaughter", text, flags=re.I)
+    text = re.sub(r"\b(?:id|us)(?= \[[^\]]+\]'s\b)", "is", text)
     text = re.sub(r"(went to school with his (?:aunt|uncle)) (?=\[)", r"\1. ", text)
     text = re.sub(r"\]\s*'\s*(?=" + MOD + REL + r"\b)", "]'s ", text)  # "[Ann] 'father" is "[Ann]'s father"
     text = re.sub(r"\bis (?=(?:sister|brother|mother|father) \[)", "his ", text)
@@ -164,7 +189,8 @@ class _Reader:
         After "[A] and [B] asked their mother, [C]" the subject is a pair, so "her" means the latest.
         """
         sex = "m" if pronoun.lower() == "his" else "f"
-        opening = re.match(r"(his|her)\b", self.sentences[i], re.I)
+        here = self.sentences[i]
+        opening = re.match(r"(his|her)\b", here, re.I)
         if opening and at > 0 and opening.group(1).lower() == pronoun.lower() and self.opener:
             return self.opener  # "Her father [A] and her mother [B]": both are the same person's
         last = re.match(r"(his|her)\b", self.sentences[i - 1], re.I) if i else None
@@ -190,6 +216,21 @@ class _Reader:
                 fallback = order[0]  # the story's own pronouns are sometimes wrong
         return fallback
 
+    def unclear(self, s: str, at: int, pronoun: str, owner: str) -> bool:
+        """Could this "his" or "her" well mean someone else than the usual rules say? Then nothing is read from it."""
+        before = s[:at]
+        if re.search(r"'s\s+" + MOD + REL + r"\s*,?\s*" + N + r"\s*,?\s+and\s+$", before, re.I):
+            return True  # "[A]'s daughter, [B], and her husband [C]": A's or B's husband?
+        if re.match(r"(?:while|when|after|as|before|for)\b", s, re.I) and not re.search(N, before):
+            return True  # "While watching his son, [A] could not help ..." does not name the son
+        if re.search(r"\bhelp(?:ing)?\s+(?:his|her)\s+" + REL + r"\s+by\b", before, re.I):
+            return True  # "... to help her sister by watching her child [B]": the sister's child
+        sex = "m" if pronoun.lower() == "his" else "f"
+        if self.known.get(owner) in (None, sex):
+            return False
+        # "[A] picked up his daughter, and her son [B]": the daughter's son
+        return any(WORDS[m.group(1).lower()][1] == sex for m in UNNAMED.finditer(before))
+
     def read(self) -> Reading:
         for _ in range(3):  # each pass knows more genders, which settles more pronouns
             self.known = {p: self.out.sex(p) for p in self.out.people}
@@ -211,8 +252,32 @@ class _Reader:
         if named and pending:
             self.fact(pending[0], named.group(1) or pending[1], named.group(2))
         pending = None
+        if (m := IS_THE.match(s)) and i:  # "[A] is proud of his son. [B] is the son's name."
+            owner = self.subject(self.sentences[i - 1])
+            if owner:
+                self.fact(owner, m.group(2), m.group(1))
         for m in OF.finditer(s):
             self.fact(m.group(4), m.group(3), m.group(1), m.group(2))
+            if also := ALSO_OF.match(s, m.end()):
+                self.fact(also.group(2), also.group(1), m.group(1))
+        for m in OF_BABY.finditer(s):
+            self.fact(m.group(1), {"boy": "son", "girl": "daughter"}.get(m.group(3).lower(), m.group(3)), m.group(4))
+            self.fact(m.group(4), m.group(2), m.group(1))
+        for m in WELCOMED.finditer(s):
+            self.fact(m.group(1), "child", m.group(2))
+        couple = MARRIED.search(self.sentences[i - 1]) if i else None
+        if couple and (m := THEY_HAD.match(s)):
+            for owner in couple.groups()[:2]:
+                self.fact(owner, m.group(1), m.group(2))
+        for m in FOR_THEIR.finditer(s):  # "For her daughter, [A], [B] made some fudge": B's daughter
+            self.fact(m.group(3), m.group(1), m.group(2))
+        for m in AND_KIN.finditer(s):  # "[A] and granddaughter [B] made cookies"
+            self.fact(m.group(1), m.group(2), m.group(3))
+        for m in WED.finditer(s):
+            self.matched = True
+            made = Fact(m.group(1), "spouse", next(g for g in m.groups()[1:] if g))
+            if made not in self.out.facts:
+                self.out.facts.append(made)
         for pattern, relation in ((SIBLINGS, "sibling"), (THEIR_PARENT, "sibling"), (MARRIED, "spouse")):
             for m in pattern.finditer(s):
                 self.matched = True
@@ -238,7 +303,7 @@ class _Reader:
             pronoun, mod, word = m.groups()
             names, _ = _names_after(s, m.end())
             chained = re.match(r"\s*'s\s+(" + REL + r")\b\s*,?\s*" + N, s[m.end():], re.I)
-            apposed = re.search(N + r"\s*,?\s*$", s[:m.start()])
+            apposed = re.search(N + r"\s*,?\s*(?:(?:who\s+)?(?:is|was)\s+)?$", s[:m.start()])
             exclude = set(names)
             if not names and not chained and apposed:
                 exclude.add(apposed.group(1))
@@ -248,7 +313,7 @@ class _Reader:
                     self.relation(s, m.end(), m.start(), group, mod, word)
                 continue
             owner = self.antecedent(i, m.start(), pronoun, exclude)
-            if owner is None:
+            if owner is None or (names and self.unclear(s, m.start(), pronoun, owner)):
                 continue
             if chained:
                 self.chained(owner, word, chained.group(1), chained.group(2))
@@ -300,7 +365,7 @@ class _Reader:
                         self.fact(owner, switch.group(3), person, switch.group(2))
             return
         if len(owners) == 1:  # "[B], [A]'s brother, came by"
-            apposed = re.search(N + r"\s*,?\s*(?:is\s+)?$", s[:start])
+            apposed = re.search(N + r"\s*,?\s*(?:(?:who\s+)?(?:is|was|being)\s+(?:the\s+|one\s+of\s+)?)?$", s[:start])
             if apposed and apposed.group(1) != owners[0]:
                 self.fact(owners[0], word, apposed.group(1), mod)
 
@@ -406,6 +471,12 @@ class Family:
             back = {"child-in-law": "parent-in-law", "child": "parent", "grandchild": "grandparent", "nibling": "pibling"}[relation]
             return self.add(Fact(b, back, a), sex)
         out: list[Family] = []
+        if relation == "sibling-in-law":  # a husband or wife's brother, or a sister's husband
+            for x, y in ((a, b), (b, a)):
+                base = deepcopy(self)
+                other = next(p for p in base.slots(base.couple("wed", x)) if p != x)
+                out += base.add(Fact(other, "sibling", y), sex)
+            return out
         if relation in ("sibling", "spouse", "parent"):
             copy = deepcopy(self)
             left = copy.couple("wed" if relation == "spouse" else "born", a)
@@ -450,7 +521,8 @@ class Family:
                 # an uncle's wife is an aunt, and a wife's nephew is a nephew
                 "pibling": each(siblings, parents(a)) | each(spouse, each(siblings, parents(a))),
                 "nibling": each(children, siblings(a) | each(siblings, spouse(a))),
-                "parent-in-law": each(parents, spouse(a)), "child-in-law": each(spouse, children(a))}
+                "parent-in-law": each(parents, spouse(a)), "child-in-law": each(spouse, children(a)),
+                "sibling-in-law": each(siblings, spouse(a)) | each(spouse, siblings(a))}
         return {name for name, group in ways.items() if b in group}
 
 
@@ -475,7 +547,7 @@ def possible_answers(story: str, people: list[str] | tuple[str, str]) -> dict[st
     """How the second person can be related to the first, read from the story alone."""
     first, second = people
     reading = read(story)
-    out: dict[str, Any] = {"answers": [], "facts": len(reading.facts), "unread": len(reading.unread)}
+    out: dict[str, Any] = {"answers": [], "loose": [], "facts": len(reading.facts), "unread": len(reading.unread)}
     try:
         made = families(reading)
     except ValueError:
@@ -488,6 +560,13 @@ def possible_answers(story: str, people: list[str] | tuple[str, str]) -> dict[st
     sex = reading.sex(second)
     genders = [sex] if sex else ["m", "f"]
     out["answers"] = sorted(NAMES[r]["mf".index(g)] for r in relations for g in genders)
+    # Two people with a child together need not be married, and people then use looser words for each other's family.
+    wed = {p for f in reading.facts if f.relation in ("spouse", "parent-in-law", "child-in-law", "sibling-in-law")
+           for p in (f.owner, f.person)}
+    unstated = {"parent-in-law": first not in wed, "child-in-law": second not in wed,
+                "sibling-in-law": first not in wed and second not in wed}
+    out["loose"] = sorted({a.removesuffix("-in-law") for a in out["answers"] if unstated.get(ANSWERS[a][0])}
+                          - set(out["answers"]))
     return {**out, "reason": "ok"}
 
 
@@ -498,12 +577,14 @@ def check(story: str, people: list[str] | tuple[str, str], answer: str) -> dict[
         verdict, reason = "not_checked", "answer_not_a_known_relation"
     elif found["reason"] != "ok":
         verdict, reason = "not_checked", found["reason"]
+    elif answer in found["loose"]:
+        verdict, reason = "open", "related_only_by_a_marriage_the_story_does_not_state"
     elif answer not in found["answers"]:
         verdict, reason = "failed", "story_gives_another_answer"
     elif len({ANSWERS[a][0] for a in found["answers"]}) == 1 and len(found["answers"]) > 1:
         verdict, reason = "passed", "story_gives_this_relation_but_not_the_gender"
     elif len(found["answers"]) > 1:
-        verdict, reason = "not_checked", "ambiguous"
+        verdict, reason = "open", "ambiguous"
     else:
         verdict, reason = "passed", "story_gives_this_answer"
     return {**found, "schema": SCHEMA_VERSION, "check": verdict, "reason": reason}

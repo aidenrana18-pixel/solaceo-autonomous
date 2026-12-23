@@ -9,9 +9,12 @@ Evidence is a plain dict. Every key is optional, so any subsystem can pass what 
 * ``agree`` and ``samples``: how many of the independent attempts gave this answer, counting itself.
   Only count attempts that each read the problem afresh. Several routes through ONE reading share its
   mistakes, so report those as ``check`` instead;
+* ``refused``: how many of its steps were turned down on the way for breaking a rule, a limit or a tool's
+  format. A fault that may pass later (a time-out, say) is not one of these;
 * ``stated``: the model's own confidence, 0 to 1;
 * ``check``: ``passed``, ``failed`` or ``not_checked``: do the extracted facts agree with each other;
-* ``text_check``: the same three values: does a separate reading of the original text give this answer;
+* ``text_check``: the same three values, or ``open``: does a separate reading of the original text give this
+  answer (``open``: the answer fits the text, but the text does not settle it);
 * ``abstain`` or ``error``: there is no usable answer, or its sources conflict and nothing settles it
   (a ``conflicted`` memory, say). This always means "ask".
 
@@ -36,7 +39,7 @@ MODEL_PATH = Path(__file__).resolve().parents[2] / "config" / "confidence_model.
 PRIOR_WEIGHT = 4.0  # a level needs about this many past answers to outweigh the broader one above it
 STATED_BANDS = ((0.7, "low"), (0.9, "mid"))  # anything higher is "high"
 CHECKS = ("text_check", "check")
-VERDICTS = ("passed", "failed", "not_checked")
+VERDICTS = ("passed", "failed", "open", "not_checked")
 Record = dict[str, list[int]]  # evidence key -> [right, answered]
 
 
@@ -63,6 +66,11 @@ def _signals(evidence: dict[str, Any]) -> list[str]:
     samples, agree = evidence.get("samples", 1), evidence.get("agree", 1)
     if type(samples) is not int or type(agree) is not int or not 1 <= agree <= samples:
         raise ConfidenceError("agree counts the answer itself, so it must be between 1 and samples")
+    refused = evidence.get("refused", 0)
+    if type(refused) is not int or refused < 0:
+        raise ConfidenceError("refused must be a count")
+    if refused:
+        out.append("refused=yes")
     if samples > 1:
         out.append("agree=" + ("all" if agree == samples else "none" if agree == 1 else "some"))
     if evidence.get("stated") is not None:
@@ -77,6 +85,13 @@ def _signals(evidence: dict[str, Any]) -> list[str]:
     return out
 
 
+def _kind(evidence: dict[str, Any]) -> str | None:
+    """The record a kind of task has inside its group: debugging by planning and by tools are different skills."""
+    if not evidence.get("kind"):
+        return None
+    return f"kind:{evidence['group']}/{evidence['kind']}" if evidence.get("group") else f"kind:{evidence['kind']}"
+
+
 def _keys(evidence: dict[str, Any]) -> list[str]:
     """Broadest first, adding one signal at a time.
 
@@ -84,12 +99,13 @@ def _keys(evidence: dict[str, Any]) -> list[str]:
     the score nor hide a warning from the signals before it. A check that is reliable on one kind
     of task says nothing about another, so check results are only looked up for the exact kind.
     """
-    levels = ["all"] + [f"{k}:{evidence[k]}" for k in ("group", "kind") if evidence.get(k)]
+    kind = _kind(evidence)
+    levels = ["all"] + ([f"group:{evidence['group']}"] if evidence.get("group") else []) + ([kind] if kind else [])
     signals = _signals(evidence)
     general = sum(not s.startswith(tuple(f"{name}=" for name in CHECKS)) for s in signals)
     keys = [f"{level}|{','.join(signals[:n])}" for n in range(general + 1) for level in levels]
-    if evidence.get("kind"):
-        keys += [f"kind:{evidence['kind']}|{','.join(signals[:n])}" for n in range(general + 1, len(signals) + 1)]
+    if kind:
+        keys += [f"{kind}|{','.join(signals[:n])}" for n in range(general + 1, len(signals) + 1)]
     return keys
 
 

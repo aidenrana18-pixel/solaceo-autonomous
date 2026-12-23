@@ -929,3 +929,11 @@ them. Details and limits: `docs/reports/world-learning-20261222/`.
 - Rules only, no model. 1,374 held-out crowd-written requests: 47% right at once, 65% after its questions are answered. None of 41
   requests that must not be acted on were acted on. Both held-out sets are now used.
 - `joined_agent.Fact` has an optional `unrelated` field, so notes that answer another question are not taken for a conflict.
+
+### 2026-12-23 — Confidence score gaps (Claude)
+
+- The story checker reads more wordings and has a new verdict, `open`; the score has a new field, `refused`, and keeps
+  each kind's record inside its group. `config/confidence_model.json` was refitted.
+- 960 unused stories: simulated wrong answers rejected 78% -> 82%, published answers rejected 4.3% -> 2.7%. General suite
+  test: 15 wrong -> 10 (was 13). A small free model's 9 real mistakes were all caught; asking it twice did not help.
+- No paid runs, not pushed. Report and limits: `docs/reports/confidence-gaps/README.md`. Those 960 stories are now used.

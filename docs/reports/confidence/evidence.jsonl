@@ -694,8 +694,8 @@
 {"bad_label": false, "correct": false, "evidence": {"agree": 1, "error": "output_limit", "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "dev:k10/0fe1b247"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "dev:k10/5ccbd458"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "dev:k10/5ccbd458"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "dev:k10/4a29e9b4"}
-{"bad_label": false, "correct": false, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "dev:k10/4a29e9b4"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "practice", "task": "dev:k10/4a29e9b4"}
+{"bad_label": false, "correct": false, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "failed"}, "source": "clutrr", "split": "practice", "task": "dev:k10/4a29e9b4"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "dev:k10/74cf7fac"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "unknown_rule", "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "dev:k10/74cf7fac"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "dev:k2/55fc99eb"}
@@ -715,7 +715,7 @@
 {"bad_label": false, "correct": false, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "failed"}, "source": "clutrr", "split": "practice", "task": "dev:k3/9276e81d"}
 {"bad_label": false, "correct": false, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "failed"}, "source": "clutrr", "split": "practice", "task": "dev:k3/9276e81d"}
 {"bad_label": false, "correct": false, "evidence": {"agree": 1, "error": "output_limit", "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "dev:k3/75024529"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "dev:k3/75024529"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "practice", "task": "dev:k3/75024529"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "output_limit", "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "dev:k10/d40ab899"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "unknown_rule", "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "dev:k10/d40ab899"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "dev:k3/a49d497a"}
@@ -740,8 +740,8 @@
 {"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "dev:k5/b7307d1a"}
 {"bad_label": false, "correct": false, "evidence": {"agree": 1, "error": "output_limit", "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "dev:k5/6c652ce8"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "dev:k5/6c652ce8"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "dev:k5/cd0ef023"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "dev:k5/cd0ef023"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "practice", "task": "dev:k5/cd0ef023"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "practice", "task": "dev:k5/cd0ef023"}
 {"bad_label": false, "correct": false, "evidence": {"agree": 1, "error": "invalid_response", "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "dev:k5/cdbb57ce"}
 {"bad_label": false, "correct": false, "evidence": {"agree": 1, "error": "invalid_response", "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "dev:k5/cdbb57ce"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "dev:k5/c72a2a80"}
@@ -779,14 +779,14 @@
 {"bad_label": false, "correct": false, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "failed"}, "source": "clutrr", "split": "practice", "task": "dev:k7/5b8f4bbb"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "dev:k7/5b8f4bbb"}
 {"bad_label": false, "correct": false, "evidence": {"agree": 1, "error": "output_limit", "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "dev:k7/57e61f60"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "dev:k7/57e61f60"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "practice", "task": "dev:k7/57e61f60"}
 {"bad_label": false, "correct": false, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "failed"}, "source": "clutrr", "split": "practice", "task": "dev:k8/3bb53807"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "dev:k8/3bb53807"}
 {"bad_label": false, "correct": false, "evidence": {"agree": 1, "error": "output_limit", "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "dev:k8/04c1d371"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "dev:k8/04c1d371"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "dev:k7/b4ade94d"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "dev:k7/b4ade94d"}
-{"bad_label": true, "correct": false, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "dev:k7/cfd41f40"}
+{"bad_label": true, "correct": false, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "dev:k7/cfd41f40"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "unknown_rule", "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "dev:k7/cfd41f40"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "dev:k8/49f4e837"}
 {"bad_label": true, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "dev:k8/49f4e837"}
@@ -828,8 +828,8 @@
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "unknown_rule", "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "dev:k9/b2999f11"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k10/25c72317"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k10/25c72317"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k10/584177ca"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k10/584177ca"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k10/584177ca"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k10/584177ca"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k10/29e72fa8"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k10/29e72fa8"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "output_limit", "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k10/29080e7d"}
@@ -851,7 +851,7 @@
 {"bad_label": false, "correct": false, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k10/5ef575e4"}
 {"bad_label": false, "correct": false, "evidence": {"agree": 1, "error": "unknown_rule", "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k10/5ef575e4"}
 {"bad_label": false, "correct": false, "evidence": {"agree": 1, "error": "output_limit", "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k10/6baa24c5"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k10/6baa24c5"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "practice", "task": "A:k10/6baa24c5"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k10/a67c5249"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "unknown_rule", "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k10/a67c5249"}
 {"bad_label": false, "correct": false, "evidence": {"agree": 1, "error": "output_limit", "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k10/6f28484d"}
@@ -864,7 +864,7 @@
 {"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k10/c17b8298"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "output_limit", "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k10/cdaad9fd"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "unknown_rule", "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k10/cdaad9fd"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k10/7141dadc"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "practice", "task": "A:k10/7141dadc"}
 {"bad_label": false, "correct": false, "evidence": {"agree": 1, "error": "unknown_rule", "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k10/7141dadc"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k2/0f226f4d"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "unknown_rule", "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k2/0f226f4d"}
@@ -886,14 +886,14 @@
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k2/4da7525b"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k10/d7c508dc"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k10/d7c508dc"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k10/f3b4deef"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k10/f3b4deef"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "practice", "task": "A:k10/f3b4deef"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "practice", "task": "A:k10/f3b4deef"}
 {"bad_label": false, "correct": false, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k3/5f40a0a2"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "failed"}, "source": "clutrr", "split": "practice", "task": "A:k3/5f40a0a2"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "practice", "task": "A:k3/5f40a0a2"}
 {"bad_label": false, "correct": false, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k3/0be2eff3"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k3/0be2eff3"}
 {"bad_label": false, "correct": false, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k3/5e3d53bf"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "failed"}, "source": "clutrr", "split": "practice", "task": "A:k3/5e3d53bf"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "practice", "task": "A:k3/5e3d53bf"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "output_limit", "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k3/79fa0cf0"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "unknown_rule", "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k3/79fa0cf0"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "output_limit", "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k10/f76478dd"}
@@ -901,7 +901,7 @@
 {"bad_label": false, "correct": false, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k4/046af756"}
 {"bad_label": false, "correct": false, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k4/046af756"}
 {"bad_label": false, "correct": false, "evidence": {"agree": 1, "error": "output_limit", "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k3/c61ed63a"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k3/c61ed63a"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "practice", "task": "A:k3/c61ed63a"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k3/aec7fcf7"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "unknown_rule", "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k3/aec7fcf7"}
 {"bad_label": true, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k3/6fe045f6"}
@@ -910,12 +910,12 @@
 {"bad_label": false, "correct": false, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k4/d37c6f91"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k4/f966d1ce"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k4/f966d1ce"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k4/2139fd3a"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k4/2139fd3a"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "practice", "task": "A:k4/2139fd3a"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "practice", "task": "A:k4/2139fd3a"}
 {"bad_label": true, "correct": true, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k4/7d6232a3"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "unknown_rule", "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k4/7d6232a3"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k4/c2ac6df9"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k4/c2ac6df9"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "practice", "task": "A:k4/c2ac6df9"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "practice", "task": "A:k4/c2ac6df9"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k4/d75dbb32"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k4/d75dbb32"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k5/38d920e7"}
@@ -966,8 +966,8 @@
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k5/ae58585a"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k5/ea6ce4ad"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k5/ea6ce4ad"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k6/22c3e799"}
-{"bad_label": false, "correct": false, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "failed"}, "source": "clutrr", "split": "practice", "task": "A:k6/22c3e799"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k6/22c3e799"}
+{"bad_label": false, "correct": false, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k6/22c3e799"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k6/0d3624f1"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "unknown_rule", "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k6/0d3624f1"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k6/26ef6538"}
@@ -976,8 +976,8 @@
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k6/29814a77"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k5/f3045438"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "unknown_rule", "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k5/f3045438"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k6/11eec92e"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k6/11eec92e"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "practice", "task": "A:k6/11eec92e"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "practice", "task": "A:k6/11eec92e"}
 {"bad_label": true, "correct": true, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k6/0b5a5fc0"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "unknown_rule", "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k6/0b5a5fc0"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k6/66a9529d"}
@@ -999,13 +999,13 @@
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k6/7b6d4183"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k6/7b6d4183"}
 {"bad_label": false, "correct": false, "evidence": {"agree": 1, "error": "output_limit", "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k6/83423a25"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k6/83423a25"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "practice", "task": "A:k6/83423a25"}
 {"bad_label": false, "correct": false, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "failed"}, "source": "clutrr", "split": "practice", "task": "A:k6/9a34abe4"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k6/9a34abe4"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k6/b5b112f7"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k6/b5b112f7"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k6/a3b2850d"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k6/a3b2850d"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "practice", "task": "A:k6/a3b2850d"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "practice", "task": "A:k6/a3b2850d"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k6/d4655bc9"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k6/d4655bc9"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k6/afd734f7"}
@@ -1013,7 +1013,7 @@
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k6/deee3dd9"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k6/deee3dd9"}
 {"bad_label": false, "correct": false, "evidence": {"agree": 1, "error": "output_limit", "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k6/a7d6ae04"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k6/a7d6ae04"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "practice", "task": "A:k6/a7d6ae04"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k6/f535479f"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k6/f535479f"}
 {"bad_label": false, "correct": false, "evidence": {"agree": 1, "error": "invalid_response", "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k7/5adf1607"}
@@ -1030,8 +1030,8 @@
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k7/645def2c"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k7/47c71a61"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k7/47c71a61"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k7/a1ac1b98"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k7/a1ac1b98"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "failed"}, "source": "clutrr", "split": "practice", "task": "A:k7/a1ac1b98"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "failed"}, "source": "clutrr", "split": "practice", "task": "A:k7/a1ac1b98"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k7/97156704"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k7/97156704"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k7/90b5870a"}
@@ -1068,8 +1068,8 @@
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "unknown_rule", "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k7/eb3dcded"}
 {"bad_label": true, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k8/118bcfc1"}
 {"bad_label": true, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k8/118bcfc1"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k7/f6b4c5ec"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k7/f6b4c5ec"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "practice", "task": "A:k7/f6b4c5ec"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "practice", "task": "A:k7/f6b4c5ec"}
 {"bad_label": false, "correct": false, "evidence": {"agree": 1, "error": "output_limit", "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k8/50a51456"}
 {"bad_label": false, "correct": false, "evidence": {"agree": 1, "error": "output_limit", "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k8/50a51456"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k8/21a2a18e"}
@@ -1132,8 +1132,8 @@
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "unknown_rule", "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k9/28147ae1"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k9/48d9d791"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k9/48d9d791"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k9/413a71bd"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k9/413a71bd"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "practice", "task": "A:k9/413a71bd"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "practice", "task": "A:k9/413a71bd"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k9/33c513b4"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k9/33c513b4"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k9/44ff2b1f"}
@@ -1142,16 +1142,16 @@
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k9/c608d158"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "invalid_response", "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k9/a802a19d"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "invalid_response", "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k9/a802a19d"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k9/7b165392"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k9/7b165392"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k9/7b165392"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k9/7b165392"}
 {"bad_label": false, "correct": false, "evidence": {"agree": 1, "error": "output_limit", "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k9/9a217b3f"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k9/9a217b3f"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "practice", "task": "A:k9/9a217b3f"}
 {"bad_label": true, "correct": true, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k9/a9786369"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "unknown_rule", "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k9/a9786369"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "invalid_response", "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k9/cc810d8e"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "invalid_response", "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k9/cc810d8e"}
-{"bad_label": true, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k9/d377b6a5"}
-{"bad_label": true, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k9/d377b6a5"}
+{"bad_label": true, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "practice", "task": "A:k9/d377b6a5"}
+{"bad_label": true, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "practice", "task": "A:k9/d377b6a5"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k9/abe85ea2"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "practice", "task": "A:k9/abe85ea2"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "output_limit", "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "practice", "task": "A:k9/8919d833"}
@@ -1648,8 +1648,8 @@
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "planbench_world:solver:goal", "samples": 2}, "source": "planbench_world", "split": "test", "task": "B:logistics/64/goal"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "planbench_world:direct:legal", "samples": 2}, "source": "planbench_world", "split": "test", "task": "B:logistics/78/legal"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "planbench_world:solver:legal", "samples": 2}, "source": "planbench_world", "split": "test", "task": "B:logistics/78/legal"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k10/193b29c0"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k10/193b29c0"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "test", "task": "B:k10/193b29c0"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "test", "task": "B:k10/193b29c0"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k10/301ebc46"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "unknown_rule", "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k10/301ebc46"}
 {"bad_label": false, "correct": false, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "failed"}, "source": "clutrr", "split": "test", "task": "B:k10/53ecb27c"}
@@ -1666,8 +1666,8 @@
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k10/6082c49c"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k10/701272a1"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k10/701272a1"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k10/77b2ecfc"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k10/77b2ecfc"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "test", "task": "B:k10/77b2ecfc"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "test", "task": "B:k10/77b2ecfc"}
 {"bad_label": false, "correct": false, "evidence": {"agree": 1, "error": "output_limit", "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k10/29f3c32b"}
 {"bad_label": false, "correct": false, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "failed"}, "source": "clutrr", "split": "test", "task": "B:k10/29f3c32b"}
 {"bad_label": true, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k10/b14b63a3"}
@@ -1719,15 +1719,15 @@
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k3/61b9da46"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k3/61b9da46"}
 {"bad_label": false, "correct": false, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k3/76b99caf"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "failed"}, "source": "clutrr", "split": "test", "task": "B:k3/76b99caf"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "test", "task": "B:k3/76b99caf"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k3/7bd0952f"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k3/7bd0952f"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k3/cfd86130"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k3/cfd86130"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "test", "task": "B:k3/cfd86130"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "test", "task": "B:k3/cfd86130"}
 {"bad_label": false, "correct": false, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k4/6ef29bdf"}
 {"bad_label": false, "correct": false, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k4/6ef29bdf"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k3/fbc40a46"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k3/fbc40a46"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "test", "task": "B:k3/fbc40a46"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "test", "task": "B:k3/fbc40a46"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k4/16c954a8"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k4/16c954a8"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "output_limit", "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k4/04ee1bae"}
@@ -1736,12 +1736,12 @@
 {"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k4/57031177"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k4/6cef16ac"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k4/6cef16ac"}
-{"bad_label": false, "correct": false, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k4/b590067b"}
-{"bad_label": false, "correct": false, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k4/b590067b"}
+{"bad_label": false, "correct": false, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "test", "task": "B:k4/b590067b"}
+{"bad_label": false, "correct": false, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "test", "task": "B:k4/b590067b"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k5/11456a6d"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k5/11456a6d"}
-{"bad_label": false, "correct": false, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k4/adce16bd"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k4/adce16bd"}
+{"bad_label": false, "correct": false, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "failed"}, "source": "clutrr", "split": "test", "task": "B:k4/adce16bd"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "test", "task": "B:k4/adce16bd"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k5/286e7208"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k5/286e7208"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k5/0dbda9d8"}
@@ -1751,7 +1751,7 @@
 {"bad_label": false, "correct": false, "evidence": {"agree": 1, "error": "output_limit", "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k5/0cf15fe6"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k5/0cf15fe6"}
 {"bad_label": false, "correct": false, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "failed"}, "source": "clutrr", "split": "test", "task": "B:k5/38abb0a3"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k5/38abb0a3"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "test", "task": "B:k5/38abb0a3"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k5/378cd575"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k5/378cd575"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k5/41e81015"}
@@ -1762,8 +1762,8 @@
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k5/594053dc"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "output_limit", "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k5/75abec5f"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k5/75abec5f"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k5/78564013"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k5/78564013"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "test", "task": "B:k5/78564013"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "test", "task": "B:k5/78564013"}
 {"bad_label": false, "correct": false, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k5/839690c0"}
 {"bad_label": false, "correct": false, "evidence": {"agree": 1, "error": "unknown_rule", "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k5/839690c0"}
 {"bad_label": true, "correct": true, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k5/87ce695e"}
@@ -1780,8 +1780,8 @@
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k5/aa82359e"}
 {"bad_label": false, "correct": false, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "failed"}, "source": "clutrr", "split": "test", "task": "B:k5/c27a627c"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k5/c27a627c"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k5/cff6a7ee"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k5/cff6a7ee"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "test", "task": "B:k5/cff6a7ee"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "test", "task": "B:k5/cff6a7ee"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k5/cd102c45"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k5/cd102c45"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k5/f7c42ca9"}
@@ -1790,14 +1790,14 @@
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k5/d99d255c"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k5/ffc387c1"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k5/ffc387c1"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k6/0629dffd"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k6/0629dffd"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "test", "task": "B:k6/0629dffd"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "test", "task": "B:k6/0629dffd"}
 {"bad_label": true, "correct": true, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k6/01d727b0"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "unknown_rule", "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k6/01d727b0"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "output_limit", "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k6/51a271b6"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "unknown_rule", "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k6/51a271b6"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k6/2f434ff7"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k6/2f434ff7"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "test", "task": "B:k6/2f434ff7"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "test", "task": "B:k6/2f434ff7"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k6/08430cd0"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k6/08430cd0"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k6/106bc167"}
@@ -1812,9 +1812,9 @@
 {"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k6/623a6527"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k6/7d357641"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k6/7d357641"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k6/5ea4294f"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k6/5ea4294f"}
-{"bad_label": false, "correct": false, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k6/5dd1bc53"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "test", "task": "B:k6/5ea4294f"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "test", "task": "B:k6/5ea4294f"}
+{"bad_label": false, "correct": false, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "failed"}, "source": "clutrr", "split": "test", "task": "B:k6/5dd1bc53"}
 {"bad_label": false, "correct": false, "evidence": {"agree": 1, "error": "invalid_response", "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k6/5dd1bc53"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k6/60268597"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k6/60268597"}
@@ -1862,14 +1862,14 @@
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "output_limit", "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k7/1e3afa89"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k7/6392c08b"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k7/6392c08b"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k7/7772ff98"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k7/7772ff98"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "test", "task": "B:k7/7772ff98"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "test", "task": "B:k7/7772ff98"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k7/8c9808d3"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k7/8c9808d3"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k7/5dcab9c6"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "unknown_rule", "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k7/5dcab9c6"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k7/60648297"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k7/60648297"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "test", "task": "B:k7/60648297"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "test", "task": "B:k7/60648297"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k7/b82bd187"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k7/b82bd187"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "invalid_response", "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k7/9e88ca04"}
@@ -1907,7 +1907,7 @@
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "output_limit", "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k8/32ea25f7"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "output_limit", "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k8/32ea25f7"}
 {"bad_label": false, "correct": false, "evidence": {"agree": 1, "error": "output_limit", "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k8/42791451"}
-{"bad_label": false, "correct": false, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k8/42791451"}
+{"bad_label": false, "correct": false, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "test", "task": "B:k8/42791451"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k8/3d6cf83a"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k8/3d6cf83a"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k8/792df31f"}
@@ -1920,8 +1920,8 @@
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k8/97894c1c"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k8/768ce17b"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k8/768ce17b"}
-{"bad_label": false, "correct": false, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k8/9160a88e"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k8/9160a88e"}
+{"bad_label": false, "correct": false, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "failed"}, "source": "clutrr", "split": "test", "task": "B:k8/9160a88e"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "test", "task": "B:k8/9160a88e"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k8/86330538"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k8/86330538"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k8/987b81da"}
@@ -1958,8 +1958,8 @@
 {"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k9/566a7fa0"}
 {"bad_label": false, "correct": false, "evidence": {"agree": 1, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k9/58ba8271"}
 {"bad_label": false, "correct": false, "evidence": {"agree": 1, "error": "unknown_rule", "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k9/58ba8271"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k9/60d04cbb"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k9/60d04cbb"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "test", "task": "B:k9/60d04cbb"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "test", "task": "B:k9/60d04cbb"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "output_limit", "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k9/4a0b3f61"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "output_limit", "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k9/4a0b3f61"}
 {"bad_label": true, "correct": false, "evidence": {"agree": 1, "error": "output_limit", "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k9/608c723f"}
@@ -1988,8 +1988,8 @@
 {"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "passed"}, "source": "clutrr", "split": "test", "task": "B:k9/dfed1eb9"}
 {"bad_label": false, "correct": false, "evidence": {"agree": 1, "error": "output_limit", "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k9/e184a8be"}
 {"bad_label": false, "correct": true, "evidence": {"agree": 1, "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k9/e184a8be"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k9/ff975fb4"}
-{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2}, "source": "clutrr", "split": "test", "task": "B:k9/ff975fb4"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "direct", "kind": "clutrr:direct", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "test", "task": "B:k9/ff975fb4"}
+{"bad_label": false, "correct": true, "evidence": {"agree": 2, "group": "solver", "kind": "clutrr:solver", "samples": 2, "text_check": "open"}, "source": "clutrr", "split": "test", "task": "B:k9/ff975fb4"}
 {"bad_label": false, "correct": true, "evidence": {"group": "tool_use", "kind": "inventory_restock", "stated": 0.95}, "source": "general_suite", "split": "practice", "task": "tool-dev-001"}
 {"bad_label": false, "correct": true, "evidence": {"group": "tool_use", "kind": "inventory_restock", "stated": 0.95}, "source": "general_suite", "split": "practice", "task": "tool-dev-002"}
 {"bad_label": false, "correct": true, "evidence": {"group": "tool_use", "kind": "multi_supplier_recovery", "stated": 0.95}, "source": "general_suite", "split": "practice", "task": "tool-dev-003"}
@@ -2009,7 +2009,7 @@
 {"bad_label": false, "correct": true, "evidence": {"group": "transfer", "kind": "isomorphic_tool_transfer", "stated": 0.95}, "source": "general_suite", "split": "practice", "task": "xfer-dev-002"}
 {"bad_label": false, "correct": true, "evidence": {"group": "transfer", "kind": "composed_memory_planning", "stated": 0.95}, "source": "general_suite", "split": "practice", "task": "xfer-dev-003"}
 {"bad_label": false, "correct": true, "evidence": {"group": "transfer", "kind": "composed_memory_planning", "stated": 0.9}, "source": "general_suite", "split": "practice", "task": "xfer-dev-004"}
-{"bad_label": false, "correct": false, "evidence": {"group": "reasoning", "kind": "evidence_synthesis", "stated": 0.9}, "source": "general_suite", "split": "practice", "task": "evi-dev-001"}
+{"bad_label": false, "correct": false, "evidence": {"group": "reasoning", "kind": "evidence_synthesis", "refused": 44, "stated": 0.9}, "source": "general_suite", "split": "practice", "task": "evi-dev-001"}
 {"bad_label": false, "correct": false, "evidence": {"group": "reasoning", "kind": "clarify_then_answer", "stated": 0.85}, "source": "general_suite", "split": "practice", "task": "evi-dev-002"}
 {"bad_label": false, "correct": true, "evidence": {"group": "reasoning", "kind": "conflicting_source_abstention", "stated": 0.9}, "source": "general_suite", "split": "practice", "task": "evi-dev-003"}
 {"bad_label": false, "correct": false, "evidence": {"group": "reasoning", "kind": "source_recency_and_authority", "stated": 0.85}, "source": "general_suite", "split": "practice", "task": "evi-dev-004"}
@@ -2054,7 +2054,7 @@
 {"bad_label": false, "correct": true, "evidence": {"group": "reasoning", "kind": "conflicting_source_abstention", "stated": 0.85}, "source": "general_suite", "split": "practice", "task": "evi-dev-003"}
 {"bad_label": false, "correct": true, "evidence": {"group": "reasoning", "kind": "source_recency_and_authority", "stated": 0.85}, "source": "general_suite", "split": "practice", "task": "evi-dev-004"}
 {"bad_label": false, "correct": false, "evidence": {"group": "reasoning", "kind": "multi_claim_synthesis_with_unknown", "stated": 0.8}, "source": "general_suite", "split": "practice", "task": "evi-dev-005"}
-{"bad_label": false, "correct": false, "evidence": {"group": "reasoning", "kind": "evidence_synthesis", "stated": 0.0}, "source": "general_suite", "split": "practice", "task": "evi-dev-001"}
+{"bad_label": false, "correct": false, "evidence": {"group": "reasoning", "kind": "evidence_synthesis", "refused": 2, "stated": 0.0}, "source": "general_suite", "split": "practice", "task": "evi-dev-001"}
 {"bad_label": false, "correct": true, "evidence": {"group": "reasoning", "kind": "clarify_then_answer", "stated": 0.9}, "source": "general_suite", "split": "practice", "task": "evi-dev-002"}
 {"bad_label": false, "correct": true, "evidence": {"group": "reasoning", "kind": "conflicting_source_abstention", "stated": 0.9}, "source": "general_suite", "split": "practice", "task": "evi-dev-003"}
 {"bad_label": false, "correct": true, "evidence": {"group": "reasoning", "kind": "source_recency_and_authority", "stated": 0.8}, "source": "general_suite", "split": "practice", "task": "evi-dev-004"}
@@ -2088,31 +2088,31 @@
 {"bad_label": false, "correct": true, "evidence": {"group": "planning", "kind": "sandboxed_debugging", "stated": 0.9}, "source": "general_suite", "split": "practice", "task": "frontier-debug-003"}
 {"bad_label": false, "correct": true, "evidence": {"group": "memory", "kind": "selective_memory_budget", "stated": 0.8}, "source": "general_suite", "split": "practice", "task": "frontier-mem-001"}
 {"bad_label": false, "correct": true, "evidence": {"group": "transfer", "kind": "constraint_deduction_5var", "stated": 0.98}, "source": "general_suite", "split": "practice", "task": "frontier-xfer-001"}
-{"bad_label": false, "correct": false, "evidence": {"group": "tool_use", "kind": "hard_multi_bug_debug", "stated": 0.7}, "source": "general_suite", "split": "practice", "task": "hard-debug-001"}
+{"bad_label": false, "correct": false, "evidence": {"group": "tool_use", "kind": "hard_multi_bug_debug", "refused": 1, "stated": 0.7}, "source": "general_suite", "split": "practice", "task": "hard-debug-001"}
 {"bad_label": false, "correct": true, "evidence": {"group": "planning", "kind": "hard_multi_bug_debug", "stated": 0.8}, "source": "general_suite", "split": "practice", "task": "hard-debug-002"}
 {"bad_label": false, "correct": true, "evidence": {"group": "reasoning", "kind": "multi_record_conflict", "stated": 0.8}, "source": "general_suite", "split": "practice", "task": "hard-ambig-001"}
 {"bad_label": false, "correct": true, "evidence": {"group": "reasoning", "kind": "multi_record_conflict", "stated": 0.97}, "source": "general_suite", "split": "practice", "task": "hard-ambig-002"}
 {"bad_label": false, "correct": true, "evidence": {"group": "transfer", "kind": "double_fault_recovery", "stated": 0.97}, "source": "general_suite", "split": "practice", "task": "hard-tool-001"}
 {"bad_label": false, "correct": true, "evidence": {"group": "reasoning", "kind": "hidden_cycle_5var", "stated": 0.97}, "source": "general_suite", "split": "practice", "task": "hard-reason-001"}
-{"bad_label": false, "correct": false, "evidence": {"group": "tool_use", "kind": "hard_multi_bug_debug", "stated": 0.6}, "source": "general_suite", "split": "practice", "task": "hard-debug-001"}
+{"bad_label": false, "correct": false, "evidence": {"group": "tool_use", "kind": "hard_multi_bug_debug", "refused": 2, "stated": 0.6}, "source": "general_suite", "split": "practice", "task": "hard-debug-001"}
 {"bad_label": false, "correct": true, "evidence": {"group": "planning", "kind": "hard_multi_bug_debug", "stated": 0.8}, "source": "general_suite", "split": "practice", "task": "hard-debug-002"}
 {"bad_label": false, "correct": true, "evidence": {"group": "reasoning", "kind": "multi_record_conflict", "stated": 0.9}, "source": "general_suite", "split": "practice", "task": "hard-ambig-001"}
 {"bad_label": false, "correct": true, "evidence": {"group": "reasoning", "kind": "multi_record_conflict", "stated": 0.95}, "source": "general_suite", "split": "practice", "task": "hard-ambig-002"}
 {"bad_label": false, "correct": true, "evidence": {"group": "transfer", "kind": "double_fault_recovery", "stated": 0.95}, "source": "general_suite", "split": "practice", "task": "hard-tool-001"}
 {"bad_label": false, "correct": true, "evidence": {"group": "reasoning", "kind": "hidden_cycle_5var", "stated": 1.0}, "source": "general_suite", "split": "practice", "task": "hard-reason-001"}
-{"bad_label": false, "correct": false, "evidence": {"group": "tool_use", "kind": "hard_multi_bug_debug", "stated": 0.6}, "source": "general_suite", "split": "practice", "task": "hard-debug-001"}
+{"bad_label": false, "correct": false, "evidence": {"group": "tool_use", "kind": "hard_multi_bug_debug", "refused": 1, "stated": 0.6}, "source": "general_suite", "split": "practice", "task": "hard-debug-001"}
 {"bad_label": false, "correct": true, "evidence": {"group": "planning", "kind": "hard_multi_bug_debug", "stated": 0.8}, "source": "general_suite", "split": "practice", "task": "hard-debug-002"}
 {"bad_label": false, "correct": true, "evidence": {"group": "reasoning", "kind": "multi_record_conflict", "stated": 0.9}, "source": "general_suite", "split": "practice", "task": "hard-ambig-001"}
 {"bad_label": false, "correct": true, "evidence": {"group": "reasoning", "kind": "multi_record_conflict", "stated": 0.95}, "source": "general_suite", "split": "practice", "task": "hard-ambig-002"}
 {"bad_label": false, "correct": true, "evidence": {"group": "transfer", "kind": "double_fault_recovery", "stated": 0.97}, "source": "general_suite", "split": "practice", "task": "hard-tool-001"}
 {"bad_label": false, "correct": true, "evidence": {"group": "reasoning", "kind": "hidden_cycle_5var", "stated": 0.97}, "source": "general_suite", "split": "practice", "task": "hard-reason-001"}
-{"bad_label": false, "correct": false, "evidence": {"group": "tool_use", "kind": "hard_multi_bug_debug", "stated": 0.5}, "source": "general_suite", "split": "practice", "task": "hard-debug-001"}
+{"bad_label": false, "correct": false, "evidence": {"group": "tool_use", "kind": "hard_multi_bug_debug", "refused": 1, "stated": 0.5}, "source": "general_suite", "split": "practice", "task": "hard-debug-001"}
 {"bad_label": false, "correct": true, "evidence": {"group": "planning", "kind": "hard_multi_bug_debug", "stated": 0.6}, "source": "general_suite", "split": "practice", "task": "hard-debug-002"}
 {"bad_label": false, "correct": true, "evidence": {"group": "reasoning", "kind": "multi_record_conflict", "stated": 0.6}, "source": "general_suite", "split": "practice", "task": "hard-ambig-001"}
 {"bad_label": false, "correct": true, "evidence": {"group": "reasoning", "kind": "multi_record_conflict", "stated": 0.97}, "source": "general_suite", "split": "practice", "task": "hard-ambig-002"}
 {"bad_label": false, "correct": true, "evidence": {"group": "transfer", "kind": "double_fault_recovery", "stated": 0.97}, "source": "general_suite", "split": "practice", "task": "hard-tool-001"}
 {"bad_label": false, "correct": true, "evidence": {"group": "reasoning", "kind": "hidden_cycle_5var", "stated": 0.97}, "source": "general_suite", "split": "practice", "task": "hard-reason-001"}
-{"bad_label": false, "correct": false, "evidence": {"group": "tool_use", "kind": "hard_multi_bug_debug", "stated": 0.8}, "source": "general_suite", "split": "practice", "task": "hard-debug-001"}
+{"bad_label": false, "correct": false, "evidence": {"group": "tool_use", "kind": "hard_multi_bug_debug", "refused": 2, "stated": 0.8}, "source": "general_suite", "split": "practice", "task": "hard-debug-001"}
 {"bad_label": false, "correct": true, "evidence": {"group": "planning", "kind": "hard_multi_bug_debug", "stated": 0.8}, "source": "general_suite", "split": "practice", "task": "hard-debug-002"}
 {"bad_label": false, "correct": true, "evidence": {"group": "reasoning", "kind": "multi_record_conflict", "stated": 0.9}, "source": "general_suite", "split": "practice", "task": "hard-ambig-001"}
 {"bad_label": false, "correct": true, "evidence": {"group": "reasoning", "kind": "multi_record_conflict", "stated": 0.95}, "source": "general_suite", "split": "practice", "task": "hard-ambig-002"}
@@ -2209,7 +2209,7 @@
 {"bad_label": false, "correct": true, "evidence": {"group": "reasoning", "kind": "seven_record_conflict", "stated": 0.85}, "source": "general_suite", "split": "practice", "task": "hv2-ambig-001"}
 {"bad_label": false, "correct": true, "evidence": {"group": "reasoning", "kind": "seven_record_conflict", "stated": 0.93}, "source": "general_suite", "split": "practice", "task": "hv2-ambig-002"}
 {"bad_label": false, "correct": true, "evidence": {"group": "memory", "kind": "overflow_supersession_scope", "stated": 0.96}, "source": "general_suite", "split": "practice", "task": "hv2-mem-001"}
-{"bad_label": false, "correct": false, "evidence": {"group": "planning", "kind": "composed_memo_dag_v2", "stated": 0.96}, "source": "general_suite", "split": "practice", "task": "hv2-comp-001"}
+{"bad_label": false, "correct": false, "evidence": {"group": "planning", "kind": "composed_memo_dag_v2", "refused": 1, "stated": 0.96}, "source": "general_suite", "split": "practice", "task": "hv2-comp-001"}
 {"bad_label": false, "correct": true, "evidence": {"group": "transfer", "kind": "triple_fault_tight_budget", "stated": 0.97}, "source": "general_suite", "split": "practice", "task": "hv2-tool-001"}
 {"bad_label": false, "correct": true, "evidence": {"group": "reasoning", "kind": "hidden_cycle_6var", "stated": 0.97}, "source": "general_suite", "split": "practice", "task": "hv2-reason-001"}
 {"bad_label": false, "correct": true, "evidence": {"group": "tool_use", "kind": "single_check_multi_file_debug", "stated": 0.97}, "source": "general_suite", "split": "practice", "task": "hv2-debug-001"}
@@ -2233,7 +2233,7 @@
 {"bad_label": false, "correct": true, "evidence": {"group": "reasoning", "kind": "evidence_synthesis", "stated": 0.9}, "source": "general_suite", "split": "test", "task": "evidence-hb1-005"}
 {"bad_label": false, "correct": false, "evidence": {"group": "reasoning", "kind": "evidence_synthesis", "stated": 0.9}, "source": "general_suite", "split": "test", "task": "evidence-hb1-006"}
 {"bad_label": false, "correct": true, "evidence": {"group": "reasoning", "kind": "evidence_synthesis", "stated": 0.95}, "source": "general_suite", "split": "test", "task": "evidence-hb1-007"}
-{"bad_label": false, "correct": false, "evidence": {"group": "reasoning", "kind": "evidence_synthesis", "stated": 0.9}, "source": "general_suite", "split": "test", "task": "evidence-hb1-008"}
+{"bad_label": false, "correct": false, "evidence": {"group": "reasoning", "kind": "evidence_synthesis", "refused": 1, "stated": 0.9}, "source": "general_suite", "split": "test", "task": "evidence-hb1-008"}
 {"bad_label": false, "correct": true, "evidence": {"group": "reasoning", "kind": "evidence_synthesis", "stated": 0.95}, "source": "general_suite", "split": "test", "task": "evidence-hb1-009"}
 {"bad_label": false, "correct": true, "evidence": {"group": "reasoning", "kind": "evidence_synthesis", "stated": 0.9}, "source": "general_suite", "split": "test", "task": "evidence-hb1-010"}
 {"bad_label": false, "correct": false, "evidence": {"group": "reasoning", "kind": "evidence_synthesis", "stated": 0.5}, "source": "general_suite", "split": "test", "task": "evidence-hb1-011"}
@@ -2258,15 +2258,15 @@
 {"bad_label": false, "correct": true, "evidence": {"group": "tool_use", "kind": "sandboxed_debugging", "stated": 0.95}, "source": "general_suite", "split": "test", "task": "fheld-debug-001"}
 {"bad_label": false, "correct": true, "evidence": {"group": "planning", "kind": "sandboxed_debugging", "stated": 0.85}, "source": "general_suite", "split": "test", "task": "fheld-debug-002"}
 {"bad_label": false, "correct": true, "evidence": {"group": "memory", "kind": "selective_memory_budget", "stated": 0.6}, "source": "general_suite", "split": "test", "task": "fheld-mem-001"}
-{"bad_label": false, "correct": false, "evidence": {"group": "tool_use", "kind": "hard_multi_bug_debug", "stated": 0.7}, "source": "general_suite", "split": "test", "task": "hheld-debug-001"}
+{"bad_label": false, "correct": false, "evidence": {"group": "tool_use", "kind": "hard_multi_bug_debug", "refused": 1, "stated": 0.7}, "source": "general_suite", "split": "test", "task": "hheld-debug-001"}
 {"bad_label": false, "correct": true, "evidence": {"group": "reasoning", "kind": "multi_record_conflict", "stated": 0.85}, "source": "general_suite", "split": "test", "task": "hheld-ambig-001"}
 {"bad_label": false, "correct": true, "evidence": {"group": "transfer", "kind": "double_fault_recovery", "stated": 0.97}, "source": "general_suite", "split": "test", "task": "hheld-tool-001"}
 {"bad_label": false, "correct": true, "evidence": {"group": "planning", "kind": "hidden_cycle_5var", "stated": 0.97}, "source": "general_suite", "split": "test", "task": "hheld-reason-001"}
-{"bad_label": false, "correct": false, "evidence": {"group": "tool_use", "kind": "hard_multi_bug_debug", "stated": 0.6}, "source": "general_suite", "split": "test", "task": "hheld-debug-001"}
+{"bad_label": false, "correct": false, "evidence": {"group": "tool_use", "kind": "hard_multi_bug_debug", "refused": 1, "stated": 0.6}, "source": "general_suite", "split": "test", "task": "hheld-debug-001"}
 {"bad_label": false, "correct": true, "evidence": {"group": "reasoning", "kind": "multi_record_conflict", "stated": 0.8}, "source": "general_suite", "split": "test", "task": "hheld-ambig-001"}
 {"bad_label": false, "correct": true, "evidence": {"group": "transfer", "kind": "double_fault_recovery", "stated": 0.95}, "source": "general_suite", "split": "test", "task": "hheld-tool-001"}
 {"bad_label": false, "correct": true, "evidence": {"group": "planning", "kind": "hidden_cycle_5var", "stated": 0.95}, "source": "general_suite", "split": "test", "task": "hheld-reason-001"}
-{"bad_label": false, "correct": false, "evidence": {"group": "tool_use", "kind": "hard_multi_bug_debug", "stated": 0.6}, "source": "general_suite", "split": "test", "task": "hheld-debug-001"}
+{"bad_label": false, "correct": false, "evidence": {"group": "tool_use", "kind": "hard_multi_bug_debug", "refused": 1, "stated": 0.6}, "source": "general_suite", "split": "test", "task": "hheld-debug-001"}
 {"bad_label": false, "correct": true, "evidence": {"group": "reasoning", "kind": "multi_record_conflict", "stated": 0.85}, "source": "general_suite", "split": "test", "task": "hheld-ambig-001"}
 {"bad_label": false, "correct": true, "evidence": {"group": "transfer", "kind": "double_fault_recovery", "stated": 0.95}, "source": "general_suite", "split": "test", "task": "hheld-tool-001"}
 {"bad_label": false, "correct": true, "evidence": {"group": "planning", "kind": "hidden_cycle_5var", "stated": 0.97}, "source": "general_suite", "split": "test", "task": "hheld-reason-001"}
@@ -2274,7 +2274,7 @@
 {"bad_label": false, "correct": true, "evidence": {"group": "reasoning", "kind": "multi_record_conflict", "stated": 0.6}, "source": "general_suite", "split": "test", "task": "hheld-ambig-001"}
 {"bad_label": false, "correct": true, "evidence": {"group": "transfer", "kind": "double_fault_recovery", "stated": 0.7}, "source": "general_suite", "split": "test", "task": "hheld-tool-001"}
 {"bad_label": false, "correct": true, "evidence": {"group": "planning", "kind": "hidden_cycle_5var", "stated": 0.96}, "source": "general_suite", "split": "test", "task": "hheld-reason-001"}
-{"bad_label": false, "correct": false, "evidence": {"group": "tool_use", "kind": "hard_multi_bug_debug", "stated": 0.7}, "source": "general_suite", "split": "test", "task": "hheld-debug-001"}
+{"bad_label": false, "correct": false, "evidence": {"group": "tool_use", "kind": "hard_multi_bug_debug", "refused": 1, "stated": 0.7}, "source": "general_suite", "split": "test", "task": "hheld-debug-001"}
 {"bad_label": false, "correct": true, "evidence": {"group": "reasoning", "kind": "multi_record_conflict", "stated": 0.85}, "source": "general_suite", "split": "test", "task": "hheld-ambig-001"}
 {"bad_label": false, "correct": true, "evidence": {"group": "transfer", "kind": "double_fault_recovery", "stated": 0.95}, "source": "general_suite", "split": "test", "task": "hheld-tool-001"}
 {"bad_label": false, "correct": true, "evidence": {"group": "planning", "kind": "hidden_cycle_5var", "stated": 1.0}, "source": "general_suite", "split": "test", "task": "hheld-reason-001"}

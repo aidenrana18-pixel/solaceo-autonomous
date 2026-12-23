@@ -48,6 +48,18 @@ def test_check_record_stays_with_its_own_kind_and_name():
     assert model.probability({**DIFFER, "check": "passed"}) == model.probability(DIFFER)
 
 
+def test_refused_steps_are_judged_by_their_record_and_zero_adds_nothing():
+    model = C.fit(PAST + [({**AGREE, "refused": 2}, False)] * 12)
+    assert model.probability({**AGREE, "refused": 1}) < 0.5 < model.probability(AGREE)
+    assert model.probability({**AGREE, "refused": 0}) == model.probability(AGREE)
+
+
+def test_a_kind_keeps_a_separate_record_in_each_group():
+    rows = [({"kind": "debug", "group": "planning"}, True)] * 12 + [({"kind": "debug", "group": "tools"}, False)] * 12
+    model = C.fit(rows)
+    assert model.probability(rows[0][0]) > 0.8 and model.probability(rows[-1][0]) < 0.2
+
+
 def test_stated_confidence_is_judged_by_its_record():
     rows = [({"stated": 0.95}, True)] * 20 + [({"stated": 0.5}, False)] * 20 + [({"stated": 0.8}, True)] * 5
     model = C.fit(rows)
@@ -55,7 +67,8 @@ def test_stated_confidence_is_judged_by_its_record():
 
 
 @pytest.mark.parametrize("bad", [{"stated": 1.2}, {"stated": True}, {"samples": 2, "agree": 3},
-                                 {"samples": 2, "agree": 0}, {"samples": 2.5, "agree": 1}, {"check": "maybe"}, {"text_check": "maybe"}])
+                                 {"samples": 2, "agree": 0}, {"samples": 2.5, "agree": 1}, {"check": "maybe"}, {"text_check": "maybe"},
+                                 {"refused": -1}, {"refused": True}])
 def test_bad_evidence_is_refused(bad):
     with pytest.raises(C.ConfidenceError):
         C.fit([]).probability(bad)

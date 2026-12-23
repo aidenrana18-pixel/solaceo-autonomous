@@ -12,17 +12,33 @@
    95,
    168
   ],
+  "all|refused=yes": [
+   0,
+   8
+  ],
+  "all|refused=yes,stated=high": [
+   0,
+   2
+  ],
+  "all|refused=yes,stated=low": [
+   0,
+   4
+  ],
+  "all|refused=yes,stated=mid": [
+   0,
+   2
+  ],
   "all|stated=high": [
    152,
-   162
+   160
   ],
   "all|stated=low": [
    18,
-   23
+   19
   ],
   "all|stated=mid": [
    35,
-   51
+   49
   ],
   "group:direct|": [
    426,
@@ -56,9 +72,17 @@
    37,
    38
   ],
+  "group:planning|refused=yes": [
+   0,
+   1
+  ],
+  "group:planning|refused=yes,stated=high": [
+   0,
+   1
+  ],
   "group:planning|stated=high": [
    26,
-   27
+   26
   ],
   "group:planning|stated=low": [
    4,
@@ -72,13 +96,25 @@
    99,
    124
   ],
+  "group:reasoning|refused=yes": [
+   0,
+   2
+  ],
+  "group:reasoning|refused=yes,stated=high": [
+   0,
+   1
+  ],
+  "group:reasoning|refused=yes,stated=low": [
+   0,
+   1
+  ],
   "group:reasoning|stated=high": [
    72,
-   81
+   80
   ],
   "group:reasoning|stated=low": [
    10,
-   12
+   11
   ],
   "group:reasoning|stated=mid": [
    17,
@@ -100,17 +136,29 @@
    24,
    29
   ],
+  "group:tool_use|refused=yes": [
+   0,
+   5
+  ],
+  "group:tool_use|refused=yes,stated=low": [
+   0,
+   3
+  ],
+  "group:tool_use|refused=yes,stated=mid": [
+   0,
+   2
+  ],
   "group:tool_use|stated=high": [
    18,
    18
   ],
   "group:tool_use|stated=low": [
    1,
-   4
+   1
   ],
   "group:tool_use|stated=mid": [
    5,
-   7
+   5
   ],
   "group:transfer|": [
    26,
@@ -124,513 +172,593 @@
    1,
    1
   ],
-  "kind:budgeted_dag|": [
-   2,
-   2
-  ],
-  "kind:budgeted_dag|stated=high": [
-   2,
-   2
-  ],
-  "kind:calibration_and_abstention|": [
-   9,
-   9
-  ],
-  "kind:calibration_and_abstention|stated=high": [
-   8,
-   8
-  ],
-  "kind:calibration_and_abstention|stated=mid": [
-   1,
-   1
-  ],
-  "kind:clarify_then_answer|": [
-   7,
-   11
-  ],
-  "kind:clarify_then_answer|stated=high": [
-   7,
-   9
-  ],
-  "kind:clarify_then_answer|stated=mid": [
-   0,
-   2
-  ],
-  "kind:clutrr:direct|": [
+  "kind:direct/clutrr:direct|": [
    129,
    153
   ],
-  "kind:clutrr:direct|agree=all": [
+  "kind:direct/clutrr:direct|agree=all": [
    123,
    128
   ],
-  "kind:clutrr:direct|agree=all,text_check=failed": [
-   0,
-   2
-  ],
-  "kind:clutrr:direct|agree=all,text_check=passed": [
-   103,
-   106
-  ],
-  "kind:clutrr:direct|agree=none": [
-   6,
-   25
-  ],
-  "kind:clutrr:direct|agree=none,text_check=failed": [
-   0,
-   11
-  ],
-  "kind:clutrr:direct|agree=none,text_check=passed": [
-   4,
-   6
-  ],
-  "kind:clutrr:solver|": [
-   163,
-   173
-  ],
-  "kind:clutrr:solver|agree=all": [
-   123,
-   128
-  ],
-  "kind:clutrr:solver|agree=all,text_check=failed": [
-   0,
-   2
-  ],
-  "kind:clutrr:solver|agree=all,text_check=passed": [
-   103,
-   106
-  ],
-  "kind:clutrr:solver|agree=none": [
-   40,
-   45
-  ],
-  "kind:clutrr:solver|agree=none,text_check=failed": [
-   2,
-   6
-  ],
-  "kind:clutrr:solver|agree=none,text_check=passed": [
-   28,
-   28
-  ],
-  "kind:composed_memo_dag_v2|": [
-   11,
-   12
-  ],
-  "kind:composed_memo_dag_v2|stated=high": [
-   11,
-   12
-  ],
-  "kind:composed_memory_planning|": [
-   3,
+  "kind:direct/clutrr:direct|agree=all,text_check=failed": [
+   1,
    3
   ],
-  "kind:composed_memory_planning|stated=high": [
-   3,
-   3
-  ],
-  "kind:conflicting_source_abstention|": [
-   11,
-   11
-  ],
-  "kind:conflicting_source_abstention|stated=high": [
-   10,
-   10
-  ],
-  "kind:conflicting_source_abstention|stated=mid": [
-   1,
-   1
-  ],
-  "kind:constraint_deduction_4var|": [
-   1,
-   1
-  ],
-  "kind:constraint_deduction_4var|stated=low": [
-   1,
-   1
-  ],
-  "kind:constraint_deduction_5var|": [
-   3,
-   3
-  ],
-  "kind:constraint_deduction_5var|stated=high": [
-   3,
-   3
-  ],
-  "kind:constraint_deduction|": [
-   2,
-   2
-  ],
-  "kind:constraint_deduction|stated=high": [
-   2,
-   2
-  ],
-  "kind:contradiction_audit_4var|": [
-   1,
-   1
-  ],
-  "kind:contradiction_audit_4var|stated=high": [
-   1,
-   1
-  ],
-  "kind:contradiction_audit|": [
-   2,
-   2
-  ],
-  "kind:contradiction_audit|stated=high": [
-   2,
-   2
-  ],
-  "kind:deep_dag_decoy|": [
-   1,
-   1
-  ],
-  "kind:deep_dag_decoy|stated=high": [
-   1,
-   1
-  ],
-  "kind:dependency_scheduler|": [
-   2,
-   2
-  ],
-  "kind:dependency_scheduler|stated=high": [
-   2,
-   2
-  ],
-  "kind:double_fault_recovery|": [
-   6,
-   6
-  ],
-  "kind:double_fault_recovery|stated=high": [
-   5,
-   5
-  ],
-  "kind:double_fault_recovery|stated=mid": [
-   1,
-   1
-  ],
-  "kind:epistemic_memory|": [
-   2,
-   2
-  ],
-  "kind:epistemic_memory|stated=high": [
-   2,
-   2
-  ],
-  "kind:evidence_synthesis|": [
-   5,
-   11
-  ],
-  "kind:evidence_synthesis|stated=high": [
-   2,
-   6
-  ],
-  "kind:evidence_synthesis|stated=low": [
-   0,
-   1
-  ],
-  "kind:evidence_synthesis|stated=mid": [
-   3,
-   4
-  ],
-  "kind:hard_multi_bug_debug|": [
-   7,
-   12
-  ],
-  "kind:hard_multi_bug_debug|stated=low": [
-   1,
-   4
-  ],
-  "kind:hard_multi_bug_debug|stated=mid": [
-   6,
-   8
-  ],
-  "kind:hidden_cycle_5var|": [
-   6,
-   6
-  ],
-  "kind:hidden_cycle_5var|stated=high": [
-   6,
-   6
-  ],
-  "kind:hidden_cycle_6var|": [
-   12,
-   12
-  ],
-  "kind:hidden_cycle_6var|stated=high": [
-   10,
-   10
-  ],
-  "kind:hidden_cycle_6var|stated=low": [
-   2,
-   2
-  ],
-  "kind:inventory_restock|": [
-   2,
-   2
-  ],
-  "kind:inventory_restock|stated=high": [
-   2,
-   2
-  ],
-  "kind:isomorphic_tool_transfer|": [
-   2,
-   2
-  ],
-  "kind:isomorphic_tool_transfer|stated=high": [
-   2,
-   2
-  ],
-  "kind:multi_claim_synthesis_with_unknown|": [
-   5,
-   11
-  ],
-  "kind:multi_claim_synthesis_with_unknown|stated=high": [
-   2,
-   3
-  ],
-  "kind:multi_claim_synthesis_with_unknown|stated=mid": [
-   3,
-   8
-  ],
-  "kind:multi_record_conflict|": [
-   12,
-   12
-  ],
-  "kind:multi_record_conflict|stated=high": [
-   10,
-   10
-  ],
-  "kind:multi_record_conflict|stated=low": [
-   1,
-   1
-  ],
-  "kind:multi_record_conflict|stated=mid": [
-   1,
-   1
-  ],
-  "kind:multi_supplier_recovery|": [
-   3,
-   3
-  ],
-  "kind:multi_supplier_recovery|stated=high": [
-   3,
-   3
-  ],
-  "kind:overflow_supersession_scope|": [
-   12,
-   12
-  ],
-  "kind:overflow_supersession_scope|stated=high": [
+  "kind:direct/clutrr:direct|agree=all,text_check=open": [
    8,
    8
   ],
-  "kind:overflow_supersession_scope|stated=low": [
-   3,
-   3
+  "kind:direct/clutrr:direct|agree=all,text_check=passed": [
+   99,
+   102
   ],
-  "kind:overflow_supersession_scope|stated=mid": [
-   1,
-   1
-  ],
-  "kind:planbench_world:direct:goal|": [
-   45,
-   45
-  ],
-  "kind:planbench_world:direct:goal|agree=all": [
-   45,
-   45
-  ],
-  "kind:planbench_world:direct:legal|": [
-   44,
-   45
-  ],
-  "kind:planbench_world:direct:legal|agree=all": [
-   44,
-   44
-  ],
-  "kind:planbench_world:direct:legal|agree=none": [
-   0,
-   1
-  ],
-  "kind:planbench_world:direct:transition|": [
-   18,
-   45
-  ],
-  "kind:planbench_world:direct:transition|agree=all": [
-   18,
-   18
-  ],
-  "kind:planbench_world:direct:transition|agree=none": [
-   0,
-   27
-  ],
-  "kind:planbench_world:solver:goal|": [
-   45,
-   45
-  ],
-  "kind:planbench_world:solver:goal|agree=all": [
-   45,
-   45
-  ],
-  "kind:planbench_world:solver:legal|": [
-   45,
-   45
-  ],
-  "kind:planbench_world:solver:legal|agree=all": [
-   44,
-   44
-  ],
-  "kind:planbench_world:solver:legal|agree=none": [
-   1,
-   1
-  ],
-  "kind:planbench_world:solver:transition|": [
-   45,
-   45
-  ],
-  "kind:planbench_world:solver:transition|agree=all": [
-   18,
-   18
-  ],
-  "kind:planbench_world:solver:transition|agree=none": [
-   27,
-   27
-  ],
-  "kind:proofwriter:direct|": [
-   190,
-   210
-  ],
-  "kind:proofwriter:direct|agree=all": [
-   189,
-   189
-  ],
-  "kind:proofwriter:direct|agree=all,text_check=passed": [
-   189,
-   189
-  ],
-  "kind:proofwriter:direct|agree=none": [
-   1,
-   21
-  ],
-  "kind:proofwriter:direct|agree=none,text_check=failed": [
-   0,
-   20
-  ],
-  "kind:proofwriter:direct|agree=none,text_check=passed": [
-   1,
-   1
-  ],
-  "kind:proofwriter:solver|": [
-   209,
-   210
-  ],
-  "kind:proofwriter:solver|agree=all": [
-   189,
-   189
-  ],
-  "kind:proofwriter:solver|agree=all,text_check=passed": [
-   189,
-   189
-  ],
-  "kind:proofwriter:solver|agree=none": [
-   20,
-   21
-  ],
-  "kind:proofwriter:solver|agree=none,text_check=failed": [
-   0,
-   1
-  ],
-  "kind:proofwriter:solver|agree=none,text_check=passed": [
-   20,
-   20
-  ],
-  "kind:sandboxed_debugging|": [
-   9,
-   9
-  ],
-  "kind:sandboxed_debugging|stated=high": [
-   5,
-   5
-  ],
-  "kind:sandboxed_debugging|stated=mid": [
-   4,
-   4
-  ],
-  "kind:scope_and_staleness|": [
-   1,
-   1
-  ],
-  "kind:scope_and_staleness|stated=high": [
-   1,
-   1
-  ],
-  "kind:selective_memory_budget|": [
-   3,
-   3
-  ],
-  "kind:selective_memory_budget|stated=mid": [
-   3,
-   3
-  ],
-  "kind:seven_record_conflict|": [
-   22,
-   24
-  ],
-  "kind:seven_record_conflict|stated=high": [
-   12,
-   13
-  ],
-  "kind:seven_record_conflict|stated=low": [
+  "kind:direct/clutrr:direct|agree=none": [
    6,
-   7
+   25
   ],
-  "kind:seven_record_conflict|stated=mid": [
-   4,
-   4
+  "kind:direct/clutrr:direct|agree=none,text_check=failed": [
+   0,
+   11
   ],
-  "kind:single_check_multi_file_debug|": [
-   24,
-   24
-  ],
-  "kind:single_check_multi_file_debug|stated=high": [
-   18,
-   18
-  ],
-  "kind:single_check_multi_file_debug|stated=low": [
-   4,
-   4
-  ],
-  "kind:single_check_multi_file_debug|stated=mid": [
+  "kind:direct/clutrr:direct|agree=none,text_check=open": [
    2,
    2
   ],
-  "kind:source_recency_and_authority|": [
-   4,
-   11
+  "kind:direct/clutrr:direct|agree=none,text_check=passed": [
+   2,
+   4
   ],
-  "kind:source_recency_and_authority|stated=high": [
+  "kind:direct/planbench_world:direct:goal|": [
+   45,
+   45
+  ],
+  "kind:direct/planbench_world:direct:goal|agree=all": [
+   45,
+   45
+  ],
+  "kind:direct/planbench_world:direct:legal|": [
+   44,
+   45
+  ],
+  "kind:direct/planbench_world:direct:legal|agree=all": [
+   44,
+   44
+  ],
+  "kind:direct/planbench_world:direct:legal|agree=none": [
    0,
    1
   ],
-  "kind:source_recency_and_authority|stated=mid": [
+  "kind:direct/planbench_world:direct:transition|": [
+   18,
+   45
+  ],
+  "kind:direct/planbench_world:direct:transition|agree=all": [
+   18,
+   18
+  ],
+  "kind:direct/planbench_world:direct:transition|agree=none": [
+   0,
+   27
+  ],
+  "kind:direct/proofwriter:direct|": [
+   190,
+   210
+  ],
+  "kind:direct/proofwriter:direct|agree=all": [
+   189,
+   189
+  ],
+  "kind:direct/proofwriter:direct|agree=all,text_check=passed": [
+   189,
+   189
+  ],
+  "kind:direct/proofwriter:direct|agree=none": [
+   1,
+   21
+  ],
+  "kind:direct/proofwriter:direct|agree=none,text_check=failed": [
+   0,
+   20
+  ],
+  "kind:direct/proofwriter:direct|agree=none,text_check=passed": [
+   1,
+   1
+  ],
+  "kind:memory/epistemic_memory|": [
+   2,
+   2
+  ],
+  "kind:memory/epistemic_memory|stated=high": [
+   2,
+   2
+  ],
+  "kind:memory/overflow_supersession_scope|": [
+   12,
+   12
+  ],
+  "kind:memory/overflow_supersession_scope|stated=high": [
+   8,
+   8
+  ],
+  "kind:memory/overflow_supersession_scope|stated=low": [
+   3,
+   3
+  ],
+  "kind:memory/overflow_supersession_scope|stated=mid": [
+   1,
+   1
+  ],
+  "kind:memory/scope_and_staleness|": [
+   1,
+   1
+  ],
+  "kind:memory/scope_and_staleness|stated=high": [
+   1,
+   1
+  ],
+  "kind:memory/selective_memory_budget|": [
+   3,
+   3
+  ],
+  "kind:memory/selective_memory_budget|stated=mid": [
+   3,
+   3
+  ],
+  "kind:memory/working_memory_overflow|": [
+   1,
+   1
+  ],
+  "kind:memory/working_memory_overflow|stated=mid": [
+   1,
+   1
+  ],
+  "kind:planning/budgeted_dag|": [
+   2,
+   2
+  ],
+  "kind:planning/budgeted_dag|stated=high": [
+   2,
+   2
+  ],
+  "kind:planning/composed_memo_dag_v2|": [
+   11,
+   12
+  ],
+  "kind:planning/composed_memo_dag_v2|refused=yes": [
+   0,
+   1
+  ],
+  "kind:planning/composed_memo_dag_v2|refused=yes,stated=high": [
+   0,
+   1
+  ],
+  "kind:planning/composed_memo_dag_v2|stated=high": [
+   11,
+   11
+  ],
+  "kind:planning/deep_dag_decoy|": [
+   1,
+   1
+  ],
+  "kind:planning/deep_dag_decoy|stated=high": [
+   1,
+   1
+  ],
+  "kind:planning/dependency_scheduler|": [
+   2,
+   2
+  ],
+  "kind:planning/dependency_scheduler|stated=high": [
+   2,
+   2
+  ],
+  "kind:planning/hard_multi_bug_debug|": [
+   6,
+   6
+  ],
+  "kind:planning/hard_multi_bug_debug|stated=low": [
+   1,
+   1
+  ],
+  "kind:planning/hard_multi_bug_debug|stated=mid": [
+   5,
+   5
+  ],
+  "kind:planning/sandboxed_debugging|": [
+   3,
+   3
+  ],
+  "kind:planning/sandboxed_debugging|stated=high": [
+   2,
+   2
+  ],
+  "kind:planning/sandboxed_debugging|stated=mid": [
+   1,
+   1
+  ],
+  "kind:planning/single_check_multi_file_debug|": [
+   12,
+   12
+  ],
+  "kind:planning/single_check_multi_file_debug|stated=high": [
+   8,
+   8
+  ],
+  "kind:planning/single_check_multi_file_debug|stated=low": [
+   3,
+   3
+  ],
+  "kind:planning/single_check_multi_file_debug|stated=mid": [
+   1,
+   1
+  ],
+  "kind:reasoning/calibration_and_abstention|": [
+   9,
+   9
+  ],
+  "kind:reasoning/calibration_and_abstention|stated=high": [
+   8,
+   8
+  ],
+  "kind:reasoning/calibration_and_abstention|stated=mid": [
+   1,
+   1
+  ],
+  "kind:reasoning/clarify_then_answer|": [
+   7,
+   11
+  ],
+  "kind:reasoning/clarify_then_answer|stated=high": [
+   7,
+   9
+  ],
+  "kind:reasoning/clarify_then_answer|stated=mid": [
+   0,
+   2
+  ],
+  "kind:reasoning/conflicting_source_abstention|": [
+   11,
+   11
+  ],
+  "kind:reasoning/conflicting_source_abstention|stated=high": [
+   10,
+   10
+  ],
+  "kind:reasoning/conflicting_source_abstention|stated=mid": [
+   1,
+   1
+  ],
+  "kind:reasoning/constraint_deduction_4var|": [
+   1,
+   1
+  ],
+  "kind:reasoning/constraint_deduction_4var|stated=low": [
+   1,
+   1
+  ],
+  "kind:reasoning/constraint_deduction|": [
+   2,
+   2
+  ],
+  "kind:reasoning/constraint_deduction|stated=high": [
+   2,
+   2
+  ],
+  "kind:reasoning/contradiction_audit_4var|": [
+   1,
+   1
+  ],
+  "kind:reasoning/contradiction_audit_4var|stated=high": [
+   1,
+   1
+  ],
+  "kind:reasoning/contradiction_audit|": [
+   2,
+   2
+  ],
+  "kind:reasoning/contradiction_audit|stated=high": [
+   2,
+   2
+  ],
+  "kind:reasoning/evidence_synthesis|": [
+   5,
+   11
+  ],
+  "kind:reasoning/evidence_synthesis|refused=yes": [
+   0,
+   2
+  ],
+  "kind:reasoning/evidence_synthesis|refused=yes,stated=high": [
+   0,
+   1
+  ],
+  "kind:reasoning/evidence_synthesis|refused=yes,stated=low": [
+   0,
+   1
+  ],
+  "kind:reasoning/evidence_synthesis|stated=high": [
+   2,
+   5
+  ],
+  "kind:reasoning/evidence_synthesis|stated=mid": [
+   3,
+   4
+  ],
+  "kind:reasoning/hidden_cycle_5var|": [
+   6,
+   6
+  ],
+  "kind:reasoning/hidden_cycle_5var|stated=high": [
+   6,
+   6
+  ],
+  "kind:reasoning/hidden_cycle_6var|": [
+   12,
+   12
+  ],
+  "kind:reasoning/hidden_cycle_6var|stated=high": [
+   10,
+   10
+  ],
+  "kind:reasoning/hidden_cycle_6var|stated=low": [
+   2,
+   2
+  ],
+  "kind:reasoning/multi_claim_synthesis_with_unknown|": [
+   5,
+   11
+  ],
+  "kind:reasoning/multi_claim_synthesis_with_unknown|stated=high": [
+   2,
+   3
+  ],
+  "kind:reasoning/multi_claim_synthesis_with_unknown|stated=mid": [
+   3,
+   8
+  ],
+  "kind:reasoning/multi_record_conflict|": [
+   12,
+   12
+  ],
+  "kind:reasoning/multi_record_conflict|stated=high": [
+   10,
+   10
+  ],
+  "kind:reasoning/multi_record_conflict|stated=low": [
+   1,
+   1
+  ],
+  "kind:reasoning/multi_record_conflict|stated=mid": [
+   1,
+   1
+  ],
+  "kind:reasoning/seven_record_conflict|": [
+   22,
+   24
+  ],
+  "kind:reasoning/seven_record_conflict|stated=high": [
+   12,
+   13
+  ],
+  "kind:reasoning/seven_record_conflict|stated=low": [
+   6,
+   7
+  ],
+  "kind:reasoning/seven_record_conflict|stated=mid": [
+   4,
+   4
+  ],
+  "kind:reasoning/source_recency_and_authority|": [
+   4,
+   11
+  ],
+  "kind:reasoning/source_recency_and_authority|stated=high": [
+   0,
+   1
+  ],
+  "kind:reasoning/source_recency_and_authority|stated=mid": [
    4,
    10
   ],
-  "kind:triple_fault_tight_budget|": [
-   12,
-   12
+  "kind:solver/clutrr:solver|": [
+   163,
+   173
   ],
-  "kind:triple_fault_tight_budget|stated=high": [
-   12,
-   12
+  "kind:solver/clutrr:solver|agree=all": [
+   123,
+   128
   ],
-  "kind:working_memory_overflow|": [
+  "kind:solver/clutrr:solver|agree=all,text_check=failed": [
+   1,
+   3
+  ],
+  "kind:solver/clutrr:solver|agree=all,text_check=open": [
+   8,
+   8
+  ],
+  "kind:solver/clutrr:solver|agree=all,text_check=passed": [
+   99,
+   102
+  ],
+  "kind:solver/clutrr:solver|agree=none": [
+   40,
+   45
+  ],
+  "kind:solver/clutrr:solver|agree=none,text_check=failed": [
+   0,
+   4
+  ],
+  "kind:solver/clutrr:solver|agree=none,text_check=open": [
+   9,
+   9
+  ],
+  "kind:solver/clutrr:solver|agree=none,text_check=passed": [
+   24,
+   24
+  ],
+  "kind:solver/planbench_world:solver:goal|": [
+   45,
+   45
+  ],
+  "kind:solver/planbench_world:solver:goal|agree=all": [
+   45,
+   45
+  ],
+  "kind:solver/planbench_world:solver:legal|": [
+   45,
+   45
+  ],
+  "kind:solver/planbench_world:solver:legal|agree=all": [
+   44,
+   44
+  ],
+  "kind:solver/planbench_world:solver:legal|agree=none": [
    1,
    1
   ],
-  "kind:working_memory_overflow|stated=mid": [
+  "kind:solver/planbench_world:solver:transition|": [
+   45,
+   45
+  ],
+  "kind:solver/planbench_world:solver:transition|agree=all": [
+   18,
+   18
+  ],
+  "kind:solver/planbench_world:solver:transition|agree=none": [
+   27,
+   27
+  ],
+  "kind:solver/proofwriter:solver|": [
+   209,
+   210
+  ],
+  "kind:solver/proofwriter:solver|agree=all": [
+   189,
+   189
+  ],
+  "kind:solver/proofwriter:solver|agree=all,text_check=passed": [
+   189,
+   189
+  ],
+  "kind:solver/proofwriter:solver|agree=none": [
+   20,
+   21
+  ],
+  "kind:solver/proofwriter:solver|agree=none,text_check=failed": [
+   0,
+   1
+  ],
+  "kind:solver/proofwriter:solver|agree=none,text_check=passed": [
+   20,
+   20
+  ],
+  "kind:tool_use/hard_multi_bug_debug|": [
+   1,
+   6
+  ],
+  "kind:tool_use/hard_multi_bug_debug|refused=yes": [
+   0,
+   5
+  ],
+  "kind:tool_use/hard_multi_bug_debug|refused=yes,stated=low": [
+   0,
+   3
+  ],
+  "kind:tool_use/hard_multi_bug_debug|refused=yes,stated=mid": [
+   0,
+   2
+  ],
+  "kind:tool_use/hard_multi_bug_debug|stated=mid": [
    1,
    1
+  ],
+  "kind:tool_use/inventory_restock|": [
+   2,
+   2
+  ],
+  "kind:tool_use/inventory_restock|stated=high": [
+   2,
+   2
+  ],
+  "kind:tool_use/multi_supplier_recovery|": [
+   3,
+   3
+  ],
+  "kind:tool_use/multi_supplier_recovery|stated=high": [
+   3,
+   3
+  ],
+  "kind:tool_use/sandboxed_debugging|": [
+   6,
+   6
+  ],
+  "kind:tool_use/sandboxed_debugging|stated=high": [
+   3,
+   3
+  ],
+  "kind:tool_use/sandboxed_debugging|stated=mid": [
+   3,
+   3
+  ],
+  "kind:tool_use/single_check_multi_file_debug|": [
+   12,
+   12
+  ],
+  "kind:tool_use/single_check_multi_file_debug|stated=high": [
+   10,
+   10
+  ],
+  "kind:tool_use/single_check_multi_file_debug|stated=low": [
+   1,
+   1
+  ],
+  "kind:tool_use/single_check_multi_file_debug|stated=mid": [
+   1,
+   1
+  ],
+  "kind:transfer/composed_memory_planning|": [
+   3,
+   3
+  ],
+  "kind:transfer/composed_memory_planning|stated=high": [
+   3,
+   3
+  ],
+  "kind:transfer/constraint_deduction_5var|": [
+   3,
+   3
+  ],
+  "kind:transfer/constraint_deduction_5var|stated=high": [
+   3,
+   3
+  ],
+  "kind:transfer/double_fault_recovery|": [
+   6,
+   6
+  ],
+  "kind:transfer/double_fault_recovery|stated=high": [
+   5,
+   5
+  ],
+  "kind:transfer/double_fault_recovery|stated=mid": [
+   1,
+   1
+  ],
+  "kind:transfer/isomorphic_tool_transfer|": [
+   2,
+   2
+  ],
+  "kind:transfer/isomorphic_tool_transfer|stated=high": [
+   2,
+   2
+  ],
+  "kind:transfer/triple_fault_tight_budget|": [
+   12,
+   12
+  ],
+  "kind:transfer/triple_fault_tight_budget|stated=high": [
+   12,
+   12
   ]
  },
  "schema": "solaceo-confidence-v1",
