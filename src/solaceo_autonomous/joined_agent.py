@@ -156,6 +156,8 @@ def find_person(kin: Kin, solver: KinSolver | None) -> dict[str, Any]:
     out = {**base, "answer": person, "check": got.get("check", "not_checked")}
     if kin.story:
         out["text_check"] = story_checker.check(kin.story, [kin.of, person], kin.relation)["check"]
+        if out["text_check"] == "open":  # good enough for an answer, not for moving things
+            return {**base, "abstain": "the_story_does_not_settle_who"}
     return out
 
 

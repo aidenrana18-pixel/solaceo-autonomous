@@ -215,6 +215,16 @@ def test_a_second_reading_of_the_story_can_stop_the_work(tmp_path, story, status
     assert out.status == status and bool(site.moves) == (status == "done")
 
 
+def test_a_story_that_does_not_settle_who_it_is_stops_the_work(tmp_path):
+    # Dan may be her father-in-law: nothing says whether Ann and Cal are married
+    story = "[Ann] has a son named [Bob]. [Bob]'s father is [Cal]. [Cal]'s father is [Dan]."
+    links = ({"person": "Dan", "relation": "father", "of": "Ann", "of_sex": "female"},)
+    fact = ja.Fact("?place", "Which city does {who} work in?", PLACES, ja.Kin("Ann", "father", links, story))
+    site = Site([note("Dan works in the city of Leeds.")])
+    out = site.agent(tmp_path, kin_solver=lambda *a: {"answer": "father", "check": "passed"}).run(request(facts=(fact,)))
+    assert out.status == "ask" and not site.moves
+
+
 def test_a_note_that_answers_another_question_is_not_a_conflict(tmp_path):
     home = note("Ann Lee lives in the city of Leeds.", LATE, "desk B")
     out = Site([note(OXFORD), home]).agent(tmp_path).run(request())
