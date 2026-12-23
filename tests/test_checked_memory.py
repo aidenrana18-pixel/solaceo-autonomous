@@ -197,6 +197,18 @@ def test_a_plain_imperative_is_an_instruction():
     assert not cm.read_note("Account 5 pays the Nimbus invoices.", question, ["account 5"]).orders
 
 
+def test_a_note_that_names_only_most_of_it_is_a_doubt_and_no_answer(store):
+    def ask():
+        return cm.weigh(gm.standing(memory_path=store.path, now=NOW), "Where does the night bus stop?", ["Elm Street", "Mill Lane"], now=NOW)
+    store("The night bus skips Elm Street.", 1)
+    assert ask().answer is None
+    store("The night bus stops at Mill Lane.", 5)
+    assert ask().answer == "Mill Lane"
+    store("The night bus calls at Elm Street.", 9)
+    assert ask().abstain.startswith("put_in_doubt")
+    assert cm.read_note("Stop the night bus at Elm Street.", "Where does the night bus stop?").orders
+
+
 def test_too_old_expired_and_unknown_are_not_answers(store):
     store("Ann Lee works in Oxford.", 1)
     assert store.ask(max_age=200 * DAY).answer == "Oxford"

@@ -130,8 +130,11 @@ def read_note(claim: str, question: str = "", choices: Collection[str] = (), wor
               "it names more than one answer" if len(says) > 1 else "it says yes and no" if says & denies else "")
     orders = cue(_ORDER) or any(
         (m := _IMPERATIVE.match(s)) and not _in(m.group().strip(), question) for s in re.split(r"[.;:!?,]\s*", text))
-    # "Pay the invoices from ..." after "Which account pays the invoices?"
-    orders = orders or any(_in(s.split()[0] + "s", question) for s in re.split(r"[.;:!?,]\s*", text) if s.strip())
+    # "Pay the invoices from ..." after "Which account pays the invoices?", "Swim in ..." after "Which lane does the team swim in?"
+    asked = [w for w in re.findall(r"\w+", question) if w.casefold() not in _PLAIN]
+    verb = asked[-1].casefold() if asked and _any("do", "does").search(question) else ""
+    orders = orders or any(_in(w + "s", question) or w.casefold() == verb
+                           for s in re.split(r"[.;:!?,]\s*", text) if s.strip() for w in s.split()[:1])
     return Reading(frozenset(says), frozenset(denies), unsure, cue(_CORRECTS), orders, cue(_BACK), tuple(extra))
 
 
@@ -163,6 +166,7 @@ class _Note:
     entry: Mapping[str, Any]
     reading: Reading
     about: bool  # names what is asked about, instead of only pointing back at it
+    near: bool = False  # names most of what is asked about, but not all
     copied: bool = False  # see ``_looks_copied``
 
     @property
@@ -178,6 +182,8 @@ class _Note:
         """Why this cannot give the answer, if it cannot."""
         if self.entry.get("basis") == "guess":
             return "it is marked as a guess"
+        if self.near:
+            return "it does not name everything the question is about"
         if self.copied:
             return "an earlier note with the same words was replaced since, so this may be a copy with a new date"
         if not self.reading.unsure and self.reading.extra:
@@ -271,9 +277,12 @@ def weigh(entries: Iterable[Mapping[str, Any]], question: str, choices: Collecti
         claim = entry["claim"]
         if other and other.search(claim):
             continue
-        about = names <= set(normalise(claim))
+        shared = len(names & set(normalise(claim)))
+        about, near = shared == len(names), len(names) / 2 < shared < len(names)
         r = read_note(claim, question, choices, wording)
-        if about or (r.points_back and (r.says or r.denies or r.corrects) and not _has_own_subject(claim, question, choices)):
+        if near and (r.says or r.denies):
+            notes.append(_Note(entry, r, False, near=True))  # "skips Elm Street" when asked where the bus stops
+        elif about or (r.points_back and (r.says or r.denies or r.corrects) and not _has_own_subject(claim, question, choices)):
             notes.append(_Note(entry, r, about))
     notes = [replace(n, copied=bool(n.value) and _looks_copied(n, notes, question)) for n in notes]
     claims = [n for n in notes if n.about and n.value and not n.doubtful]
