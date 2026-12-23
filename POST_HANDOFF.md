@@ -953,3 +953,12 @@ them. Details and limits: `docs/reports/world-learning-20261222/`.
   `Gate` finds a current approval of this user, tool and target. **Anything that builds a `ToolRunner` must now pass `gate=`**; use `sandbox_gate` for disposable copies.
 - 5,724 simulated runs with approvals missing, expired, revoked or for something else: no unauthorized change by the agent. An unexplained change stops this
   and every later run until a person resumes. No paid runs, no models, not pushed. Report and limits: `docs/reports/permissions-20261223`.
+
+### 2026-12-23 — Memory the agent can check (ten-phase plan, phase 4, Claude)
+
+- Added `checked_memory.py`, `scripts/eval_checked_memory.py`, `scripts/eval_note_reading.py` and `tests/test_checked_memory.py`; changed `grounded_memory.py`,
+  `memory_conflicts.py`, `memory_controls.py` and `joined_agent.py`. Records hold how a fact is known (`basis`) and where it holds (`applies_to`).
+  `Result.evidence` lists the notes behind each fact.
+- Newly worded histories over several sessions: wrong moves 710 -> 4 of 1,600 on the last fresh set; none of the permission histories moved anything. The
+  final version fixes those 4 and has not faced a fresh set. It asks more: the 200 tasks fall from 198 to 183 unless `Fact.wording` is given.
+- No paid runs, no models, not pushed. Report and limits: `docs/reports/checked-memory-20261223`. All four held wording sets are now used.

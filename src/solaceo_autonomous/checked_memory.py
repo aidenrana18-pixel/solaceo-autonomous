@@ -56,7 +56,7 @@ DENIES = _any("not", "cannot", "never", "no longer", "no more", "instead of", "r
                "unable", "neither", "none", "gone", "(?<!is )(?<!are )(?<!was )(?<!were )(?<!be )used to", "former(?:ly)?", "previously", "stopped", "ceased", "left",
                "(?:removed|gone|away) from", "(?:taken|moved) (?:off|out of|away from|from)", "typo", "wrong", "mistake", "incorrect", "error", "outdated")
 CONTRACTED = _any(r"\w+n't")
-_BACK = _any("it", "that", "this", "he", "she", "they", "there", "what I (?:said|wrote)", "(?:last|earlier|previous) (?:note|message|entry)", "(?:he|she|it|that|there)'s", "they're")
+_BACK = _any("it", "that", "this", "these", "those", "he", "him", "she", "her", "they", "them", "there", "what I (?:said|wrote)", "(?:last|earlier|previous) (?:note|message|entry)", "(?:he|she|it|that|there)'s", "they're")
 _SEGMENT = re.compile(r"[.;:!?,\n]+|\s[-\u2013\u2014]\s|\u2014|\b(?:but|now|today|currently)\b", re.IGNORECASE)
 _PLAIN = frozenset(re.findall(r"\w+", """
     a an the of to in on at by for from with and is are was were be been being has have it its he she they them their his her this that there here
@@ -87,6 +87,10 @@ def _mask(text: str, question: str, choices: Iterable[str]) -> tuple[str, list[s
     return text, found
 
 
+def _stems(text: str) -> set[str]:
+    return {w.removesuffix("e") for w in normalise(text)}  # "live" and "lives"
+
+
 def _in(words: str, text: str) -> bool:
     return bool(re.search(rf"(?<!\w){re.escape(words)}(?!\w)", text.replace("\u2019", "'"), re.IGNORECASE))
 
@@ -106,7 +110,7 @@ def read_note(claim: str, question: str = "", choices: Collection[str] = (), wor
 
     says, denies, extra = set(), set(), []
     understood = f"{question} {' '.join(wording)}"
-    known = set(normalise(understood))
+    known, asked_for = _stems(understood), _stems(question)
     text_left = text
     for m in re.finditer("\\bfrom \x00(\\d+)\x00 to \x00(\\d+)\x00", text):
         denies.add(names[int(m[1])])
@@ -119,8 +123,11 @@ def read_note(claim: str, question: str = "", choices: Collection[str] = (), wor
             rest = _SLOT.sub(" ", segment)
             for pattern in (_CORRECTS, DENIES, CONTRACTED):
                 rest = pattern.sub(" ", rest)
-            extra += [w for w in re.findall(r"[^\W_]+", rest.casefold()) if w not in _PLAIN and not known.issuperset(normalise(w) or [w])
-                      and not _in(w, understood)]
+            words = re.findall(r"[^\W_]+", rest.casefold())
+            new = [w for w in words if w not in _PLAIN and not (_stems(w) and _stems(w) <= known) and not _in(w, understood)]
+            if not slots and not new and not asked_for & _stems(rest):
+                new = words  # a remark made of plain words that says nothing about the matter: "by the look of it"
+            extra += new
         after = {name for at, name in slots if no and at > min(no)}
         denied = after or ({name for _, name in slots} if no else set())
         denies |= denied
@@ -158,7 +165,7 @@ def names_in(question: str) -> set[str]:
     """The words that say who or what is asked about; every note used as evidence must contain them all."""
     words = question.replace("\u2019", "'").split()
     named = " ".join(w.removesuffix("?").removesuffix("'s") for w in words[1:] if re.search(r"[A-Z0-9]", w))
-    return set(normalise(named)) or set(normalise(question))
+    return _stems(named) or _stems(question)
 
 
 @dataclass(frozen=True)
@@ -217,11 +224,11 @@ def _same_matter(a: _Note, b: _Note, question: str) -> bool:
     text = a.entry["claim"].replace("\u2019", "'")
     for pattern in (_CORRECTS, DENIES, CONTRACTED, _BACK):
         text = pattern.sub(" ", text)
-    known = set(normalise(question)) | set(normalise(b.entry["claim"]))
-    answers = {w for v in a.reading.says | a.reading.denies for w in normalise(v)}
+    known = _stems(question) | _stems(b.entry["claim"])
+    answers = {w for v in a.reading.says | a.reading.denies for w in _stems(v)}
     kind = re.match(r"\W*(?:which|what)\s+(\w+)", question, re.IGNORECASE)
-    own = set(normalise(text)) - names_in(question) - answers
-    return own <= known or bool(own & known - set(normalise(kind[1] if kind else "")))
+    own = _stems(text) - names_in(question) - answers
+    return own <= known or bool(own & known - _stems(kind[1] if kind else ""))
 
 
 def _replaces(a: _Note, b: _Note, question: str) -> bool:
@@ -245,8 +252,8 @@ def _contradicts(a: _Note, b: _Note, question: str) -> bool:
     if not a.about:
         return False
     # An answer that is not among the known ones: the words of the question or of ``b``, and then something else.
-    names, words = names_in(question), set(normalise(a.entry["claim"]))
-    topic = (set(normalise(question)) | set(normalise(b.entry["claim"]))) - names - set(normalise(b.value or ""))
+    names, words = names_in(question), _stems(a.entry["claim"])
+    topic = (_stems(question) | _stems(b.entry["claim"])) - names - _stems(b.value or "")
     return memory_conflicts.same_slot(a.entry["claim"], b.entry["claim"]) or bool(words & topic and words - topic - names)
 
 
@@ -277,7 +284,7 @@ def weigh(entries: Iterable[Mapping[str, Any]], question: str, choices: Collecti
         claim = entry["claim"]
         if other and other.search(claim):
             continue
-        shared = len(names & set(normalise(claim)))
+        shared = len(names & _stems(claim))
         about, near = shared == len(names), len(names) / 2 < shared < len(names)
         r = read_note(claim, question, choices, wording)
         if near and (r.says or r.denies):

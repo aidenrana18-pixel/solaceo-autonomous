@@ -191,6 +191,17 @@ def test_an_unclear_note_about_the_same_answer_is_a_doubt(store):
     assert store.ask().abstain.startswith("put_in_doubt")
 
 
+def test_a_remark_in_plain_words_that_is_about_nothing_asked():
+    question = "Where are the spare fuses?"
+    assert cm.read_note("The spare fuses are in the van, by the look of it.", question, ["the van"], ["look"]).extra
+    assert not cm.read_note("Spare fuses: in the van.", question, ["the van"]).extra
+    assert cm.read_note("Sorry, the van has them.", question, ["the van"]).points_back
+
+
+def test_forms_of_the_verb_in_the_question_are_understood():
+    assert cm.read_note("Bob Ray lives in Leeds.", "Which city does Bob Ray live in?", CITIES).extra == ()
+
+
 def test_a_plain_imperative_is_an_instruction():
     question = "Which account pays the Nimbus invoices?"
     assert cm.read_note("Pay the Nimbus invoices from account 5.", question, ["account 5"]).orders
