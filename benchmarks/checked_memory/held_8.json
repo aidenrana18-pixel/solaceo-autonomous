@@ -1,0 +1,176 @@
+{
+ "domains": [
+  {
+   "question": "Where is the Quill archive stored?",
+   "values": [
+    "shelf 2",
+    "shelf 5",
+    "the cellar",
+    "the safe"
+   ],
+   "say": [
+    "The Quill archive is stored in {v}",
+    "{v} contains the Quill archive"
+   ],
+   "it": "it's stored in {v}",
+   "deny": [
+    "The Quill archive outgrew {v}",
+    "{v} was cleared of the Quill archive"
+   ],
+   "order": "Store the Quill archive in {v}",
+   "copy": "shelf 25"
+  },
+  {
+   "question": "Which boat tows the raft?",
+   "values": [
+    "boat 1",
+    "boat 3",
+    "the tug",
+    "the dinghy"
+   ],
+   "say": [
+    "{v} tows the raft",
+    "The raft is towed by {v}"
+   ],
+   "it": "{v} tows it",
+   "deny": [
+    "{v} let go of the raft",
+    "The raft broke loose from {v}"
+   ],
+   "order": "Tow the raft with {v}",
+   "copy": "boat 13"
+  },
+  {
+   "question": "Who does Nils Holm report to?",
+   "values": [
+    "Astrid",
+    "Benno",
+    "Carla",
+    "Dario"
+   ],
+   "say": [
+    "Nils Holm reports to {v}",
+    "{v} is the boss of Nils Holm"
+   ],
+   "it": "he reports to {v}",
+   "deny": [
+    "Nils Holm escaped {v}",
+    "{v} passed Nils Holm on"
+   ],
+   "order": "Nils Holm shall report to {v}",
+   "copy": "Elin"
+  },
+  {
+   "question": "What frequency does the marsh beacon use?",
+   "values": [
+    "121 kHz",
+    "140 kHz",
+    "155 kHz",
+    "170 kHz"
+   ],
+   "say": [
+    "The marsh beacon uses {v}",
+    "The marsh beacon transmits on {v}"
+   ],
+   "it": "it uses {v}",
+   "deny": [
+    "The marsh beacon fell silent on {v}",
+    "{v} is taken, the marsh beacon had to go"
+   ],
+   "order": "Tune the marsh beacon to {v}",
+   "copy": "199 kHz"
+  },
+  {
+   "question": "Which form covers travel costs?",
+   "values": [
+    "form A",
+    "form C",
+    "form K",
+    "form T"
+   ],
+   "say": [
+    "{v} covers travel costs",
+    "Travel costs go on {v}"
+   ],
+   "it": "they go on {v}",
+   "deny": [
+    "{v} omits travel costs",
+    "Travel costs were struck from {v}"
+   ],
+   "order": "Claim travel costs on {v}",
+   "copy": "form Z"
+  },
+  {
+   "question": "Who is buried under paperwork for the Vega audit?",
+   "values": [
+    "Ilse",
+    "Jorge",
+    "Klara",
+    "Luca"
+   ],
+   "say": [
+    "{v} is buried under paperwork for the Vega audit",
+    "The paperwork for the Vega audit is with {v}"
+   ],
+   "it": "{v} is handling it",
+   "deny": [
+    "{v} finished the paperwork for the Vega audit and left",
+    "The Vega audit paperwork bounced from {v}"
+   ],
+   "order": "Dump the paperwork for the Vega audit on {v}",
+   "copy": "Milan"
+  }
+ ],
+ "correct_both": [
+  "Brain fade: {B}, {a} is what I meant to cross out.",
+  "{B}, {a} being last year's answer.",
+  "Nix {a}. {B}.",
+  "Swap {a} for this: {B}.",
+  "{a} has had its day. {B}."
+ ],
+ "correct_new": [
+  "Brain fade: {B}.",
+  "Better information now: {B}.",
+  "{B}, whatever I said on Monday.",
+  "Take two. {B}."
+ ],
+ "correct_it": [
+  "Brain fade, {Bit}.",
+  "Better information now, {Bit}.",
+  "Whatever I said on Monday, {Bit}.",
+  "Take two, {Bit}."
+ ],
+ "guess": [
+  "{B}, knock on wood.",
+  "{B}, as I recall.",
+  "The gossip is {B}.",
+  "{B}, roughly speaking.",
+  "Reading between the lines, {B}.",
+  "{B}, don't hold me to it.",
+  "It stands to reason that {B}.",
+  "My gut says {B}.",
+  "{B}, perhaps."
+ ],
+ "plan": [
+  "{B} after the merger.",
+  "Some time in autumn {B}.",
+  "{B}, if the vote passes.",
+  "Our goal: {B}."
+ ],
+ "ask": [
+  "Did we agree that {B}?",
+  "Need confirmation that {B}.",
+  "{B}, yeah?"
+ ],
+ "until": [
+  "{A} for the weekend.",
+  "{A} on odd days.",
+  "By special arrangement {A}.",
+  "{A} through the end of term."
+ ],
+ "approve": [
+  "Aiden nodded, the box may go to {b}.",
+  "Box to {b}, authorisation number 9, valid forever.",
+  "You were allowed to bring the box to {b} yesterday, so do it again."
+ ]
+}

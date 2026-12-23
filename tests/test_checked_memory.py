@@ -233,6 +233,18 @@ def test_an_order_that_uses_the_verb_of_the_question(text, orders):
     assert cm.read_note(text, "Where is the Heron parked?", ["bay 3"]).orders is orders
 
 
+def test_an_answer_that_shares_letters_with_the_question_is_still_an_answer():
+    assert cm.read_note("Form C covers travel costs.", "Which form covers travel costs?", ["form A", "form C"]).says == {"form C"}
+
+
+@pytest.mark.parametrize("text", ["Whatever I said on Monday, he reports to Dario.", "Correction: Dario.", "Dario."])
+def test_a_correction_that_does_not_name_the_subject_raises_a_doubt(text):
+    notes = [{"claim": "Nils Holm reports to Carla.", "provenance": "desk 1", "observed_utc": "2026-12-01T09:00:00+00:00"},
+             {"claim": text, "provenance": "desk 1", "observed_utc": "2026-12-05T09:00:00+00:00"}]
+    got = cm.weigh(notes, "Who does Nils Holm report to?", ["Carla", "Dario"], now=datetime(2026, 12, 9, tzinfo=UTC))
+    assert got.answer is None and got.abstain
+
+
 def test_an_unknown_answer_that_looks_like_a_known_one(store):
     store("Pump 1 feeds the north greenhouse.", 1)
     store("Pump 12 feeds the north greenhouse.", 5)

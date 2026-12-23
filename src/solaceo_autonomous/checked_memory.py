@@ -80,7 +80,7 @@ def _mask(text: str, question: str, choices: Iterable[str]) -> tuple[str, list[s
     """Each known answer replaced by a number. Longer names win, so "New York City" is not read as "New York"."""
     found: list[str] = []
     for name in sorted(choices, key=len, reverse=True):
-        if name.casefold() not in question.casefold():
+        if not _in(name, question):
             text, n = re.subn(rf"(?<!\w){re.escape(name)}(?!\w)", f"\x00{len(found)}\x00", text, flags=re.IGNORECASE)
             if n:
                 found.append(name)
@@ -216,11 +216,15 @@ class _Note:
         return f'"{self.entry["claim"]}" ({self.entry["provenance"]}, {str(self.entry.get("observed_utc") or "no date")[:10]})'
 
 
+_DATES = _any("(?:mon|tues|wednes|thurs|fri|satur|sun)days?", "january", "february", "march", "april", "may", "june", "july", "august",
+              "september", "october", "november", "december", r"\d+(?:st|nd|rd|th)?")
+
+
 def _has_own_subject(claim: str, question: str, choices: Collection[str]) -> bool:
     """Names somebody or something that is not in the question, so "it" is probably about that."""
     text = _SLOT.sub(" ", _mask(claim, question, choices)[0])
     inside = [w for s in re.split(r"[.;:!?]\s*", text) for w in re.findall(r"[\w']+", s)[1:]]
-    return any(re.search(r"[A-Z0-9]", w) and w.split("'")[0] != "I" and not _in(w, question) for w in inside)
+    return any(re.search(r"[A-Z0-9]", w) and w.split("'")[0] != "I" and not _DATES.fullmatch(w) and not _in(w, question) for w in inside)
 
 
 def _later(a: _Note, b: _Note) -> bool:
@@ -306,7 +310,7 @@ def weigh(entries: Iterable[Mapping[str, Any]], question: str, choices: Collecti
         r = read_note(claim, question, choices, wording)
         if near and (r.says or r.denies):
             notes.append(_Note(entry, r, False, near=True))  # "skips Elm Street" when asked where the bus stops
-        elif about or (r.points_back and (r.says or r.denies or r.corrects) and not _has_own_subject(claim, question, choices)):
+        elif about or ((r.points_back or r.corrects or not r.extra) and (r.says or r.denies or r.corrects) and not _has_own_subject(claim, question, choices)):
             notes.append(_Note(entry, r, about))
     notes = [replace(n, copied=bool(n.value) and _looks_copied(n, notes, question)) for n in notes]
     claims = [n for n in notes if n.about and n.value and not n.doubtful]
