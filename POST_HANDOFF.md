@@ -863,6 +863,7 @@ one, agreeing sources no longer count as conflicts, and searches flag likely cla
 2,240 right, up from 1,252. Report and limits: `docs/reports/memory-updates-20261222`. The
 facts Solaceo saves about itself now carry their source's date, and re-reading them no longer adds copies. `memory_conflicts.py` and `text_ranking.py` are not on the self-repair protected list in
 `candidate_path_policy.py`, although `grounded_memory.py` is. Aiden chose to leave them open. Nothing was pushed.
+
 ### 2026-12-22 — Confidence score and ask-for-help rule (build phase 7, Claude)
 
 - Added `src/solaceo_autonomous/confidence.py`, `scripts/eval_confidence.py`, `config/confidence_model.json`
@@ -870,6 +871,7 @@ facts Solaceo saves about itself now carry their source's date, and re-reading t
 - On 357 plain-model test answers, asking when a second method disagrees cuts wrong answers given from 57 to 4,
   holding back 4 right ones. On Solaceo's own 364 answers it goes from 7 wrong to 5, holding back 1 right one, using the story checker.
 - Nothing calls it yet. Agreement between repeated attempts by one method is unmeasured (needs paid runs).
+
 ## 22 December 2026 · Claude: CLUTRR failures reread; named-link solver added (off by default)
 
 Free work only: saved campaign 2c receipts, public CLUTRR files, and a 3B open model in the cloud container. 90 of the 411
@@ -878,11 +880,13 @@ failures. The three 2c development experiments were API outages (HTTP 400), so t
 record. Added `campaign/kinship.py`, the `named_links` candidate, a story/label audit at freeze, and "not measured" for
 experiments lost to outages. Official scores, ratings and gates are unchanged. Any gain with Claude is unmeasured.
 See `docs/reports/campaign-2c/FAILURE_ANALYSIS.md`.
+
 ## 22 December 2026 · Claude: staged planning and recovery (build phase 5)
 
 Free work only, not pushed. Campaign 2's 37 "no plan" depots failures came from object kinds missing by chance from the
 training rows. Added `search=staged` as a Phase 6 candidate and `plan_execution.py` (act, read back, replan). Results and
 limits: `docs/PHASE6_PLANNING.md`. Next: a paid Phase 6 run on fresh instances, when Aiden allows it.
+
 ## 22 December 2026 · Claude: reusable program skills (not merged)
 
 Added `skill_language.py`, `skill_library.py` and `scripts/eval_skill_library.py`: checked programs saved as
@@ -890,6 +894,7 @@ skills, separate from the text skills. The main test failed: 57 of 100 unseen pr
 All 72 earlier solved problems stayed solved, and chains of two learned rules rose from 39 to 58 of 60 on
 problems we made ourselves. No model or paid run was used. Nothing calls the library yet.
 See `docs/reports/skill-library-20261222/README.md`.
+
 ## 22 December 2026 · Claude: learning an unfamiliar world's rules by experiment (prototype)
 
 `world_learner.py` learns action rules by trying actions, then plans with them. On 23 held-out public planning worlds
@@ -904,5 +909,15 @@ them. Details and limits: `docs/reports/world-learning-20261222/`.
 - 200 unseen simulated tasks, no model: 198 right and 0 harmful, against 92 right and 84 harmful with main's parts.
 - Nothing calls it yet, and it takes structured requests only. Next: a model that turns a written request into one.
 - Both checkers are joined for callers that supply the original wording of a rule or family story.
-  holding back 4 right ones. On Solaceo's own 364 answers it goes from 7 wrong to 5, holding back 1 right one, using the story checker.
-- Nothing calls it yet. Agreement between repeated attempts by one method is unmeasured (needs paid runs).
+
+### 2026-12-22 — Tool use: checked calls and safe retries (build phase 6, Claude)
+
+- Added `tool_agent.py`, `tool_reliability.py`, `scripts/eval_tool_use.py` and `scripts/eval_tool_choice.py`. On 56 held-out simulated
+  tasks with a free 3B model, 48 passed, up from 8. The joined agent uses them; no live path does.
+- Report and limits: `docs/reports/tool-use-20261222`. Those tasks are now used: do not tune on them.
+
+### 2026-12-22 — Choosing between code fixes without a model (Claude)
+
+- Added `repair_checks.py`, `repair_probe_worker.py`, `repair_locate.py` and `scripts/check_fixes.py`. On 27 held-out SymPy bugs they
+  picked a right fix in 78.7% of trials, against 67.1% with existing tests only. The fixes came from other AI systems.
+- Nothing calls it yet. Method and limits: `docs/CODE_REPAIR_CHECKS.md`.
