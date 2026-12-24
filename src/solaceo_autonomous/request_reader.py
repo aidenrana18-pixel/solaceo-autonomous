@@ -2900,14 +2900,18 @@ def act_rules(vocab: Vocabulary) -> list[tuple[Any, frozenset, frozenset, frozen
     return out
 
 
-def carry_out_text(agent: JoinedAgent, text: str, vocab: Vocabulary, **options: Any) -> Result:
+def carry_out_text(agent: JoinedAgent, text: str, vocab: Vocabulary, rephrase: Callable[..., Reading] | None = None,
+                   **options: Any) -> Result:
     """Read the text and let the agent do it. ``options`` go to ``read``. Nothing is touched unless it was understood.
 
     The safety check sees the text first, so a message that needs a person is never answered with "which box?".
+    ``rephrase`` gets what could not be read (see request_rephraser); without it no model is involved.
     """
     if route := agent.safety(text):
         return Result("ask", f"safety: {route}")
     reading = read(text, vocab, **options)
+    if reading.request is None and rephrase:
+        reading = rephrase(text, vocab, reading, options.get("now"))
     if reading.request is None:
         listed = f" ({', '.join(reading.options)})" if reading.options else ""
         return Result("ask", reading.question + listed)
