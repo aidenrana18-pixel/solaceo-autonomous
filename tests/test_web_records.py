@@ -79,6 +79,7 @@ class Shop:
         self.posts = 0
         self.opened: list[str] = []
         self.token = "0123456789abcdef0123"  # belongs to one sign-in, as in Dolibarr
+        self.wobbles = False
         self.at = 0  # the list opens where it was left, as in GLPI
         shop = self
 
@@ -135,12 +136,18 @@ class Shop:
             return menu
         path = path.partition("?token=")[0]
         if path.startswith("/contacts/new") or path.endswith("/edit"):  # choosing a country loads the page again
-            person = {"country": path.partition("=")[2]} if path.startswith("/contacts/new") else self.people[int(path.split("/")[2]) - 1]
+            number = 0 if path.startswith("/contacts/new") else int(path.split("/")[2])
+            if number > len(self.people):
+                return menu
+            person = self.people[number - 1] if number else {"country": path.partition("=")[2]}
             cells = "".join(f"<tr><td>{label}</td><td>{self.box(name, person.get(name, ''))}</td></tr>" for name, label in FIELDS.items() if name != "town")
             return f"{menu}<form method=post action=/contacts><table>{cells}</table><button name=save>Save</button></form>"
         if path.startswith("/contacts"):
             at = self.at = int((re.search(r"from=(\d+)", path) or [0, self.at])[1])
-            rows = "".join(f"<tr><td><a href='/contacts/{i + 1}?tab=1'>{html.escape(p['lastname'])}</a></td></tr>" for i, p in list(enumerate(self.people))[at:at + 3])
+            order = list(enumerate(self.people))
+            if self.wobbles and at and len(order) > 3:  # equal rows in another order on the next page: record 3 shows twice, record 4 never
+                order[2], order[3] = order[3], order[2]
+            rows = "".join(f"<tr><td><a href='/contacts/{i + 1}?tab=1'>{html.escape(p['lastname'])}</a></td></tr>" for i, p in order[at:at + 3])
             more = "<div class=pagination>" + (f"<a href='/contacts?from={at - 3}'>Previous</a> " if at else "") + (
                 f"<a href='/contacts?from={at + 3}'>Next</a>" if at + 3 < len(self.people) else "") + "</div>"
             return f"{menu}<table><tbody>{rows}</tbody></table>{more}"
@@ -197,6 +204,14 @@ def test_every_row_arrives_once_whatever_happens_to_the_replies(tmp_path: Path, 
     assert got["status"] == "done", got
     assert names(shop) == ALL and all(len(n) == 1 for n in got["rows"].values())
     assert not any("wipe" in p or "logout" in p for p in shop.opened)
+
+
+def test_a_record_that_the_list_leaves_out_is_still_found(tmp_path: Path, shop: Shop) -> None:
+    shop.wobbles = True
+    shop.fault = {4: "lost"}  # the very record that the list then hides
+    got = web_records.move(folder(tmp_path, shop, SHEET), chromium=CHROMIUM)
+    assert got["status"] == "done", got
+    assert names(shop) == ALL
 
 
 def test_a_send_that_was_on_its_way_when_the_process_died_is_not_repeated(tmp_path: Path, shop: Shop, monkeypatch: pytest.MonkeyPatch) -> None:

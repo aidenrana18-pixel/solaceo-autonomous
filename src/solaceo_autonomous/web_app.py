@@ -185,6 +185,8 @@ class WebApp:
         self.address, self.user, self.password, self.reply_s = address, user, password, reply_s
         self.chromium = chromium
         self.words: dict[str, set[str]] = {}  # column -> the values the sheet uses in it
+        self._known: set[str] = set()  # numbers of all records seen so far
+        self._links: dict[str, str] = {}
         self.page: Any = None
 
     def start(self) -> None:
@@ -364,16 +366,37 @@ class WebApp:
         while (now := set(self._records(learned.link)[1])) not in turned and self._turn(back=True):
             turned.append(now)  # some applications open a list where somebody last left it
         found: dict[str, str] = {}
+        pages: list[set[str]] = []
         while True:
             shape, here = self._records(learned.link)
             learned.link = learned.link or shape
-            if set(here) <= set(found):
+            if set(here) in pages or not here:
                 break
+            pages.append(set(here))
             found |= here
             if not self._turn():
                 break
+        hidden = sum(map(len, pages)) - len(found)
+        if hidden and found:
+            found |= self._hidden(learned, found, hidden)
         self._links = found
+        self._known |= set(found)
         return list(found)
+
+    def _hidden(self, learned: Learned, found: dict[str, str], count: int) -> dict[str, str]:
+        """Records that a list left out. When equal rows are sorted anew for every page, one can show twice and another never;
+        the rows then add up, but not the records. The missing ones are looked for by their numbers."""
+        some, out = next(iter(found)), {}
+        top = max(map(int, found))
+        likely = [*sorted(self._known - set(found), key=int), *(str(n) for n in range(top + count + 3, 0, -1) if str(n) not in found | dict.fromkeys(self._known))]
+        for number in likely[:MAX_PAGES] if learned.record else ():
+            self.open(learned.record.replace("{id}", number))
+            fields = {f.name: f.value for _, _, form in self.forms() for f in form}
+            if set(learned.fields.values()) <= set(fields) and any(fields[n] for n in learned.fields.values()):
+                out[number] = self._put(found[some], some).replace("{id}", number)
+                if len(out) == count:
+                    return out
+        raise ConnectionError(f"the list shows {len(found) + count} rows but only {len(found) + len(out)} different records, so I cannot see all of them")
 
     def _turn(self, *, back: bool = False) -> bool:
         """Go to the next page of a list. False: there is none."""
