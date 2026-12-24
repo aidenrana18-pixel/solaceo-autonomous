@@ -154,10 +154,12 @@ _FORMS = """() => [...document.forms].map((form, index) => ({index, method: form
 _LINKS = """() => [...document.querySelectorAll('a[href]')].map(a => ({url: a.href, inTable: !!a.closest('tbody, table'),
   text: [a.innerText, a.title, a.getAttribute('aria-label'), a.dataset.tooltip].filter(Boolean).join(' ').trim(),
   row: a.closest('tr') ? [...document.querySelectorAll('tr')].indexOf(a.closest('tr')) : -1}))"""
-_NEXT = """() => { const ok = e => { const t = (e.innerText || '').trim(), s = [e.rel, e.title, e.getAttribute('aria-label'), e.className].join(' ');
-    return (/^(next|›|»|>|→)$/i.test(t) || /next/i.test(s) || e.querySelector('[class*=right],[class*=next]')) && e.getClientRects().length &&
-      !e.closest('.disabled') && !e.disabled && e.getAttribute('aria-disabled') !== 'true'; };
-  const all = [...document.querySelectorAll('[class*=pagination] a, [class*=pagination] button, [class*=pager] a, nav a, a[rel=next]')].filter(ok);
+_TURN = """back => { const word = back ? 'prev(ious)?' : 'next', sign = back ? /^(previous|prev|‹|<|←)$/i : /^(next|›|»|>|→)$/i;
+  document.querySelectorAll('[data-go-on]').forEach(e => e.removeAttribute('data-go-on'));
+  const ok = e => { const t = (e.innerText || '').trim(), s = [e.rel, e.title, e.getAttribute('aria-label'), e.className].join(' ');
+    return (sign.test(t) || new RegExp(word, 'i').test(s) || e.querySelector(back ? '[class*=left],[class*=prev]' : '[class*=right],[class*=next]')) &&
+      e.getClientRects().length && !e.closest('.disabled') && !e.disabled && e.getAttribute('aria-disabled') !== 'true'; };
+  const all = [...document.querySelectorAll('[class*=pagination] a, [class*=pagination] button, [class*=pager] a, nav a, a[rel=next], a[rel=prev]')].filter(ok);
   if (!all.length) return false; all[0].setAttribute('data-go-on', '1'); return true; }"""
 _NEW_BUTTONS = """() => { const all = [...document.querySelectorAll('button[type=button]')].filter(e => e.getClientRects().length && !e.disabled &&
     /\\b(new|create|add)\\b/i.test([e.innerText, e.title, e.getAttribute('aria-label'), e.dataset.originalTitle].join(' '))).slice(0, 3);
@@ -355,6 +357,9 @@ class WebApp:
     def ids(self, learned: Learned) -> list[str]:
         """The numbers of all records, through every page of the list."""
         self.open(learned.listing)
+        turned: list[set[str]] = []
+        while (now := set(self._records(learned.link)[1])) not in turned and self._turn(back=True):
+            turned.append(now)  # some applications open a list where somebody last left it
         found: dict[str, str] = {}
         while True:
             shape, here = self._records(learned.link)
@@ -362,20 +367,26 @@ class WebApp:
             if set(here) <= set(found):
                 break
             found |= here
-            if not self.page.evaluate(_NEXT):
+            if not self._turn():
                 break
-            self.page.click("[data-go-on]")
-            time.sleep(0.2)
-            self.page.wait_for_load_state("domcontentloaded")
-            self._quiet()
         self._links = found
         return list(found)
+
+    def _turn(self, *, back: bool = False) -> bool:
+        """Go to the next page of a list. False: there is none."""
+        if not self.page.evaluate(_TURN, back):
+            return False
+        self.page.click("[data-go-on]")
+        time.sleep(0.2)
+        self.page.wait_for_load_state("domcontentloaded")
+        self._quiet()
+        return True
 
     def values(self, learned: Learned, number: str) -> dict[str, str]:
         """What the application holds for one record, by column, as its own form shows it."""
         if learned.record:
             self.open(learned.record.replace("{id}", number))
-        elif not self._find_values(learned, number):
+        if (not learned.record or not self._shows(learned)) and not self._find_values(learned, number):
             raise Puzzle(f"I cannot see the values of the record at {self._links[number]}")
         fields = {f.name: f for _, _, form in self.forms() for f in form if f.name in learned.fields.values()}
         if len(fields) != len(learned.fields):
@@ -389,10 +400,10 @@ class WebApp:
             out[column] = " ".join(value.split())
         return out
 
-    def _find_values(self, learned: Learned, number: str) -> bool:
-        def shows() -> bool:
-            return any(set(learned.fields.values()) <= {f.name for f in form} for _, _, form in self.forms())
+    def _shows(self, learned: Learned) -> bool:
+        return any(set(learned.fields.values()) <= {f.name for f in form} for _, _, form in self.forms())
 
+    def _find_values(self, learned: Learned, number: str) -> bool:
         def ways() -> list[str]:
             mine = [a for a in self.links() if number in _numbers(a["url"])
                     and EDIT.search(a["url"] + " " + a["text"]) and not CHANGES.search(a["url"])]
@@ -402,8 +413,14 @@ class WebApp:
         self.open(self._links[number])
         for url in dict.fromkeys([self.page.url, *ways(), *tries]):
             self.open(url)
-            if shows():
-                learned.record = self._put(url, number)
+            if self._shows(learned):
+                lasting = re.sub(r"(?<=[?&])\w+=[0-9a-f]{16,}(?:&|$)", "", url).rstrip("?&")  # without a mark of this sign-in
+                if lasting != url:
+                    self.open(lasting)
+                    if not self._shows(learned):
+                        self.open(url)
+                        lasting = url
+                learned.record = self._put(lasting, number)
                 return True
         return False
 
@@ -488,7 +505,7 @@ class WebApp:
             try:
                 self._quiet()
                 said = self.page.evaluate(_ERRORS)
-                again = any(set(learned.fields.values()) <= {f.name for f in form} for _, _, form in self.forms())
+                again = self._shows(learned)
                 break
             except Error:
                 time.sleep(0.3)

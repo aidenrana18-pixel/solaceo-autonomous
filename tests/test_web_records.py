@@ -73,6 +73,8 @@ class Shop:
         self.fault: dict[int, object] = {}
         self.posts = 0
         self.opened: list[str] = []
+        self.token = "0123456789abcdef0123"  # belongs to one sign-in, as in Dolibarr
+        self.at = 0  # the list opens where it was left, as in GLPI
         shop = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -123,15 +125,19 @@ class Shop:
         if path.startswith("/contacts/wipe"):
             self.people.clear()
         if got := re.fullmatch(r"/contacts/(\d+)(?:\?tab=1)?", path):
-            return f"{menu}<p>A contact</p><a href=/contacts/{got[1]}/edit>Modify</a>"
+            return f"{menu}<p>A contact</p><a href='/contacts/{got[1]}/edit?token={self.token}'>Modify</a>"
+        if "token=" in path and self.token not in path:
+            return menu
+        path = path.partition("?token=")[0]
         if path.startswith("/contacts/new") or path.endswith("/edit"):  # choosing a country loads the page again
             person = {"country": path.partition("=")[2]} if path.startswith("/contacts/new") else self.people[int(path.split("/")[2]) - 1]
             cells = "".join(f"<tr><td>{label}</td><td>{self.box(name, person.get(name, ''))}</td></tr>" for name, label in FIELDS.items() if name != "town")
             return f"{menu}<form method=post action=/contacts><table>{cells}</table><button name=save>Save</button></form>"
         if path.startswith("/contacts"):
-            at = int((re.search(r"from=(\d+)", path) or [0, 0])[1])
+            at = self.at = int((re.search(r"from=(\d+)", path) or [0, self.at])[1])
             rows = "".join(f"<tr><td><a href='/contacts/{i + 1}?tab=1'>{html.escape(p['lastname'])}</a></td></tr>" for i, p in list(enumerate(self.people))[at:at + 3])
-            more = f"<div class=pagination><a href='/contacts?from={at + 3}'>Next</a></div>" if at + 3 < len(self.people) else ""
+            more = "<div class=pagination>" + (f"<a href='/contacts?from={at - 3}'>Previous</a> " if at else "") + (
+                f"<a href='/contacts?from={at + 3}'>Next</a>" if at + 3 < len(self.people) else "") + "</div>"
             return f"{menu}<table><tbody>{rows}</tbody></table>{more}"
         return menu
 
@@ -207,6 +213,7 @@ def test_a_send_that_was_on_its_way_when_the_process_died_is_not_repeated(tmp_pa
     monkeypatch.setattr(web_app.WebApp, "add", dies)
     with pytest.raises(Killed):
         web_records.move(where, chromium=CHROMIUM)
+    shop.token = "fedcba9876543210fedc"
     got = web_records.move(where, chromium=CHROMIUM)
     assert got["status"] == "done", got
     assert names(shop) == ALL and len(sent) == 5
