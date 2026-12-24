@@ -38,6 +38,12 @@ def test_a_column_that_fits_nowhere_or_twice_is_not_guessed() -> None:
     assert not found and "no field" in trouble["Shoe size"] and "2 fields" in trouble["Remarks"]
 
 
+def test_a_person_can_say_which_field_is_meant() -> None:
+    two = [box("client_name", "Client Name"), box("client_company", "Company")]
+    assert "Name" in match(["Name"], two, "clients")[1]
+    assert match(["Name"], two, "clients", {"Name": "client_name"}) == ({"Name": "client_name"}, {})
+
+
 def test_the_same_word_beats_another_word_for_it() -> None:
     fields = [box("a", "Name"), box("b", "Company")]
     assert match(["Name"], fields)[0] == {"Name": "a"} and match(["Company"], fields)[0] == {"Company": "b"}

@@ -139,7 +139,7 @@ def _one(app, condition, args, a, out, plain, page_guard, ApprovalBook, Gate) ->
 
     # -- the rehearsal, on a copy
     before, tables = fill(COPY, [])
-    work = folder("rehearsal", copy=True)
+    work = folder("rehearsal", copy=True, **({"answers": a["answers"]} if "answers" in a else {}))
     ApprovalBook(work / "approvals.jsonl").approve("copy", user="operator", tool="add_record", expires=until, approved_by="evaluator, as the person",
                                                    arguments={"address": [base], "record": rows})
     own(work)

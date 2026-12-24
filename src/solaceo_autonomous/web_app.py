@@ -98,12 +98,12 @@ def meaning(text: str, kind: str = "") -> str:
     return short or words
 
 
-def match(columns: Sequence[str], fields: Sequence[Field], kind: str = "") -> tuple[dict[str, str], dict[str, str]]:
-    """Column -> field name, and column -> what stands in the way."""
+def match(columns: Sequence[str], fields: Sequence[Field], kind: str = "", answers: Mapping[str, str] | None = None) -> tuple[dict[str, str], dict[str, str]]:
+    """Column -> field name, and column -> what stands in the way. ``answers``: what a person said where this was in doubt."""
     said = {f.name: {meaning(part, kind) for label in f.labels for part in (label, *re.split(r"[/(),]", label)) if plain(part)} for f in fields}
     called = {f.name: meaning((re.findall(r"\[(\w+)\]", f.name) or [f.name])[-1], kind) for f in fields}
     words = {f.name: {plain(label) for label in f.labels} for f in fields}
-    found: dict[str, str] = {}
+    found = {c: f.name for c, a in (answers or {}).items() if c in columns for f in fields if a in (f.name, *f.labels)}
     trouble: dict[str, str] = {}
 
     def look(column: str, wanted: str) -> list[str]:
@@ -347,7 +347,7 @@ class WebApp:
                 if urlsplit(a["url"]).netloc == here and urlsplit(a["url"]).scheme.startswith("http")]
 
     # -- finding the way
-    def learn(self, columns: Sequence[str], kind: str) -> Learned:
+    def learn(self, columns: Sequence[str], kind: str, answers: Mapping[str, str] | None = None) -> Learned:
         self.kind, one = kind, plain(kind).removesuffix("s")
 
         def new(link: Mapping[str, Any]) -> bool:
@@ -369,7 +369,7 @@ class WebApp:
             except NotAPage:
                 continue
             for _, method, fields in self.forms():
-                found, trouble = match(columns, fields, kind)
+                found, trouble = match(columns, fields, kind, answers)
                 score = (len(found), about(link))
                 if method == "post" and found and not any(f.value for f in fields if f.name in found.values() and f.kind != "select") and (
                         best is None or score > best[0]):

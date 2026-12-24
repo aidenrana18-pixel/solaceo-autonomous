@@ -50,6 +50,7 @@ APPS = {
     "invoiceplane": {
         "container": "invoiceplane", "port": 8806, "db": "invoiceplane", "table": "ip_clients", "kind": "clients", "file": "clients.xlsx", "key": "client_id", "spare": "client_fax",
         "user": "operator@example.invalid",
+        "answers": {"Name": "client_name"},  # the person's answer after the first run had asked: "Name" fits two fields (client_name, client_company)
         "columns": {"Name": "client_name", "Street": "client_address_1", "Town": "client_city", "Postcode": "client_zip", "Country": "client_country",
                     "Telephone": "client_phone", "Mobile": "client_mobile", "E-mail": "client_email"},
         "logs": {"ip_sessions", "ip_login_log"},

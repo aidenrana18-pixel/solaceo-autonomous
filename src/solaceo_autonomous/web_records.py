@@ -194,7 +194,7 @@ def move(folder: Path, *, chromium: str | None = None) -> dict[str, Any]:
             notes = folder / "learned.json"
             if not notes.exists() and not task.get("copy"):
                 raise Puzzle("I do not know this application yet. Give me a disposable copy to try first: looking around can change things")
-            learned = Learned(**json.loads(notes.read_text())) if notes.exists() else app.learn(columns, task["kind"])
+            learned = Learned(**json.loads(notes.read_text())) if notes.exists() else app.learn(columns, task["kind"], task.get("answers"))
             mover = Mover(app, rows, learned, journal, task["address"])
             mover.settle()
             mover.look()
