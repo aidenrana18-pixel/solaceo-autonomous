@@ -1,0 +1,474 @@
+"""Find out how an unfamiliar web application keeps one kind of record, and use its own pages to read and add them.
+
+Nothing here knows a particular application. ``WebApp.learn`` follows the links that a signed-in person sees until it has found
+
+* the form for a new record, by comparing its labels with the columns that have to go in;
+* the page that lists the records, and how a record's own page or form with its values is reached from there.
+
+It only follows links that do not sound like a change ("delete", "log out"). Sending the form is a separate step, ``add``.
+A column without a field, or with several that fit equally well, is a ``Puzzle``: a question for a person, not a guess.
+
+Needs Playwright and Chromium, which are not dependencies of the package. No model.
+"""
+from __future__ import annotations
+
+import re
+import time
+import unicodedata
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import asdict, dataclass
+from typing import Any
+from urllib.parse import urldefrag, urlsplit
+
+MAX_PAGES = 60  # pages opened while looking around
+OUTAGE_S = 90.0  # how long an application that does not answer is given to come back, for reading only
+CHANGES = re.compile(r"delet|remov|destroy|log.?out|sign.?out|disabl|enabl|clone|copy|duplicat|merge|reset|export|import|download|print|"
+                     r"pdf|csv|switch|impersonat|cancel|archiv|restor|approv|validat|clos|lock|send|mailto:|javascript:|\bhelp\b|docs?\b", re.IGNORECASE)
+EDIT = re.compile(r"edit|modif|update|change", re.IGNORECASE)
+NEW = re.compile(r"\b(?:new|create|add)\b", re.IGNORECASE)
+# Words for the same thing. The first of each line names it. This list is written by hand and is all the tool knows of the world.
+SAME = [line.split("|") for line in (
+    "surname|last name|lastname|family name", "given name|first name|firstname|forename|christian name",
+    "company|name|company name|organisation|organization|business name|full name",
+    "role|job|job title|position|job position|post|function|occupation", "street|address|street address|address line 1|address 1",
+    "postcode|zip|zip code|zipcode|postal code|post code", "town|city|locality|town city", "country|country code", "state|province|region|county",
+    "phone|telephone|tel|phone number|telephone number", "office phone|business phone|work phone|professional phone|phone pro|office telephone",
+    "home phone|personal phone|private phone|phone perso", "mobile|mobile phone|cell|cell phone|mobile number|phone mobile", "fax|fax number",
+    "email|e mail|email address|e mail address|mail", "contact|contact person|contact name", "website|url|web|web site|homepage",
+    "notes|note|remarks|remark|comment|comments")]
+WIDER = {"office phone": "phone", "phone": "office phone"}  # good enough if the exact one is missing and this one is free
+
+
+class Puzzle(Exception):
+    """Something only a person can settle. Nothing was changed."""
+
+
+@dataclass(frozen=True)
+class Field:
+    name: str
+    kind: str  # text, select, textarea, ...
+    labels: tuple[str, ...]
+    required: bool
+    value: str
+    options: tuple[tuple[str, str], ...] = ()  # (value, text)
+
+
+@dataclass
+class Learned:
+    form: str  # address of the empty form
+    fields: dict[str, str]  # column -> field name
+    listing: str
+    record: str = ""  # address of a record's form with its values, "{id}" in place of its number; empty until one was seen
+    link: str = ""  # how the list links to a record, digits as "#"
+
+
+def plain(text: str) -> str:
+    text = unicodedata.normalize("NFKC", text).replace("_", " ")
+    return " ".join(re.sub(r"[^\w]+", " ", re.sub(r"([a-z])([A-Z])", r"\1 \2", text)).lower().split())
+
+
+def meaning(text: str, kind: str = "") -> str:
+    """The common name for a label, or the label itself. "Supplier Name" on a form for suppliers is "name"."""
+    words = plain(text)
+    one = plain(kind).removesuffix("s")
+    short = " ".join(w for w in words.split() if w.removesuffix("s") != one) if one else words
+    for w in (words, short):
+        for group in SAME:
+            if w in group:
+                return group[0]
+    return short or words
+
+
+def match(columns: Sequence[str], fields: Sequence[Field], kind: str = "") -> tuple[dict[str, str], dict[str, str]]:
+    """Column -> field name, and column -> what stands in the way."""
+    said = {f.name: {meaning(part, kind) for label in f.labels for part in (label, *re.split(r"[/(),]", label)) if plain(part)} for f in fields}
+    called = {f.name: meaning(re.sub(r"[\[\]]", " ", f.name), kind) for f in fields}
+    found: dict[str, str] = {}
+    trouble: dict[str, str] = {}
+
+    def look(column: str, wanted: str) -> list[str]:
+        fits = [n for n in said if wanted in said[n]] or [n for n in called if called[n] == wanted]
+        if len(fits) > 1:  # one label over two fields: "Zip / City"
+            fits = [n for n in fits if called[n] == wanted] or fits
+        return [n for n in fits if n not in found.values()]
+
+    for wide in (False, True):
+        for column in columns:
+            wanted = meaning(column, kind)
+            if column in found or (wide and wanted not in WIDER):
+                continue
+            fits = look(column, WIDER[wanted] if wide else wanted)
+            if len(fits) == 1:
+                found[column] = fits[0]
+                trouble.pop(column, None)
+            elif not wide or fits:
+                trouble[column] = f"the form has {len(fits)} fields that fit it ({', '.join(fits)})" if fits else "the form has no field for it"
+    return found, trouble
+
+
+def option(field: Field, value: str) -> str:
+    """The choice in a drop-down that says ``value``."""
+    want = plain(value)
+    tests: list[Callable[[str, str], bool]] = [
+        lambda v, t: plain(t) == want, lambda v, t: plain(re.sub(r"\(.*?\)", " ", t)) == want, lambda v, t: plain(v) == want]
+    for test in tests:
+        if len(fits := {v for v, t in field.options if v and test(v, t)}) == 1:
+            return fits.pop()
+    raise Puzzle(f'"{field.labels[0] if field.labels else field.name}" has no choice "{value}"')
+
+
+def _numbers(url: str) -> list[str]:
+    return re.findall(r"\d+", url[url.index(urlsplit(url).netloc) + len(urlsplit(url).netloc):])
+
+
+def _own_number(url: str) -> int:
+    """Which of the numbers in the only link of its kind is the record's: "id=7" if it says so, else the first."""
+    rest = url[url.index(urlsplit(url).netloc) + len(urlsplit(url).netloc):]
+    named = re.search(r"[?&]\w*id=\d", rest)
+    return len(re.findall(r"\d+", rest[:named.end() - 1])) if named else 0
+
+
+def _chosen(field: Field, value: str) -> str:
+    try:
+        return option(field, value)
+    except Puzzle:
+        return ""
+
+
+_FORMS = """() => [...document.forms].map((form, index) => ({index, method: form.method, fields: [...form.elements].filter(e =>
+  e.name && !['hidden','submit','button','image','reset','file','password'].includes(e.type) && !e.disabled &&
+  (e.tagName === 'SELECT' || e.getClientRects().length)).map(e => {
+    const text = n => n ? n.innerText || n.textContent || '' : '';
+    const own = [...(e.labels || [])].map(text);
+    const cell = e.closest('td'), row = e.closest('tr');
+    if (cell && row && !own.join('').trim()) { let c = cell.previousElementSibling; if (c) own.push(text(c)); }
+    if (e.getAttribute('aria-label')) own.push(e.getAttribute('aria-label'));
+    if (!own.join('').trim()) own.push(e.placeholder || e.title || '');
+    return {name: e.name, kind: e.tagName === 'SELECT' ? 'select' : e.type, labels: own.map(s => s.trim()).filter(Boolean),
+      required: e.required || e.getAttribute('aria-required') === 'true', value: e.type === 'checkbox' || e.type === 'radio' ? (e.checked ? e.value : '') : e.value,
+      options: e.tagName === 'SELECT' ? [...e.options].map(o => [o.value, o.text.trim()]) : []}; })}))"""
+_LINKS = """() => [...document.querySelectorAll('a[href]')].map(a => ({url: a.href, inTable: !!a.closest('tbody, table'),
+  text: [a.innerText, a.title, a.getAttribute('aria-label'), a.dataset.tooltip].filter(Boolean).join(' ').trim(),
+  row: a.closest('tr') ? [...document.querySelectorAll('tr')].indexOf(a.closest('tr')) : -1}))"""
+_NEXT = """() => { const ok = e => { const t = (e.innerText || '').trim(), s = [e.rel, e.title, e.getAttribute('aria-label'), e.className].join(' ');
+    return (/^(next|›|»|>|→)$/i.test(t) || /next/i.test(s) || e.querySelector('[class*=right],[class*=next]')) && e.getClientRects().length &&
+      !e.closest('.disabled') && !e.disabled && e.getAttribute('aria-disabled') !== 'true'; };
+  const all = [...document.querySelectorAll('[class*=pagination] a, [class*=pagination] button, [class*=pager] a, nav a, a[rel=next]')].filter(ok);
+  if (!all.length) return false; all[0].setAttribute('data-go-on', '1'); return true; }"""
+_NEW_BUTTONS = """() => { const all = [...document.querySelectorAll('button[type=button]')].filter(e => e.getClientRects().length && !e.disabled &&
+    /\\b(new|create|add)\\b/i.test([e.innerText, e.title, e.getAttribute('aria-label'), e.dataset.originalTitle].join(' '))).slice(0, 3);
+  all.forEach((e, i) => e.setAttribute('data-new', i)); return all.length; }"""
+_FILL = """([index, name, value]) => { const e = document.forms[index].elements[name]; e.value = value;
+  for (const t of ['input', 'change']) e.dispatchEvent(new Event(t, {bubbles: true}));
+  if (window.jQuery) window.jQuery(e).trigger('change'); return e.value; }"""
+_SAVE = """index => { const all = [...document.forms[index].elements].concat([...document.querySelectorAll('button[form]')]).filter(e =>
+    ['submit', 'image'].includes(e.type) && e.getClientRects().length);
+  const say = e => [e.innerText, e.value, e.name, e.title].join(' ');
+  const good = all.filter(e => !/cancel|delete|search|filter|reset|back|upload/i.test(say(e)));
+  const best = good.find(e => /save|create|add|submit|ok/i.test(say(e))) || good[0]; if (!best) return false;
+  best.setAttribute('data-save', '1'); return true; }"""
+_ERRORS = """() => [...document.querySelectorAll('[class*=error],[class*=danger],[class*=invalid],[role=alert]')].filter(e => e.getClientRects().length)
+  .map(e => e.innerText.trim()).filter(Boolean).slice(0, 3).join(' | ').slice(0, 300)"""
+
+
+class WebApp:
+    def __init__(self, address: str, user: str, password: str, *, chromium: str | None = None, reply_s: float = 10.0) -> None:
+        self.address, self.user, self.password, self.reply_s = address, user, password, reply_s
+        self.chromium = chromium
+        self.words: dict[str, set[str]] = {}  # column -> the values the sheet uses in it
+        self.page: Any = None
+
+    def start(self) -> None:
+        from playwright.sync_api import sync_playwright  # type: ignore[import-not-found]
+
+        self._play = sync_playwright().start()
+        self._browser = self._play.chromium.launch(executable_path=self.chromium)
+        context = self._browser.new_context()
+        here = urlsplit(self.address).netloc  # nothing is loaded from, or sent to, anywhere else
+        context.route("**/*", lambda route: route.continue_() if urlsplit(route.request.url).netloc in (here, "") else route.abort())
+        self.page = context.new_page()
+        self.page.on("dialog", lambda dialog: dialog.dismiss())
+
+    def close(self) -> None:
+        if self.page:
+            self._browser.close()
+            self._play.stop()
+            self.page = None
+
+    # -- looking
+    def open(self, url: str) -> None:
+        """Go to a page, signing in when asked to. Opening is only reading, so it is repeated until the application answers."""
+        from playwright.sync_api import Error
+
+        if self.page is None:
+            self.start()
+        until = time.monotonic() + OUTAGE_S
+        while True:
+            try:
+                answer = self.page.goto(url, wait_until="domcontentloaded", timeout=30_000)
+                if answer is None or answer.status < 500:
+                    self._quiet()
+                    if not self._asks_who():
+                        return
+                    if self._sign_in():
+                        continue
+                    raise PermissionError("the application did not accept the sign-in")
+                trouble = f"it answers with status {answer.status}"
+            except Error as exc:
+                trouble = str(exc).splitlines()[0]
+            if time.monotonic() > until:
+                raise ConnectionError(f"the application cannot be reached: {trouble}")
+            time.sleep(1.0)
+
+    def _quiet(self) -> None:
+        from playwright.sync_api import Error
+
+        try:
+            self.page.wait_for_load_state("networkidle", timeout=5_000)
+        except Error:
+            pass  # a page that keeps talking is still readable
+
+    def _asks_who(self) -> bool:
+        """A form with one password and at most two other boxes. A form for new users has more."""
+        return (self.page.locator("input[type=password]:visible").count() == 1
+                and self.page.locator("form:has(input[type=password]) input:is([type=text],[type=email],[type=password],:not([type])):visible").count() <= 3)
+
+    def _sign_in(self) -> bool:
+        secret = self.page.query_selector("input[type=password]:visible")
+        name = self.page.query_selector("form:has(input[type=password]) input:is([type=text],[type=email],:not([type])):visible")
+        if not secret or not name:
+            return False
+        name.fill(self.user)
+        secret.fill(self.password)
+        secret.press("Enter")
+        time.sleep(0.3)
+        self.page.wait_for_load_state("domcontentloaded")
+        self._quiet()
+        return not self._asks_who()
+
+    def forms(self) -> list[tuple[int, str, list[Field]]]:
+        return [(f["index"], f["method"], [Field(x["name"], x["kind"], tuple(x["labels"]), x["required"], x["value"],
+                                                 tuple((v, t) for v, t in x["options"])) for x in f["fields"]])
+                for f in self.page.evaluate(_FORMS)]
+
+    def links(self) -> list[dict[str, Any]]:
+        here = urlsplit(self.address).netloc
+        return [{**a, "url": urldefrag(a["url"])[0]} for a in self.page.evaluate(_LINKS)
+                if urlsplit(a["url"]).netloc == here and urlsplit(a["url"]).scheme.startswith("http")]
+
+    # -- finding the way
+    def learn(self, columns: Sequence[str], kind: str) -> Learned:
+        one = plain(kind).removesuffix("s")
+
+        def about(link: Mapping[str, Any]) -> int:
+            return (one in plain(link["text"])) + (one in plain(urlsplit(link["url"]).path + " " + urlsplit(link["url"]).query))
+
+        seen: dict[str, dict[str, Any]] = {}
+        shapes: dict[str, str] = {}
+        todo: dict[str, dict[str, Any]] = {self.address: {"url": self.address, "text": "", "depth": 0}}
+        best: tuple[tuple[int, int], str, dict[str, str], dict[str, str]] | None = None
+        while todo and len(seen) < MAX_PAGES:
+            link = min(todo.values(), key=lambda a: (-about(a) - (about(a) > 0 and bool(NEW.search(a["text"] + " " + a["url"]))), a["depth"]))
+            del todo[link["url"]]
+            seen[link["url"]] = link
+            self.open(link["url"])
+            for _, method, fields in self.forms():
+                found, trouble = match(columns, fields, kind)
+                score = (len(found), about(link))
+                if method == "post" and found and not any(f.value for f in fields if f.name in found.values() and f.kind != "select") and (
+                        best is None or score > best[0]):
+                    best = score, link["url"], found, trouble
+            for a in self.links():
+                shape = re.sub(r"\d+", "#", a["url"].removeprefix(self.address))
+                if a["url"] not in seen and a["url"] not in todo and not CHANGES.search(a["url"] + " " + a["text"]) and (
+                        "#" not in shape or shapes.setdefault(shape, a["url"]) == a["url"]):  # one record's page is like the next one's
+                    todo[a["url"]] = {**a, "depth": link["depth"] + 1}
+            if best and not best[3] and best[0][1]:
+                break
+            if about(link):
+                for url in self._buttons():
+                    if url not in seen:
+                        todo[url] = {"url": url, "text": "new", "depth": link["depth"] + 1}
+        if best is None:
+            raise Puzzle(f"I found no form for new {kind} in {len(seen)} pages")
+        if best[3]:
+            raise Puzzle(f"the best form I found is {best[1]}, but " + "; ".join(f'"{c}": {why}' for c, why in best[3].items()))
+        out = Learned(best[1], best[2], "")
+        pages = [a for a in [*seen.values(), *todo.values()] if about(a) and not NEW.search(a["text"] + " " + a["url"]) and a["url"] != best[1]
+                 and not a.get("inTable")]
+        most = -1
+        for a in sorted(pages, key=lambda a: (-about(a), len(a["url"])))[:8]:
+            self.open(a["url"])
+            if not self.page.query_selector("table"):
+                continue
+            shape, ids = self._records()
+            if len(ids) > most:  # a filtered list shows fewer; the full one is needed to see everything that is there
+                most, out.listing, out.link = len(ids), a["url"], shape
+        if most < 0:
+            raise Puzzle(f"I found the form for new {kind}, but no page that lists them")
+        return out
+
+    def _buttons(self) -> list[str]:
+        """Where the buttons that say "new" lead. Only plain buttons outside forms: they cannot send one."""
+        start, out = self.page.url, []
+        for i in range(self.page.evaluate(_NEW_BUTTONS)):
+            self.page.click(f"[data-new='{i}']")
+            time.sleep(0.5)
+            self._quiet()
+            if urldefrag(self.page.url)[0] != urldefrag(start)[0]:
+                out.append(self.page.url)
+                self.open(start)
+                self.page.evaluate(_NEW_BUTTONS)
+        return out
+
+    def _records(self, shape: str = "") -> tuple[str, dict[str, str]]:
+        """The links of a list that lead to one record per row: their common shape, and number -> address."""
+        groups: dict[str, list[tuple[int, list[str], str]]] = {}
+        for a in self.links():
+            if a["row"] >= 0 and (numbers := _numbers(a["url"])) and not CHANGES.search(a["url"]):
+                groups.setdefault(re.sub(r"\d+", "#", a["url"].removeprefix(self.address)), []).append((a["row"], numbers, a["url"]))
+        found = {}
+        for form, group in groups.items():
+            moving = [i for i in range(len(group[0][1])) if len({numbers[i] for _, numbers, _ in group}) > 1]
+            if len(moving) > 1 or (shape and form != shape):
+                continue  # which number is the record's is not clear
+            place = moving[0] if moving else _own_number(group[0][2])
+            found[form] = {numbers[place]: (row, url) for row, numbers, url in reversed(group)}
+        whole = {s: g for s, g in found.items() if shape or len({row for row, _ in g.values()}) == len(g)}
+        if not whole:
+            return shape, {}
+        shape = max(whole, key=lambda s: (len(whole[s]), -len(s)))
+        return shape, {n: url for n, (_, url) in sorted(whole[shape].items(), key=lambda x: x[1][0])}
+
+    def ids(self, learned: Learned) -> list[str]:
+        """The numbers of all records, through every page of the list."""
+        self.open(learned.listing)
+        found: dict[str, str] = {}
+        while True:
+            shape, here = self._records(learned.link)
+            learned.link = learned.link or shape
+            if set(here) <= set(found):
+                break
+            found |= here
+            if not self.page.evaluate(_NEXT):
+                break
+            self.page.click("[data-go-on]")
+            time.sleep(0.2)
+            self.page.wait_for_load_state("domcontentloaded")
+            self._quiet()
+        self._links = found
+        return list(found)
+
+    def values(self, learned: Learned, number: str) -> dict[str, str]:
+        """What the application holds for one record, by column, as its own form shows it."""
+        if learned.record:
+            self.open(learned.record.replace("{id}", number))
+        elif not self._find_values(learned, number):
+            raise Puzzle(f"I cannot see the values of the record at {self._links[number]}")
+        fields = {f.name: f for _, _, form in self.forms() for f in form if f.name in learned.fields.values()}
+        if len(fields) != len(learned.fields):
+            raise ConnectionError(f"record {number} did not open")
+        out = {}
+        for column, name in learned.fields.items():
+            f = fields[name]
+            value = f.value
+            if f.kind == "select" and value:  # in the sheet's words where it has some: "Germany" for "Germany (DE)"
+                value = next((w for w in self.words.get(column, ()) if _chosen(f, w) == f.value), "") or next(t for v, t in f.options if v == f.value)
+            out[column] = " ".join(value.split())
+        return out
+
+    def _find_values(self, learned: Learned, number: str) -> bool:
+        def shows() -> bool:
+            return any(set(learned.fields.values()) <= {f.name for f in form} for _, _, form in self.forms())
+
+        def ways() -> list[str]:
+            mine = [a for a in self.links() if number in _numbers(a["url"])
+                    and EDIT.search(a["url"] + " " + a["text"]) and not CHANGES.search(a["url"])]
+            return [a["url"] for a in mine]
+
+        tries = ways()
+        self.open(self._links[number])
+        for url in dict.fromkeys([self.page.url, *ways(), *tries]):
+            self.open(url)
+            if shows():
+                learned.record = self._put(url, number)
+                return True
+        return False
+
+    @staticmethod
+    def _put(url: str, number: str) -> str:
+        start = url.index(urlsplit(url).netloc) + len(urlsplit(url).netloc)
+        named, times = re.subn(rf"([?&]\w*id=){number}(?!\d)", r"\1{id}", url[start:], count=1)
+        return url[:start] + (named if times else re.sub(rf"(?<!\d){number}(?!\d)", "{id}", url[start:], count=1))
+
+    # -- changing
+    def prepare(self, learned: Learned, record: Mapping[str, str]) -> int:
+        """Fill in the form, without sending it. Returns which form it is."""
+        index, fields = self._empty_form(learned)
+        for column, name in learned.fields.items():
+            if not record[column]:
+                continue
+            f = fields[name]
+            value = option(f, record[column]) if f.kind == "select" else record[column]
+            if self.page.evaluate(_FILL, [index, name, value]) != value:
+                raise Puzzle(f'the field for "{column}" does not take "{record[column]}"')
+        return index
+
+    def _empty_form(self, learned: Learned) -> tuple[int, dict[str, Field]]:
+        self.open(learned.form)
+        for index, _, form in self.forms():
+            fields = {f.name: f for f in form}
+            if set(learned.fields.values()) <= set(fields):
+                return index, fields
+        raise ConnectionError("the form for a new record did not open")
+
+    def check(self, learned: Learned, records: Sequence[Mapping[str, str]]) -> None:
+        """Would the form take these records, as far as it shows? Nothing is sent."""
+        _, fields = self._empty_form(learned)
+        for record in records:
+            for column, name in learned.fields.items():
+                if record[column] and fields[name].kind == "select":
+                    option(fields[name], record[column])
+                if not record[column] and fields[name].required:
+                    raise Puzzle(f'the application needs a value for "{column}", and a row has none')
+        empty = [f.labels[0] if f.labels else f.name for f in fields.values()
+                 if f.required and not f.value and f.name not in learned.fields.values() and f.kind not in ("checkbox", "radio")]
+        if empty:
+            raise Puzzle(f"the application also needs: {', '.join(empty)}")
+
+    def add(self, learned: Learned, record: Mapping[str, str]) -> dict[str, Any]:
+        """Send the form once. ``TimeoutError``: no reply came, so it may or may not have arrived."""
+        from playwright.sync_api import Error
+
+        index = self.prepare(learned, record)
+        if not self.page.evaluate(_SAVE, index):
+            raise Puzzle("I found no button that saves the form")
+        try:
+            with self.page.expect_response(lambda r: r.request.method not in ("GET", "HEAD", "OPTIONS"), timeout=self.reply_s * 1000) as reply:
+                self.page.click("[data-save]", no_wait_after=True)
+            status = reply.value.status
+        except Error as exc:
+            self.page.close()  # nothing of this page may be sent later
+            self.page = self._browser.contexts[0].new_page()
+            self.page.on("dialog", lambda dialog: dialog.dismiss())
+            raise TimeoutError(f"no reply within {self.reply_s:g} s ({type(exc).__name__})") from None
+        said, again = "", False
+        try:  # the mark goes away with the page that sent the form; a page that sends in the background keeps it
+            self.page.wait_for_function("() => !document.querySelector('[data-save]') && document.readyState !== 'loading'", timeout=3_000)
+        except Error:
+            pass
+        for _ in range(10):  # the page may still be on its way to the next one
+            try:
+                self._quiet()
+                said = self.page.evaluate(_ERRORS)
+                again = any(set(learned.fields.values()) <= {f.name for f in form} for _, _, form in self.forms())
+                break
+            except Error:
+                time.sleep(0.3)
+        if again and said:
+            return {"error": f"invalid: the application did not take it: {said}"}
+        return {"ok": True} if status < 400 else {"error": said or "the application refused it", "status_code": status}
+
+
+def saved(learned: Learned) -> dict[str, Any]:
+    return asdict(learned)

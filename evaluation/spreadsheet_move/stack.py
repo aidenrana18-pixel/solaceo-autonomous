@@ -23,6 +23,15 @@ APPS = {
         "own": {"rowid", "datec", "tms", "fk_user_creat", "fk_user_modif"},
     },
 }
+
+
+def instance(app: str, number: int) -> None:
+    """Use the ``number``-th copy of an application, so that conditions can run side by side."""
+    if number:
+        a = APPS[app]
+        a["container"], a["db"], a["port"] = f"{a['container']}{number}", f"{a['db']}{number}", a["port"] + 10 * number
+
+
 COUNTRIES = {  # name -> (code, a town, its postcode)
     "Australia": ("AU", [("Hobart", "7000"), ("Darwin", "0800"), ("Ballarat", "3350")]),
     "Germany": ("DE", [("Köln", "50667"), ("Leipzig", "04109"), ("Görlitz", "02826")]),
@@ -30,7 +39,7 @@ COUNTRIES = {  # name -> (code, a town, its postcode)
     "Ireland": ("IE", [("Galway", "H91 X2YD"), ("Cork", "T12 W8KP")]),
     "Canada": ("CA", [("Québec", "G1R 4S9"), ("Halifax", "B3J 1S9")]),
 }
-FIRST = "Aoife Bram Chloé Dmitri Elif Farah Goran Hana Imani Jörg Kavya Liam Mirela Noor Oskar Priya Quentin Rosa Søren Tane".split()
+FIRST = ["Aoife", "Bram", "Chloé", "Dmitri", "Elif", "Farah", "Goran", "Hana", "Imani", "Jörg", "Kavya", "Liam", "Mirela", "Noor", "Oskar", "Priya", "Quentin", "Rosa", "Søren", "Tane"]
 LAST = ["Achterberg", "Brennan", "Castellanos", "D'Arcy", "Eberhardt", "Fitzgerald", "Grünwald", "Haverford", "Ivanova", "Jankowski", "Kahananui",
         "Lindqvist", "Mac Giolla", "Ngata", "O'Shea", "Petrović", "Quimby", "Rasmussen", "Smith-Jones", "Thornbury"]
 ROLES = ["Buyer", "Site manager", "Accounts", "Head of Transport & Storage", "Engineer", "Reception"]
@@ -108,7 +117,7 @@ def country_names(app: str) -> dict[object, str]:
     if app == "snipeit":
         return {code: name for name, (code, _) in COUNTRIES.items()}
     codes = {code: name for name, (code, _) in COUNTRIES.items()}
-    return {int(i): codes.get(c, c) for i, c in (line.split("\t") for line in sql("dolibarr", "select rowid, code from llx_c_country where code<>''").splitlines())}
+    return {int(i): codes.get(c, c) for i, c in (line.split("\t") for line in sql(APPS["dolibarr"]["db"], "select rowid, code from llx_c_country where code<>''").splitlines())}
 
 
 def checksums(app: str) -> dict[str, str]:

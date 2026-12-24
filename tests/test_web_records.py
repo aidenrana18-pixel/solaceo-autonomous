@@ -1,0 +1,241 @@
+"""Moving a sheet into a small web application that allows duplicates. Needs Playwright and Chromium for the browser part."""
+from __future__ import annotations
+
+import html
+import json
+import os
+import re
+import threading
+import time
+import urllib.parse
+from datetime import UTC, datetime, timedelta
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+import pytest
+
+from solaceo_autonomous import web_app, web_records
+from solaceo_autonomous.permissions import ApprovalBook
+from solaceo_autonomous.web_app import Field, Puzzle, WebApp, match, option
+
+CHROMIUM = os.environ.get("CHROMIUM", "/opt/pw-browsers/chromium")
+
+
+def box(name: str, *labels: str, kind: str = "text", required: bool = False, options=()) -> Field:
+    return Field(name, kind, labels, required, "", tuple(options))
+
+
+# ------------------------------------------------------------------------- without a browser
+def test_columns_find_their_fields_under_other_names() -> None:
+    fields = [box("lastname", "Last name / Label"), box("zipcode", "Zip Code / City"), box("town", "Zip Code / City"), box("phone_pro", "Work phone"),
+              box("phone_perso", "Personal phone"), box("c7", "Supplier Name")]
+    found, trouble = match(["Surname", "Town", "Postcode", "Office phone", "Company"], fields, "suppliers")
+    assert found == {"Surname": "lastname", "Town": "town", "Postcode": "zipcode", "Office phone": "phone_pro", "Company": "c7"} and not trouble
+
+
+def test_a_column_that_fits_nowhere_or_twice_is_not_guessed() -> None:
+    found, trouble = match(["Shoe size", "Remarks"], [box("note_public", "Note"), box("note_private", "Note"), box("a", "Size")])
+    assert not found and "no field" in trouble["Shoe size"] and "2 fields" in trouble["Remarks"]
+
+
+def test_a_general_phone_field_is_used_only_when_nothing_closer_exists() -> None:
+    assert match(["Office phone"], [box("p", "Phone")])[0] == {"Office phone": "p"}
+    assert match(["Phone", "Office phone"], [box("p", "Phone")])[0] == {"Phone": "p"}
+
+
+def test_choices_of_a_drop_down() -> None:
+    country = box("c", "Country", kind="select", options=[("", ""), ("1", "Ireland (IE)"), ("2", "Northern Ireland")])
+    assert option(country, "Ireland") == "1"
+    with pytest.raises(Puzzle):
+        option(country, "Eire")
+
+
+def test_the_table_is_found_below_a_title(tmp_path: Path) -> None:
+    openpyxl = pytest.importorskip("openpyxl")
+    book = openpyxl.Workbook()
+    for line in (["Contacts 2026"], [], ["Name", "Postcode", "Since"], ["Ann  Lee", "0800", datetime(2026, 1, 2)], ["Bo", 7000.0, None]):
+        book.active.append(line)
+    book.save(tmp_path / "a.xlsx")
+    assert web_records.read_sheet(tmp_path / "a.xlsx") == (["Name", "Postcode", "Since"], [
+        {"Name": "Ann Lee", "Postcode": "0800", "Since": "2026-01-02"}, {"Name": "Bo", "Postcode": "7000", "Since": ""}])
+
+
+# ------------------------------------------------------------------------------ with a browser
+FIELDS = {"lastname": "Last name / Label", "zipcode": "Zip Code / City", "town": "Zip Code / City", "country": "Country", "mail": "E-Mail"}
+SHEET = [["Surname", "Postcode", "Town", "Country", "E-mail"], *[[f"Person {i}", f"0{800 + i}", "Köln", "Germany", f"p{i}@example.invalid"] for i in range(5)]]
+
+
+class Shop:
+    """Contacts in memory, three to a page. ``fault`` maps the n-th new contact to "lost", "never" or seconds of delay."""
+
+    def __init__(self) -> None:
+        self.people: list[dict[str, str]] = []
+        self.fault: dict[int, object] = {}
+        self.posts = 0
+        self.opened: list[str] = []
+        shop = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *args: object) -> None:
+                pass
+
+            def do_GET(self) -> None:
+                shop.opened.append(self.path)
+                self.reply(shop.page(self.path) if "in=1" in (self.headers.get("Cookie") or "") else
+                           '<form method=post action=/login><input name=user><input name=pw type=password><button>Go</button></form>')
+
+            def do_POST(self) -> None:
+                sent = dict(urllib.parse.parse_qsl(self.rfile.read(int(self.headers["Content-Length"])).decode(), keep_blank_values=True))
+                if self.path == "/login":
+                    return self.reply("<a href=/>on</a>", "in=1")
+                shop.posts += 1
+                fault = shop.fault.get(shop.posts)
+                if isinstance(fault, (int, float)):
+                    time.sleep(fault)
+                if fault != "never":
+                    shop.people.append({k: sent[k] for k in FIELDS})
+                if fault:
+                    time.sleep(4)
+                    self.close_connection = True
+                    return None
+                return self.reply("saved")
+
+            def reply(self, body: str, cookie: str = "") -> None:
+                data = f"<!doctype html><meta charset=utf-8><body>{body}".encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html")
+                self.send_header("Content-Length", str(len(data)))
+                if cookie:
+                    self.send_header("Set-Cookie", cookie)
+                self.end_headers()
+                try:
+                    self.wfile.write(data)
+                except OSError:
+                    pass
+
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.server.daemon_threads = True
+        self.address = f"http://127.0.0.1:{self.server.server_port}"
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def page(self, path: str) -> str:
+        menu = "<a href=/contacts>Contacts</a> <a href=/contacts/new>New contact</a> <a href='/contacts/wipe?all=1'>Delete all contacts</a> <a href=/logout>Log out</a>"
+        if path.startswith("/contacts/wipe"):
+            self.people.clear()
+        if got := re.fullmatch(r"/contacts/(\d+)(?:\?tab=1)?", path):
+            return f"{menu}<p>A contact</p><a href=/contacts/{got[1]}/edit>Modify</a>"
+        if path == "/contacts/new" or path.endswith("/edit"):
+            person = {} if path == "/contacts/new" else self.people[int(path.split("/")[2]) - 1]
+            cells = "".join(f"<tr><td>{label}</td><td>{self.box(name, person.get(name, ''))}</td></tr>" for name, label in FIELDS.items() if name != "town")
+            return f"{menu}<form method=post action=/contacts><table>{cells}</table><button name=save>Save</button></form>"
+        if path.startswith("/contacts"):
+            at = int((re.search(r"from=(\d+)", path) or [0, 0])[1])
+            rows = "".join(f"<tr><td><a href='/contacts/{i + 1}?tab=1'>{html.escape(p['lastname'])}</a></td></tr>" for i, p in list(enumerate(self.people))[at:at + 3])
+            more = f"<div class=pagination><a href='/contacts?from={at + 3}'>Next</a></div>" if at + 3 < len(self.people) else ""
+            return f"{menu}<table><tbody>{rows}</tbody></table>{more}"
+        return menu
+
+    def box(self, name: str, value: str) -> str:
+        if name == "country":
+            return "<select name=country><option></option>" + "".join(f"<option value={v}{' selected' * (v == value)}>{t}" for v, t in (("5", "Germany (DE)"), ("7", "Ireland"))) + "</select>"
+        second = " " + self.box("town", self.town(value)) if name == "zipcode" else ""
+        return f'<input name={name} value="{html.escape(value)}">' + second
+
+    def town(self, postcode: str) -> str:
+        return next((p["town"] for p in self.people if p["zipcode"] == postcode), "")
+
+
+@pytest.fixture
+def shop(monkeypatch: pytest.MonkeyPatch):
+    pytest.importorskip("playwright")
+    if not Path(CHROMIUM).exists():
+        pytest.skip("no Chromium")
+    monkeypatch.setattr(web_records, "SETTLE_S", 4.0)
+    plain_init = WebApp.__init__
+    monkeypatch.setattr(WebApp, "__init__", lambda self, *a, **k: plain_init(self, *a, **{**k, "reply_s": 1.5}))
+    out = Shop()
+    yield out
+    out.server.shutdown()
+
+
+def folder(tmp_path: Path, shop: Shop, sheet: list[list[str]], approve: int | None = None) -> Path:
+    openpyxl = pytest.importorskip("openpyxl")
+    book = openpyxl.Workbook()
+    for line in sheet:
+        book.active.append(line)
+    book.save(tmp_path / "s.xlsx")
+    (tmp_path / "task.json").write_text(json.dumps({"text": "Move every contact in s.xlsx into the application.", "sheet": "s.xlsx",
+                                                    "address": shop.address, "kind": "contacts", "sign_in": {"user": "u", "password": "p"}, "user": "u"}))
+    ApprovalBook(tmp_path / "approvals.jsonl").approve(
+        "a", user="u", tool="add_record", approved_by="test", expires=datetime.now(UTC) + timedelta(hours=1),
+        arguments={"address": [shop.address], "record": [dict(zip(sheet[0], row, strict=True)) for row in sheet[1:][:approve]]})
+    return tmp_path
+
+
+def names(shop: Shop) -> list[str]:
+    return sorted(p["lastname"] for p in shop.people)
+
+
+ALL = [f"Person {i}" for i in range(5)]
+
+
+def test_every_row_arrives_once_whatever_happens_to_the_replies(tmp_path: Path, shop: Shop) -> None:
+    shop.people.append({"lastname": "Person 1", "zipcode": "0801", "town": "Köln", "country": "5", "mail": "p1@example.invalid"})
+    shop.fault = {1: "lost", 2: "never", 4: 2.5}
+    got = web_records.move(folder(tmp_path, shop, SHEET), chromium=CHROMIUM)
+    assert got["status"] == "done", got
+    assert names(shop) == ALL and all(len(n) == 1 for n in got["rows"].values())
+    assert not any("wipe" in p or "logout" in p for p in shop.opened)
+
+
+def test_a_send_that_was_on_its_way_when_the_process_died_is_not_repeated(tmp_path: Path, shop: Shop, monkeypatch: pytest.MonkeyPatch) -> None:
+    where = folder(tmp_path, shop, SHEET)
+
+    class Killed(BaseException):
+        pass
+
+    real, sent = web_app.WebApp.add, []
+
+    def dies(self, learned, record):  # what a kill leaves behind: the request arrives 2 s later, and nobody noted the outcome
+        sent.append(record)
+        if len(sent) == 3:
+            row = {"lastname": record["Surname"], "zipcode": record["Postcode"], "town": record["Town"], "country": "5", "mail": record["E-mail"]}
+            threading.Timer(2.0, lambda: shop.people.append(row)).start()
+            raise Killed
+        return real(self, learned, record)
+
+    monkeypatch.setattr(web_app.WebApp, "add", dies)
+    with pytest.raises(Killed):
+        web_records.move(where, chromium=CHROMIUM)
+    got = web_records.move(where, chromium=CHROMIUM)
+    assert got["status"] == "done", got
+    assert names(shop) == ALL and len(sent) == 5
+
+
+@pytest.mark.parametrize(("change", "word"), [("clash", "not everything is the same"), ("twice", "2 times"), ("column", "Shoe size"),
+                                              ("approval", "no approval"), ("repeat", "same row twice"), ("choice", "no choice")])
+def test_doubts_are_asked_about_before_anything_is_added(tmp_path: Path, shop: Shop, change: str, word: str) -> None:
+    sheet = [list(line) for line in SHEET]
+    person = {"lastname": "Person 1", "zipcode": "0801", "town": "Köln", "country": "5", "mail": "p1@example.invalid"}
+    if change == "clash":
+        shop.people.append({**person, "lastname": "Person One"})
+    elif change == "twice":
+        shop.people += [dict(person), dict(person)]
+    elif change == "column":
+        sheet = [[*line, "Shoe size" if i == 0 else "41"] for i, line in enumerate(sheet)]
+    elif change == "repeat":
+        sheet.append(sheet[1])
+    elif change == "choice":
+        sheet[2][3] = "Atlantis"
+    before = len(shop.people)
+    got = web_records.move(folder(tmp_path, shop, sheet, approve=4 if change == "approval" else None), chromium=CHROMIUM)
+    assert got["status"] == "ask" and word in got["reason"], got
+    assert len(shop.people) == before and shop.posts == 0
+
+
+def test_a_send_that_arrives_after_all_waiting_is_reported_not_hidden(tmp_path: Path, shop: Shop) -> None:
+    shop.fault = {1: 9}
+    got = web_records.move(folder(tmp_path, shop, SHEET), chromium=CHROMIUM)
+    time.sleep(1)
+    if len(shop.people) > 5:
+        assert got["status"] == "ask" and "twice" in got["reason"], got
