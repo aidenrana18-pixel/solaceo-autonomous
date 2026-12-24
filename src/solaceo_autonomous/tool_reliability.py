@@ -10,6 +10,9 @@ call and returns a ``ToolOutcome``:
 A write is only ever sent twice when the tool is idempotent, the tool said it refused the first one,
 or ``read_back`` shows the first one had no effect. Everything else stays ``unknown``.
 
+With a ``journal.Journal``, a runner in a new process takes over where a killed one stopped: a call that was on its way then
+is ``unknown``, and is only sent again once the state shows that it did not happen.
+
 Before each time a tool that is not read-only is called, retries included, the ``permissions.Gate`` must say yes. Without
 a gate nothing can be changed.
 """
@@ -24,6 +27,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any
 
+from .journal import Journal
 from .permissions import Book, Gate, NotPermitted
 from .text_ranking import bm25_scores
 
@@ -235,8 +239,9 @@ class ToolRunner:
     """Runs calls for one request, remembering what already failed for good."""
 
     def __init__(self, tools: Sequence[Tool], *, max_attempts: int = MAX_ATTEMPTS, max_wait_s: float = MAX_WAIT_S,
-                 sleep: Callable[[float], None] = time.sleep, seed: int | None = None, gate: Gate | None = None) -> None:
-        self.gate = gate
+                 sleep: Callable[[float], None] = time.sleep, seed: int | None = None, gate: Gate | None = None,
+                 journal: Journal | None = None) -> None:
+        self.gate, self.journal = gate, journal
         self.tools = {t.name: t if t.read_only else replace(t, run=self._guarded(t)) for t in tools}
         if len(self.tools) != len(tools):
             raise ValueError("tool names must be unique")
@@ -249,7 +254,8 @@ class ToolRunner:
         self.max_attempts, self.max_wait_s = max_attempts, max_wait_s
         self._sleep, self._rng = sleep, random.Random(seed)
         self._dead: dict[str, tuple[str, bool]] = {}  # call -> reason, vague
-        self._unsure: set[str] = set()
+        self._left_open = dict(journal.open) if journal else {}  # calls of a killed run -> what their reader showed before
+        self._unsure: set[str] = set(self._left_open)
 
     def _guarded(self, tool: Tool) -> Callable[..., Any]:
         """The only way to a tool that can change something."""
@@ -258,6 +264,11 @@ class ToolRunner:
                 raise NotPermitted(why)
             return tool.run(**args)
         return run
+
+    def times_done(self, name: str, arguments: Any) -> int:
+        """How often this exact call is known to have happened in earlier runs of this task."""
+        name, args, _, _ = check_call(name, arguments, self.tools)
+        return self.journal.done[_call_key(name, args)] if self.journal else 0
 
     def _refusal(self, tool: Tool, args: Mapping[str, Any], book: Book | None = None) -> str:
         if self.gate is None:
@@ -275,16 +286,20 @@ class ToolRunner:
         if problems:
             return ToolOutcome("failed", None, "not sent: " + "; ".join(problems), 0, False, tuple(repairs))
         tool = self.tools[name]
-        key = json.dumps([name, args], sort_keys=True, default=str)
+        key = _call_key(name, args)
         if key in self._dead:
             return ToolOutcome("failed", None, f"not sent: this exact call already failed ({self._dead[key][0]})",
                                0, False, tuple(repairs), self._dead[key][1])
         if confirmed_undone:
             self._unsure.discard(key)
+        if key in self._left_open and (found := self._settle_left_open(tool, args, key)):
+            return found
         if key in self._unsure:
             return ToolOutcome("unknown", None, "not sent: an earlier identical call may have worked; check the state",
                                0, False, tuple(repairs))
-        status, value, reason, attempts, retryable, kind = self._attempt(tool, args)
+        status, value, reason, attempts, retryable, kind = self._attempt(tool, args, key)
+        if self.journal and not tool.read_only:
+            self.journal.settled(key, status)
         vague, denied = kind == VAGUE, kind == DENIED
         if status == "done" and not tool.read_only:
             self._dead.clear()  # the state moved, so an earlier refusal may no longer hold
@@ -294,8 +309,24 @@ class ToolRunner:
             self._unsure.add(key)
         return ToolOutcome(status, value, reason, attempts, retryable, tuple(repairs), vague, denied)
 
-    def _attempt(self, tool: Tool, args: dict[str, Any]) -> tuple[str, Any, str, int, bool, str]:
+    def _settle_left_open(self, tool: Tool, args: dict[str, Any], key: str) -> ToolOutcome | None:
+        """Did a call that a killed run had sent take effect? Without ``applied``, any later change could be mistaken for it."""
+        before = self._left_open.pop(key)
+        if key not in self._unsure or tool.applied is None or not isinstance(before, Mapping) or "seen" not in before:
+            return None
+        changed, after = self._settle(tool, args, before["seen"], lost=True)
+        if changed is None:
+            self._left_open[key] = before
+            return None
+        self._unsure.discard(key)
+        if self.journal:
+            self.journal.settled(key, "done" if changed else "failed")
+        return ToolOutcome("done", after, "the state shows that it worked before the interruption", 0, False) if changed else None
+
+    def _attempt(self, tool: Tool, args: dict[str, Any], key: str) -> tuple[str, Any, str, int, bool, str]:
         watched, before = self._look(tool, args)
+        if self.journal and not tool.read_only and not self._refusal(tool, args):
+            self.journal.sending(key, {"seen": before} if watched else None)
         waited, reason, unsettled = 0.0, "", False
         for attempt in range(1, self.max_attempts + 1):
             value, error, wait = self._send(tool, args)
@@ -371,6 +402,10 @@ class ToolRunner:
             if pause is not None:
                 self._sleep(pause)
         return False, None
+
+
+def _call_key(name: str, args: Mapping[str, Any]) -> str:
+    return json.dumps([name, args], sort_keys=True, default=str)
 
 
 def _wait(value: Any) -> float | None:

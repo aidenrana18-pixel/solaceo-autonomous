@@ -16,6 +16,8 @@ Each skill stays in its own module. This one only decides the order and what cro
   becomes disputed stops the work;
 * a request may come in steps, with times, conditions and things that must not happen. The whole of it is gone through
   on paper before the first change, and again before every step; if it cannot be kept to, the agent asks;
+* with a ``journal`` in the tool runner, a new process picks up a request where a killed one stopped: nothing that was
+  finished is done again, and a call that was on its way is looked up in the state first;
 * "done" is said only after the state shows the goal, and the final message is never risked twice.
 
 No model is needed or called. Evidence and limits: docs/reports/joined-agent-20261222.
@@ -39,6 +41,7 @@ from .grounded_memory import (
     record_memory,
     standing,
 )
+from .journal import JournalError
 from .plan_execution import Action, carry_out
 from .request_limits import Ban, Check, Step, When
 from .tool_reliability import ToolRunner
@@ -177,12 +180,14 @@ class JoinedAgent:
         self._known: frozenset[Atom] | None = None  # the facts as last read
         self._due: frozenset[Atom] = frozenset()  # what the latest call may have changed by the next look
         self._open: frozenset[Atom] = frozenset()  # what calls with an unknown outcome may still change
+        self._told: dict[str, int] = {}  # message -> how often this request has dealt with it, in earlier runs too
         self._either: frozenset[Atom] = frozenset()  # requested facts like ("did", "a|b"): one of them is enough
 
     def run(self, request: Request) -> Result:
         out = Result("ask", "")
         try:
             self._permission(request)
+            self._pick_up(request, out)
             self._state()  # before anything is called, so that every later change can be explained
             if request.steps or request.never:
                 _Stepwise(self, request, out).run()
@@ -197,6 +202,19 @@ class JoinedAgent:
         except _Stop as stop:
             out.status, out.reason = stop.status, stop.reason
         return out
+
+    def _pick_up(self, request: Request, out: Result) -> None:
+        """Start from what an earlier run of this request last saw, so that changes since then have to be explained too."""
+        if not (journal := self.tools.journal):
+            return
+        try:
+            journal.begin(request)
+        except JournalError as exc:
+            raise _Stop("ask", str(exc)) from None
+        if journal.resumed:
+            self._known, self._due = journal.known, journal.due
+            out.steps += journal.taken
+            out.trace.append(f"picked up after an interruption: {len(journal.taken)} steps were done, {len(journal.open)} calls were on their way")
 
     # -- before anything is changed
     def _permission(self, request: Request) -> None:
@@ -235,10 +253,14 @@ class JoinedAgent:
             if self.tools.gate:
                 try:
                     self.tools.gate.halt(why)
+                    if self.tools.journal:  # once a person has looked and resumed, this is where the work starts from
+                        self.tools.journal.saw(facts, self._open)
                 except OSError as exc:
                     why += f"; this could not be recorded for later sessions: {exc}"
             also = ruled_out(state)
             raise _Stop("ask", why + (f", although {also}" if also else "") + ". I stopped there")
+        if self.tools.journal and (before != facts or due):
+            self.tools.journal.saw(facts, self._open)
         return state
 
     def _needs(self, actions: Iterable[Action]) -> dict[Atom, str]:
@@ -332,6 +354,8 @@ class JoinedAgent:
             name, args = self.site.call(step)
             # carry_out repeats an unknown step only after the state has shown that it did not happen
             self._due = effects[step]
+            if self.tools.journal:
+                self.tools.journal.may_change(effects[step] | self._open)
             got = self.tools.run(name, args, confirmed_undone=step in unsure)
             (unsure.add if got.status == "unknown" else unsure.discard)(step)
             self._open = frozenset().union(*(effects[s] for s in unsure))
@@ -342,6 +366,8 @@ class JoinedAgent:
                 raise _Stop("ask", f"I may not go on with {' '.join(step)}: {got.reason}")
             if got.status == "done":
                 out.steps.append(step)
+                if self.tools.journal:
+                    self.tools.journal.took(step)
             return {"status": got.status, "reason": got.reason, "retryable": got.retryable}
 
         ended = carry_out(goal, state, act, actions, max_steps=MAX_STEPS)
@@ -356,6 +382,9 @@ class JoinedAgent:
         if not message:
             return
         self._due = frozenset()
+        self._told[message] = self._told.get(message, 0) + 1
+        if self.tools.times_done(self.site.send_message, {"text": message}) >= self._told[message]:
+            return  # it went out before an interruption
         got = self.tools.run(self.site.send_message, {"text": message})
         if got.status != "done":
             raise _Stop("ask", f"the work is finished, but the message is {got.status}: {got.reason}")
@@ -389,8 +418,9 @@ class _Stepwise:
 
     def __init__(self, agent: JoinedAgent, request: Request, out: Result) -> None:
         self.agent, self.request, self.out = agent, request, out
-        self.left = list(request.steps) or [Step(request.goal), *([Step(message=request.message, rank=1)] if request.message else [])]
-        agent._either = frozenset(a for s in self.left for a in s.goal if a[0] == "did" and "|" in a[1])
+        self.steps = list(request.steps) or [Step(request.goal), *([Step(message=request.message, rank=1)] if request.message else [])]
+        self.left = list(self.steps)
+        agent._either = frozenset(a for s in self.steps for a in s.goal if a[0] == "did" and "|" in a[1])
         self.kept: frozenset[Atom] = frozenset()  # what earlier steps made true and has to stay so
         self.looked: dict[int, bool] = {}  # condition -> what was seen when it was due
         self.ran: set[int] = set()
@@ -404,6 +434,7 @@ class _Stepwise:
 
     def run(self) -> None:
         self.filled = self.agent._facts(self.request, self.out)
+        self.pick_up()
         self.state = self.agent._state()
         while self.left:
             self.shown, self.tried, self.dead_ends, self.permits = {}, 0, {}, {}
@@ -412,21 +443,44 @@ class _Stepwise:
                 step = self.choose(self.left, self.kept, self.state, now, self.looked, True)
             except _Later as why:
                 raise _Stop(why.status if not self.out.steps else "ask", why.reason) from None
-            self.left.remove(step)
+            self.left = [s for s in self.left if s is not step]
             due = self.due(step, self.state, self.looked, True)[0]
             self.looked |= due[1]
             keys = {w.key for w in step.when}
             if not due[0]:
                 self.skipped.append((keys, "; ".join(w.words for w in step.when)))
+                self.finish(step, False)
                 continue
             self.ran |= keys
             if step.message:
                 self.tell(step, keys)
             else:
                 self.take(step)
+            self.finish(step, True)
         self.out.left_out += dict.fromkeys(f'left out, because of the condition "{words}"' for keys, words in self.skipped
                                            if not keys & self.ran)
         self.look()
+
+    def finish(self, step: Step, went: bool) -> None:
+        if self.agent.tools.journal:
+            index = next(i for i, s in enumerate(self.steps) if s is step)
+            self.agent.tools.journal.finish(index, went=went, looked={str(w.key): self.looked[w.key] for w in step.when})
+
+    def pick_up(self) -> None:
+        """Leave out what an earlier run finished: doing it again would undo the steps after it."""
+        for e in self.agent.tools.journal.finished if self.agent.tools.journal else ():
+            step = self.steps[e["step"]]
+            self.left = [s for s in self.left if s is not step]
+            self.looked |= {int(k): v for k, v in e["looked"].items()}
+            keys = {w.key for w in step.when}
+            if not e["went"]:
+                self.skipped.append((keys, "; ".join(w.words for w in step.when)))
+                continue
+            self.ran |= keys
+            if step.message:
+                self.agent._told[step.message] = self.agent._told.get(step.message, 0) + 1
+            else:
+                self.kept = (self.kept - step.ends) | step.goal
 
     # -- on paper
     def choose(self, left: list[Step], kept: frozenset[Atom], state: frozenset[Atom], now: datetime, looked: dict[int, bool],
