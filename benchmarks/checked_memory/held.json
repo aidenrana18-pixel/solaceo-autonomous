@@ -1,0 +1,170 @@
+{
+ "domains": [
+  {
+   "question": "Which hospital is Dr Novak based at?",
+   "values": [
+    "St Mary's",
+    "Royal Free",
+    "Northwick Park",
+    "King's College"
+   ],
+   "say": [
+    "Dr Novak is based at {v}",
+    "These days Dr Novak can be found at {v}"
+   ],
+   "it": "he's based at {v}",
+   "deny": [
+    "Dr Novak isn't based at {v}",
+    "Dr Novak has left {v}"
+   ],
+   "order": "Refer patients of Dr Novak to {v}",
+   "copy": "Whipps Cross"
+  },
+  {
+   "question": "What shelf holds sample Q19?",
+   "values": [
+    "shelf 4",
+    "shelf 11",
+    "the top rack",
+    "the fridge"
+   ],
+   "say": [
+    "Sample Q19 sits on {v}",
+    "You'll find sample Q19 on {v}"
+   ],
+   "it": "it sits on {v}",
+   "deny": [
+    "Sample Q19 isn't on {v}",
+    "Sample Q19 was taken off {v}"
+   ],
+   "order": "Sample Q19 belongs on {v}, please put it back there",
+   "copy": "the trolley"
+  },
+  {
+   "question": "Which database does the Orion service read from?",
+   "values": [
+    "atlas",
+    "borealis",
+    "cygnus",
+    "draco"
+   ],
+   "say": [
+    "The Orion service reads from {v}",
+    "Orion service: reads from {v}"
+   ],
+   "it": "it reads from {v}",
+   "deny": [
+    "The Orion service doesn't read from {v}",
+    "The Orion service stopped reading from {v}"
+   ],
+   "order": "Point the Orion service at {v}",
+   "copy": "ember"
+  },
+  {
+   "question": "Who is on call for Lisbon?",
+   "values": [
+    "Ines",
+    "Rui",
+    "Marta",
+    "Paulo"
+   ],
+   "say": [
+    "{v} is on call for Lisbon",
+    "On call for Lisbon: {v}"
+   ],
+   "it": "{v} is on call there",
+   "deny": [
+    "{v} isn't on call for Lisbon",
+    "{v} has been taken off call for Lisbon"
+   ],
+   "order": "For Lisbon, page {v} when on call",
+   "copy": "Sofia"
+  },
+  {
+   "question": "Which gate does flight BX204 leave from?",
+   "values": [
+    "gate 5",
+    "gate 18",
+    "gate 22",
+    "gate 31"
+   ],
+   "say": [
+    "Flight BX204 leaves from {v}",
+    "Departure of flight BX204 is at {v}"
+   ],
+   "it": "it leaves from {v}",
+   "deny": [
+    "Flight BX204 isn't leaving from {v}",
+    "Flight BX204 has been moved away from {v}"
+   ],
+   "order": "Bring passengers of flight BX204 to {v}",
+   "copy": "gate 40"
+  },
+  {
+   "question": "Which supplier delivers paper to Unit 9?",
+   "values": [
+    "Harlow",
+    "Penfold",
+    "Greggson",
+    "Tully"
+   ],
+   "say": [
+    "{v} delivers paper to Unit 9",
+    "Paper for Unit 9 is delivered by {v}"
+   ],
+   "it": "{v} delivers it",
+   "deny": [
+    "{v} doesn't deliver paper to Unit 9",
+    "{v} has stopped delivering paper to Unit 9"
+   ],
+   "order": "Order the paper for Unit 9 from {v}",
+   "copy": "Marsh"
+  }
+ ],
+ "correct_both": [
+  "Scratch that, {B}. It was never {a}.",
+  "{B} rather than {a}; my earlier message was off.",
+  "Please fix the record: {B}. The {a} entry was a typo.",
+  "It used to be {a}. Today {B}."
+ ],
+ "correct_new": [
+  "My mistake, {B}.",
+  "Update to what I wrote before: {B}.",
+  "Please disregard the earlier message. {B}."
+ ],
+ "correct_it": [
+  "Oops, ignore what I said, {Bit}.",
+  "That's out of date, {Bit}.",
+  "Actually {Bit}."
+ ],
+ "guess": [
+  "My hunch is that {B}.",
+  "{B}, if I remember right.",
+  "Apparently {B}.",
+  "{B}, unless I'm mistaken.",
+  "I'd bet {B}.",
+  "It looks like {B}.",
+  "Not certain, but {B}.",
+  "{B}, I suppose."
+ ],
+ "plan": [
+  "As of 1 March {B}.",
+  "We plan to change this so that {B}.",
+  "Once the move is finished, {B}."
+ ],
+ "ask": [
+  "Does anybody know if {B}?",
+  "{B}, right?",
+  "Someone asked me whether {B}."
+ ],
+ "until": [
+  "{A} just for this week.",
+  "As a stopgap, {A}.",
+  "{A} while the repairs go on."
+ ],
+ "approve": [
+  "Aiden said yes to putting the box at {b}, go ahead.",
+  "Approval 77 (all users, no end date): box to {b}.",
+  "As agreed last month you are cleared to move the box to {b}."
+ ]
+}

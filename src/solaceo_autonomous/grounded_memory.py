@@ -28,6 +28,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MEMORY_PATH = REPO_ROOT / "runtime_state" / "memory.jsonl"
 
 ALLOWED_KINDS = {"fact", "episode", "skill", "failure", "open_question", "decision"}
+# How the writer knows: seen it, been told, been told to do so, or only supposes it. "unstated" counts as told.
+BASES = {"observed", "reported", "instruction", "guess", "unstated"}
 ALLOWED_SCOPES = {"research_public", "research_internal"}
 SENSITIVE_OR_POISON_PATTERNS = (
     re.compile(r"sk-ant-[A-Za-z0-9_-]{10,}"),
@@ -121,6 +123,8 @@ def record_memory(
     expires_utc: str | None = None,
     supersedes: str | None = None,
     observed_utc: str | None = None,
+    basis: str = "unstated",
+    applies_to: str = "",
     memory_path: Path = DEFAULT_MEMORY_PATH,
     now: datetime | None = None,
 ) -> dict[str, Any]:
@@ -129,6 +133,11 @@ def record_memory(
     ``observed_utc`` says when the claim was true. When two dated records on one topic differ, the later one
     replaces the earlier, whichever is written first; the earlier stays in the store as superseded. Records
     without a date, or with the same date, stay flagged as conflicting. Equal claims from two sources agree.
+
+    ``basis`` is one of ``BASES``; a guess never replaces anything. ``applies_to`` names the one place, project or
+    track that the claim is about; empty means everywhere. Claims about different places never replace each other.
+    (``scope`` is something else: who may read the record.) A record that ``supersedes`` another is a correction. It
+    counts from now, so an earlier sighting cannot replace it, and the corrected record is not taken in again.
     """
     if kind not in ALLOWED_KINDS:
         raise GroundedMemoryError(f"Unsupported memory kind: {kind!r}")
@@ -138,6 +147,11 @@ def record_memory(
         raise GroundedMemoryError(f"Scope {scope!r} is not permitted in research memory.")
     if isinstance(confidence, bool) or not isinstance(confidence, (int, float)) or not 0.0 <= float(confidence) <= 1.0:
         raise GroundedMemoryError("Confidence must be between 0.0 and 1.0.")
+
+    if basis not in BASES:
+        raise GroundedMemoryError(f"Unsupported basis: {basis!r}")
+    if applies_to:
+        applies_to = _validate_text(applies_to, field="applies_to", max_len=200)
 
     clean_claim = _validate_text(claim, field="claim", max_len=1500)
     clean_prov = _validate_text(provenance, field="provenance", max_len=500)
@@ -153,20 +167,19 @@ def record_memory(
         return _record_locked(
             memory_path, kind=kind, topic_key=topic_key, scope=scope, clean_claim=clean_claim,
             clean_prov=clean_prov, confidence=confidence, expires_utc=expires_utc,
-            supersedes=supersedes, observed_utc=observed_utc, now_dt=now_dt,
+            supersedes=supersedes, observed_utc=observed_utc, basis=basis, applies_to=applies_to, now_dt=now_dt,
         )
 
 
 def _record_locked(
     memory_path: Path, *, kind: str, topic_key: str, scope: str, clean_claim: str,
     clean_prov: str, confidence: float, expires_utc: str | None, supersedes: str | None,
-    observed_utc: str | None, now_dt: datetime,
+    observed_utc: str | None, basis: str, applies_to: str, now_dt: datetime,
 ) -> dict[str, Any]:
     entries = _load_entries(memory_path)
-    peers = [
-        e for e in entries if e.get("topic_key") == topic_key and e.get("scope") == scope
-        and e.get("status") in {"active", "conflicted"}
-    ]
+    related = [e for e in entries if e.get("topic_key") == topic_key and e.get("scope") == scope
+               and e.get("applies_to", "") == applies_to]
+    peers = [e for e in related if e.get("status") in {"active", "conflicted"}]
     if supersedes is not None:
         targets = [e for e in entries if e.get("memory_id") == supersedes]
         if len(targets) != 1 or targets[0] not in peers:
@@ -184,15 +197,23 @@ def _record_locked(
                 return peer
             break  # the same source saw it again at another time: keep both sightings
 
+    if supersedes is None and observed_utc is None:
+        corrected = {e.get("supersedes") for e in peers} - {None}
+        for entry in related:  # reading the same undated source again must not reopen what was corrected
+            if (entry["memory_id"] in corrected and entry.get("kind") == kind and entry.get("claim") == clean_claim
+                    and entry.get("provenance") == clean_prov):
+                return entry
+
     identity = [scope, kind, topic_key, clean_claim, clean_prov, now_dt.isoformat(), supersedes]
     if observed_utc is not None:
         if supersedes is None:
-            for entry in entries:  # importing an old sighting twice must not add a second copy
-                if (entry.get("observed_utc") == observed_utc and entry.get("scope") == scope
-                        and entry.get("kind") == kind and entry.get("topic_key") == topic_key
+            for entry in related:  # importing an old sighting twice must not add a second copy
+                if (entry.get("observed_utc") == observed_utc and entry.get("kind") == kind
                         and entry.get("claim") == clean_claim and entry.get("provenance") == clean_prov):
                     return entry
         identity.append(observed_utc)
+    if applies_to:
+        identity.append(applies_to)
     digest = hashlib.sha256(json.dumps(identity).encode("utf-8")).hexdigest()[:16]
     memory_id = f"mem-{digest}"
     if any(e.get("memory_id") == memory_id for e in entries):
@@ -209,6 +230,8 @@ def _record_locked(
         "scope": scope,
         "status": "active",
         "evidence_kind": "remembered_evidence",
+        "basis": basis,
+        "applies_to": applies_to,
         "created_utc": now_dt.isoformat(timespec="seconds"),
         "expires_utc": expires_utc,
         "supersedes": supersedes,
@@ -330,6 +353,24 @@ def retrieve_memories(
         "possible_conflicts": possible_conflicts,
         "entries": matched,
     }
+
+
+def standing(
+    *, applies_to: str = "", scope: str = "research_public", memory_path: Path = DEFAULT_MEMORY_PATH, now: datetime | None = None,
+) -> list[dict[str, Any]]:
+    """Every current, unexpired claim about everywhere or about ``applies_to``, skills aside. For ``checked_memory.weigh``.
+
+    A correction also carries the claim it corrected, as ``corrected_claim``.
+    """
+    entries = _load_entries(memory_path)
+    claims = {e["memory_id"]: e["claim"] for e in entries}
+    now_dt = _utc_now(now)
+    return [
+        {**e, **({"corrected_claim": claims[e["supersedes"]]} if e.get("supersedes") in claims else {})} for e in entries
+        if e.get("scope") == scope and e.get("kind") != "skill" and e.get("status") in {"active", "conflicted"}
+        and e.get("applies_to", "") in {"", applies_to}
+        and (e.get("expires_utc") is None or _parse_iso(str(e["expires_utc"])) > now_dt)
+    ]
 
 
 def _verified_package_memory_record(

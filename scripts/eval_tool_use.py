@@ -17,12 +17,14 @@ import argparse
 import copy
 import json
 import re
+import tempfile
 import time
 from collections import Counter
 from pathlib import Path
 from typing import Any
 
 from solaceo_autonomous.campaign.bfcl import INCUMBENT, _ask, call_string
+from solaceo_autonomous.permissions import sandbox_gate
 from solaceo_autonomous.tool_agent import function_doc, run_request, said_completed
 from solaceo_autonomous.tool_reliability import Tool, ToolRunner
 
@@ -240,8 +242,10 @@ def main() -> None:
             if arm == "current":
                 completed, transcript = current(world, task["request"], ask)
             else:
-                result = run_request(task["request"], world.tools, ask, max_steps=MAX_STEPS,
-                                     runner=ToolRunner(world.tools, sleep=lambda s: None, seed=0))
+                with tempfile.TemporaryDirectory() as tmp:
+                    gate = sandbox_gate(Path(tmp) / "approvals.jsonl", world.tools)
+                    result = run_request(task["request"], world.tools, ask, max_steps=MAX_STEPS,
+                                         runner=ToolRunner(world.tools, sleep=lambda s: None, seed=0, gate=gate))
                 completed, transcript = result.completed, result.transcript
             rows.append({"arm": arm, "id": task["id"], "fault": task["fault"], **judge(task, world.state, completed),
                          "completed": completed, "seconds": round(time.time() - began, 1), "transcript": transcript})

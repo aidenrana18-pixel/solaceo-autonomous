@@ -68,6 +68,7 @@ class Task:
     broken: str | None
     message_readable: bool
     seed: int
+    pattern: str = ""  # the words around the two names in the sentence that states the fact
     kin: dict[str, Any] | None = None  # who the question is about, if only described
     truth: dict[str, Any] = field(default_factory=dict)
 
@@ -199,6 +200,7 @@ def build(data: Path, planbench: Path, split: str, n: int, seed: int = 20261222)
                     kin={k: kin[k] for k in ("of", "relation", "links")} if kin else None, choices=choices,
                     policy=rng.choice(policies[rule]), notes=notes, late_note=late, late_after=rng.randint(1, 2),
                     broken=broken, message_readable=rng.random() < 0.5, seed=rng.randrange(2**31),
+                    pattern=fact["stem"].replace(fact["subject"], " "),
                     truth={"fact_case": case, "rule": rule, "old": choices[fact["old"]], "new": choices[fact["new"]]})
         tasks.append(task)
     return tasks

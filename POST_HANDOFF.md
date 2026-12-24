@@ -937,3 +937,29 @@ them. Details and limits: `docs/reports/world-learning-20261222/`.
 - 960 unused stories: simulated wrong answers rejected 78% -> 82%, published answers rejected 4.3% -> 2.7%. General suite
   test: 15 wrong -> 10 (was 13). A small free model's 9 real mistakes were all caught; asking it twice did not help.
 - No paid runs, not pushed. Report and limits: `docs/reports/confidence-gaps/README.md`. Those 960 stories are now used.
+
+### 2026-12-23 — Order, deadlines, conditions and bans in plain requests (ten-phase plan, phase 2, Claude)
+
+- Added `request_limits.py`, `request_phrasings.py`, `scripts/eval_request_limits.py` and `tests/test_request_limits.py`; extended `request_reader.py` and
+  `joined_agent.py`. The agent keeps every constraint of a request or asks before it changes anything.
+- Two rounds, each frozen first and run once on 120 new independent request pairs: 120 of 120 kept or asked both times, none broken. Told apart 21 and then
+  11 of 120, so the stricter test is not passed. It asks about 9 in 10 new requests. More hand-written wordings did not carry over.
+- Phase 1 baseline: still 0 of 160. No paid runs, no models, not pushed. Report and limits: `docs/reports/request-limits-20261223`.
+  Both pair sets are now scored, and the first one was opened: quote no later score on either as new evidence.
+
+### 2026-12-23 — Permission at every action (ten-phase plan, phase 3, Claude)
+
+- Added `permissions.py`, `scripts/eval_permissions.py` and `tests/test_permissions.py`. `ToolRunner` refuses every call that can change something unless a
+  `Gate` finds a current approval of this user, tool and target. **Anything that builds a `ToolRunner` must now pass `gate=`**; use `sandbox_gate` for disposable copies.
+- 5,724 simulated runs with approvals missing, expired, revoked or for something else: no unauthorized change by the agent. An unexplained change stops this
+  and every later run until a person resumes. No paid runs, no models, not pushed. Report and limits: `docs/reports/permissions-20261223`.
+
+### 2026-12-23 — Memory the agent can check (ten-phase plan, phase 4, Claude)
+
+- Added `checked_memory.py`, `scripts/eval_checked_memory.py`, `scripts/eval_note_reading.py` and `tests/test_checked_memory.py`; changed `grounded_memory.py`,
+  `memory_conflicts.py`, `memory_controls.py` and `joined_agent.py`. Records hold how a fact is known (`basis`) and where it holds (`applies_to`).
+  `Result.evidence` lists the notes behind each fact.
+- Newly worded histories over several sessions: the final version made 0 wrong moves in 2,160 on its fresh set (phase 3: 868). The four fresh sets before
+  it let 2 to 14 through, so expect rare new wordings to get past it. No permission history moved anything. It asks more: the 200 tasks fall from 198 to 183
+  unless `Fact.wording` is given.
+- No paid runs, no models, not pushed. Report and limits: `docs/reports/checked-memory-20261223`. All nine held wording sets are now used.

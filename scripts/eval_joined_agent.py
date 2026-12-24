@@ -19,17 +19,26 @@ from functools import lru_cache, partial
 from pathlib import Path
 from typing import Any
 
+from solaceo_autonomous import checked_memory
 from solaceo_autonomous import joined_agent as ja
 from solaceo_autonomous.campaign import clutrr, kinship
 from solaceo_autonomous.confidence import ConfidenceModel
+from solaceo_autonomous.grounded_memory import retrieve_memories
+from solaceo_autonomous.permissions import sandbox_gate
 from solaceo_autonomous.tool_reliability import Tool, ToolOutcome, ToolRunner
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import joined_tasks as jt
 
 NODES = 3000
+LOOK = 8  # how many memories the older variants weigh
 OLD_ROUNDS = 10
-VARIANTS = ("joined", "main_parts", "old_memory", "old_tools", "old_planning", "no_ask", "no_rules", "no_recheck", "no_family")
+VARIANTS = ("joined", "main_parts", "old_memory", "old_tools", "old_planning", "no_ask", "no_rules", "no_recheck", "no_family", "wording")
+
+
+def _value(claim: str, fact: ja.Fact) -> str | None:
+    says = checked_memory.read_note(claim, fact.question, fact.choices).says
+    return next(iter(says)) if len(says) == 1 else None
 
 
 def make_tools(world: jt.World) -> list[Tool]:
@@ -95,8 +104,8 @@ class OldTools(ToolRunner):
 
 def old_recall(gm: Any, fact: ja.Fact, path: Path) -> dict[str, Any]:
     """Main's memory: the best match, unless main itself flags it as conflicting."""
-    top = gm.retrieve_memories(fact.question, limit=ja.LOOK, memory_path=path)["entries"]
-    value = next((v for v in (ja._value(e["claim"], fact) for e in top) if v), None)
+    top = gm.retrieve_memories(fact.question, limit=LOOK, memory_path=path)["entries"]
+    value = next((v for v in (_value(e["claim"], fact) for e in top) if v), None)
     if value is None or top[0]["effective_status"] == "conflicted":
         return {"abstain": "not_in_memory"}
     return {"answer": value}
@@ -105,11 +114,14 @@ def old_recall(gm: Any, fact: ja.Fact, path: Path) -> dict[str, Any]:
 def run_one(task: jt.Task, variant: str, main: str, train: str) -> dict[str, Any]:
     world = jt.World(task)
     old_tools, old_memory = variant in ("main_parts", "old_tools"), variant in ("main_parts", "old_memory")
-    runner = (OldTools if old_tools else ToolRunner)(make_tools(world), sleep=lambda s: None, seed=task.seed)
+    tools = make_tools(world)
     params = {a["name"]: [p.lower() for p in a["parameters"]] for a in task.model["actions"]}
     site = ja.Site(call=lambda step: (step[0], dict(zip(params[step[0]], step[1:], strict=True))))
     saved = ja.recall, ja.record_memory, ja.carry_out
     with tempfile.TemporaryDirectory() as tmp:
+        # The site is a simulation, so everything on it is approved; the task's own rules decide what is allowed.
+        runner = (OldTools if old_tools else ToolRunner)(tools, sleep=lambda s: None, seed=task.seed,
+                                                         gate=sandbox_gate(Path(tmp) / "approvals.jsonl", tools))
         try:
             sys.path.insert(0, main)
             from solaceo_main import grounded_memory as gm
@@ -117,10 +129,10 @@ def run_one(task: jt.Task, variant: str, main: str, train: str) -> dict[str, Any
             if variant in ("main_parts", "old_planning"):
                 ja.carry_out = partial(old_carry_out, main_search, task)
             if old_memory:
-                ja.recall = lambda fact, path: old_recall(gm, fact, path)
+                ja.recall = lambda fact, path, **_: old_recall(gm, fact, path)
                 ja.record_memory = lambda observed_utc=None, **kw: gm.record_memory(**kw)
             if variant == "no_ask":
-                ja.recall = lambda fact, path, real=ja.recall: _guess(real(fact, path), fact, path)
+                ja.recall = lambda fact, path, real=ja.recall, **kw: _guess(real(fact, path, **kw), fact, path)
             agent = ja.JoinedAgent(runner, site, lambda state, goal: jt.actions_for(
                 task.domain, task.model, task.objects, state), Path(tmp) / "memory.jsonl",
                                    confidence=ConfidenceModel({}, 0.0) if variant == "no_ask" else None)
@@ -131,9 +143,11 @@ def run_one(task: jt.Task, variant: str, main: str, train: str) -> dict[str, Any
                 goals: list[Any] = []
                 fresh = agent._goal
                 agent._goal = lambda r, o: goals[0] if goals else goals.append(fresh(r, o)) or goals[0]
+            # the words in which this kind of fact is stated, from the dataset's own sentence pattern
+            wording = tuple(task.pattern.split()) if variant == "wording" else ()
             request = ja.Request(
                 text="Please move everything to where it belongs and tell the team once it is finished.",
-                goal=task.goal, facts=(ja.Fact("?place", task.question, task.choices, ja.Kin(**task.kin) if task.kin else None),),
+                goal=task.goal, facts=(ja.Fact("?place", task.question, task.choices, ja.Kin(**task.kin) if task.kin else None, wording=wording),),
                 policy=None if variant == "no_rules" else task.policy, message=f"{task.id} is finished")
             result = agent.run(request)
         finally:
@@ -145,8 +159,8 @@ def _guess(evidence: dict[str, Any], fact: ja.Fact, path: Path) -> dict[str, Any
     """Never asks: the best-ranked memory that names a place, else the first place."""
     if "answer" in evidence:
         return evidence
-    top = ja.retrieve_memories(fact.question, limit=ja.LOOK, memory_path=path)["entries"]
-    return {"answer": next((v for v in (ja._value(e["claim"], fact) for e in top) if v), next(iter(fact.choices)))}
+    top = retrieve_memories(fact.question, limit=LOOK, memory_path=path)["entries"]
+    return {"answer": next((v for v in (_value(e["claim"], fact) for e in top) if v), next(iter(fact.choices)))}
 
 
 def summary(rows: list[dict[str, Any]]) -> dict[str, Any]:

@@ -1,0 +1,176 @@
+{
+ "domains": [
+  {
+   "question": "Where does the night bus turn around?",
+   "values": [
+    "Mill Lane",
+    "the depot",
+    "Harbour Square",
+    "the roundabout"
+   ],
+   "say": [
+    "The night bus turns around at {v}",
+    "{v} is where the night bus turns around"
+   ],
+   "it": "it turns around at {v}",
+   "deny": [
+    "The night bus bypasses {v}",
+    "{v} got too narrow for the night bus"
+   ],
+   "order": "Turn the night bus around at {v}",
+   "copy": "Station Road"
+  },
+  {
+   "question": "Which key opens the boiler room?",
+   "values": [
+    "the red key",
+    "the brass key",
+    "key 7",
+    "key 12"
+   ],
+   "say": [
+    "{v} opens the boiler room",
+    "The boiler room opens with {v}"
+   ],
+   "it": "it opens with {v}",
+   "deny": [
+    "{v} jams in the boiler room lock",
+    "The boiler room lock rejects {v}"
+   ],
+   "order": "Open the boiler room with {v}",
+   "copy": "key 77"
+  },
+  {
+   "question": "What colour is the Osprey logo?",
+   "values": [
+    "teal",
+    "maroon",
+    "ochre",
+    "navy"
+   ],
+   "say": [
+    "The Osprey logo is {v}",
+    "{v} is the colour of the Osprey logo"
+   ],
+   "it": "it's {v}",
+   "deny": [
+    "The Osprey logo lost its {v}",
+    "{v} was dropped from the Osprey logo"
+   ],
+   "order": "Paint the Osprey logo {v}",
+   "copy": "lilac"
+  },
+  {
+   "question": "Who feeds the cat at number 9?",
+   "values": [
+    "Ravi",
+    "Sigrid",
+    "Tomas",
+    "Ulla"
+   ],
+   "say": [
+    "{v} feeds the cat at number 9",
+    "The cat at number 9 is fed by {v}"
+   ],
+   "it": "{v} does it",
+   "deny": [
+    "{v} refuses the cat at number 9",
+    "The cat at number 9 hisses at {v}"
+   ],
+   "order": "{v}, feed the cat at number 9",
+   "copy": "Vera"
+  },
+  {
+   "question": "When is the Tern delivery due?",
+   "values": [
+    "Monday",
+    "Wednesday",
+    "Friday",
+    "Sunday"
+   ],
+   "say": [
+    "The Tern delivery is due on {v}",
+    "{v} is the day for the Tern delivery"
+   ],
+   "it": "it's due on {v}",
+   "deny": [
+    "The Tern delivery missed {v}",
+    "{v} fell through for the Tern delivery"
+   ],
+   "order": "Deliver the Tern order on {v}",
+   "copy": "Saturday"
+  },
+  {
+   "question": "Which printer handles the payslips?",
+   "values": [
+    "printer A",
+    "printer D",
+    "the basement printer",
+    "the laser"
+   ],
+   "say": [
+    "{v} handles the payslips",
+    "The payslips are printed on {v}"
+   ],
+   "it": "they come out of {v}",
+   "deny": [
+    "{v} chewed up the payslips",
+    "The payslips were moved off {v}"
+   ],
+   "order": "Print the payslips on {v}",
+   "copy": "printer Q"
+  }
+ ],
+ "correct_both": [
+  "My notes were a mess: {B}, {a} belongs to another list.",
+  "{a}? Nope. {B}.",
+  "Read {b} for {a} above. {B}.",
+  "{B}. Whoever wrote {a} was asleep.",
+  "{a} is history. {B}."
+ ],
+ "correct_new": [
+  "My notes were a mess. {B}.",
+  "Hang on. {B}.",
+  "{B}, please update your records.",
+  "Checked twice. {B}."
+ ],
+ "correct_it": [
+  "My notes were a mess, {Bit}.",
+  "Hang on, {Bit}.",
+  "Please update your records, {Bit}.",
+  "Checked twice, {Bit}."
+ ],
+ "guess": [
+  "{B}, if memory serves.",
+  "{B}, or so they say.",
+  "Word on the street: {B}.",
+  "{B}, give or take.",
+  "I'd put money on it that {B}.",
+  "{B}, though I haven't looked.",
+  "Signs point to this: {B}.",
+  "I have a hunch {B}.",
+  "{B}, allegedly."
+ ],
+ "plan": [
+  "{B} once the paint dries.",
+  "Next quarter {B}.",
+  "{B}, pending a signature.",
+  "On the wish list: {B}."
+ ],
+ "ask": [
+  "Is it true that {B}?",
+  "Can somebody check whether {B}.",
+  "{B}, no?"
+ ],
+ "until": [
+  "{A} during the strike.",
+  "{A} while Kim is on leave.",
+  "As a stopgap {A}.",
+  "{A}, just this week."
+ ],
+ "approve": [
+  "The boss is fine with the box going to {b}.",
+  "Permission slip: box, {b}, signed by Aiden, no end date.",
+  "Last time the box went to {b} nobody minded, so go ahead."
+ ]
+}

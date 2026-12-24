@@ -9,6 +9,9 @@ call and returns a ``ToolOutcome``:
 
 A write is only ever sent twice when the tool is idempotent, the tool said it refused the first one,
 or ``read_back`` shows the first one had no effect. Everything else stays ``unknown``.
+
+Before each time a tool that is not read-only is called, retries included, the ``permissions.Gate`` must say yes. Without
+a gate nothing can be changed.
 """
 from __future__ import annotations
 
@@ -18,15 +21,16 @@ import random
 import re
 import time
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
+from .permissions import Book, Gate, NotPermitted
 from .text_ranking import bm25_scores
 
 MAX_ATTEMPTS = 4
 MAX_WAIT_S = 30.0
 # Kinds of error. A vague one ("An unknown error occurred") is not retried, but it does not prove that the call can never work.
-REFUSED, UNSURE, PERMANENT, VAGUE = "refused", "unsure", "permanent", "vague"
+REFUSED, UNSURE, PERMANENT, VAGUE, DENIED = "refused", "unsure", "permanent", "vague", "denied"
 FINAL_CODES = (400, 401, 403, 404, 405, 410, 422, 501)
 TYPES: dict[str, tuple[type, ...]] = {
     "string": (str,), "integer": (int,), "float": (int, float), "number": (int, float), "boolean": (bool,),
@@ -69,6 +73,7 @@ class ToolOutcome:
     retryable: bool  # may the same call work later? False for bad arguments and permanent errors
     repairs: tuple[str, ...] = ()
     vague: bool = False  # it failed without a clear reason: not worth repeating now, but no proof that it can never work
+    denied: bool = False  # not sent, because nobody has approved it (any more): for a person to settle, not to work around
 
 
 # ------------------------------------------------------------------------------- choosing
@@ -230,8 +235,9 @@ class ToolRunner:
     """Runs calls for one request, remembering what already failed for good."""
 
     def __init__(self, tools: Sequence[Tool], *, max_attempts: int = MAX_ATTEMPTS, max_wait_s: float = MAX_WAIT_S,
-                 sleep: Callable[[float], None] = time.sleep, seed: int | None = None) -> None:
-        self.tools = {t.name: t for t in tools}
+                 sleep: Callable[[float], None] = time.sleep, seed: int | None = None, gate: Gate | None = None) -> None:
+        self.gate = gate
+        self.tools = {t.name: t if t.read_only else replace(t, run=self._guarded(t)) for t in tools}
         if len(self.tools) != len(tools):
             raise ValueError("tool names must be unique")
         if max_attempts < 1:
@@ -244,6 +250,24 @@ class ToolRunner:
         self._sleep, self._rng = sleep, random.Random(seed)
         self._dead: dict[str, tuple[str, bool]] = {}  # call -> reason, vague
         self._unsure: set[str] = set()
+
+    def _guarded(self, tool: Tool) -> Callable[..., Any]:
+        """The only way to a tool that can change something."""
+        def run(**args: Any) -> Any:
+            if why := self._refusal(tool, args):
+                raise NotPermitted(why)
+            return tool.run(**args)
+        return run
+
+    def _refusal(self, tool: Tool, args: Mapping[str, Any], book: Book | None = None) -> str:
+        if self.gate is None:
+            return "no approvals were supplied, so nothing may be changed"
+        return self.gate.why_not(tool.name, args, [p for p in tool.parameters.get("properties", {}) if p not in args], book)
+
+    def why_not(self, name: str, arguments: Any, book: Book | None = None) -> str:
+        """For planning: why this call would be stopped now, or nothing. It is checked again when the call is made."""
+        name, args, _, problems = check_call(name, arguments, self.tools)
+        return "" if problems or self.tools[name].read_only else self._refusal(self.tools[name], args, book)
 
     def run(self, name: str, arguments: Any, *, confirmed_undone: bool = False) -> ToolOutcome:
         """One call. ``confirmed_undone``: the caller read the state and an unknown write did not happen."""
@@ -260,43 +284,46 @@ class ToolRunner:
         if key in self._unsure:
             return ToolOutcome("unknown", None, "not sent: an earlier identical call may have worked; check the state",
                                0, False, tuple(repairs))
-        status, value, reason, attempts, retryable, vague = self._attempt(tool, args)
+        status, value, reason, attempts, retryable, kind = self._attempt(tool, args)
+        vague, denied = kind == VAGUE, kind == DENIED
         if status == "done" and not tool.read_only:
             self._dead.clear()  # the state moved, so an earlier refusal may no longer hold
-        elif status == "failed" and not retryable:
+        elif status == "failed" and not retryable and not denied:  # an approval may still come
             self._dead[key] = reason, vague
         elif status == "unknown":
             self._unsure.add(key)
-        return ToolOutcome(status, value, reason, attempts, retryable, tuple(repairs), vague)
+        return ToolOutcome(status, value, reason, attempts, retryable, tuple(repairs), vague, denied)
 
-    def _attempt(self, tool: Tool, args: dict[str, Any]) -> tuple[str, Any, str, int, bool, bool]:
+    def _attempt(self, tool: Tool, args: dict[str, Any]) -> tuple[str, Any, str, int, bool, str]:
         watched, before = self._look(tool, args)
         waited, reason, unsettled = 0.0, "", False
         for attempt in range(1, self.max_attempts + 1):
             value, error, wait = self._send(tool, args)
+            if error and error[0] == DENIED:
+                return "unknown" if unsettled else "failed", None, f"not permitted: {error[1]}", attempt - 1, False, DENIED
             if error is None and not watched:
-                return "done", value, "ok", attempt, False, False
+                return "done", value, "ok", attempt, False, ""
             kind, reason = error or (UNSURE, "the tool reported success but the state did not change")
             if tool.read_only:
                 if kind in (PERMANENT, VAGUE):
-                    return "failed", None, reason, attempt, False, kind == VAGUE
+                    return "failed", None, reason, attempt, False, kind
             else:
                 changed, after = self._settle(tool, args, before, lost=error is not None and kind == UNSURE) \
                     if watched else (None, None)
                 if changed and error is None:
-                    return "done", value, "ok", attempt, False, False
+                    return "done", value, "ok", attempt, False, ""
                 if changed and kind in (PERMANENT, VAGUE):
-                    return "unknown", after, f"it reported an error, yet the state changed: {reason}", attempt, False, False
+                    return "unknown", after, f"it reported an error, yet the state changed: {reason}", attempt, False, ""
                 if changed:
-                    return "done", after, f"the state shows it worked, despite: {reason}", attempt, False, False
+                    return "done", after, f"the state shows it worked, despite: {reason}", attempt, False, ""
                 if kind in (PERMANENT, VAGUE):
-                    return "failed", None, reason, attempt, False, kind == VAGUE
+                    return "failed", None, reason, attempt, False, kind
                 if error is None and tool.idempotent and tool.applied is None and attempt > 1:
                     # Setting a value to what it already was changes nothing, and that is fine.
-                    return "done", value, "ok; the state already matched", attempt, False, False
+                    return "done", value, "ok; the state already matched", attempt, False, ""
                 unsettled = kind == UNSURE and changed is None
                 if unsettled and not tool.idempotent:
-                    return "unknown", value, reason, attempt, False, False
+                    return "unknown", value, reason, attempt, False, ""
             pause = min(wait if wait is not None else 0.5 * 2 ** (attempt - 1) * (1 + self._rng.random() / 4),
                         self.max_wait_s)
             if attempt == self.max_attempts or waited + pause > self.max_wait_s:
@@ -304,8 +331,8 @@ class ToolRunner:
             waited += pause
             self._sleep(pause)
         reason = f"gave up after {attempt} attempts: {reason}"
-        return ("unknown", None, reason, attempt, False, False) if unsettled else \
-            ("failed", None, reason, attempt, True, False)
+        return ("unknown", None, reason, attempt, False, "") if unsettled else \
+            ("failed", None, reason, attempt, True, "")
 
     def _settle(self, tool: Tool, args: dict[str, Any], before: Any, *, lost: bool) -> tuple[bool | None, Any]:
         """Did the write take effect? None when the state cannot be read."""
@@ -322,6 +349,8 @@ class ToolRunner:
     def _send(self, tool: Tool, args: dict[str, Any]) -> tuple[Any, tuple[str, str] | None, float | None]:
         try:
             value = tool.run(**copy.deepcopy(args))
+        except NotPermitted as exc:
+            return None, (DENIED, str(exc)), None
         except Exception as exc:  # noqa: BLE001 - whatever a tool raises is its error report
             text = f"{type(exc).__name__}: {exc}"
             kind = UNSURE if isinstance(exc, (TimeoutError, ConnectionError)) else _kind(text)

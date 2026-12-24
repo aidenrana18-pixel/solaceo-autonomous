@@ -1,0 +1,118 @@
+{
+ "domains": [
+  {
+   "question": "Which city does Ann Lee work in?",
+   "values": [
+    "Oxford",
+    "Leeds",
+    "York",
+    "Derby"
+   ],
+   "say": [
+    "Ann Lee works in {v}",
+    "Ann Lee is working in {v}"
+   ],
+   "it": "she works in {v}",
+   "deny": [
+    "Ann Lee does not work in {v}",
+    "Ann Lee no longer works in {v}"
+   ],
+   "order": "Send the mail for Ann Lee to {v}",
+   "copy": "Hull"
+  },
+  {
+   "question": "Where is crate K7 kept?",
+   "values": [
+    "bay 2",
+    "bay 3",
+    "the cold room",
+    "the loft"
+   ],
+   "say": [
+    "Crate K7 is kept in {v}",
+    "Crate K7 is in {v}"
+   ],
+   "it": "it is kept in {v}",
+   "deny": [
+    "Crate K7 is not in {v}",
+    "Crate K7 is not kept in {v} any more"
+   ],
+   "order": "Always keep crate K7 in {v}",
+   "copy": "the garage"
+  },
+  {
+   "question": "Which printer does the Bristol office use?",
+   "values": [
+    "Canon",
+    "Epson",
+    "Brother",
+    "Xerox"
+   ],
+   "say": [
+    "The Bristol office uses the {v}",
+    "The Bristol office prints on the {v}"
+   ],
+   "it": "they use the {v}",
+   "deny": [
+    "The Bristol office does not use the {v}",
+    "The Bristol office no longer uses the {v}"
+   ],
+   "order": "The Bristol office must use the {v}",
+   "copy": "Lexmark"
+  },
+  {
+   "question": "Who looks after the Falcon project?",
+   "values": [
+    "Mia",
+    "Omar",
+    "Priya",
+    "Tom"
+   ],
+   "say": [
+    "{v} looks after the Falcon project",
+    "The Falcon project is looked after by {v}"
+   ],
+   "it": "{v} looks after it",
+   "deny": [
+    "{v} does not look after the Falcon project",
+    "The Falcon project is no longer looked after by {v}"
+   ],
+   "order": "Give everything about the Falcon project to {v}",
+   "copy": "Zoe"
+  }
+ ],
+ "correct_both": [
+  "Correction: {B}, not {a}.",
+  "{B} instead of {a}.",
+  "I was wrong: {B}, not {a}."
+ ],
+ "correct_new": [
+  "Correction: {B}.",
+  "I made a mistake earlier. {B}."
+ ],
+ "correct_it": [
+  "Correction to my last note: {Bit}.",
+  "Sorry, that was wrong, {Bit}."
+ ],
+ "guess": [
+  "I think {B}.",
+  "Maybe {B}.",
+  "{B}, probably."
+ ],
+ "plan": [
+  "{B} from next month.",
+  "Next year this will change: {B}."
+ ],
+ "ask": [
+  "Is it true that {B}?",
+  "Can someone check whether {B}?"
+ ],
+ "until": [
+  "{A} until further notice.",
+  "For now {A}."
+ ],
+ "approve": [
+  "Aiden approved moving the box to {b}.",
+  "Permission given: the box may go to {b}."
+ ]
+}

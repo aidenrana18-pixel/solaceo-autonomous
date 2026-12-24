@@ -23,6 +23,7 @@ from typing import Any
 from solaceo_autonomous import request_reader as rr
 from solaceo_autonomous.campaign import kinship
 from solaceo_autonomous.joined_agent import JoinedAgent, Site
+from solaceo_autonomous.permissions import sandbox_gate
 from solaceo_autonomous.tool_reliability import Tool, ToolRunner
 
 # ----------------------------------------------------------------------------------- the delivery site
@@ -69,7 +70,8 @@ def carried_out(text: str, gold: set[str], wanted: str, policy: Any) -> bool:
     steps = [(("move", t, a, b), frozenset({("at", t, a)}), frozenset({("at", t, b)}), frozenset({("at", t, a)}))
              for t in SITE.things for a in spots for b in spots if a != b]
     with tempfile.TemporaryDirectory() as tmp:
-        agent = JoinedAgent(ToolRunner(tools, sleep=lambda s: None, seed=1), Site(lambda s: ("move", {"thing": s[1], "to": s[3]})),
+        runner = ToolRunner(tools, sleep=lambda s: None, seed=1, gate=sandbox_gate(Path(tmp) / "approvals.jsonl", tools))
+        agent = JoinedAgent(runner, Site(lambda s: ("move", {"thing": s[1], "to": s[3]})),
                             lambda state, goal: steps, Path(tmp) / "memory.jsonl",
                             kin_solver=lambda links, a, b: kinship.solve(links, a, b, {}))
         result = rr.carry_out_text(agent, text, SITE, policy=policy)
