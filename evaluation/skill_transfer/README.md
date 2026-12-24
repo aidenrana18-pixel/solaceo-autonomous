@@ -62,3 +62,8 @@ If something is changed after a kept-back task was seen, later runs are labelled
     python learn.py skills software computer research
     python trial.py skills OUT round-1; python trial.py skills OUT round-2; python score.py OUT BUDGET
     python drill.py skills OUT
+
+## Seen after the test
+
+`round-2.computer.bash_options.0` prints the folder it runs in, so it cannot be solved in another place than where it was drawn: every arm asked. The result that has to come back in
+`round-1.computer.zsh_options.0` is empty. Both tasks stay in all counts. All tasks of both rounds are now used.

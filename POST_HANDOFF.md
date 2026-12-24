@@ -1013,3 +1013,11 @@ them. Details and limits: `docs/reports/world-learning-20261222/`.
   the rules to the joined agent, where every call still needs an approval.
 - Nine kept-back real tools: 268 of 270 goals (first run, before a one-line fix: 270), the existing planner 207 of 270 with the same calls, told the rules 90 of 90. Longer jobs: 174 of 180, 110 of 180, 90 of 90. Drill: 27 of 27 finished after a kill.
 - Small worlds, and each tool's connection is written by hand. The nine tools are now used. No paid runs, no models. Report: `docs/reports/tool-learning-20261224`.
+
+### 2026-12-24 — Transferring skills between the three tracks (ten-phase plan, phase 7, Claude)
+
+- Added `cause_finding.py`, `tests/test_cause_finding.py` and `evaluation/skill_transfer`. Solaceo learns in one track how to find which of many changes broke something, saves that as a skill in the skill library with
+  its conditions, and the planner uses it in another track.
+- 123 kept-back tasks with real programs, two rounds, 16 trials each: transfer shown in four of six directions (into computer operation and research), not shown into software (5 of 43 without, 11 and 10 with).
+  No task lost, no false "done".
+- One kind of problem only, and the three skills are nearly the same idea. The 123 tasks are now used. No paid runs, no models. Report: `docs/reports/skill-transfer-20261224`.
