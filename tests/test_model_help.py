@@ -177,9 +177,11 @@ def test_claims_without_evidence_are_not_done() -> None:
 
 
 def test_true_words_about_something_else_are_no_evidence() -> None:
-    record = [("open door to hall", "The door is now open."), ("focus on red cup", "You focus on the red cup."), ("move red cup to blue box", "You move the red cup to the blue box.")]
-    demands, names = helped_lab.parts("Your task is to find a cup. First, focus on the cup. Then, move it to the blue box."), ["blue box", "hall"]
-    assert demands == ["find a cup.", "focus on the cup.", "move it to the blue box."]
+    record = [("open door to hall", "The door is now open.", "kitchen"), ("focus on red cup", "You focus on the red cup.", "kitchen"),
+              ("move red cup to blue box", "You move the red cup to the blue box.", "hall")]
+    demands, names = helped_lab.parts("Your task is to find a cup. First, focus on the cup. Then, move it to the blue box in the hall. "
+                                      "Boxes are in the hall. The cup can be found in the kitchen."), ["blue box", "hall"]
+    assert demands == ["find a cup.", "focus on the cup.", "move it to the blue box in the hall."]
 
     def left(*quotes: str) -> int:
         return len(helped_lab._unshown(demands, [{"demand": i, "quote": q} for i, q in enumerate(quotes)], record, names))
@@ -187,6 +189,28 @@ def test_true_words_about_something_else_are_no_evidence() -> None:
     assert left("The door is now open", "You focus on the red cup", "You move the red cup to the blue box") == 0
     assert left("The door is now open", "The door is now open", "The door is now open") == 2
     assert left("The door is now open", "You focus on the red cup", "You focus on the red cup") == 1
+
+
+def test_of_several_cases_one_is_carried_out_and_the_others_are_ruled_out() -> None:
+    demands = helped_lab.parts("Measure the heat of the tin, which is located around the kitchen. If the tin is above 50 degrees, focus on the red box. "
+                               "If the tin is below 50 degrees, focus on the blue box.")
+    record = [("use thermometer on tin", "The tin measures 20 degrees.", "hall"), ("focus on blue box", "You focus on the blue box.", "hall")]
+    heat, blue = "The tin measures 20 degrees", "You focus on the blue box"
+
+    def left(*quotes: tuple[int, str]) -> int:
+        return len(helped_lab._unshown(demands, [{"demand": i, "quote": q} for i, q in quotes], record, ["tin", "red box", "blue box", "kitchen"]))
+
+    assert left((0, heat), (1, heat), (2, blue)) == 0
+    assert left((0, heat), (2, blue)) == 1  # nothing was said about the other case
+    assert left((0, heat), (1, heat), (2, heat)) == 2  # no case was carried out
+    assert left((0, heat), (1, blue)) == 2  # the wrong box
+
+
+def test_a_number_of_things_needs_as_many_answers() -> None:
+    record = [(f"focus on {s}", f"You focus on the {s}.", "hall") for s in ("wolf pup", "young wolf", "adult wolf")]
+    evidence = [{"demand": 0, "quote": told} for _, told, _ in record]
+    assert helped_lab._unshown(["focus on the 3 life stages of the wolf."], evidence[:2], record, []) != []
+    assert helped_lab._unshown(["focus on the 3 life stages of the wolf."], evidence, record, []) == []
 
 
 def test_a_final_step_needs_a_second_opinion() -> None:

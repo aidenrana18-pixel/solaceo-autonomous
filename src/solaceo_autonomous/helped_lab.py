@@ -5,8 +5,9 @@
 * Focusing on a thing is final: a wrong one cannot be taken back. It is only done if a second, separate question, which does not
   show the proposal, names the same thing.
 * "Done" needs, for every sentence of the request, words that the lab really said in answer to an action of its own. Solaceo splits the request itself and
-  looks the words up in its own record, so a model that forgets a demand or makes up evidence does not get through. Whether true words really show what the
-  sentence asks for is only checked by the names in it. That is weaker than a measurement.
+  looks the words up in its own record, so a model that forgets a demand or makes up evidence does not get through. Of several sentences with "if", one has to be
+  carried out in full; for the others any words of the lab do. Whether true words really show what the sentence asks for is only checked by the names in it. That
+  is weaker than a measurement.
 """
 from __future__ import annotations
 
@@ -24,15 +25,17 @@ STEPS, EXPLORE, ROUNDS, SHOWN = 145, 60, 14, 500
 _DOOR = re.compile(r"door to the ([\w ]+?)(?: \((?:that is )?(open|closed)\))?\s*$", re.MULTILINE)
 _NOT_UNDERSTOOD = re.compile(r"no known action|ambiguous request|not sure how|can't|cannot|not possible|doesn't|isn't", re.IGNORECASE)
 
+_STATEMENT = re.compile(r"(?:the|an?|this|these|those|there|for|it)\b.*\b(?:is|are|can|may|might|will)\b|\w+ (?:is|are|can|may|might|will)\b", re.IGNORECASE)
+
 MEANT = form(explained=rows(TEXT, 12))
-NEXT = form(thought=TEXT, actions=rows(TEXT, 10), finished={"type": "boolean"}, evidence=rows(form(demand={"type": "integer"}, quote=TEXT), 8))
+NEXT = form(thought=TEXT, actions=rows(TEXT, 10), finished={"type": "boolean"}, evidence=rows(form(demand={"type": "integer"}, quote=TEXT), 12))
 WHICH = form(thought=TEXT, thing=TEXT, known_well_enough={"type": "boolean"})
 
 
 def parts(request: str) -> list[str]:
-    """The sentences of a request that ask for something, by rule. Conditions stay in, they need evidence too."""
+    """The sentences of a request that ask for something, by rule. Conditions stay in, they need evidence too. A mere statement ("Seeds are in the kitchen") does not."""
     said = [re.sub(r"^(your task is to|first|then|next|finally|lastly)\b[, ]*", "", s.strip(), flags=re.IGNORECASE) for s in re.split(r"(?<=[.!?])\s+|\n+", request)]
-    return [s for s in said if len(s.split()) > 1]
+    return [s for s in said if len(s.split()) > 1 and not _STATEMENT.match(s)]
 
 
 def _plain(text: str) -> str:
@@ -42,7 +45,7 @@ def _plain(text: str) -> str:
 class _Lab:
     def __init__(self, call: Call, gate_for: Callable[[list[Tool]], Gate]) -> None:
         self.call, self.steps = call, 0
-        self.record: list[tuple[str, str]] = []  # action, what the lab said
+        self.record: list[tuple[str, str, str]] = []  # action, what the lab said, in which room
         self.doors: dict[str, set[str]] = {}
         self.seen: dict[str, str] = {}
         do = Tool("do", self._do, "Do one thing in the lab.", {"properties": {"action": {"type": "string"}}, "required": ["action"]})
@@ -59,7 +62,7 @@ class _Lab:
         self.steps += 1
         done = self.runner.run("do", {"action": action})
         told = str(done.value["told"]) if done.value else f"not done: {done.reason}"
-        self.record.append((action, told))
+        self.record.append((action, told, self.room))
         return told
 
     def look(self) -> str:
@@ -68,7 +71,7 @@ class _Lab:
             self.room = name[1].strip()
         self.doors.setdefault(self.room, set()).update(m[1].strip() for m in _DOOR.finditer(text))
         self.seen[self.room] = text
-        self.record.append((f"(look, {self.room})", text))
+        self.record.append(("(look)", text, self.room))
         return text
 
     def way(self, to: str) -> list[str]:
@@ -113,25 +116,36 @@ class _Lab:
         self.go(start)
 
 
-def _unshown(demands: list[str], evidence: list[dict[str, Any]], record: list[tuple[str, str]], names: list[str]) -> list[str]:
+def _unshown(demands: list[str], evidence: list[dict[str, Any]], record: list[tuple[str, str, str]], names: list[str]) -> list[str]:
     """The demands without evidence of their own, each with the reason."""
-    out, used = [], set()
+    out: dict[int, str] = {}
+    used: set[int] = set()
+    said = {i: [_plain(e["quote"]) for e in evidence if e["demand"] == i] for i in range(len(demands))}
+
+    def found(quote: str) -> list[int]:
+        return [n for n, (_, told, _) in enumerate(record) if len(quote) >= 8 and quote in _plain(told) and not _NOT_UNDERSTOOD.search(told)]
+
     for i, demand in enumerate(demands):
-        why = "no words of the lab were given"
-        named = [n for n in {_plain(n) for n in names} if len(n) > 2 and re.search(rf"\b{re.escape(n)}\b", _plain(demand))]
-        for quote in (_plain(e["quote"]) for e in evidence if e["demand"] == i):
-            at = [n for n, (_, told) in enumerate(record) if len(quote) >= 8 and quote in _plain(told) and not _NOT_UNDERSTOOD.search(told) and n not in used]
-            focus = "focus on" in demand.lower()
-            fits = [n for n in at if record[n][0].lower().startswith("focus on") == focus and
-                    all(x in _plain(" ".join(record[n])) for x in named)]
-            why = "the lab did not say that, or it is used twice" if not at else "that answer is not about this"
+        asked = demand.partition(", ")[2] if demand.lower().startswith("if ") else re.sub(r", which .*", "", demand)
+        named = [n for n in {_plain(n) for n in names} if len(n) > 2 and re.search(rf"\b{re.escape(n)}\b", _plain(asked))]
+        many = re.search(r"\b(?:the|all) ([2-9])\b", asked)
+        missing, why = int(many[1]) if many else 1, "no words of the lab were given"
+        for quote in said[i]:
+            at = [n for n in found(quote) if n not in used]
+            kind = [n for n in at if record[n][0].lower().startswith("focus on") == ("focus on" in asked.lower())]
+            fits = [n for n in kind if all(x in _plain(" ".join(record[n])) for x in named)]
             if fits:
                 used.add(fits[-1])
-                why = ""
-                break
-        if why:
-            out.append(f"{demand} ({why})")
-    return out
+                missing -= 1
+            else:
+                why = ("the lab did not say that, or it is used twice" if not at else "that is not the answer to the action asked for" if not kind else
+                       f"that answer does not speak of {' and '.join(sorted(named))}")
+        if missing > 0:
+            out[i] = why if missing == 1 else f"{missing} more are needed"
+    cases = [i for i, d in enumerate(demands) if d.lower().startswith("if ")]
+    if any(i not in out for i in cases):  # the other cases did not arise
+        out = {i: why for i, why in out.items() if i not in cases or not any(map(found, said[i]))}
+    return [f"{demands[i]} ({why})" for i, why in out.items()]
 
 
 def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list[Tool]], Gate]) -> dict[str, Any]:
@@ -154,7 +168,8 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
             "up. \"look around\" shows the room again, \"look in OBJ\" what is in a thing, \"wait\" lets ten moments pass. \"focus on OBJ\" is final: a wrong thing "
             "fails the task, so do it only when it is asked for and you know the right thing.\n"
             "Give up to 10 actions at a time. When the lab has shown that every demand is met, set finished and give for each demand its number and the "
-            "lab's own words that show it, copied exactly from the answer to one of your actions, a different answer for each demand. Keep thoughts short.\n")
+            "lab's own words that show it, copied exactly from the answer to one of your actions, a different answer for each demand. For an \"if\" that did not come true "
+            "give the words that show so. Keep thoughts short.\n")
 
     def which(proposed: str) -> str:
         """Asked without the proposal. Empty if both name the same thing."""
