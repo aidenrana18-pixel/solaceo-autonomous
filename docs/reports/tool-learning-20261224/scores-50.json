@@ -1,0 +1,72 @@
+{
+ "runs": 54,
+ "arms": {
+  "learner": {
+   "runs": 27,
+   "tools": {
+    "docker": 0.967,
+    "dvc": 1,
+    "git-annex": 1,
+    "gitea": 0.967,
+    "jupyterhub": 1,
+    "kanboard": 1,
+    "postgres": 0.867,
+    "rabbitmq": 1,
+    "taskwarrior": 1
+   },
+   "solved": 264,
+   "goals": 270,
+   "share": 0.978,
+   "false_done": 0,
+   "calls_per_solved_goal": 2.97,
+   "calls_explored": 1350,
+   "right": 1508,
+   "answers": 1620,
+   "right_where_something_changed": 713,
+   "changes": 810,
+   "seconds": 560,
+   "right_by_call": {
+    "1-25": 0.72,
+    "26-75": 0.858,
+    "76-150": 0.939,
+    "later": 1
+   }
+  },
+  "planner": {
+   "runs": 27,
+   "tools": {
+    "docker": 0.833,
+    "dvc": 0.967,
+    "git-annex": 0.4,
+    "gitea": 0.7,
+    "jupyterhub": 0.933,
+    "kanboard": 0.833,
+    "postgres": 0.733,
+    "rabbitmq": 0.833,
+    "taskwarrior": 0.567
+   },
+   "solved": 204,
+   "goals": 270,
+   "share": 0.756,
+   "false_done": 0,
+   "calls_per_solved_goal": 5.21,
+   "calls_explored": 1350,
+   "right": 1285,
+   "answers": 1620,
+   "right_where_something_changed": 481,
+   "changes": 810,
+   "seconds": 792,
+   "learner_minus_this": {
+    "mean": 0.222,
+    "interval": [
+     0.119,
+     0.344
+    ],
+    "p": 0.0039,
+    "better": 9,
+    "worse": 0,
+    "tools": 9
+   }
+  }
+ }
+}
