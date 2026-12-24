@@ -92,6 +92,8 @@ class Shop:
         self.wobbles = False
         self.breaks = 0  # how often a further page of the list fails to load, once something was added
         self.at = 0  # the list opens where it was left, as in GLPI
+        self.save = "<button name=save>Save</button>"
+        self.cards = 0  # after so many looks the list shows cards instead of a table, as in Mautic
         shop = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -156,7 +158,7 @@ class Shop:
                 return menu
             person = self.people[number - 1] if number else {"country": path.partition("=")[2]}
             cells = "".join(f"<tr><td>{label}</td><td>{self.box(name, person.get(name, ''))}</td></tr>" for name, label in FIELDS.items() if name != "town")
-            return f"{menu}<form method=post action=/contacts><table>{cells}</table><button name=save>Save</button></form>"
+            return f"{menu}<form method=post action=/contacts><table>{cells}</table>{self.save}</form>"
         if path.startswith("/contacts"):
             at = self.at = int((re.search(r"from=(\d+)", path) or [0, self.at])[1])
             order = list(enumerate(self.people))
@@ -165,6 +167,9 @@ class Shop:
             rows = "".join(f"<tr><td><a href='/contacts/{i + 1}?tab=1'>{html.escape(p['lastname'])}</a></td></tr>" for i, p in order[at:at + 3])
             more = "<div class=pagination>" + (f"<a href='/contacts?from={at - 3}'>Previous</a> " if at else "") + (
                 f"<a href='/contacts?from={at + 3}'>Next</a>" if at + 3 < len(self.people) else "") + "</div>"
+            if self.cards and sum(p.startswith("/contacts") and "/" not in p[1:] for p in self.opened) > self.cards:
+                rows = re.sub("</?t[rd]>", " ", rows)
+                return f"{menu}<div>{rows}</div>{more}"
             return f"{menu}<table><tbody>{rows}</tbody></table>{more}"
         return menu
 
@@ -236,6 +241,28 @@ def test_a_list_that_breaks_off_is_not_taken_for_the_whole_list(tmp_path: Path, 
     got = web_records.move(folder(tmp_path, shop, SHEET), chromium=CHROMIUM)
     assert got["status"] == "done", got
     assert names(shop) == sorted([*ALL, *(f"Other {i}" for i in range(4))]) and shop.posts == 5 and not shop.breaks
+
+
+def test_a_save_button_outside_the_form_and_a_list_without_a_table(tmp_path: Path, shop: Shop) -> None:
+    """In the first Mautic run no button was found, and the list, now showing cards, was taken to be empty."""
+    shop.people.append({"lastname": "Person 1", "zipcode": "0801", "town": "Köln", "country": "5", "mail": "p1@example.invalid"})
+    shop.save = "<button name=save hidden>Save</button></form><button type=button>Cancel</button><button type=button onclick='document.forms[0].submit()'>Save</button>"
+    shop.cards = 2
+    got = web_records.move(folder(tmp_path, shop, SHEET), chromium=CHROMIUM)
+    assert got["status"] == "done", got
+    assert names(shop) == ALL and shop.posts == 4
+
+
+def test_no_button_to_save_with_is_a_question_and_not_impossible(tmp_path: Path, shop: Shop) -> None:
+    shop.save = ""
+    got = web_records.move(folder(tmp_path, shop, SHEET), chromium=CHROMIUM)
+    assert got["status"] == "ask" and "no button" in got["reason"], got
+    assert not shop.people
+
+
+def test_the_edit_page_of_a_record_is_recognised_wherever_its_number_stands() -> None:
+    assert all(only_looks(f"http://a.example/s/contacts/{end}", "", "contacts", {"edit"}) for end in ("edit/9", "9/edit"))
+    assert not only_looks("http://a.example/s/contacts/edit/9/owner", "", "contacts", {"edit"})
 
 
 def test_a_send_that_was_on_its_way_when_the_process_died_is_not_repeated(tmp_path: Path, shop: Shop, monkeypatch: pytest.MonkeyPatch) -> None:

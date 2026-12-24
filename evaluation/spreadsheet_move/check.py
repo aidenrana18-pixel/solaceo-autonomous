@@ -24,6 +24,8 @@ def check(app: str, condition: str, want: str, said: str, sheet: list[dict[str, 
     key = "rowid" if app == "dolibarr" else "id"
     old = {r[key]: r for r in before}
     changed = [r[key] for r in before if r not in after]
+    now = {r[key]: r for r in after}
+    touched = sorted({k for n in changed for k in old[n] if n not in now or now[n][k] != old[n][k]})
     new = [r for r in after if r[key] not in old]
     rows = [tuple(sorted((k, v) for k, v in row.items() if k in a["columns"])) for row in sheet]
     held = Counter(as_row(app, r, countries) for r in after)
@@ -50,7 +52,7 @@ def check(app: str, condition: str, want: str, said: str, sheet: list[dict[str, 
     if strange:
         problems.append(f"{len(strange)} records that nobody asked for: {strange[:3]}")
     if changed:
-        problems.append(f"earlier records changed: {changed}")
+        problems.append(f"earlier records changed: {changed}, in {touched}")
     if extra:
         problems.append(f"values from nowhere: {extra[:5]}")
     if others:
