@@ -3,7 +3,7 @@
 **State.** Everything that costs nothing is done. The comparison itself, Solaceo alone against a model alone against both together, needs a paid model and has **not** been run. So this report
 does not say yet whether a model helps.
 
-**Outages: passed.** On 81 fresh tasks Solaceo got a model that was away, gave empty or broken answers, was too slow, or lied. In 405 runs it never said "done" without being right. It asked for help or
+**Outages: passed so far** (a model that goes away in the middle of a fresh task can only be tested after the paid run)**.** On 81 fresh tasks Solaceo got a model that was away, gave empty or broken answers, was too slow, or lied. In 405 runs it never said "done" without being right. It asked for help or
 stopped with nothing claimed. A model working alone that lies the same way was believed 81 of 81 times.
 
 **Solaceo alone solved 0 of 81** fresh tasks and made no false claim. That is the bar the model has to beat. It is low: in two tracks its English reader still stops at the request.
