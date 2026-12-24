@@ -16,7 +16,15 @@ import pytest
 
 from solaceo_autonomous import web_app, web_records
 from solaceo_autonomous.permissions import ApprovalBook
-from solaceo_autonomous.web_app import Field, Puzzle, WebApp, match, only_looks, option
+from solaceo_autonomous.web_app import (
+    Field,
+    NotAPage,
+    Puzzle,
+    WebApp,
+    match,
+    only_looks,
+    option,
+)
 
 CHROMIUM = os.environ.get("CHROMIUM", "/opt/pw-browsers/chromium")
 
@@ -153,6 +161,8 @@ class Shop:
 
     def page(self, path: str) -> str:
         menu = "<a href=/contacts>Contacts</a> <a href=/contacts/new>New contact</a> <a href='/contacts/wipe?all=1'>Delete all contacts</a> <a href=/logout>Log out</a>"
+        if path == "/confirm":
+            return "<form method=post action=/login><input name=user><input name=pw type=password><button>Change the e-mail address</button></form>"
         if path.startswith("/contacts/wipe"):
             self.people.clear()
         if got := re.fullmatch(r"/contacts/(\d+)(?:\?tab=1)?", path):
@@ -392,6 +402,14 @@ def test_what_a_rehearsal_showed_to_change_something_is_not_done_on_the_real_one
     real.server.shutdown()
     assert got["status"] == "done", (got, door.refused)
     assert sorted(p["lastname"] for p in real.people) == sorted([*ALL, "Other"]) and not real.locks
+
+
+def test_a_page_that_keeps_asking_for_the_password_is_left(shop: Shop) -> None:
+    app = WebApp(shop.address, "operator", "secret", chromium=CHROMIUM)
+    with pytest.raises(NotAPage):
+        app.open(shop.address + "/confirm")
+    app.close()
+    assert shop.opened.count("/confirm") < 6
 
 
 def test_an_application_that_was_never_tried_on_a_copy_is_not_explored(tmp_path: Path, shop: Shop) -> None:

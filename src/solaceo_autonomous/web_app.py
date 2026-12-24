@@ -283,7 +283,7 @@ class WebApp:
 
         if self.page is None:
             self.start()
-        until = time.monotonic() + OUTAGE_S
+        until, signed = time.monotonic() + OUTAGE_S, 0
         while True:
             self.changed.clear()
             self.barred = ""
@@ -295,6 +295,8 @@ class WebApp:
                     self._quiet()
                     if not self._asks_who():
                         return
+                    if (signed := signed + 1) > 2:  # a page for something else that has a password box; it must not get the password again and again
+                        raise NotAPage(url)
                     signed_in = self._sign_in()
                     if self.barred:
                         raise Puzzle(f"I am not allowed to sign in: {self.barred}")
