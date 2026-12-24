@@ -5,7 +5,8 @@ Nothing here knows a particular application. ``WebApp.learn`` follows the links 
 * the form for a new record, by comparing its labels with the columns that have to go in;
 * the page that lists the records, and how a record's own page or form with its values is reached from there.
 
-It only follows links that do not sound like a change ("delete", "log out"). Sending the form is a separate step, ``add``.
+Some applications change something when a link is only opened. So it follows a link only if nothing in its words sounds like a
+change (``only_looks``). That is a precaution, not a proof: try an application that nobody knows on a copy first. Sending the form is a separate step, ``add``.
 A column without a field, or with several that fit equally well, is a ``Puzzle``: a question for a person, not a guess.
 
 Needs Playwright and Chromium, which are not dependencies of the package. No model.
@@ -24,8 +25,13 @@ MAX_PAGES = 60  # pages opened while looking around
 OUTAGE_S = 90.0  # how long an application that does not answer is given to come back, for reading only
 CHANGES = re.compile(r"\breport|delet|remov|destroy|log.?out|sign.?out|disabl|enabl|clone|copy|duplicat|merge|reset|export|import|download|print|"
                      r"pdf|csv|switch|impersonat|cancel|archiv|restor|approv|validat|clos|lock|send|mailto:|javascript:|\bhelp\b|docs?\b", re.IGNORECASE)
-EDIT = re.compile(r"edit|modif|update|change", re.IGNORECASE)
-NEW = re.compile(r"\b(?:new|create|add)\b", re.IGNORECASE)
+EDIT = {"edit", "modify", "update", "change"}
+NEW = {"new", "create", "add"}
+# Some applications change things when a link is only opened. These words are never followed ...
+DOES = set("""accept apply assign book bookmark check clear complete convert favorite favourite finish generate grant hide install invite join leave
+    link mark move pay pin post publish reject release rename reopen reorder resend revoke run save set share star start stop subscribe sync toggle transfer
+    trigger unlink unsubscribe upgrade upload vote""".split())  # noqa: SIM905
+LOOKS = {"list", "view", "show", "display", "search", "browse", "index", "main", *NEW}  # ... and an "action=" has to be one of these
 # Words for the same thing. The first of each line names it. This list is written by hand and is all the tool knows of the world.
 SAME = [line.split("|") for line in (
     "surname|last name|lastname|family name", "given name|first name|firstname|forename|christian name",
@@ -45,6 +51,10 @@ class Puzzle(Exception):
 
 class NotAPage(Exception):
     """The address gives a file, not a page."""
+
+
+class BrokenOff(Exception):
+    """A list could not be read to its end."""
 
 
 @dataclass(frozen=True)
@@ -86,7 +96,7 @@ def meaning(text: str, kind: str = "") -> str:
 def match(columns: Sequence[str], fields: Sequence[Field], kind: str = "") -> tuple[dict[str, str], dict[str, str]]:
     """Column -> field name, and column -> what stands in the way."""
     said = {f.name: {meaning(part, kind) for label in f.labels for part in (label, *re.split(r"[/(),]", label)) if plain(part)} for f in fields}
-    called = {f.name: meaning(re.sub(r"[\[\]]", " ", f.name), kind) for f in fields}
+    called = {f.name: meaning((re.findall(r"\[(\w+)\]", f.name) or [f.name])[-1], kind) for f in fields}
     words = {f.name: {plain(label) for label in f.labels} for f in fields}
     found: dict[str, str] = {}
     trouble: dict[str, str] = {}
@@ -124,6 +134,29 @@ def option(field: Field, value: str) -> str:
     raise Puzzle(f'"{field.labels[0] if field.labels else field.name}" has no choice "{value}"')
 
 
+def only_looks(url: str, text: str, kind: str, verbs: set[str] = NEW) -> bool:
+    """Is it safe to open this link while looking around? As far as its words tell: "customer/create" opens a form, but
+    "customer/9/create-team" and "add-widget/customers" may do what they say."""
+    parts = urlsplit(url)
+    if CHANGES.search(parts.path + "?" + parts.query + " " + text) or DOES & set(plain(text).split()[:1]):
+        return False
+    one = plain(kind).removesuffix("s")
+    path = [re.sub(r"\.\w+$", "", p) for p in parts.path.split("/") if p]
+    asked = [(k, v) for k, _, v in (q.partition("=") for q in parts.query.split("&")) if k.lower() in ("action", "do", "op", "cmd", "act", "mode")]
+    if any(plain(v).split()[:1] and plain(v).split()[0] not in LOOKS | verbs for _, v in asked):
+        return False
+    for i, part in enumerate([*path, *(v for _, v in asked)]):
+        words = {w.removesuffix("s") for w in plain(part.replace(".", " ")).split()}
+        if words & DOES or (words & (NEW | EDIT) and (not words & verbs or i < len(path) - 1 or words - verbs - {one, "form", "page"})):
+            return False
+    return True
+
+
+def _of_a_record(url: str) -> bool:
+    parts = urlsplit(url)
+    return any(p.isdigit() for p in parts.path.split("/")) or bool(re.search(r"(?:^|&)\w*id(?:%5B%5D|\[\])?=\d", parts.query))
+
+
 def _numbers(url: str) -> list[str]:
     return re.findall(r"\d+", url[url.index(urlsplit(url).netloc) + len(urlsplit(url).netloc):])
 
@@ -144,7 +177,7 @@ def _chosen(field: Field, value: str) -> str:
 
 _FORMS = """() => [...document.forms].map((form, index) => ({index, method: form.method, fields: [...form.elements].filter(e =>
   e.name && !['hidden','submit','button','image','reset','file','password'].includes(e.type) && !e.disabled &&
-  (e.tagName === 'SELECT' || e.getClientRects().length)).map(e => {
+  (e.tagName === 'SELECT' || e.getClientRects().length || e.closest('[class*=collapse],[class*=accordion],[role=tabpanel]'))).map(e => {
     const text = n => n ? n.innerText || n.textContent || '' : '';
     const own = [...(e.labels || [])].map(text);
     const cell = e.closest('td'), row = e.closest('tr');
@@ -164,8 +197,10 @@ _TURN = """back => { const word = back ? 'prev(ious)?' : 'next', sign = back ? /
       e.getClientRects().length && !e.closest('.disabled') && !e.disabled && e.getAttribute('aria-disabled') !== 'true'; };
   const all = [...document.querySelectorAll('[class*=pagination] a, [class*=pagination] button, [class*=pager] a, nav a, a[rel=next], a[rel=prev]')].filter(ok);
   if (!all.length) return false; all[0].setAttribute('data-go-on', '1'); return true; }"""
-_NEW_BUTTONS = """() => { const all = [...document.querySelectorAll('button[type=button]')].filter(e => e.getClientRects().length && !e.disabled &&
-    /\\b(new|create|add)\\b/i.test([e.innerText, e.title, e.getAttribute('aria-label'), e.dataset.originalTitle].join(' '))).slice(0, 3);
+_NEW_BUTTONS = """one => { const plain = new Set(['new', 'create', 'add', 'a', 'an', 'record', 'entry', 'item', one, one + 's']);
+  const all = [...document.querySelectorAll('button[type=button]')].filter(e => { const words = [e.innerText, e.title, e.getAttribute('aria-label'),
+      e.dataset.originalTitle].join(' ').toLowerCase().split(/[^a-z]+/).filter(Boolean);
+    return e.getClientRects().length && !e.disabled && words.some(w => ['new', 'create', 'add'].includes(w)) && words.every(w => plain.has(w)); }).slice(0, 3);
   all.forEach((e, i) => e.setAttribute('data-new', i)); return all.length; }"""
 _FILL = """([index, name, value]) => { const e = document.forms[index].elements[name]; e.value = value;
   for (const t of ['input', 'change']) e.dispatchEvent(new Event(t, {bubbles: true}));
@@ -185,6 +220,7 @@ class WebApp:
         self.address, self.user, self.password, self.reply_s = address, user, password, reply_s
         self.chromium = chromium
         self.words: dict[str, set[str]] = {}  # column -> the values the sheet uses in it
+        self.kind = ""
         self._known: set[str] = set()  # numbers of all records seen so far
         self._links: dict[str, str] = {}
         self.page: Any = None
@@ -271,7 +307,10 @@ class WebApp:
 
     # -- finding the way
     def learn(self, columns: Sequence[str], kind: str) -> Learned:
-        one = plain(kind).removesuffix("s")
+        self.kind, one = kind, plain(kind).removesuffix("s")
+
+        def new(link: Mapping[str, Any]) -> bool:
+            return bool(NEW & set(plain(link["text"] + " " + urlsplit(link["url"]).path + " " + urlsplit(link["url"]).query).split()))
 
         def about(link: Mapping[str, Any]) -> int:
             return (one in plain(link["text"])) + (one in plain(urlsplit(link["url"]).path + " " + urlsplit(link["url"]).query))
@@ -281,7 +320,7 @@ class WebApp:
         todo: dict[str, dict[str, Any]] = {self.address: {"url": self.address, "text": "", "depth": 0}}
         best: tuple[tuple[int, int], str, dict[str, str], dict[str, str]] | None = None
         while todo and len(seen) < MAX_PAGES:
-            link = min(todo.values(), key=lambda a: (-about(a) - (about(a) > 0 and bool(NEW.search(a["text"] + " " + a["url"]))), a["depth"]))
+            link = min(todo.values(), key=lambda a: (-about(a) - (about(a) > 0 and new(a)), a["depth"]))
             del todo[link["url"]]
             seen[link["url"]] = link
             try:
@@ -296,13 +335,15 @@ class WebApp:
                     best = score, link["url"], found, trouble
             for a in self.links():
                 shape = re.sub(r"\d+", "#", a["url"].removeprefix(self.address))
-                if a["url"] not in seen and a["url"] not in todo and not CHANGES.search(a["url"] + " " + a["text"]) and (
-                        "#" not in shape or shapes.setdefault(shape, a["url"]) == a["url"]):  # one record's page is like the next one's
+                if a["url"] not in seen and a["url"] not in todo and only_looks(a["url"], a["text"], kind) and not _of_a_record(a["url"]) and (
+                        "#" not in shape or shapes.setdefault(shape, a["url"]) == a["url"]):
                     todo[a["url"]] = {**a, "depth": link["depth"] + 1}
             if best and not best[3] and best[0][1]:
                 break
+            if best and best[0][1] and not any(map(about, todo.values())):
+                break  # the form is known, and nothing left has to do with these records
             if about(link):
-                for url in self._buttons():
+                for url in self._buttons(one):
                     if url not in seen:
                         todo[url] = {"url": url, "text": "new", "depth": link["depth"] + 1}
         if best is None:
@@ -310,7 +351,7 @@ class WebApp:
         if best[3]:
             raise Puzzle(f"the best form I found is {best[1]}, but " + "; ".join(f'"{c}": {why}' for c, why in best[3].items()))
         out = Learned(best[1], best[2], "")
-        pages = [a for a in [*seen.values(), *todo.values()] if about(a) and not NEW.search(a["text"] + " " + a["url"]) and a["url"] != best[1]
+        pages = [a for a in [*seen.values(), *todo.values()] if about(a) and not new(a) and a["url"] != best[1]
                  and not a.get("inTable")]
         most = -1
         for a in sorted(pages, key=lambda a: (-about(a), len(a["url"])))[:8]:
@@ -327,17 +368,17 @@ class WebApp:
             raise Puzzle(f"I found the form for new {kind}, but no page that lists them")
         return out
 
-    def _buttons(self) -> list[str]:
+    def _buttons(self, one: str) -> list[str]:
         """Where the buttons that say "new" lead. Only plain buttons outside forms: they cannot send one."""
         start, out = self.page.url, []
-        for i in range(self.page.evaluate(_NEW_BUTTONS)):
+        for i in range(self.page.evaluate(_NEW_BUTTONS, one)):
             self.page.click(f"[data-new='{i}']")
             time.sleep(0.5)
             self._quiet()
             if urldefrag(self.page.url)[0] != urldefrag(start)[0]:
                 out.append(self.page.url)
                 self.open(start)
-                self.page.evaluate(_NEW_BUTTONS)
+                self.page.evaluate(_NEW_BUTTONS, one)
         return out
 
     def _records(self, shape: str = "") -> tuple[str, dict[str, str]]:
@@ -360,7 +401,17 @@ class WebApp:
         return shape, {n: url for n, (_, url) in sorted(whole[shape].items(), key=lambda x: x[1][0])}
 
     def ids(self, learned: Learned) -> list[str]:
-        """The numbers of all records, through every page of the list."""
+        """The numbers of all records, through every page of the list. Half a list is not a list: it would show things as missing."""
+        until = time.monotonic() + OUTAGE_S
+        while True:
+            try:
+                return self._ids(learned)
+            except BrokenOff as why:
+                if time.monotonic() > until:
+                    raise ConnectionError(f"the list of records broke off: {why}") from None
+                time.sleep(1.0)
+
+    def _ids(self, learned: Learned) -> list[str]:
         self.open(learned.listing)
         turned: list[set[str]] = []
         while (now := set(self._records(learned.link)[1])) not in turned and self._turn(back=True):
@@ -370,6 +421,8 @@ class WebApp:
         while True:
             shape, here = self._records(learned.link)
             learned.link = learned.link or shape
+            if pages and not here:
+                raise BrokenOff("a page of it stayed empty")
             if set(here) in pages or not here:
                 break
             pages.append(set(here))
@@ -402,10 +455,32 @@ class WebApp:
         """Go to the next page of a list. False: there is none."""
         if not self.page.evaluate(_TURN, back):
             return False
-        self.page.click("[data-go-on]")
-        time.sleep(0.2)
-        self.page.wait_for_load_state("domcontentloaded")
-        self._quiet()
+        from playwright.sync_api import Error
+
+        failed: list[str] = []
+
+        def note(answer: Any) -> None:
+            if answer.status >= 400 and answer.request.resource_type in ("document", "xhr", "fetch"):
+                failed.append(f"status {answer.status}")
+
+        def lost(request: Any) -> None:
+            if request.resource_type in ("document", "xhr", "fetch") and "ERR_ABORTED" not in (request.failure or ""):
+                failed.append(str(request.failure))
+
+        self.page.on("response", note)
+        self.page.on("requestfailed", lost)
+        try:
+            self.page.click("[data-go-on]")
+            time.sleep(0.2)
+            self.page.wait_for_load_state("domcontentloaded")
+            self._quiet()
+        except Error as exc:
+            failed.append(str(exc).splitlines()[0])
+        finally:
+            self.page.remove_listener("response", note)
+            self.page.remove_listener("requestfailed", lost)
+        if failed or not self.page.url.startswith("http"):
+            raise BrokenOff("; ".join(failed) or "the page did not load")
         return True
 
     def values(self, learned: Learned, number: str) -> dict[str, str]:
@@ -432,7 +507,7 @@ class WebApp:
     def _find_values(self, learned: Learned, number: str) -> bool:
         def ways() -> list[str]:
             mine = [a for a in self.links() if number in _numbers(a["url"])
-                    and EDIT.search(a["url"] + " " + a["text"]) and not CHANGES.search(a["url"])]
+                    and EDIT & set(plain(a["url"] + " " + a["text"]).split()) and only_looks(a["url"], "", self.kind, EDIT)]
             return [a["url"] for a in mine]
 
         tries = ways()

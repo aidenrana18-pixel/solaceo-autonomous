@@ -16,7 +16,7 @@ import pytest
 
 from solaceo_autonomous import web_app, web_records
 from solaceo_autonomous.permissions import ApprovalBook
-from solaceo_autonomous.web_app import Field, Puzzle, WebApp, match, option
+from solaceo_autonomous.web_app import Field, Puzzle, WebApp, match, only_looks, option
 
 CHROMIUM = os.environ.get("CHROMIUM", "/opt/pw-browsers/chromium")
 
@@ -46,6 +46,16 @@ def test_the_same_word_beats_another_word_for_it() -> None:
 def test_a_general_phone_field_is_used_only_when_nothing_closer_exists() -> None:
     assert match(["Office phone"], [box("p", "Phone")])[0] == {"Office phone": "p"}
     assert match(["Phone", "Office phone"], [box("p", "Phone")])[0] == {"Phone": "p"}
+
+
+@pytest.mark.parametrize(("url", "text", "safe"), [
+    ("/customer/create", "Create", True), ("/contact/card.php?leftmenu=contacts&action=create", "New Contact", True), ("/front/contact.form.php", "Add", True),
+    ("/customers", "Customers", True), ("/contact/list.php?mainmenu=companies", "List", True),
+    # the first two changed something in Kimai when they were only opened
+    ("/en/admin/customer/9/create_team", "", False), ("/en/dashboard/add-widget/TotalsCustomer", "Customers", False),
+    ("/customer/list?action=archive_all", "All", False), ("/customer/start", "Timer", False), ("/customer/1/edit", "Edit", False), ("/logout", "", False)])
+def test_only_links_that_do_not_sound_like_a_change_are_followed(url: str, text: str, safe: bool) -> None:
+    assert only_looks("http://a.example" + url, text, "contacts" if "contact" in url else "customers") is safe
 
 
 def test_choices_of_a_drop_down() -> None:
@@ -80,6 +90,7 @@ class Shop:
         self.opened: list[str] = []
         self.token = "0123456789abcdef0123"  # belongs to one sign-in, as in Dolibarr
         self.wobbles = False
+        self.breaks = 0  # how often a further page of the list fails to load, once something was added
         self.at = 0  # the list opens where it was left, as in GLPI
         shop = self
 
@@ -89,6 +100,10 @@ class Shop:
 
             def do_GET(self) -> None:
                 shop.opened.append(self.path)
+                if "from=" in self.path and shop.posts and shop.breaks:
+                    shop.breaks -= 1
+                    self.close_connection = True
+                    return
                 self.reply(shop.page(self.path) if "in=1" in (self.headers.get("Cookie") or "") else
                            '<form method=post action=/login><input name=user><input name=pw type=password><button>Go</button></form>')
 
@@ -212,6 +227,15 @@ def test_a_record_that_the_list_leaves_out_is_still_found(tmp_path: Path, shop: 
     got = web_records.move(folder(tmp_path, shop, SHEET), chromium=CHROMIUM)
     assert got["status"] == "done", got
     assert names(shop) == ALL
+
+
+def test_a_list_that_breaks_off_is_not_taken_for_the_whole_list(tmp_path: Path, shop: Shop) -> None:
+    """In the GLPI trial this made a second copy: the application restarted between two pages of its list."""
+    shop.people += [{"lastname": f"Other {i}", "zipcode": f"9{i}", "town": "Cork", "country": "7", "mail": f"o{i}@example.invalid"} for i in range(4)]
+    shop.breaks = 5
+    got = web_records.move(folder(tmp_path, shop, SHEET), chromium=CHROMIUM)
+    assert got["status"] == "done", got
+    assert names(shop) == sorted([*ALL, *(f"Other {i}" for i in range(4))]) and shop.posts == 5 and not shop.breaks
 
 
 def test_a_send_that_was_on_its_way_when_the_process_died_is_not_repeated(tmp_path: Path, shop: Shop, monkeypatch: pytest.MonkeyPatch) -> None:

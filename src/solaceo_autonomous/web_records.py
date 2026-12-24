@@ -124,13 +124,20 @@ class Mover:
         return {"facts": facts + [["other_record", n] for n in self.seen if n not in known]}
 
     def add_record(self, address: str, record: dict[str, str]) -> dict[str, Any]:
+        there = len(self.copies(record))
         try:
-            return self.app.add(self.learned, record)
-        except TimeoutError:
-            self.waiting.append((record, len(self.copies(record)), time.monotonic() + SETTLE_S))
-            raise
+            got = self.app.add(self.learned, record)
         except Puzzle as why:
             return {"error": str(why), "retryable": False}
+        except TimeoutError:
+            self.waiting.append((record, there, time.monotonic() + SETTLE_S))
+            raise
+        if "error" not in got:
+            self.waiting.append((record, there, time.monotonic() + SETTLE_S))
+            self.settle()
+            if len(self.copies(record)) <= there:  # sending it again could make a second one that shows up later
+                return {"error": "the application took the record, but its list does not show it", "retryable": False}
+        return got
 
     def tools(self) -> list[Tool]:
         record = {"record": {"type": "object"}}
