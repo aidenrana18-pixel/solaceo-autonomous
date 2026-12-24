@@ -1,0 +1,175 @@
+"""The bug-fixing track on a tiny real project: real git, real pytest, in a folder instead of a container."""
+from __future__ import annotations
+
+import json
+import subprocess
+from pathlib import Path
+from textwrap import dedent
+from typing import Any
+
+import pytest
+
+from solaceo_autonomous import bug_fixing, repair_bench
+from solaceo_autonomous.joined_agent import JoinedAgent, Result
+from solaceo_autonomous.journal import Journal
+from solaceo_autonomous.permissions import sandbox_gate
+from solaceo_autonomous.repair_ideas import Error, ideas, other_conditions
+from solaceo_autonomous.tool_reliability import ToolRunner
+
+SHELF = '''
+class Box:
+    def __init__(self):
+        self.label = "none"
+
+
+class OpenBox(Box):
+    def __init__(self):
+        self.lid = None
+
+
+def number(text):
+    value = None
+    if text:
+        value = int(text)
+    if value is None:
+        return ""
+    return value
+
+
+def first(rows):
+    for row in rows:
+        value = number(row)
+        if value:
+            return value
+
+
+def biggest(items):
+    return sorted(items)[-1]
+'''
+TESTS = '''
+from shelf import Box, biggest, first
+
+
+def test_first():
+    assert [first(["1"]), first(["22"]), first(["-3", "4"]), first(["7"])] == [1, 22, -3, 7]
+
+
+def test_rest():
+    assert biggest([1, 3]) == 3 and Box().label == "none"
+'''
+
+
+class Project:
+    def __init__(self, folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.folder, self.root, self.told = folder, folder / "project", []
+        monkeypatch.setattr(bug_fixing, "BENCH", str(folder / "work"))
+        (self.root / "shelf").mkdir(parents=True)
+        (self.root / "tests").mkdir()
+        (self.root / "shelf/__init__.py").write_text(SHELF)
+        (self.root / "tests/test_shelf.py").write_text(TESTS)
+        self.git("init", "-q", "-b", "main")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "start")
+        subprocess.run(["git", "clone", "-q", "--bare", str(self.root), str(folder / "remote.git")], check=True, capture_output=True)
+        self.git("remote", "add", "origin", str(folder / "remote.git"))
+
+    def git(self, *args: str) -> str:
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=self.root, check=True, capture_output=True,
+                              text=True).stdout
+
+    def shell(self, command: str) -> tuple[int, str]:
+        got = subprocess.run(["bash", "-c", command], capture_output=True, text=True, check=False)
+        return got.returncode, got.stdout + got.stderr
+
+    def run(self, report: str, fresh: bool = True) -> Result:
+        if fresh:
+            bug_fixing.set_up(self.shell, str(self.root), report)
+
+        def send(text: str) -> dict[str, Any]:
+            self.told.append(text)
+            return {"ok": True}
+
+        tools = bug_fixing.tools(self.shell, str(self.root), send, lambda: list(self.told))
+        gate = sandbox_gate(self.folder / f"approvals-{fresh}.jsonl", tools)
+        with Journal(self.folder / "journal.jsonl") as journal:
+            agent = JoinedAgent(ToolRunner(tools, sleep=lambda s: None, seed=1, gate=gate, journal=journal), bug_fixing.site(str(self.root)),
+                                bug_fixing.actions, self.folder / "memory.jsonl")
+            return agent.run(bug_fixing.request(report, "The fix is ready."))
+
+
+@pytest.fixture
+def project(tmp_path, monkeypatch):
+    return Project(tmp_path, monkeypatch)
+
+
+MISSING = "OpenBox has no label.\n\n    AttributeError: 'OpenBox' object has no attribute 'label'\n"
+
+
+def test_a_bug_is_reproduced_fixed_checked_and_saved_once_but_not_published(project):
+    before = project.git("ls-remote", "origin")
+    out = project.run(MISSING)
+    assert out.status == "done", out
+    assert [s[0] for s in out.steps] == ["reproduce_bug", "find_fix", "apply_fix", "check_fix", "save_fix"]
+    assert 'self.label = "none"' in project.git("show", "HEAD") and project.told == ["The fix is ready."]
+    assert project.git("ls-remote", "origin") == before and project.git("rev-list", "--count", "HEAD") == "2\n"
+    assert project.run(MISSING, fresh=False).status == "done"
+    assert project.git("rev-list", "--count", "HEAD") == "2\n" and project.told == ["The fix is ready."]
+
+
+def test_a_change_that_only_silences_the_error_is_not_enough(project):
+    """Keeping None for "x" stops the crash, but then ``first`` gives nothing back, which it never does in the tests."""
+    out = project.run('Text crashes:\n\n```python\nshelf.first(["x"])\n```\n\nValueError: invalid literal')
+    fix = json.loads((project.folder / "work/fix.json").read_text())
+    assert out.status == "done" and fix["worked"][0]["gives_nothing"] and "value is not None" in fix["diff"]
+
+
+@pytest.mark.parametrize(("report", "why"), [
+    ("It is slow on big shelves.", "no program I can run"),
+    ("```\nshelf.first(['5'])\n```\ngives a ValueError", "no error"),
+    ("```\nshelf.biggest(None)\n```\nTraceback (most recent call last):\nTypeError: a\n\nand also\n\nTraceback (most recent call last):\nValueError: b\n",
+     "2 different errors"),
+    ("```\nassert shelf.biggest([2, 9]) == 2\n```\nAssertionError", "no idea of mine holds"),
+])
+def test_it_asks_and_changes_nothing_when_it_cannot(project, report, why):
+    out = project.run(report)
+    assert out.status == "ask" and why in " ".join(out.trace), out
+    assert project.git("status", "--porcelain") == "" and project.git("rev-list", "--count", "HEAD") == "1\n" and not project.told
+
+
+def test_somebody_elses_change_is_noticed(project):
+    bug_fixing.set_up(project.shell, str(project.root), MISSING)
+    (project.root / "shelf/__init__.py").write_text(SHELF + "\nX = 1\n")
+    work = project.folder / "work"
+    facts = json.loads(project.shell(f"python {work}/repair_bench.py state {project.root}")[1])["facts"]
+    assert [f[:2] for f in facts] == [["changed", "project"]]
+    (work / "fix.json").write_text('{"diff": "x"}')
+    assert "other changes" in project.shell(f"python {work}/repair_bench.py apply {project.root}")[1]
+
+
+def fixes(source: str, line: int, kind: str, message: str = "") -> list[str]:
+    return [i.source for i in ideas(Error(kind, message, (("a.py", line),)), {"a.py": dedent(source)})]
+
+
+@pytest.mark.parametrize(("source", "line", "kind", "message", "expected"), [
+    ("def f(a):\n    b = a[0]\n    c = b + 1\n", 2, "IndexError", "", "    if a:\n        b = a[0]\n        c = b + 1\n"),
+    ("def f(a):\n    for x in a:\n        y = x[0]\n", 3, "IndexError", "", "        if not x:\n            continue\n"),
+    ("def f(a):\n    return a.b\n", 2, "AttributeError", "'NoneType' object has no attribute 'b'", "    if a is None:\n        return None\n"),
+    ("def f(a):\n    if a.b:\n        pass\n", 2, "AttributeError", "'NoneType' object has no attribute 'b'", "if a is not None and (a.b):"),
+    ("def f(a):\n    return a['é'] + a['k']\n", 2, "KeyError", "'k'", "a['é'] + a.get('k')"),
+    ("def f(a):\n    return g(a, k=1, j=2)\n", 2, "TypeError", "g() got an unexpected keyword argument 'k'", "g(a, j=2)"),
+    ("def f(a):\n    return 'x' + a\n", 2, "TypeError", 'can only concatenate str (not "int") to str', "'x' + str(a)"),
+    ("def f(a):\n    if a > 1:\n        g(a)\n", 3, "ValueError", "", "if a >= 1:"),
+    ("def f(a):\n    g(a)\n", 2, "ValueError", "", "    try:\n        g(a)\n    except ValueError:\n        pass\n"),
+])
+def test_ideas(source, line, kind, message, expected):
+    assert any(expected in s for s in fixes(source, line, kind, message))
+
+
+def test_other_conditions_and_broken_files():
+    assert any("if a is not None:" in i.source for i in other_conditions("a.py", 3, "def f(a):\n    if a:\n        return a\n"))
+    assert other_conditions("a.py", 1, "x = 1\n") == [] and ideas(Error("X", "", ()), {"a.py": "def"}) == []
+
+
+def test_errors_that_led_to_each_other_are_one_problem():
+    chain = "Traceback (most recent call last):\nKeyError: 1\n\nDuring handling of the above exception, another\n\nTraceback (most recent call last):\nValueError: b\n"
+    assert repair_bench._reported(chain) == {"ValueError b"}
