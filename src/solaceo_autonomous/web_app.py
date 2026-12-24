@@ -500,6 +500,8 @@ class WebApp:
             self.page.on("dialog", lambda dialog: dialog.dismiss())
             raise TimeoutError(f"no reply within {self.reply_s:g} s ({type(exc).__name__})") from None
         said, again = "", False
+        # A form that comes back with what was typed was refused. An empty one may be there for the next record.
+        kept = {learned.fields[c]: v for c, v in record.items() if v and c in learned.fields}
         try:  # the mark goes away with the page that sent the form; a page that sends in the background keeps it
             self.page.wait_for_function("() => !document.querySelector('[data-save]') && document.readyState !== 'loading'", timeout=3_000)
         except Error:
@@ -508,7 +510,7 @@ class WebApp:
             try:
                 self._quiet()
                 said = self.page.evaluate(_ERRORS)
-                again = self._shows(learned)
+                again = any(f.name in kept and f.value == kept[f.name] for _, _, form in self.forms() for f in form)
                 break
             except Error:
                 time.sleep(0.3)
