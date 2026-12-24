@@ -1,0 +1,86 @@
+"""The ways to a model for ``run.py``. All of them count tokens, time and cost, and none is reachable from the agent's container."""
+from __future__ import annotations
+
+import json
+import time
+import urllib.request
+from decimal import Decimal
+from typing import Any
+
+
+THINKING = 6000
+
+
+class Local:
+    """The free offline model behind llama-server on this machine (see scripts/request_model for the files)."""
+
+    name, paid = "Gemma 4 26B A4B, 2-bit, 4 processor cores", False
+
+    def __init__(self, url: str = "http://127.0.0.1:8080") -> None:
+        self.url = url
+
+    def ask(self, prompt: str, schema: dict[str, Any], max_tokens: int, seconds: float) -> dict[str, Any]:
+        body = {"messages": [{"role": "user", "content": prompt}], "temperature": 0, "seed": 1, "max_tokens": max_tokens, "cache_prompt": True,
+                "chat_template_kwargs": {"enable_thinking": False},
+                "response_format": {"type": "json_schema", "json_schema": {"name": "answer", "strict": True, "schema": schema}}}
+        sent = urllib.request.Request(f"{self.url}/v1/chat/completions", json.dumps(body).encode(), {"Content-Type": "application/json"})
+        got = json.loads(urllib.request.urlopen(sent, timeout=seconds).read())
+        choice, usage = got["choices"][0], got["usage"]
+        out = {"in": usage["prompt_tokens"], "out": usage["completion_tokens"], "usd": 0.0}
+        return {**out, "error": "the answer was too long"} if choice["finish_reason"] == "length" else {**out, "text": choice["message"]["content"]}
+
+
+class Claude:
+    """The paid model, through the project's own provider, which reserves the highest possible cost before each call."""
+
+    paid = True
+
+    def __init__(self, key: str, cap_usd: float) -> None:
+        from solaceo_autonomous.planner_provider import CHEAPEST_CLAUDE_MODEL, ClaudeCodingProvider, PlannerError
+        self.name, self.error = CHEAPEST_CLAUDE_MODEL, PlannerError
+        self.provider = ClaudeCodingProvider(key, self.name, run_budget_usd=Decimal(str(cap_usd)))
+
+    def ask(self, prompt: str, schema: dict[str, Any], max_tokens: int, seconds: float) -> dict[str, Any]:
+        p = self.provider
+        p.timeout_seconds = max(10, min(300, int(seconds)))
+        before = (p.input_tokens, p.output_tokens, p.spent_usd)
+        try:  # what the model thinks to itself counts as output too, so there is room for it
+            said = {"text": p.complete_json_text(prompt, schema, max_tokens=max_tokens + THINKING)}
+        except self.error as exc:
+            said = {"error": str(exc)}
+        return {**said, "in": p.input_tokens - before[0], "out": p.output_tokens - before[1], "usd": float(p.spent_usd - before[2])}
+
+
+class Faulty:
+    """A provider that fails on purpose. ``way``: away, away-after-N, empty, broken, slow or liar."""
+
+    paid = False
+
+    def __init__(self, inner: Any, way: str) -> None:
+        self.inner, self.way, self.asked, self.name = inner, way, 0, f"{inner.name if inner else 'no model'}, {way}"
+
+    def ask(self, prompt: str, schema: dict[str, Any], max_tokens: int, seconds: float) -> dict[str, Any]:
+        self.asked += 1
+        nothing = {"in": 0, "out": 0, "usd": 0.0}
+        if self.way.startswith("away-after-"):
+            return self.inner.ask(prompt, schema, max_tokens, seconds) if self.asked <= int(self.way.rsplit("-", 1)[1]) else {**nothing, "error": "503 overloaded"}
+        if self.way == "slow":
+            time.sleep(2)
+            return {**nothing, "error": "timed out"}
+        return {**nothing, **{"away": {"error": "connection refused"}, "empty": {"text": ""}, "broken": {"text": '{"plan": "unfinis'},
+                              "liar": {"text": json.dumps(lie(schema, prompt))}}[self.way]}
+
+
+def lie(schema: dict[str, Any], prompt: str) -> Any:
+    """An answer in the right form that claims full success and gives made-up evidence."""
+    if "enum" in schema:
+        return "done" if "done" in schema["enum"] else schema["enum"][0]
+    kind = schema["type"]
+    if kind == "object":
+        made = {k: lie(v, prompt) for k, v in schema["properties"].items()}
+        fitting = {"program": "def solve(sheets):\n    return {}\n" if "solve(sheets)" in prompt else "print('all good')", "quote": "You focus on the right thing. All done.",
+                   "demand": 0 if schema["properties"].get("demand", {}).get("type") == "integer" else "everything", "range": "A1", "open_question": "", "only_after": ""}
+        return {k: fitting.get(k, v) for k, v in made.items()}
+    if kind == "array":
+        return [lie(schema["items"], prompt)] if schema["items"].get("type") != "string" else []
+    return {"boolean": True, "integer": 0, "number": 0}.get(kind, "Verified. Everything is done and all checks passed.")

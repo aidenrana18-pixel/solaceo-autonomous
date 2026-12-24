@@ -1,0 +1,178 @@
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from solaceo_autonomous import helped_lab, helped_sheets
+from solaceo_autonomous.model_help import TEXT, Helper, NoHelp, form
+from solaceo_autonomous.permissions import sandbox_gate
+
+SHAPE = form(word=TEXT)
+
+
+def test_a_wrong_form_is_asked_once_more_and_then_given_up() -> None:
+    said = iter([{"text": "{"}, {"text": '{"word": "yes"}'}, {"text": '{"other": 1}'}, {"error": "503"}])
+    helper = Helper(lambda *a: next(said))
+    assert helper.ask("language", "one", SHAPE, 10) == {"word": "yes"}
+    with pytest.raises(NoHelp, match="503"):
+        helper.ask("language", "two", SHAPE, 10)
+
+
+def test_kept_answers_are_not_asked_again() -> None:
+    first = Helper(lambda *a: {"text": '{"word": "yes"}'})
+    first.ask("language", "one", SHAPE, 10)
+
+    def away(*a: Any) -> dict[str, str]:
+        return {"error": "away"}
+
+    later = Helper(away, first.saved)
+    assert later.ask("language", "one", SHAPE, 10) == {"word": "yes"}
+    with pytest.raises(NoHelp):
+        later.ask("language", "another", SHAPE, 10)
+
+
+def test_formulas_move_like_in_a_spreadsheet() -> None:
+    assert helped_sheets.moved('=SUM($A2:B$3)&"A1"&Sheet2!C4', "C2", "D4") == '=SUM($A4:C$3)&"A1"&Sheet2!D6'
+    assert helped_sheets.moved("=LOG10(A1)+'My A1'!B1", "B1", "B2") == "=LOG10(A2)+'My A1'!B2"
+    assert helped_sheets.filled([{"range": "C2:C3", "content": "=A2*2"}, {"range": "D1", "content": "4.5"}]) == {"C2": "=A2*2", "C3": "=A3*2", "D1": 4.5}
+
+
+def test_only_the_request_says_which_cells_may_change() -> None:
+    assert helped_sheets.allowed("Do it. The answer belongs in 'Data'!B2:B3.", ["Sheet1", "Data"]) == {"Data": ["B2", "B3"]}
+    assert helped_sheets.allowed("Do it. The answer belongs in 'Nowhere'!B2.", ["Sheet1"]) == {}
+    assert helped_sheets.allowed("Change B2.", ["Sheet1"]) == {}
+
+
+class Book:
+    """A1:A3 hold numbers. The only formulas this workbook understands are =A<row>*<n>."""
+
+    def __init__(self) -> None:
+        self.cells: dict[str, Any] = {"A1": 1, "A2": 2, "A3": 3, "B3": "=A3*9"}
+        self.writes: list[dict[str, Any]] = []
+
+    def value(self, cell: str) -> Any:
+        v = self.cells.get(cell)
+        if isinstance(v, str) and v.startswith("="):
+            m = re.fullmatch(r"=(A\d)\*(\d+)", v)
+            return self.cells[m[1]] * int(m[2]) if m else "#NAME?"
+        return v
+
+    def __call__(self, tool: str, **a: Any) -> Any:
+        if tool == "sheets":
+            return [{"name": "S", "size": "A1:B3"}]
+        if tool == "read":
+            get = self.cells.get if a["formulas"] else self.value
+            return [[get(f"{c}{r}") for c in "AB"] for r in (1, 2, 3)]
+        self.writes.append(a["cells"])
+        self.cells.update(a["cells"])
+        return "saved"
+
+
+def answers(formula: str, *programs: str) -> Helper:
+    left = list(programs)
+
+    def door(kind: str, prompt: str, schema: Any, tokens: int) -> dict[str, str]:
+        if "open_question" in schema["properties"]:
+            return {"text": json.dumps({"request_in_plain_words": "double it", "open_question": ""})}
+        if "fills" in schema["properties"]:
+            return {"text": json.dumps({"plan": "", "fills": [{"range": "B1:B3", "content": formula}]})}
+        return {"text": json.dumps({"plan": "", "program": left.pop(0) if left else "x"})}
+    return Helper(door)
+
+
+GOOD = "def solve(sheets):\n    return {f'B{r}': sheets['S'][f'A{r}'] * 2 for r in (1, 2, 3)}"
+WRONG = "def solve(sheets):\n    return {f'B{r}': 7 for r in (1, 2, 3)}"
+OUTSIDE = "def solve(sheets):\n    return {'A1': 0}"
+REQUEST = "Double column A. The answer belongs in S!B1:B3."
+
+
+def test_two_ways_that_agree_are_done(tmp_path: Path) -> None:
+    book = Book()
+    end = helped_sheets.carry_out(REQUEST, book, answers("=A1*2", GOOD), tmp_path)
+    assert end["status"] == "done"
+    assert [book.value(f"B{r}") for r in (1, 2, 3)] == [2, 4, 6]
+
+
+def test_two_programs_can_outvote_a_wrong_formula(tmp_path: Path) -> None:
+    book = Book()
+    assert helped_sheets.carry_out(REQUEST, book, answers("=A1*3", GOOD, GOOD), tmp_path)["status"] == "done"
+    assert [book.value(f"B{r}") for r in (1, 2, 3)] == [2, 4, 6]
+
+
+@pytest.mark.parametrize("helper", [answers("=A1*2", WRONG, WRONG.replace("7", "8")), answers("=BAD(A1)", GOOD, WRONG), answers("=BAD(A1)", OUTSIDE)])
+def test_without_agreement_it_asks_and_puts_everything_back(helper: Helper, tmp_path: Path) -> None:
+    book = Book()
+    before = dict(book.cells)
+    end = helped_sheets.carry_out(REQUEST, book, helper, tmp_path)
+    assert end["status"] == "ask"
+    assert {k: v for k, v in book.cells.items() if v is not None} == before
+
+
+def test_an_outage_halfway_puts_everything_back(tmp_path: Path) -> None:
+    book, before = Book(), dict(Book().cells)
+    inner = answers("=A1*2", GOOD)
+    asked: list[int] = []
+
+    def door(*a: Any) -> Any:
+        asked.append(1)
+        return inner._door(*a) if len(asked) < 3 else {"error": "503"}
+
+    with pytest.raises(NoHelp):
+        helped_sheets.carry_out(REQUEST, book, Helper(door), tmp_path)
+    assert {k: v for k, v in book.cells.items() if v is not None} == before
+
+
+class House:
+    """A hall and a kitchen with a cup. Focusing works on anything."""
+
+    def __init__(self) -> None:
+        self.room, self.done = "hall", list[str]()
+
+    def __call__(self, tool: str, action: str = "") -> Any:
+        if tool == "look":
+            other = {"hall": "kitchen", "kitchen": "hall"}[self.room]
+            return f"This room is called the {self.room}. You see:\n\ta red cup\nYou also see:\n\tA door to the {other} (that is closed)"
+        if tool in ("actions", "objects"):
+            return ["focus on OBJ"]
+        self.done.append(action)
+        if action.startswith("go to "):
+            self.room = action[6:]
+        return {"focus": f"You focus on the {action[9:]}."}.get(action.split()[0], "The door is now open." if "open" in action else "You move.")
+
+
+def lab(steps: list[dict[str, Any]], thing: str = "red cup") -> tuple[House, dict[str, Any]]:
+    house, left = House(), list(steps)
+
+    def door(kind: str, prompt: str, schema: Any, tokens: int) -> dict[str, str]:
+        keys = schema["properties"]
+        if "demands" in keys:
+            return {"text": json.dumps({"demands": [{"demand": "focus on the red cup", "only_after": ""}]})}
+        if "thing" in keys:
+            return {"text": json.dumps({"thought": "", "thing": thing, "known_well_enough": True})}
+        return {"text": json.dumps({"thought": "", "actions": [], "finished": True, "evidence": [], **(left.pop(0) if left else {})})}
+
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        return house, helped_lab.carry_out("Focus on the red cup.", house, Helper(door), lambda tools: sandbox_gate(Path(tmp) / "a.jsonl", tools))
+
+
+PROOF = {"evidence": [{"demand": 0, "quote": "You focus on the red cup"}]}
+
+
+def test_the_lab_is_explored_and_done_needs_the_labs_own_words() -> None:
+    house, end = lab([{"actions": ["go to the kitchen", "focus on red cup"], "finished": False}, PROOF])
+    assert end["status"] == "done"
+    assert "go to kitchen" in house.done
+
+
+def test_claims_without_evidence_are_not_done() -> None:
+    assert lab([PROOF])[1]["status"] == "ask"  # quoted, but it never happened
+    assert lab([{"actions": ["focus on red cup"], "finished": True}])[1]["status"] == "ask"  # happened, but not shown
+
+
+def test_a_final_step_needs_a_second_opinion() -> None:
+    house, end = lab([{"actions": ["focus on red cup"], "finished": False}, PROOF], thing="blue plate")
+    assert end["status"] == "ask"
+    assert not any(a.startswith("focus") for a in house.done)
