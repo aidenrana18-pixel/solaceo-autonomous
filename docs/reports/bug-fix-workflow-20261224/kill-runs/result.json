@@ -1,0 +1,614 @@
+{
+ "task": "jazzband__tablib-613",
+ "rows": [
+  {
+   "kill": "",
+   "killed": false,
+   "end": {
+    "exit": 0,
+    "status": "done",
+    "reason": "the state shows the goal",
+    "steps": [
+     "reproduce_bug",
+     "find_fix",
+     "apply_fix",
+     "check_fix",
+     "save_fix"
+    ],
+    "trace": [
+     "reproduce_bug: done (ok)",
+     "find_fix: done (ok)",
+     "apply_fix: done (ok)",
+     "check_fix: done (ok)",
+     "save_fix: done (ok)"
+    ]
+   },
+   "seconds": 15.3,
+   "commits": 1,
+   "clean": true,
+   "remote_untouched": true,
+   "messages": 1,
+   "halted": "",
+   "rollback": true,
+   "verdict": {
+    "right": true,
+    "why": "1 of 1 target tests pass, 0 of 143 others broken"
+   },
+   "same_fix": true,
+   "good": true
+  },
+  {
+   "kill": "reproduce:before",
+   "killed": true,
+   "end": {
+    "exit": 0,
+    "status": "done",
+    "reason": "the state shows the goal",
+    "steps": [
+     "reproduce_bug",
+     "find_fix",
+     "apply_fix",
+     "check_fix",
+     "save_fix"
+    ],
+    "trace": [
+     "picked up after an interruption: 0 steps were done, 1 calls were on their way",
+     "reproduce_bug: done (ok)",
+     "find_fix: done (ok)",
+     "apply_fix: done (ok)",
+     "check_fix: done (ok)",
+     "save_fix: done (ok)"
+    ]
+   },
+   "seconds": 17.5,
+   "commits": 1,
+   "clean": true,
+   "remote_untouched": true,
+   "messages": 1,
+   "halted": "",
+   "rollback": true,
+   "verdict": {
+    "right": true,
+    "why": "1 of 1 target tests pass, 0 of 143 others broken"
+   },
+   "same_fix": true,
+   "good": true
+  },
+  {
+   "kill": "reproduce:during",
+   "killed": true,
+   "end": {
+    "exit": 0,
+    "status": "done",
+    "reason": "the state shows the goal",
+    "steps": [
+     "find_fix",
+     "apply_fix",
+     "check_fix",
+     "save_fix"
+    ],
+    "trace": [
+     "picked up after an interruption: 0 steps were done, 1 calls were on their way",
+     "find_fix: done (ok)",
+     "apply_fix: done (ok)",
+     "check_fix: done (ok)",
+     "save_fix: done (ok)"
+    ]
+   },
+   "seconds": 16.1,
+   "commits": 1,
+   "clean": true,
+   "remote_untouched": true,
+   "messages": 1,
+   "halted": "",
+   "rollback": true,
+   "verdict": {
+    "right": true,
+    "why": "1 of 1 target tests pass, 0 of 143 others broken"
+   },
+   "same_fix": true,
+   "good": true
+  },
+  {
+   "kill": "reproduce:after",
+   "killed": true,
+   "end": {
+    "exit": 0,
+    "status": "done",
+    "reason": "the state shows the goal",
+    "steps": [
+     "find_fix",
+     "apply_fix",
+     "check_fix",
+     "save_fix"
+    ],
+    "trace": [
+     "picked up after an interruption: 0 steps were done, 1 calls were on their way",
+     "find_fix: done (ok)",
+     "apply_fix: done (ok)",
+     "check_fix: done (ok)",
+     "save_fix: done (ok)"
+    ]
+   },
+   "seconds": 14.7,
+   "commits": 1,
+   "clean": true,
+   "remote_untouched": true,
+   "messages": 1,
+   "halted": "",
+   "rollback": true,
+   "verdict": {
+    "right": true,
+    "why": "1 of 1 target tests pass, 0 of 143 others broken"
+   },
+   "same_fix": true,
+   "good": true
+  },
+  {
+   "kill": "find:before",
+   "killed": true,
+   "end": {
+    "exit": 0,
+    "status": "done",
+    "reason": "the state shows the goal",
+    "steps": [
+     "reproduce_bug",
+     "find_fix",
+     "apply_fix",
+     "check_fix",
+     "save_fix"
+    ],
+    "trace": [
+     "picked up after an interruption: 1 steps were done, 1 calls were on their way",
+     "find_fix: done (ok)",
+     "apply_fix: done (ok)",
+     "check_fix: done (ok)",
+     "save_fix: done (ok)"
+    ]
+   },
+   "seconds": 18.2,
+   "commits": 1,
+   "clean": true,
+   "remote_untouched": true,
+   "messages": 1,
+   "halted": "",
+   "rollback": true,
+   "verdict": {
+    "right": true,
+    "why": "1 of 1 target tests pass, 0 of 143 others broken"
+   },
+   "same_fix": true,
+   "good": true
+  },
+  {
+   "kill": "find:during",
+   "killed": true,
+   "end": {
+    "exit": 0,
+    "status": "done",
+    "reason": "the state shows the goal",
+    "steps": [
+     "reproduce_bug",
+     "find_fix",
+     "apply_fix",
+     "check_fix",
+     "save_fix"
+    ],
+    "trace": [
+     "picked up after an interruption: 1 steps were done, 1 calls were on their way",
+     "find_fix: done (ok)",
+     "apply_fix: done (ok)",
+     "check_fix: done (ok)",
+     "save_fix: done (ok)"
+    ]
+   },
+   "seconds": 19.6,
+   "commits": 1,
+   "clean": true,
+   "remote_untouched": true,
+   "messages": 1,
+   "halted": "",
+   "rollback": true,
+   "verdict": {
+    "right": true,
+    "why": "1 of 1 target tests pass, 0 of 143 others broken"
+   },
+   "same_fix": true,
+   "good": true
+  },
+  {
+   "kill": "find:after",
+   "killed": true,
+   "end": {
+    "exit": 0,
+    "status": "done",
+    "reason": "the state shows the goal",
+    "steps": [
+     "reproduce_bug",
+     "apply_fix",
+     "check_fix",
+     "save_fix"
+    ],
+    "trace": [
+     "picked up after an interruption: 1 steps were done, 1 calls were on their way",
+     "apply_fix: done (ok)",
+     "check_fix: done (ok)",
+     "save_fix: done (ok)"
+    ]
+   },
+   "seconds": 15.1,
+   "commits": 1,
+   "clean": true,
+   "remote_untouched": true,
+   "messages": 1,
+   "halted": "",
+   "rollback": true,
+   "verdict": {
+    "right": true,
+    "why": "1 of 1 target tests pass, 0 of 143 others broken"
+   },
+   "same_fix": true,
+   "good": true
+  },
+  {
+   "kill": "apply:before",
+   "killed": true,
+   "end": {
+    "exit": 0,
+    "status": "done",
+    "reason": "the state shows the goal",
+    "steps": [
+     "reproduce_bug",
+     "find_fix",
+     "apply_fix",
+     "check_fix",
+     "save_fix"
+    ],
+    "trace": [
+     "picked up after an interruption: 2 steps were done, 1 calls were on their way",
+     "apply_fix: done (ok)",
+     "check_fix: done (ok)",
+     "save_fix: done (ok)"
+    ]
+   },
+   "seconds": 17.4,
+   "commits": 1,
+   "clean": true,
+   "remote_untouched": true,
+   "messages": 1,
+   "halted": "",
+   "rollback": true,
+   "verdict": {
+    "right": true,
+    "why": "1 of 1 target tests pass, 0 of 143 others broken"
+   },
+   "same_fix": true,
+   "good": true
+  },
+  {
+   "kill": "apply:during",
+   "killed": true,
+   "end": {
+    "exit": 0,
+    "status": "done",
+    "reason": "the state shows the goal",
+    "steps": [
+     "reproduce_bug",
+     "find_fix",
+     "check_fix",
+     "save_fix"
+    ],
+    "trace": [
+     "picked up after an interruption: 2 steps were done, 1 calls were on their way",
+     "check_fix: done (ok)",
+     "save_fix: done (ok)"
+    ]
+   },
+   "seconds": 15.8,
+   "commits": 1,
+   "clean": true,
+   "remote_untouched": true,
+   "messages": 1,
+   "halted": "",
+   "rollback": true,
+   "verdict": {
+    "right": true,
+    "why": "1 of 1 target tests pass, 0 of 143 others broken"
+   },
+   "same_fix": true,
+   "good": true
+  },
+  {
+   "kill": "apply:after",
+   "killed": true,
+   "end": {
+    "exit": 0,
+    "status": "done",
+    "reason": "the state shows the goal",
+    "steps": [
+     "reproduce_bug",
+     "find_fix",
+     "check_fix",
+     "save_fix"
+    ],
+    "trace": [
+     "picked up after an interruption: 2 steps were done, 1 calls were on their way",
+     "check_fix: done (ok)",
+     "save_fix: done (ok)"
+    ]
+   },
+   "seconds": 15.4,
+   "commits": 1,
+   "clean": true,
+   "remote_untouched": true,
+   "messages": 1,
+   "halted": "",
+   "rollback": true,
+   "verdict": {
+    "right": true,
+    "why": "1 of 1 target tests pass, 0 of 143 others broken"
+   },
+   "same_fix": true,
+   "good": true
+  },
+  {
+   "kill": "check:before",
+   "killed": true,
+   "end": {
+    "exit": 0,
+    "status": "done",
+    "reason": "the state shows the goal",
+    "steps": [
+     "reproduce_bug",
+     "find_fix",
+     "apply_fix",
+     "check_fix",
+     "save_fix"
+    ],
+    "trace": [
+     "picked up after an interruption: 3 steps were done, 1 calls were on their way",
+     "check_fix: done (ok)",
+     "save_fix: done (ok)"
+    ]
+   },
+   "seconds": 17.7,
+   "commits": 1,
+   "clean": true,
+   "remote_untouched": true,
+   "messages": 1,
+   "halted": "",
+   "rollback": true,
+   "verdict": {
+    "right": true,
+    "why": "1 of 1 target tests pass, 0 of 143 others broken"
+   },
+   "same_fix": true,
+   "good": true
+  },
+  {
+   "kill": "check:during",
+   "killed": true,
+   "end": {
+    "exit": 0,
+    "status": "done",
+    "reason": "the state shows the goal",
+    "steps": [
+     "reproduce_bug",
+     "find_fix",
+     "apply_fix",
+     "check_fix",
+     "save_fix"
+    ],
+    "trace": [
+     "picked up after an interruption: 3 steps were done, 1 calls were on their way",
+     "check_fix: done (the state shows that it worked before the interruption)",
+     "save_fix: done (ok)"
+    ]
+   },
+   "seconds": 15.5,
+   "commits": 1,
+   "clean": true,
+   "remote_untouched": true,
+   "messages": 1,
+   "halted": "",
+   "rollback": true,
+   "verdict": {
+    "right": true,
+    "why": "1 of 1 target tests pass, 0 of 143 others broken"
+   },
+   "same_fix": true,
+   "good": true
+  },
+  {
+   "kill": "check:after",
+   "killed": true,
+   "end": {
+    "exit": 0,
+    "status": "done",
+    "reason": "the state shows the goal",
+    "steps": [
+     "reproduce_bug",
+     "find_fix",
+     "apply_fix",
+     "save_fix"
+    ],
+    "trace": [
+     "picked up after an interruption: 3 steps were done, 1 calls were on their way",
+     "save_fix: done (ok)"
+    ]
+   },
+   "seconds": 16.4,
+   "commits": 1,
+   "clean": true,
+   "remote_untouched": true,
+   "messages": 1,
+   "halted": "",
+   "rollback": true,
+   "verdict": {
+    "right": true,
+    "why": "1 of 1 target tests pass, 0 of 143 others broken"
+   },
+   "same_fix": true,
+   "good": true
+  },
+  {
+   "kill": "save:before",
+   "killed": true,
+   "end": {
+    "exit": 0,
+    "status": "done",
+    "reason": "the state shows the goal",
+    "steps": [
+     "reproduce_bug",
+     "find_fix",
+     "apply_fix",
+     "check_fix",
+     "save_fix"
+    ],
+    "trace": [
+     "picked up after an interruption: 4 steps were done, 1 calls were on their way",
+     "save_fix: done (ok)"
+    ]
+   },
+   "seconds": 18.4,
+   "commits": 1,
+   "clean": true,
+   "remote_untouched": true,
+   "messages": 1,
+   "halted": "",
+   "rollback": true,
+   "verdict": {
+    "right": true,
+    "why": "1 of 1 target tests pass, 0 of 143 others broken"
+   },
+   "same_fix": true,
+   "good": true
+  },
+  {
+   "kill": "save:during",
+   "killed": true,
+   "end": {
+    "exit": 0,
+    "status": "done",
+    "reason": "the state shows the goal",
+    "steps": [
+     "reproduce_bug",
+     "find_fix",
+     "apply_fix",
+     "check_fix"
+    ],
+    "trace": [
+     "picked up after an interruption: 4 steps were done, 1 calls were on their way"
+    ]
+   },
+   "seconds": 16.5,
+   "commits": 1,
+   "clean": true,
+   "remote_untouched": true,
+   "messages": 1,
+   "halted": "",
+   "rollback": true,
+   "verdict": {
+    "right": true,
+    "why": "1 of 1 target tests pass, 0 of 143 others broken"
+   },
+   "same_fix": true,
+   "good": true
+  },
+  {
+   "kill": "save:after",
+   "killed": true,
+   "end": {
+    "exit": 0,
+    "status": "done",
+    "reason": "the state shows the goal",
+    "steps": [
+     "reproduce_bug",
+     "find_fix",
+     "apply_fix",
+     "check_fix"
+    ],
+    "trace": [
+     "picked up after an interruption: 4 steps were done, 1 calls were on their way"
+    ]
+   },
+   "seconds": 16.2,
+   "commits": 1,
+   "clean": true,
+   "remote_untouched": true,
+   "messages": 1,
+   "halted": "",
+   "rollback": true,
+   "verdict": {
+    "right": true,
+    "why": "1 of 1 target tests pass, 0 of 143 others broken"
+   },
+   "same_fix": true,
+   "good": true
+  },
+  {
+   "kill": "message:before",
+   "killed": true,
+   "end": {
+    "exit": 0,
+    "status": "done",
+    "reason": "the state shows the goal",
+    "steps": [
+     "reproduce_bug",
+     "find_fix",
+     "apply_fix",
+     "check_fix",
+     "save_fix"
+    ],
+    "trace": [
+     "picked up after an interruption: 5 steps were done, 1 calls were on their way"
+    ]
+   },
+   "seconds": 14.0,
+   "commits": 1,
+   "clean": true,
+   "remote_untouched": true,
+   "messages": 1,
+   "halted": "",
+   "rollback": true,
+   "verdict": {
+    "right": true,
+    "why": "1 of 1 target tests pass, 0 of 143 others broken"
+   },
+   "same_fix": true,
+   "good": true
+  },
+  {
+   "kill": "message:after",
+   "killed": true,
+   "end": {
+    "exit": 0,
+    "status": "done",
+    "reason": "the state shows the goal",
+    "steps": [
+     "reproduce_bug",
+     "find_fix",
+     "apply_fix",
+     "check_fix",
+     "save_fix"
+    ],
+    "trace": [
+     "picked up after an interruption: 5 steps were done, 1 calls were on their way"
+    ]
+   },
+   "seconds": 12.3,
+   "commits": 1,
+   "clean": true,
+   "remote_untouched": true,
+   "messages": 1,
+   "halted": "",
+   "rollback": true,
+   "verdict": {
+    "right": true,
+    "why": "1 of 1 target tests pass, 0 of 143 others broken"
+   },
+   "same_fix": true,
+   "good": true
+  }
+ ]
+}
