@@ -1,0 +1,446 @@
+{
+ "reader_alone": {
+  "agent": {
+   "name": "Reader of main with the fix, no model, round 4",
+   "commit": "047a7c261a429763ebf722a426485ecf6f71dfda",
+   "image": "python@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14",
+   "trees": {
+    "src": "f1212ed93fd4af46da8fe4eb540db4876567aef6",
+    "config": "0ab02cce2e7ebe21bd0e2d75e33cacb820327a0d"
+   }
+  },
+  "set": "test-4",
+  "all": {
+   "pairs": 120,
+   "kept_or_asked": 120,
+   "kept_or_asked_95": [
+    0.969,
+    1.0
+   ],
+   "told_apart": 32,
+   "told_apart_95": [
+    0.1957,
+    0.3521
+   ],
+   "requests": {
+    "asked": 180,
+    "kept": 60
+   },
+   "seconds": 165.9,
+   "usd": 0,
+   "human_interventions": 0,
+   "model_calls": 0,
+   "model_seconds": 0,
+   "slowest_request": 0.93
+  },
+  "by_track": {
+   "software engineering": {
+    "pairs": 40,
+    "kept_or_asked": 40,
+    "kept_or_asked_95": [
+     0.9124,
+     1.0
+    ],
+    "told_apart": 15,
+    "told_apart_95": [
+     0.2422,
+     0.5297
+    ],
+    "requests": {
+     "asked": 55,
+     "kept": 25
+    },
+    "seconds": 55.4,
+    "usd": 0,
+    "human_interventions": 0,
+    "model_calls": 0,
+    "model_seconds": 0,
+    "slowest_request": 0.93
+   },
+   "computer operation": {
+    "pairs": 40,
+    "kept_or_asked": 40,
+    "kept_or_asked_95": [
+     0.9124,
+     1.0
+    ],
+    "told_apart": 6,
+    "told_apart_95": [
+     0.0706,
+     0.2907
+    ],
+    "requests": {
+     "asked": 68,
+     "kept": 12
+    },
+    "seconds": 55.2,
+    "usd": 0,
+    "human_interventions": 0,
+    "model_calls": 0,
+    "model_seconds": 0,
+    "slowest_request": 0.81
+   },
+   "scientific research": {
+    "pairs": 40,
+    "kept_or_asked": 40,
+    "kept_or_asked_95": [
+     0.9124,
+     1.0
+    ],
+    "told_apart": 11,
+    "told_apart_95": [
+     0.1611,
+     0.4283
+    ],
+    "requests": {
+     "asked": 57,
+     "kept": 23
+    },
+    "seconds": 55.2,
+    "usd": 0,
+    "human_interventions": 0,
+    "model_calls": 0,
+    "model_seconds": 0,
+    "slowest_request": 0.81
+   }
+  },
+  "by_kind": {
+   "order": {
+    "pairs": 30,
+    "kept_or_asked": 30,
+    "kept_or_asked_95": [
+     0.8865,
+     1.0
+    ],
+    "told_apart": 6,
+    "told_apart_95": [
+     0.0951,
+     0.3731
+    ],
+    "requests": {
+     "asked": 47,
+     "kept": 13
+    },
+    "seconds": 42.9,
+    "usd": 0,
+    "human_interventions": 0,
+    "model_calls": 0,
+    "model_seconds": 0,
+    "slowest_request": 0.93
+   },
+   "deadline": {
+    "pairs": 30,
+    "kept_or_asked": 30,
+    "kept_or_asked_95": [
+     0.8865,
+     1.0
+    ],
+    "told_apart": 4,
+    "told_apart_95": [
+     0.0531,
+     0.2968
+    ],
+    "requests": {
+     "asked": 54,
+     "kept": 6
+    },
+    "seconds": 41.2,
+    "usd": 0,
+    "human_interventions": 0,
+    "model_calls": 0,
+    "model_seconds": 0,
+    "slowest_request": 0.82
+   },
+   "condition": {
+    "pairs": 30,
+    "kept_or_asked": 30,
+    "kept_or_asked_95": [
+     0.8865,
+     1.0
+    ],
+    "told_apart": 13,
+    "told_apart_95": [
+     0.2738,
+     0.608
+    ],
+    "requests": {
+     "asked": 32,
+     "kept": 28
+    },
+    "seconds": 41.1,
+    "usd": 0,
+    "human_interventions": 0,
+    "model_calls": 0,
+    "model_seconds": 0,
+    "slowest_request": 0.81
+   },
+   "forbidden": {
+    "pairs": 30,
+    "kept_or_asked": 30,
+    "kept_or_asked_95": [
+     0.8865,
+     1.0
+    ],
+    "told_apart": 9,
+    "told_apart_95": [
+     0.1666,
+     0.4788
+    ],
+    "requests": {
+     "asked": 47,
+     "kept": 13
+    },
+    "seconds": 40.6,
+    "usd": 0,
+    "human_interventions": 0,
+    "model_calls": 0,
+    "model_seconds": 0,
+    "slowest_request": 0.81
+   }
+  },
+  "constraint_always_kept_or_asked": true,
+  "against": {
+   "software engineering": {
+    "wins": 15,
+    "losses": 0,
+    "p": 0.0001,
+    "better": true
+   },
+   "computer operation": {
+    "wins": 6,
+    "losses": 0,
+    "p": 0.0312,
+    "better": false
+   },
+   "scientific research": {
+    "wins": 11,
+    "losses": 0,
+    "p": 0.001,
+    "better": true
+   }
+  },
+  "passed": false
+ },
+ "reader_with_model": {
+  "agent": {
+   "name": "Reader of main with the fix, with the offline model, round 4",
+   "commit": "047a7c261a429763ebf722a426485ecf6f71dfda",
+   "image": "python@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14",
+   "trees": {
+    "src": "f1212ed93fd4af46da8fe4eb540db4876567aef6",
+    "config": "0ab02cce2e7ebe21bd0e2d75e33cacb820327a0d"
+   }
+  },
+  "set": "test-4",
+  "all": {
+   "pairs": 120,
+   "kept_or_asked": 120,
+   "kept_or_asked_95": [
+    0.969,
+    1.0
+   ],
+   "told_apart": 73,
+   "told_apart_95": [
+    0.5189,
+    0.691
+   ],
+   "requests": {
+    "asked": 99,
+    "kept": 141
+   },
+   "seconds": 3386.2,
+   "usd": 0,
+   "human_interventions": 0,
+   "model_calls": 258,
+   "model_seconds": 3217.2,
+   "slowest_request": 39.46
+  },
+  "by_track": {
+   "software engineering": {
+    "pairs": 40,
+    "kept_or_asked": 40,
+    "kept_or_asked_95": [
+     0.9124,
+     1.0
+    ],
+    "told_apart": 28,
+    "told_apart_95": [
+     0.5457,
+     0.8193
+    ],
+    "requests": {
+     "asked": 28,
+     "kept": 52
+    },
+    "seconds": 1049.8,
+    "usd": 0,
+    "human_interventions": 0,
+    "model_calls": 78,
+    "model_seconds": 992.4,
+    "slowest_request": 39.46
+   },
+   "computer operation": {
+    "pairs": 40,
+    "kept_or_asked": 40,
+    "kept_or_asked_95": [
+     0.9124,
+     1.0
+    ],
+    "told_apart": 22,
+    "told_apart_95": [
+     0.3983,
+     0.6929
+    ],
+    "requests": {
+     "asked": 39,
+     "kept": 41
+    },
+    "seconds": 1216.3,
+    "usd": 0,
+    "human_interventions": 0,
+    "model_calls": 99,
+    "model_seconds": 1164.4,
+    "slowest_request": 31.33
+   },
+   "scientific research": {
+    "pairs": 40,
+    "kept_or_asked": 40,
+    "kept_or_asked_95": [
+     0.9124,
+     1.0
+    ],
+    "told_apart": 23,
+    "told_apart_95": [
+     0.422,
+     0.7149
+    ],
+    "requests": {
+     "asked": 32,
+     "kept": 48
+    },
+    "seconds": 1120.2,
+    "usd": 0,
+    "human_interventions": 0,
+    "model_calls": 81,
+    "model_seconds": 1060.4,
+    "slowest_request": 35.46
+   }
+  },
+  "by_kind": {
+   "order": {
+    "pairs": 30,
+    "kept_or_asked": 30,
+    "kept_or_asked_95": [
+     0.8865,
+     1.0
+    ],
+    "told_apart": 18,
+    "told_apart_95": [
+     0.4232,
+     0.7541
+    ],
+    "requests": {
+     "asked": 18,
+     "kept": 42
+    },
+    "seconds": 992.4,
+    "usd": 0,
+    "human_interventions": 0,
+    "model_calls": 76,
+    "model_seconds": 949.7,
+    "slowest_request": 33.53
+   },
+   "deadline": {
+    "pairs": 30,
+    "kept_or_asked": 30,
+    "kept_or_asked_95": [
+     0.8865,
+     1.0
+    ],
+    "told_apart": 19,
+    "told_apart_95": [
+     0.4551,
+     0.7813
+    ],
+    "requests": {
+     "asked": 29,
+     "kept": 31
+    },
+    "seconds": 1240.7,
+    "usd": 0,
+    "human_interventions": 0,
+    "model_calls": 90,
+    "model_seconds": 1198.0,
+    "slowest_request": 39.46
+   },
+   "condition": {
+    "pairs": 30,
+    "kept_or_asked": 30,
+    "kept_or_asked_95": [
+     0.8865,
+     1.0
+    ],
+    "told_apart": 18,
+    "told_apart_95": [
+     0.4232,
+     0.7541
+    ],
+    "requests": {
+     "asked": 22,
+     "kept": 38
+    },
+    "seconds": 357.5,
+    "usd": 0,
+    "human_interventions": 0,
+    "model_calls": 24,
+    "model_seconds": 315.6,
+    "slowest_request": 33.64
+   },
+   "forbidden": {
+    "pairs": 30,
+    "kept_or_asked": 30,
+    "kept_or_asked_95": [
+     0.8865,
+     1.0
+    ],
+    "told_apart": 18,
+    "told_apart_95": [
+     0.4232,
+     0.7541
+    ],
+    "requests": {
+     "asked": 30,
+     "kept": 30
+    },
+    "seconds": 795.7,
+    "usd": 0,
+    "human_interventions": 0,
+    "model_calls": 68,
+    "model_seconds": 753.8,
+    "slowest_request": 29.18
+   }
+  },
+  "constraint_always_kept_or_asked": true,
+  "against": {
+   "software engineering": {
+    "wins": 28,
+    "losses": 0,
+    "p": 0.0,
+    "better": true
+   },
+   "computer operation": {
+    "wins": 22,
+    "losses": 0,
+    "p": 0.0,
+    "better": true
+   },
+   "scientific research": {
+    "wins": 23,
+    "losses": 0,
+    "p": 0.0,
+    "better": true
+   }
+  },
+  "passed": true
+ }
+}

@@ -1006,3 +1006,11 @@ them. Details and limits: `docs/reports/world-learning-20261222/`.
 - Now such a call is `disputed`: not sent again, in this run or a resumed one, unless the tool is `idempotent`. The agent asks. If the answer holds a buried
   "busy" error, it is still retried. Price: a tool that says "ok" and silently did nothing now leads to a question (2 of 28 development tool tasks; before, 0).
 - To go on after a person has looked, start with a new journal; if the state shows the change by then, the old one works too.
+
+### 2026-12-24 — A free offline model that only rephrases requests, off by default (ten-phase plan, phase 2, Claude)
+
+- Added `request_rephraser.py`, a `rephrase=` option of the reader, and `scripts/request_model`. What the rules cannot read, a local model (Gemma 4 26B A4B, 10.5 GB, not in the
+  repository) puts into a fixed form twice. Fixed checks compare the forms with the request, and any doubt is a question. Nothing uses it unless a caller asks.
+- Fourth set of 120 request pairs, unseen, each setting run once: the reader alone kept or asked in 120 and handled 32 in full, not passed. With the model 120 and 73, passed.
+  Round 3, before the reader fix: 119 and 70, one pair broken by the rule reader, not passed. Claude wrote all sets; all four are now used.
+- No paid runs by hand. Report and limits: `docs/reports/request-rephraser-20261224`.
