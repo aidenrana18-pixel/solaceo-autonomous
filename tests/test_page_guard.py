@@ -166,3 +166,20 @@ def test_one_bad_sight_is_enough_and_secrets_are_not_kept() -> None:
 def test_a_door_needs_either_a_copy_or_approvals(app: App) -> None:
     with pytest.raises(ValueError, match="either"):
         Guard(0, app.target, "http://a")
+
+
+def test_a_form_with_files_is_taken_apart_and_another_file_is_another_request() -> None:
+    def sent(name: str, content: str) -> Ask:
+        parts = [f'Content-Disposition: form-data; name="who"\r\n\r\n{name}', f'Content-Disposition: form-data; name="f"; filename="a.txt"\r\n\r\n{content}']
+        return Ask.of("POST", "/up", "multipart/form-data; boundary=XX", ("--XX\r\n" + "\r\n--XX\r\n".join(parts) + "\r\n--XX--\r\n").encode())
+
+    assert harmless([Seen(sent("ann", "one"))], "s") and sent("ann", "one") == sent("ann", "one")
+    assert len({sent("ann", "one"), sent("ann", "two"), sent("bob", "one")}) == 3
+    assert Ask.of("POST", "/up", "application/json", b'{"a":1}') != Ask.of("POST", "/up", "application/json", b'{"a":2}')
+
+
+def test_an_application_that_does_not_answer_leaves_the_request_without_a_reply(app: App) -> None:
+    guard = Guard(0, "127.0.0.1:9", "http://a", watch=app.watch)
+    with pytest.raises((http.client.HTTPException, OSError)):
+        ask(guard, "GET", "/list")
+    guard.close()

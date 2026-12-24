@@ -1,7 +1,7 @@
 # No change without an approval, also not by opening a page
 
 24 December 2026. Follows a fault in the spreadsheet workflow (phase 5): in Kimai, Solaceo opened links on a sandbox copy and the application changed, although nobody had approved a change.
-Phase 3 checked approvals for the "add" tool, not for opening a page, and the first remedy was a list of suspicious words. Nothing here is merged or pushed. $0, no model.
+Phase 3 checked approvals for the "add" tool, not for opening a page, and the first remedy was a list of suspicious words. $0, no model.
 
 ## The answer
 
@@ -83,4 +83,5 @@ The eight conditions of the first trial were not run again on this version. `mai
 
 ## Checks
 
-3,266 of the project's tests passed and 4 were skipped, plus the 36 browser tests. As before, a test machine without Playwright and Chromium skips the browser tests, and coverage is then 93% against a floor of 95%.
+The project's tests pass, with 13 tests added after the runs above for refusals, outages, rejected forms and unclear sheets; the code of the guard and of the workflow did not change. The browser tests need Playwright 1.56 and
+Chromium, which the test machine on Modal gets with this change (`scripts/modal/solaceo_ci.py`). Without them they are skipped and coverage falls to 93%, below the floor of 95%.

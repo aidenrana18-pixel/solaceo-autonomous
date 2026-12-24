@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 
 from solaceo_autonomous import web_app, web_records
+from solaceo_autonomous.page_guard import CHANGED, REFUSED
 from solaceo_autonomous.permissions import ApprovalBook
 from solaceo_autonomous.web_app import (
     Field,
@@ -34,6 +35,18 @@ def box(name: str, *labels: str, kind: str = "text", required: bool = False, opt
 
 
 # ------------------------------------------------------------------------- without a browser
+@pytest.mark.parametrize(("lines", "why"), [
+    ([["only"], ["one"]], "no table"), ([["Name", "Name"], ["a", "b"]], "same name"), ([["Name", "Town", None], ["a", "b", "c"], ["d", "e", None]], "without a name")])
+def test_an_unclear_sheet_is_not_guessed(tmp_path: Path, lines: list[list[str | None]], why: str) -> None:
+    openpyxl = pytest.importorskip("openpyxl")
+    book = openpyxl.Workbook()
+    for line in lines:
+        book.active.append(line)
+    book.save(tmp_path / "a.xlsx")
+    with pytest.raises(Puzzle, match=why):
+        web_records.read_sheet(tmp_path / "a.xlsx")
+
+
 def test_columns_find_their_fields_under_other_names() -> None:
     fields = [box("lastname", "Last name / Label"), box("zipcode", "Zip Code / City"), box("town", "Zip Code / City"), box("phone_pro", "Work phone"),
               box("phone_perso", "Personal phone"), box("c7", "Supplier Name")]
@@ -110,6 +123,7 @@ class Shop:
         self.cards = 0  # after so many looks the list shows cards instead of a table, as in Mautic
         self.locks: list[str] | None = None  # as in Mautic: the edit page locks the record, and its own page shows the values too
         self.scripted = False  # the list fetches its rows by itself, slowly, and "Previous" on the first page leads to the last, as in Snipe-IT
+        self.special: dict[str, tuple[int, dict[str, str], str]] = {}  # address -> an answer of its own; "POST" answers a new contact, "LOGIN" a sign-in
         shop = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -118,6 +132,8 @@ class Shop:
 
             def do_GET(self) -> None:
                 shop.opened.append(self.path)
+                if self.path in shop.special:
+                    return self.reply(shop.special[self.path][2], "", *shop.special[self.path][:2])
                 if "from=" in self.path and shop.posts and shop.breaks:
                     shop.breaks -= 1
                     self.close_connection = True
@@ -127,9 +143,13 @@ class Shop:
 
             def do_POST(self) -> None:
                 sent = dict(urllib.parse.parse_qsl(self.rfile.read(int(self.headers["Content-Length"])).decode(), keep_blank_values=True))
+                if self.path == "/login" and "LOGIN" in shop.special:
+                    return self.reply(shop.special["LOGIN"][2], "", *shop.special["LOGIN"][:2])
                 if self.path == "/login":
                     return self.reply("<a href=/>on</a>", "in=1")
                 shop.posts += 1
+                if "POST" in shop.special:
+                    return self.reply(shop.special["POST"][2], "", *shop.special["POST"][:2])
                 fault = shop.fault.get(shop.posts)
                 if isinstance(fault, (int, float)):
                     time.sleep(fault)
@@ -141,9 +161,11 @@ class Shop:
                     return None
                 return self.reply("saved")
 
-            def reply(self, body: str, cookie: str = "") -> None:
+            def reply(self, body: str, cookie: str = "", status: int = 200, more: dict[str, str] | None = None) -> None:
                 data = f"<!doctype html><meta charset=utf-8><body>{body}".encode()
-                self.send_response(200)
+                self.send_response(status)
+                for name, value in (more or {}).items():
+                    self.send_header(name, value)
                 self.send_header("Content-Type", "text/html")
                 self.send_header("Content-Length", str(len(data)))
                 if cookie:
@@ -418,3 +440,116 @@ def test_an_application_that_was_never_tried_on_a_copy_is_not_explored(tmp_path:
     (where / "task.json").write_text(json.dumps({**task, "copy": False}))
     got = web_records.move(where, chromium=CHROMIUM)
     assert got["status"] == "ask" and "disposable copy" in got["reason"] and not shop.opened
+
+
+# ------------------------------------------------------------------------- when the application or the door says no
+@pytest.fixture
+def visit(shop: Shop, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(web_app, "OUTAGE_S", 1.0)
+    app = WebApp(shop.address, "operator", "secret", chromium=CHROMIUM)
+    yield app
+    app.close()
+
+
+def test_a_page_that_is_refused_down_or_no_page_is_said_to_be_so(shop: Shop, visit: WebApp) -> None:
+    shop.special = {"/barred": (403, {REFUSED: "not rehearsed"}, "no"), "/down": (503, {}, "busy"),
+                    "/file": (200, {"Content-Disposition": "attachment; filename=a.bin"}, "data")}
+    with pytest.raises(Puzzle, match="not rehearsed"):
+        visit.open(shop.address + "/barred")
+    with pytest.raises(ConnectionError, match="503"):
+        visit.open(shop.address + "/down")
+    with pytest.raises(NotAPage):
+        visit.open(shop.address + "/file")
+
+
+def test_an_application_without_a_form_or_a_list_is_not_guessed_at(shop: Shop, visit: WebApp) -> None:
+    columns = ["Surname", "Post Code", "Country", "Email"]
+    shop.special = {"/": (200, {}, "<a href=/about>About contacts</a>"), "/about": (200, {}, "nothing here")}
+    with pytest.raises(Puzzle, match="no form for new"):
+        visit.learn(columns, "contacts")
+
+
+def test_a_save_that_the_application_or_the_door_turns_down_ends_in_a_question(tmp_path: Path, shop: Shop) -> None:
+    shop.special = {"POST": (403, {REFUSED: "this request was not rehearsed"}, "no")}
+    got = web_records.move(folder(tmp_path, shop, SHEET), chromium=CHROMIUM)
+    assert got["status"] == "ask" and "not let through" in got["reason"] and not shop.people
+
+
+def test_a_record_that_does_not_show_up_is_not_sent_again(tmp_path: Path, shop: Shop, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    shop.special = {"POST": (200, {}, "<div role=alert>There is a contact of that name</div>")}
+    monkeypatch.setattr("sys.argv", ["web_records", str(folder(tmp_path, shop, SHEET[:2]))])
+    monkeypatch.setenv("CHROMIUM", CHROMIUM)
+    web_records.main()
+    got = json.loads((tmp_path / "result.json").read_text())
+    assert got["status"] == "ask" and "There is a contact of that name" in got["reason"] and shop.posts == 1
+    assert "There is a contact" in capsys.readouterr().out
+
+
+def test_a_form_that_cannot_be_saved_is_noticed_before_anything_is_sent(tmp_path: Path, shop: Shop) -> None:
+    shop.save = ""
+    got = web_records.move(folder(tmp_path, shop, SHEET), chromium=CHROMIUM)
+    assert got["status"] == "ask" and "no button that saves" in got["reason"] and not shop.posts
+
+
+PERSON = {"lastname": "Ann", "zipcode": "0800", "town": "Köln", "country": "5", "mail": "a@example.invalid"}
+COLUMNS = ["Surname", "Postcode", "Town", "Country", "E-mail"]
+ROW = dict(zip(COLUMNS, ["Ann", "0800", "Köln", "Germany", "a@example.invalid"], strict=True))
+
+
+def test_a_sign_in_that_fails_or_is_refused_is_said_to_be_so(shop: Shop, visit: WebApp) -> None:
+    again = "<form method=post action=/login><input name=user><input name=pw type=password></form>"
+    shop.special = {"LOGIN": (200, {}, again)}
+    with pytest.raises(PermissionError, match="did not accept"):
+        visit.open(shop.address)
+    shop.special = {"LOGIN": (403, {REFUSED: "not approved"}, again)}
+    with pytest.raises(Puzzle, match="not allowed to sign in"):
+        visit.open(shop.address)
+
+
+def test_a_button_can_lead_to_the_form_and_a_form_without_a_list_is_not_enough(shop: Shop, visit: WebApp) -> None:
+    form = "<form method=post action=/contacts>" + "".join(f"{label} <input name={name} aria-label='{label}'>" for name, label in FIELDS.items()) + "<button>Save</button></form>"
+    button = "<button type=button onclick=\"location='/make'\">New contact</button>"
+    shop.special = {"/": (200, {}, "<a href=/contacts>Contacts</a>"), "/make": (200, {}, form), "/contacts": (200, {}, button)}
+    with pytest.raises(Puzzle, match="no page that lists them"):
+        visit.learn(COLUMNS, "contacts")
+    shop.special["/contacts"] = (200, {}, button + "<table><tr><td><a href=/contacts/1>Ann</a></td></tr><tr><td><a href=/contacts/2>Bo</a></td></tr></table>")
+    learned = visit.learn(COLUMNS, "contacts")
+    assert learned.form.endswith("/make") and learned.listing.endswith("/contacts")
+
+
+def test_values_are_read_in_a_way_that_changes_something_only_when_there_is_no_other(shop: Shop, visit: WebApp) -> None:
+    shop.people = [dict(PERSON), {**PERSON, "lastname": "Bo"}]
+    learned = visit.learn(COLUMNS, "contacts")
+    visit.ids(learned)
+    edit = f"/contacts/1/edit?token={shop.token}"
+    for path in (edit, "/contacts/1/edit"):
+        shop.special[path] = (200, {CHANGED: "contacts: locked of 1"}, shop.page(path))
+    assert visit._find_values(learned, "1") and "/edit" in learned.record and not learned.shown
+
+
+def test_records_that_vanish_are_looked_for_again_and_half_a_list_is_not_a_list(shop: Shop, visit: WebApp, monkeypatch: pytest.MonkeyPatch) -> None:
+    shop.people = [dict(PERSON), {**PERSON, "lastname": "Bo"}]
+    learned = visit.learn(COLUMNS, "contacts")
+    assert visit.ids(learned) == ["1", "2"]
+    monkeypatch.setattr(web_app, "OUTAGE_S", 10.0)
+    shop.people.pop()
+    before = len(shop.opened)
+    assert visit.ids(learned) == ["1"] and len(shop.opened) >= before + 3
+    monkeypatch.setattr(web_app, "OUTAGE_S", 1.0)
+    shop.people.clear()
+    with pytest.raises(ConnectionError, match="broke off"):
+        visit.ids(learned)
+
+
+def test_what_a_form_demands_or_rejects_is_said(shop: Shop, visit: WebApp) -> None:
+    learned = visit.learn(COLUMNS, "contacts")
+    page = shop.page("/contacts/new")
+    form = learned.form.removeprefix(shop.address)
+    shop.special = {form: (200, {}, page.replace("<input name=mail", "<input required name=mail"))}
+    with pytest.raises(Puzzle, match='a value for "E-mail"'):
+        visit.check(learned, [{**ROW, "E-mail": ""}])
+    shop.special = {form: (200, {}, page.replace("</table>", "</table><input required name=branch aria-label=Branch>"))}
+    with pytest.raises(Puzzle, match="also needs: Branch"):
+        visit.check(learned, [ROW])
+    shop.special = {"POST": (200, {}, "<p class=error>The e-mail address is taken</p>" + page.replace('name=lastname value=""', "name=lastname value=Ann"))}
+    assert "The e-mail address is taken" in visit.add(learned, ROW)["error"]
