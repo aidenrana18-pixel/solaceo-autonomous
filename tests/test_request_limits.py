@@ -20,6 +20,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import eval_request_limits as limits
 import eval_request_reader as ev
 
+del sys.path[0]  # scripts/modal would hide the real modal package from later tests
+
 SPACES = json.loads((ROOT / "benchmarks/plain_requests/limits_dev.json").read_text(encoding="utf-8"))
 NOW = datetime(2026, 12, 23, 14, 0, tzinfo=UTC)  # a Wednesday
 

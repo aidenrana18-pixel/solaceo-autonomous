@@ -16,6 +16,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import eval_checked_memory as trial
 
+del sys.path[0]  # scripts/modal would hide the real modal package from later tests
+
 NOW = datetime(2026, 12, 23, 12, tzinfo=UTC)
 DAY = timedelta(days=1)
 ASKED = "Which city does Ann Lee work in?"
