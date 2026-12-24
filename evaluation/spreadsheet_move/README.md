@@ -11,7 +11,7 @@ the agent's code is committed. Its first run failed (see the report), so after t
 same way for a second first run, then Kimai 2 (customers), then Mautic 5 (contacts), with every condition, rule and fault unchanged. Kimai shows a welcome
 screen to a new account; its first run stopped there, and for later runs the evaluator marked it as seen, as a person would have. All run unmodified in containers on a network without a way out. All records are made up.
 Dolibarr and GLPI accept the same contact twice, so nothing in them hides a repeated send. Mautic may join contacts that share an e-mail address, so
-the absence of duplicates proves less there.
+the absence of duplicates proves less there. Snipe-IT refuses a second supplier with the same name, so there too.
 
 **Faults** come from a proxy between the browser and the application, counted by send (a request that carries a record):
 *lost*: the application gets it, the reply never comes. *never*: the application does not get it. *late*: it gets it some seconds later, no reply.

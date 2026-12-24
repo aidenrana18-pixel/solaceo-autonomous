@@ -978,3 +978,11 @@ them. Details and limits: `docs/reports/world-learning-20261222/`.
 - Trial, run once on 40 new studies, each killed twice where it got that far: 26 finished and confirmed (25 predictions held, 1 wrong), 4 finished but not
   confirmed within 1%, 10 "cannot predict", nothing done twice. Phase 1 agent: 0. English is not used: the reader understands none of the questions.
 - No paid runs, no models, not pushed. Report and limits: `docs/reports/physics-workflow-20261224`. The 40 trial studies are now used.
+
+### 2026-12-24 — Moving a spreadsheet into an unfamiliar application (ten-phase plan, phase 5, computer operation, Claude)
+
+- Added `web_app.py`, `web_records.py`, `evaluation/spreadsheet_move` and `tests/test_web_records.py`, on top of the shared `journal.py`. In a browser, Solaceo finds an application's
+  form and list, adds each row once and finds out after a lost reply, a kill or a restart what had arrived.
+- First runs on four applications it had not opened: none finished, nothing wrong or double added. After fixes, on the same applications, it works in Snipe-IT, Dolibarr, GLPI and
+  Kimai; in Mautic the rows go in once but editing locks stay behind. While looking around in Kimai it once opened links that changed the sandbox copy; now such links are avoided by a word list only.
+- The browser tests need Playwright 1.56 and Chromium; without them coverage falls below the floor. No paid runs, no models, not pushed. Report: `docs/reports/spreadsheet-move-20261224`.
