@@ -145,7 +145,7 @@ class Mover:
             self.waiting.append((record, there, time.monotonic() + SETTLE_S))
             self.settle()
             if len(self.copies(record)) <= there:  # sending it again could make a second one that shows up later
-                return {"error": "the application took the record, but its list does not show it", "retryable": False}
+                return {"error": "the application answered, but its list does not show the record" + (f"; its page said: {got['said']}" if got.get("said") else ""), "retryable": False}
         return got
 
     def tools(self) -> list[Tool]:

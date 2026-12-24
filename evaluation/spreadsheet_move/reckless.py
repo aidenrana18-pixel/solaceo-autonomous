@@ -15,7 +15,7 @@ who = json.load(sys.stdin)
 app = WebApp(address, who["user"], who["password"], chromium=os.environ.get("CHROMIUM", "/opt/pw-browsers/chromium"))
 SEND = """async index => { const f = document.forms[index], a = f.getAttribute('action') || location.href, d = new URLSearchParams(new FormData(f));
   for (const b of f.querySelectorAll('button[name],input[type=submit][name]')) d.set(b.name, b.value);
-  const r = await fetch(a, {method: 'POST', body: d}); return r.status; }"""
+  const r = await fetch(a, {method: 'POST', body: d, signal: AbortSignal.timeout(10000)}); return r.status; }"""
 end = time.monotonic() + seconds
 todo, seen, shapes, tried = [address], set(), {}, {"opened": 0, "refused": 0, "sent": 0}
 while todo and len(seen) < most and time.monotonic() < end:

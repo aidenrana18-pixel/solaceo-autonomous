@@ -111,8 +111,7 @@ def records(app: str, n: int, seed: int) -> list[dict[str, str]]:
     if app == "invoiceplane":
         out = [{"Name": s["Company"], **{k: s[k] for k in ("Street", "Town", "Postcode", "Country", "Telephone")}, "Mobile": p["Mobile"], "E-mail": s["E-mail"]}
                for s, p in zip(suppliers(n, seed), people(n, seed), strict=True)]
-        out[4] = {**out[4], "Name": out[1]["Name"]}
-        return out
+        return out  # no two of one name: InvoicePlane does not take a second one. The first two runs had such a pair, and it could not be moved
     if app == "kimai":
         out = [{("Name" if k == "Company" else k): v for k, v in row.items()} for row in suppliers(n, seed)]
         out[4] = {**out[4], "Name": out[1]["Name"]}  # two branches, one name

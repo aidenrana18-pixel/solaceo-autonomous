@@ -704,7 +704,7 @@ class WebApp:
                 time.sleep(0.3)
         if again and said:
             return {"error": f"invalid: the application did not take it: {said}"}
-        return {"ok": True} if status < 400 else {"error": said or "the application refused it", "status_code": status}
+        return {"ok": True, "said": said[:200]} if status < 400 else {"error": said or "the application refused it", "status_code": status}
 
 
 def saved(learned: Learned) -> dict[str, Any]:
