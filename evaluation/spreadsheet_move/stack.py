@@ -37,6 +37,15 @@ APPS = {
         "logs": {"kimai2_users", "kimai2_user_preferences", "kimai2_sessions"},
         "own": {"id", "created_at", "number", "currency", "timezone"},  # the last three are filled in by the application itself
     },
+    "mautic": {
+        "container": "mautic", "port": 8805, "db": "mautic", "table": "leads", "kind": "contacts", "file": "contacts.xlsx",
+        "columns": {"Surname": "lastname", "Given name": "firstname", "Role": "position", "Street": "address1", "Postcode": "zipcode", "Town": "city",
+                    "Country": "country", "Office phone": "phone", "Mobile": "mobile", "E-mail": "email"},
+        "logs": {"audit_log", "users", "user_tokens", "lead_event_log", "cache_items", "saml_id_entry"},
+        # a lock that a visit leaves on an earlier record still counts as a change to it
+        "own": {"id", "owner_id", "is_published", "date_added", "date_modified", "created_by", "created_by_user", "modified_by", "modified_by_user", "points",
+                "last_active", "internal", "social_cache", "date_identified", "preferred_profile_image", "generated_email_domain"},
+    },
 }
 
 
@@ -115,7 +124,8 @@ def seed_records(app: str, rows: list[dict[str, str]]) -> None:
         then = "2026-12-01 09:00:00"
         extra = {"snipeit": {"created_at": then}, "dolibarr": {"datec": then, "tms": then, "fk_user_creat": "1"},
                  "glpi": {"date_creation": then, "date_mod": then},
-                 "kimai": {"created_at": then, "visible": "1", "billable": "1", "currency": "EUR", "timezone": "Europe/Berlin"}}[app]
+                 "kimai": {"created_at": then, "visible": "1", "billable": "1", "currency": "EUR", "timezone": "Europe/Berlin"},
+                 "mautic": {"date_added": then, "date_identified": then, "is_published": "1", "points": "0"}}[app]
         country = COUNTRIES[row["Country"]][0]
         if app in ("snipeit", "kimai"):
             cols["country"] = country
@@ -136,7 +146,7 @@ def read_records(app: str) -> list[dict[str, object]]:
 
 
 def country_names(app: str) -> dict[object, str]:
-    if app == "glpi":
+    if app in ("glpi", "mautic"):
         return {}
     if app in ("snipeit", "kimai"):
         return {code: name for name, (code, _) in COUNTRIES.items()}

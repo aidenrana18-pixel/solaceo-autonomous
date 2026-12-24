@@ -57,7 +57,7 @@ def descendants(pid: int) -> list[int]:
 def one(app: str, condition: str, out: Path, agent: str, python: str, src: Path) -> dict:
     a = stack.APPS[app]
     n, faults, want = CONDITIONS[condition]
-    rows = stack.records(app, n, seed=1000 + list(CONDITIONS).index(condition) + {"snipeit": 50, "dolibarr": 0, "glpi": 100, "kimai": 150}[app])
+    rows = stack.records(app, n, seed=1000 + list(CONDITIONS).index(condition) + {"snipeit": 50, "dolibarr": 0, "glpi": 100, "kimai": 150, "mautic": 200}[app])
     others = stack.records(app, 9, seed=2000)
     earlier = [*others[:5], rows[2], rows[8], *others[5:], rows[-1]]
     barred: list[int] = []
