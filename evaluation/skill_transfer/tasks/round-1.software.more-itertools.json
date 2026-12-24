@@ -1,0 +1,16 @@
+[
+ {
+  "track": "software",
+  "env": "more-itertools",
+  "folder": "more_itertools",
+  "old": [
+   "11.1.0",
+   "https://files.pythonhosted.org/packages/de/1d/f4da6f02cdffe04d6362210b807146a26044c88d839208aec273bb0d9184/more_itertools-11.1.0.tar.gz"
+  ],
+  "new": [
+   "11.2.0",
+   "https://files.pythonhosted.org/packages/55/e5/8735dc589d9e3571e76cd684e7763dc0fcc940b811f71640410458749689/more_itertools-11.2.0.tar.gz"
+  ],
+  "test": "tests/test_more.py::NumericRangeTests::test_hash"
+ }
+]

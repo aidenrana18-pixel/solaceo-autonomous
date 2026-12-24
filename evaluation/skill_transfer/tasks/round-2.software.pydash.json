@@ -1,0 +1,44 @@
+[
+ {
+  "track": "software",
+  "env": "pydash",
+  "folder": "pydash",
+  "old": [
+   "8.0.6",
+   "https://files.pythonhosted.org/packages/75/c1/1c55272f49d761cec38ddb80be9817935b9c91ebd6a8988e10f532868d56/pydash-8.0.6.tar.gz"
+  ],
+  "new": [
+   "8.1.0",
+   "https://files.pythonhosted.org/packages/ae/49/45cd795ce88bde203c7b4cfd7c911c9078b32582afa3b9af579824d8789d/pydash-8.1.0.tar.gz"
+  ],
+  "test": "tests/test_functions.py::test_debounce"
+ },
+ {
+  "track": "software",
+  "env": "pydash",
+  "folder": "pydash",
+  "old": [
+   "8.0.6",
+   "https://files.pythonhosted.org/packages/75/c1/1c55272f49d761cec38ddb80be9817935b9c91ebd6a8988e10f532868d56/pydash-8.0.6.tar.gz"
+  ],
+  "new": [
+   "8.1.0",
+   "https://files.pythonhosted.org/packages/ae/49/45cd795ce88bde203c7b4cfd7c911c9078b32582afa3b9af579824d8789d/pydash-8.1.0.tar.gz"
+  ],
+  "test": "tests/test_functions.py::test_debounce_max_wait"
+ },
+ {
+  "track": "software",
+  "env": "pydash",
+  "folder": "pydash",
+  "old": [
+   "8.0.6",
+   "https://files.pythonhosted.org/packages/75/c1/1c55272f49d761cec38ddb80be9817935b9c91ebd6a8988e10f532868d56/pydash-8.0.6.tar.gz"
+  ],
+  "new": [
+   "8.1.0",
+   "https://files.pythonhosted.org/packages/ae/49/45cd795ce88bde203c7b4cfd7c911c9078b32582afa3b9af579824d8789d/pydash-8.1.0.tar.gz"
+  ],
+  "test": "tests/test_objects.py::test_get__does_not_raise_for_objects_when_path_is_unrestricted[obj0-__name__]"
+ }
+]

@@ -1,0 +1,16 @@
+[
+ {
+  "track": "software",
+  "env": "asteval",
+  "folder": "asteval",
+  "old": [
+   "1.0.7",
+   "https://files.pythonhosted.org/packages/41/cf/82ccb7bc570ebfc5ad8357a6ead94492b0da845ab6b6fb4468fbb21118ca/asteval-1.0.7.tar.gz"
+  ],
+  "new": [
+   "1.0.8",
+   "https://files.pythonhosted.org/packages/8f/d4/c19cac7814b8ec273804ebee3c5d3c69ee2084cb75f25297cb4177a6aa85/asteval-1.0.8.tar.gz"
+  ],
+  "test": "tests/test_asteval.py::test_kaboom[True]"
+ }
+]

@@ -1,0 +1,30 @@
+[
+ {
+  "track": "software",
+  "env": "inflect",
+  "folder": "inflect",
+  "old": [
+   "6.2.0",
+   "https://files.pythonhosted.org/packages/76/2e/a7c1fd746c09d5d0498d6d00fa14afebdf26d44c3e64a630616489ece1a3/inflect-6.2.0.tar.gz"
+  ],
+  "new": [
+   "7.0.0",
+   "https://files.pythonhosted.org/packages/9f/90/1d0a889847fdce963ebe9684de24a749e4fad627bf595e9f0d32730f85a8/inflect-7.0.0.tar.gz"
+  ],
+  "test": "tests/test_pwd.py::test::test_deprecation"
+ },
+ {
+  "track": "software",
+  "env": "inflect",
+  "folder": "inflect",
+  "old": [
+   "6.2.0",
+   "https://files.pythonhosted.org/packages/76/2e/a7c1fd746c09d5d0498d6d00fa14afebdf26d44c3e64a630616489ece1a3/inflect-6.2.0.tar.gz"
+  ],
+  "new": [
+   "7.0.0",
+   "https://files.pythonhosted.org/packages/9f/90/1d0a889847fdce963ebe9684de24a749e4fad627bf595e9f0d32730f85a8/inflect-7.0.0.tar.gz"
+  ],
+  "test": "tests/test_pwd.py::test::test_print"
+ }
+]
