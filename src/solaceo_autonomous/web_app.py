@@ -142,6 +142,8 @@ def only_looks(url: str, text: str, kind: str, verbs: set[str] = NEW) -> bool:
         return False
     one = plain(kind).removesuffix("s")
     path = [re.sub(r"\.\w+$", "", p) for p in parts.path.split("/") if p]
+    while path and path[-1].isdigit():  # "contacts/edit/9" is the edit page of a contact as much as "contacts/9/edit"
+        path.pop()
     asked = [(k, v) for k, _, v in (q.partition("=") for q in parts.query.split("&")) if k.lower() in ("action", "do", "op", "cmd", "act", "mode")]
     if any(plain(v).split()[:1] and plain(v).split()[0] not in LOOKS | verbs for _, v in asked):
         return False
@@ -205,11 +207,14 @@ _NEW_BUTTONS = """one => { const plain = new Set(['new', 'create', 'add', 'a', '
 _FILL = """([index, name, value]) => { const e = document.forms[index].elements[name]; e.value = value;
   for (const t of ['input', 'change']) e.dispatchEvent(new Event(t, {bubbles: true}));
   if (window.jQuery) window.jQuery(e).trigger('change'); return e.value; }"""
-_SAVE = """index => { const all = [...document.forms[index].elements].concat([...document.querySelectorAll('button[form]')]).filter(e =>
+_SAVE = r"""index => { const all = [...document.forms[index].elements].concat([...document.querySelectorAll('button[form]')]).filter(e =>
     ['submit', 'image'].includes(e.type) && e.getClientRects().length);
   const say = e => [e.innerText, e.value, e.name, e.title].join(' ');
   const good = all.filter(e => !/cancel|delete|search|filter|reset|back|upload/i.test(say(e)));
-  const best = good.find(e => /save|create|add|submit|ok/i.test(say(e))) || good[0]; if (!best) return false;
+  // Some applications hide the form's own button and show one above the page instead.
+  const above = () => [...document.querySelectorAll('button')].find(e => e.type === 'button' && !e.form && e.getClientRects().length
+    && !e.disabled && /^\s*(save|create|submit)\b/i.test(e.innerText) && !/new|copy|draft|template/i.test(e.innerText));
+  const best = good.find(e => /save|create|add|submit|ok/i.test(say(e))) || good[0] || above(); if (!best) return false;
   best.setAttribute('data-save', '1'); return true; }"""
 _ERRORS = """() => [...document.querySelectorAll('[class*=error],[class*=danger],[class*=invalid],[role=alert]')].filter(e => e.getClientRects().length)
   .map(e => e.innerText.trim()).filter(Boolean).slice(0, 3).join(' | ').slice(0, 300)"""
@@ -385,7 +390,7 @@ class WebApp:
         """The links of a list that lead to one record per row: their common shape, and number -> address."""
         groups: dict[str, list[tuple[int, list[str], str]]] = {}
         for a in self.links():
-            if a["row"] >= 0 and (numbers := _numbers(a["url"])) and not CHANGES.search(a["url"]):
+            if (a["row"] >= 0 or shape) and (numbers := _numbers(a["url"])) and not CHANGES.search(a["url"]):
                 groups.setdefault(re.sub(r"\d+", "#", a["url"].removeprefix(self.address)), []).append((a["row"], numbers, a["url"]))
         found = {}
         for form, group in groups.items():
@@ -421,7 +426,7 @@ class WebApp:
         while True:
             shape, here = self._records(learned.link)
             learned.link = learned.link or shape
-            if pages and not here:
+            if not here and (pages or learned.link):  # a shape of link is only known from records, and nobody takes those away
                 raise BrokenOff("a page of it stayed empty")
             if set(here) in pages or not here:
                 break
@@ -569,7 +574,9 @@ class WebApp:
 
     def check(self, learned: Learned, records: Sequence[Mapping[str, str]]) -> None:
         """Would the form take these records, as far as it shows? Nothing is sent."""
-        _, fields = self._empty_form(learned)
+        index, fields = self._empty_form(learned)
+        if records and not self.page.evaluate(_SAVE, index):
+            raise Puzzle("I found no button that saves the form")
         for record in records:
             for column, name in learned.fields.items():
                 if record[column] and fields[name].kind == "select":
