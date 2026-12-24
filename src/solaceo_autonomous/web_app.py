@@ -22,7 +22,7 @@ from urllib.parse import urldefrag, urlsplit
 
 MAX_PAGES = 60  # pages opened while looking around
 OUTAGE_S = 90.0  # how long an application that does not answer is given to come back, for reading only
-CHANGES = re.compile(r"delet|remov|destroy|log.?out|sign.?out|disabl|enabl|clone|copy|duplicat|merge|reset|export|import|download|print|"
+CHANGES = re.compile(r"\breport|delet|remov|destroy|log.?out|sign.?out|disabl|enabl|clone|copy|duplicat|merge|reset|export|import|download|print|"
                      r"pdf|csv|switch|impersonat|cancel|archiv|restor|approv|validat|clos|lock|send|mailto:|javascript:|\bhelp\b|docs?\b", re.IGNORECASE)
 EDIT = re.compile(r"edit|modif|update|change", re.IGNORECASE)
 NEW = re.compile(r"\b(?:new|create|add)\b", re.IGNORECASE)
@@ -41,6 +41,10 @@ WIDER = {"office phone": "phone", "phone": "office phone"}  # good enough if the
 
 class Puzzle(Exception):
     """Something only a person can settle. Nothing was changed."""
+
+
+class NotAPage(Exception):
+    """The address gives a file, not a page."""
 
 
 @dataclass(frozen=True)
@@ -216,6 +220,8 @@ class WebApp:
                 trouble = f"it answers with status {answer.status}"
             except Error as exc:
                 trouble = str(exc).splitlines()[0]
+                if "Download is starting" in trouble:
+                    raise NotAPage(url) from None
             if time.monotonic() > until:
                 raise ConnectionError(f"the application cannot be reached: {trouble}")
             time.sleep(1.0)
@@ -271,7 +277,10 @@ class WebApp:
             link = min(todo.values(), key=lambda a: (-about(a) - (about(a) > 0 and bool(NEW.search(a["text"] + " " + a["url"]))), a["depth"]))
             del todo[link["url"]]
             seen[link["url"]] = link
-            self.open(link["url"])
+            try:
+                self.open(link["url"])
+            except NotAPage:
+                continue
             for _, method, fields in self.forms():
                 found, trouble = match(columns, fields, kind)
                 score = (len(found), about(link))
@@ -298,7 +307,10 @@ class WebApp:
                  and not a.get("inTable")]
         most = -1
         for a in sorted(pages, key=lambda a: (-about(a), len(a["url"])))[:8]:
-            self.open(a["url"])
+            try:
+                self.open(a["url"])
+            except NotAPage:
+                continue
             if not self.page.query_selector("table"):
                 continue
             shape, ids = self._records()
