@@ -38,6 +38,11 @@ def test_a_column_that_fits_nowhere_or_twice_is_not_guessed() -> None:
     assert not found and "no field" in trouble["Shoe size"] and "2 fields" in trouble["Remarks"]
 
 
+def test_the_same_word_beats_another_word_for_it() -> None:
+    fields = [box("a", "Name"), box("b", "Company")]
+    assert match(["Name"], fields)[0] == {"Name": "a"} and match(["Company"], fields)[0] == {"Company": "b"}
+
+
 def test_a_general_phone_field_is_used_only_when_nothing_closer_exists() -> None:
     assert match(["Office phone"], [box("p", "Phone")])[0] == {"Office phone": "p"}
     assert match(["Phone", "Office phone"], [box("p", "Phone")])[0] == {"Phone": "p"}

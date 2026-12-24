@@ -30,6 +30,13 @@ APPS = {
         "logs": {"glpi_logs", "glpi_events", "glpi_crontasks", "glpi_crontasklogs", "glpi_users", "glpi_configs"},
         "own": {"id", "date_mod", "date_creation"},
     },
+    "kimai": {
+        "container": "kimai", "port": 8804, "db": "kimai", "table": "kimai2_customers", "kind": "customers", "file": "customers.xlsx",
+        "columns": {"Name": "name", "Street": "address_line1", "Town": "city", "Postcode": "postcode", "Country": "country",
+                    "Contact person": "contact", "Telephone": "phone", "E-mail": "email"},
+        "logs": {"kimai2_users", "kimai2_user_preferences", "kimai2_sessions"},
+        "own": {"id", "created_at", "number", "currency", "timezone"},  # the last three are filled in by the application itself
+    },
 }
 
 
@@ -82,6 +89,10 @@ def suppliers(n: int, seed: int) -> list[dict[str, str]]:
 def records(app: str, n: int, seed: int) -> list[dict[str, str]]:
     if app == "snipeit":
         return suppliers(n, seed)
+    if app == "kimai":
+        out = [{("Name" if k == "Company" else k): v for k, v in row.items()} for row in suppliers(n, seed)]
+        out[4] = {**out[4], "Name": out[1]["Name"]}  # two branches, one name
+        return out
     out = people(n, seed)
     out = [{k: v for k, v in row.items() if k in APPS[app]["columns"]} for row in out]
     out[4] = {**out[4], "Surname": out[1]["Surname"], "Given name": out[1]["Given name"]}  # two people, one name
@@ -103,9 +114,10 @@ def seed_records(app: str, rows: list[dict[str, str]]) -> None:
         cols = {a["columns"][k]: v for k, v in row.items()}
         then = "2026-12-01 09:00:00"
         extra = {"snipeit": {"created_at": then}, "dolibarr": {"datec": then, "tms": then, "fk_user_creat": "1"},
-                 "glpi": {"date_creation": then, "date_mod": then}}[app]
+                 "glpi": {"date_creation": then, "date_mod": then},
+                 "kimai": {"created_at": then, "visible": "1", "billable": "1", "currency": "EUR", "timezone": "Europe/Berlin"}}[app]
         country = COUNTRIES[row["Country"]][0]
-        if app == "snipeit":
+        if app in ("snipeit", "kimai"):
             cols["country"] = country
         values = {k: quote(v) for k, v in {**cols, **extra}.items()}
         if app == "dolibarr":
@@ -126,7 +138,7 @@ def read_records(app: str) -> list[dict[str, object]]:
 def country_names(app: str) -> dict[object, str]:
     if app == "glpi":
         return {}
-    if app == "snipeit":
+    if app in ("snipeit", "kimai"):
         return {code: name for name, (code, _) in COUNTRIES.items()}
     codes = {code: name for name, (code, _) in COUNTRIES.items()}
     return {int(i): codes.get(c, c) for i, c in (line.split("\t") for line in sql(APPS["dolibarr"]["db"], "select rowid, code from llx_c_country where code<>''").splitlines())}

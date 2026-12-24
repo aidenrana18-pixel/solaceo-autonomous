@@ -87,6 +87,7 @@ def match(columns: Sequence[str], fields: Sequence[Field], kind: str = "") -> tu
     """Column -> field name, and column -> what stands in the way."""
     said = {f.name: {meaning(part, kind) for label in f.labels for part in (label, *re.split(r"[/(),]", label)) if plain(part)} for f in fields}
     called = {f.name: meaning(re.sub(r"[\[\]]", " ", f.name), kind) for f in fields}
+    words = {f.name: {plain(label) for label in f.labels} for f in fields}
     found: dict[str, str] = {}
     trouble: dict[str, str] = {}
 
@@ -94,6 +95,8 @@ def match(columns: Sequence[str], fields: Sequence[Field], kind: str = "") -> tu
         fits = [n for n in said if wanted in said[n]] or [n for n in called if called[n] == wanted]
         if len(fits) > 1:  # one label over two fields: "Zip / City"
             fits = [n for n in fits if called[n] == wanted] or fits
+        if len(fits) > 1:  # "Name" and "Company" can mean the same; the very word of the sheet decides
+            fits = [n for n in fits if plain(column) in words[n]] or fits
         return [n for n in fits if n not in found.values()]
 
     for wide in (False, True):
