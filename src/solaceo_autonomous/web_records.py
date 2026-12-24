@@ -15,12 +15,14 @@ the sheet, and ``approvals.jsonl``, written by a person (``permissions``). Runni
 """
 from __future__ import annotations
 
+import csv
+import io
 import json
 import os
 import sys
 import time
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any
@@ -43,10 +45,11 @@ def _part(column: str) -> str:
 
 
 def read_sheet(path: Path) -> tuple[list[str], list[dict[str, str]]]:
-    """The first table of a workbook: its column names and rows, as text."""
-    from openpyxl import load_workbook  # type: ignore[import-untyped]
-
-    lines = [[_text(v) for v in row] for row in load_workbook(path, data_only=True).worksheets[0].iter_rows(values_only=True)]
+    """The first table of a workbook or a CSV file: its column names and rows, as text."""
+    lines = [[_text(v) for v in row] for row in _lines(path)]
+    if not any(map(any, lines)):
+        raise Puzzle("the sheet is empty")
+    lines = [line + [""] * (max(map(len, lines)) - len(line)) for line in lines]
     width = Counter(sum(map(bool, line)) for line in lines if any(line)).most_common(1)[0][0]
     head = next((i for i, line in enumerate(lines) if sum(map(bool, line)) >= max(width, 2)), None)
     if head is None:
@@ -58,6 +61,19 @@ def read_sheet(path: Path) -> tuple[list[str], list[dict[str, str]]]:
     if any(v for line in lines[head + 1:] for i, v in enumerate(line) if i not in places):
         raise Puzzle("the sheet has values in a column without a name")
     return names, [dict(zip(names, (line[i] for i in places), strict=True)) for line in lines[head + 1:] if any(line)]
+
+
+def _lines(path: Path) -> list[Sequence[Any]]:
+    if path.suffix.lower() != ".csv":
+        from openpyxl import load_workbook  # type: ignore[import-untyped]
+
+        return list(load_workbook(path, data_only=True).worksheets[0].iter_rows(values_only=True))
+    try:
+        text = path.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError:
+        raise Puzzle("I cannot read the letters in the sheet; save it as UTF-8") from None
+    mark = max(",;", key=lambda m: sum(m in line for line in text.splitlines()))  # the one that more lines have
+    return list(csv.reader(io.StringIO(text, newline=""), delimiter=mark))
 
 
 def _text(value: Any) -> str:

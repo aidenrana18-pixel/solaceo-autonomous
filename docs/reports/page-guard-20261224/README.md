@@ -83,5 +83,5 @@ The eight conditions of the first trial were not run again on this version. `mai
 
 ## Checks
 
-The project's tests pass, with 13 tests added after the runs above for refusals, outages, rejected forms and unclear sheets; the code of the guard and of the workflow did not change. The browser tests need Playwright 1.56 and
+The project's tests pass, with 14 tests added after the runs above. The only change to the code since those runs: it now reads CSV files too, not only workbooks (the test machine has no `openpyxl` yet). The browser tests need Playwright 1.56 and
 Chromium, which the test machine on Modal gets with this change (`scripts/modal/solaceo_ci.py`). Without them they are skipped and coverage falls to 93%, below the floor of 95%.

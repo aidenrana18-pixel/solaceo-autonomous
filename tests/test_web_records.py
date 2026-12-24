@@ -1,6 +1,7 @@
 """Moving a sheet into a small web application that allows duplicates. Needs Playwright and Chromium for the browser part."""
 from __future__ import annotations
 
+import csv
 import html
 import json
 import os
@@ -8,6 +9,7 @@ import re
 import threading
 import time
 import urllib.parse
+from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -30,21 +32,31 @@ from solaceo_autonomous.web_app import (
 CHROMIUM = os.environ.get("CHROMIUM", "/opt/pw-browsers/chromium")
 
 
+def write(path: Path, lines: Sequence[Sequence[str | None]]) -> Path:
+    with open(path, "w", newline="", encoding="utf-8") as stream:
+        csv.writer(stream).writerows(lines)
+    return path
+
+
 def box(name: str, *labels: str, kind: str = "text", required: bool = False, options=()) -> Field:
     return Field(name, kind, labels, required, "", tuple(options))
 
 
 # ------------------------------------------------------------------------- without a browser
 @pytest.mark.parametrize(("lines", "why"), [
-    ([["only"], ["one"]], "no table"), ([["Name", "Name"], ["a", "b"]], "same name"), ([["Name", "Town", None], ["a", "b", "c"], ["d", "e", None]], "without a name")])
+    ([[None, ""], []], "is empty"), ([["only"], ["one"]], "no table"), ([["Name", "Name"], ["a", "b"]], "same name"), ([["Name", "Town", None], ["a", "b", "c"], ["d", "e", None]], "without a name")])
 def test_an_unclear_sheet_is_not_guessed(tmp_path: Path, lines: list[list[str | None]], why: str) -> None:
-    openpyxl = pytest.importorskip("openpyxl")
-    book = openpyxl.Workbook()
-    for line in lines:
-        book.active.append(line)
-    book.save(tmp_path / "a.xlsx")
     with pytest.raises(Puzzle, match=why):
-        web_records.read_sheet(tmp_path / "a.xlsx")
+        web_records.read_sheet(write(tmp_path / "a.csv", lines))
+
+
+def test_a_csv_file_is_read_like_a_workbook(tmp_path: Path) -> None:
+    (tmp_path / "a.csv").write_text('\ufeffContacts\n\nName;Postcode;Street\n"Ann;  Lee";0800;"1, Hill\nRoad"\nBo;7000\n', encoding="utf-8")
+    (tmp_path / "b.csv").write_bytes("Name,Town\nBo,Köln\n".encode("latin-1"))
+    assert web_records.read_sheet(tmp_path / "a.csv") == (["Name", "Postcode", "Street"], [
+        {"Name": "Ann; Lee", "Postcode": "0800", "Street": "1, Hill Road"}, {"Name": "Bo", "Postcode": "7000", "Street": ""}])
+    with pytest.raises(Puzzle, match="UTF-8"):
+        web_records.read_sheet(tmp_path / "b.csv")
 
 
 def test_columns_find_their_fields_under_other_names() -> None:
@@ -251,12 +263,8 @@ def shop(monkeypatch: pytest.MonkeyPatch):
 
 
 def folder(tmp_path: Path, shop: Shop, sheet: list[list[str]], approve: int | None = None) -> Path:
-    openpyxl = pytest.importorskip("openpyxl")
-    book = openpyxl.Workbook()
-    for line in sheet:
-        book.active.append(line)
-    book.save(tmp_path / "s.xlsx")
-    (tmp_path / "task.json").write_text(json.dumps({"text": "Move every contact in s.xlsx into the application.", "sheet": "s.xlsx",
+    write(tmp_path / "s.csv", sheet)
+    (tmp_path / "task.json").write_text(json.dumps({"text": "Move every contact in s.csv into the application.", "sheet": "s.csv",
                                                     "address": shop.address, "kind": "contacts", "copy": True, "sign_in": {"user": "u", "password": "p"}, "user": "u"}))
     ApprovalBook(tmp_path / "approvals.jsonl").approve(
         "a", user="u", tool="add_record", approved_by="test", expires=datetime.now(UTC) + timedelta(hours=1),

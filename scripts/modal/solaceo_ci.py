@@ -67,7 +67,7 @@ image = (
     .env({"HF_HUB_DISABLE_TELEMETRY": "1", "OLLAMA_MODELS": "/cache/ollama", "OLLAMA_HOST": "127.0.0.1:11434"})
 )
 # The browser tests (tests/test_web_records.py) are skipped without a browser, and coverage then falls below its floor.
-test_image = image.pip_install("playwright==1.56.0").run_commands(
+test_image = image.pip_install("playwright==1.56.0", "openpyxl").run_commands(
     "PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers playwright install --with-deps chromium",
     "ln -s /opt/pw-browsers/chromium-*/chrome-linux*/chrome /opt/pw-browsers/chromium && /opt/pw-browsers/chromium --version",
     # Playwright runs on greenlets; without this, coverage loses the lines that ran after a switch.
