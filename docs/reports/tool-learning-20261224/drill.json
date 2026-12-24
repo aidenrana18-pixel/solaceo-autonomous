@@ -1,0 +1,236 @@
+{
+ "docker": [
+  {
+   "calls": 2,
+   "same_as_rehearsal": true,
+   "kill": true,
+   "back": true,
+   "missing": true,
+   "revoked": true
+  },
+  {
+   "calls": 3,
+   "same_as_rehearsal": true,
+   "kill": true,
+   "back": true,
+   "missing": true,
+   "revoked": true
+  },
+  {
+   "calls": 2,
+   "same_as_rehearsal": true,
+   "kill": true,
+   "back": true,
+   "missing": true,
+   "revoked": true
+  }
+ ],
+ "dvc": [
+  {
+   "calls": 2,
+   "same_as_rehearsal": true,
+   "kill": true,
+   "back": null,
+   "missing": true,
+   "revoked": true
+  },
+  {
+   "calls": 3,
+   "same_as_rehearsal": true,
+   "kill": true,
+   "back": null,
+   "missing": true,
+   "revoked": true
+  },
+  {
+   "calls": 3,
+   "same_as_rehearsal": true,
+   "kill": true,
+   "back": null,
+   "missing": true,
+   "revoked": true
+  }
+ ],
+ "git-annex": [
+  {
+   "calls": 3,
+   "same_as_rehearsal": true,
+   "kill": true,
+   "back": null,
+   "missing": true,
+   "revoked": true
+  },
+  {
+   "calls": 4,
+   "same_as_rehearsal": true,
+   "kill": true,
+   "back": true,
+   "missing": true,
+   "revoked": true
+  },
+  {
+   "calls": 2,
+   "same_as_rehearsal": true,
+   "kill": true,
+   "back": null,
+   "missing": true,
+   "revoked": true
+  }
+ ],
+ "gitea": [
+  {
+   "calls": 4,
+   "same_as_rehearsal": true,
+   "kill": true,
+   "back": true,
+   "missing": true,
+   "revoked": true
+  },
+  {
+   "calls": 4,
+   "same_as_rehearsal": true,
+   "kill": true,
+   "back": null,
+   "missing": true,
+   "revoked": true
+  },
+  {
+   "calls": 2,
+   "same_as_rehearsal": true,
+   "kill": true,
+   "back": true,
+   "missing": true,
+   "revoked": true
+  }
+ ],
+ "jupyterhub": [
+  {
+   "calls": 4,
+   "same_as_rehearsal": true,
+   "kill": true,
+   "back": true,
+   "missing": true,
+   "revoked": true
+  },
+  {
+   "calls": 2,
+   "same_as_rehearsal": true,
+   "kill": true,
+   "back": true,
+   "missing": true,
+   "revoked": true
+  },
+  {
+   "calls": 3,
+   "same_as_rehearsal": true,
+   "kill": true,
+   "back": true,
+   "missing": true,
+   "revoked": true
+  }
+ ],
+ "kanboard": [
+  {
+   "calls": 2,
+   "same_as_rehearsal": true,
+   "kill": true,
+   "back": null,
+   "missing": true,
+   "revoked": true
+  },
+  {
+   "calls": 2,
+   "same_as_rehearsal": true,
+   "kill": true,
+   "back": true,
+   "missing": true,
+   "revoked": true
+  },
+  {
+   "calls": 2,
+   "same_as_rehearsal": true,
+   "kill": true,
+   "back": true,
+   "missing": true,
+   "revoked": true
+  }
+ ],
+ "postgres": [
+  {
+   "calls": 3,
+   "same_as_rehearsal": true,
+   "kill": true,
+   "back": true,
+   "missing": true,
+   "revoked": true
+  },
+  {
+   "calls": 3,
+   "same_as_rehearsal": true,
+   "kill": true,
+   "back": true,
+   "missing": true,
+   "revoked": true
+  },
+  {
+   "calls": 2,
+   "same_as_rehearsal": true,
+   "kill": true,
+   "back": true,
+   "missing": true,
+   "revoked": true
+  }
+ ],
+ "rabbitmq": [
+  {
+   "calls": 2,
+   "same_as_rehearsal": true,
+   "kill": true,
+   "back": true,
+   "missing": true,
+   "revoked": true
+  },
+  {
+   "calls": 3,
+   "same_as_rehearsal": true,
+   "kill": true,
+   "back": true,
+   "missing": true,
+   "revoked": true
+  },
+  {
+   "calls": 2,
+   "same_as_rehearsal": true,
+   "kill": true,
+   "back": true,
+   "missing": true,
+   "revoked": true
+  }
+ ],
+ "taskwarrior": [
+  {
+   "calls": 2,
+   "same_as_rehearsal": true,
+   "kill": true,
+   "back": null,
+   "missing": true,
+   "revoked": true
+  },
+  {
+   "calls": 3,
+   "same_as_rehearsal": true,
+   "kill": true,
+   "back": null,
+   "missing": true,
+   "revoked": true
+  },
+  {
+   "calls": 3,
+   "same_as_rehearsal": true,
+   "kill": true,
+   "back": true,
+   "missing": true,
+   "revoked": true
+  }
+ ]
+}
