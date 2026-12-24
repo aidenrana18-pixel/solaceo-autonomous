@@ -14,10 +14,9 @@ import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from openpyxl import Workbook
-
 import stack
 from check import check
+from openpyxl import Workbook
 from proxy import Proxy
 
 HERE = Path(__file__).resolve().parent

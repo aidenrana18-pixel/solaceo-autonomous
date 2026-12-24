@@ -5,7 +5,6 @@ import re
 from typing import Any
 
 import pymysql
-
 import stack
 
 # Fixed before the new application was opened. What an application notes about a visit is not what the visit is about: whole tables of sessions, logs

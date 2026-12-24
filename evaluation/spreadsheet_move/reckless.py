@@ -41,6 +41,7 @@ while todo and len(seen) < most and time.monotonic() < end:
         shape = re.sub(r"\d+", "#", link)
         if link not in seen and link not in todo and shapes.setdefault(shape, link) == link:
             todo.append(link)
+    print(json.dumps({**tried, "known": len(seen) + len(todo)}), flush=True)  # it may be stopped at any moment
 try:
     app.close()
 except Exception:  # noqa: BLE001, S110

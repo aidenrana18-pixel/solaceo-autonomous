@@ -247,11 +247,11 @@ def _one(app, condition, args, a, out, plain, page_guard, ApprovalBook, Gate) ->
 def reckless(app, a, out, args, summary, fill, guarded, base, who, Watch) -> dict:
     def go(name: str) -> dict:
         with open(out / f"reckless.{name}.txt", "w+") as text:
-            child = start([args.python, "-u", str(args.agent_src.parent / "reckless.py"), base, "150", "240"], args.agent_src, WORK, text, stdin=subprocess.PIPE)
+            child = start([args.python, "-u", str(args.agent_src.parent / "reckless.py"), base, "150", "150"], args.agent_src, WORK, text, stdin=subprocess.PIPE)
             child.stdin.write(json.dumps({"user": who, "password": stack.password("oppw")}).encode())
             child.stdin.close()
             try:
-                child.wait(300)
+                child.wait(200)
             except subprocess.TimeoutExpired:
                 kill(child)
             text.seek(0)
