@@ -163,7 +163,6 @@ class MLflow(Copy):
             db.execute(f"delete from {t}")
         db.commit()
         db.close()
-        self.runs: dict[str, str] = {}
 
     def _experiments(self) -> dict[str, object]:
         return {e.name: e for e in self.client.search_experiments(view_type=3)}
@@ -195,7 +194,10 @@ class MLflow(Copy):
         found = self._experiments().get(e)
         return found.experiment_id if found else "999"
 
-    def _run(self, r: str) -> str: return self.runs.get(r, "0" * 32)
+    def _run(self, r: str) -> str:
+        exps = [e.experiment_id for e in self._experiments().values()]
+        found = [x.info.run_id for x in self.client.search_runs(exps, run_view_type=3) if x.info.run_name == r] if exps else []
+        return found[0] if found else "0" * 32
 
     def _version(self, m: str, r: str) -> str:
         return next((v.version for v in self.client.search_model_versions(f"name='{m}'") if v.tags.get("run") == r), "999")
@@ -205,10 +207,8 @@ class MLflow(Copy):
     def do_restore_experiment(self, e: str) -> bool: return self._try(self.client.restore_experiment, self._id(e))
 
     def do_create_run(self, r: str, e: str) -> bool:
-        if r in self.runs:  # names stand for runs here, so a second run of one name is refused by the adapter
-            return False
-        def make() -> None: self.runs[r] = self.client.create_run(self._id(e), run_name=r).info.run_id
-        return self._try(make)
+        # names stand for runs here, so a second run of one name is refused by the adapter
+        return self._run(r) == "0" * 32 and self._try(self.client.create_run, self._id(e), run_name=r)
 
     def do_delete_run(self, r: str) -> bool: return self._try(self.client.delete_run, self._run(r))
     def do_restore_run(self, r: str) -> bool: return self._try(self.client.restore_run, self._run(r))

@@ -7,7 +7,7 @@ import sys
 import time
 from collections import Counter
 
-from solaceo_autonomous.world_learner import Facts, KIND
+from solaceo_autonomous.world_learner import KIND
 
 
 def holds(cond, args, atoms) -> bool:

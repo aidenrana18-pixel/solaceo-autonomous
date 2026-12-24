@@ -38,18 +38,19 @@ def walk(copy, rng: random.Random, n: int) -> list:
     return done
 
 
-def make(name: str, seed: int, goals: int = 10, questions: int = 60) -> dict:
+def make(name: str, seed: int, goals: int = 10, questions: int = 60, long: bool = False) -> dict:
+    """``long``: up to 20 calls that change something, and the goal is every fact that they changed."""
     copy, rng = tools()[name](700), random.Random(f"{name}-{seed}")
     out: dict = {"tool": name, "seed": seed, "goals": [], "questions": []}
     while len(out["goals"]) < goals:
         copy.reset()
         setup = walk(copy, rng, rng.randint(0, 5))
         start = copy.state()
-        walk(copy, rng, rng.randint(4, 9))
+        walk(copy, rng, rng.randint(12, 20) if long else rng.randint(4, 9))
         end = copy.state()
         changed = sorted(end - start) + sorted((NOT + a[0], *a[1:]) for a in start - end)
         if len(changed) >= 2:
-            out["goals"].append({"setup": setup, "start": sorted(start), "goal": rng.sample(changed, min(3, len(changed)))})
+            out["goals"].append({"setup": setup, "start": sorted(start), "goal": changed if long else rng.sample(changed, min(3, len(changed)))})
     want = {True: questions // 2, False: questions // 2}  # half of them change something
     tries = 0
     while any(want.values()) and tries < 1500:
@@ -74,5 +75,5 @@ if __name__ == "__main__":
     folder, seed, *names = sys.argv[1:]
     for n in names:
         Path(folder).mkdir(parents=True, exist_ok=True)
-        (Path(folder) / f"{n}.json").write_text(json.dumps(make(n, int(seed)), indent=0))
+        (Path(folder) / f"{n}.json").write_text(json.dumps(make(n, int(seed.rstrip("L")), long=seed.endswith("L")), indent=0))
         print("made", n)

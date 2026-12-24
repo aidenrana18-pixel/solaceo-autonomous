@@ -579,7 +579,7 @@ class GitAnnex(Copy):
         sh("cp", "-a", str(self.keep), str(self.top))
 
     def facts(self) -> set[tuple[str, ...]]:
-        ok, text = self.run("git annex whereis --json --include='*'; echo =; git annex info --fast --json; echo =; git annex find --unlocked --include='*'")
+        text = self.run("git annex whereis --json --include='*'; echo =; git annex info --fast --json; echo =; git annex find --unlocked --include='*'")[1]
         where, info, unlocked = text.split("=\n") if text.count("=\n") == 2 else ("", "{}", "")
         out = {("unlocked", f) for f in unlocked.split()} | {("known", f) for f in self.run("git ls-files")[1].split()}
         for line in where.splitlines():

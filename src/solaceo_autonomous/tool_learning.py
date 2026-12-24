@@ -12,7 +12,8 @@ calls with the kind of every argument. No descriptions, no model.
   attempt so far the shortest is used. It can be wrong, and then the next surprise corrects it.
 * **Try what the possible rules disagree about.** ``explore`` works out several rules that fit equally well and makes the calls that tell
   them apart, going to another situation first if there is none here.
-* **Plan with the planner there is.** ``steps`` writes the rules as actions for ``plan_execution.carry_out`` and the joined agent.
+* **Plan with the planner there is.** ``steps`` writes the rules as actions for ``plan_execution.carry_out``; ``for_agent`` hands them to the
+  joined agent, which does the work on the real thing, with approvals, a journal and a stop at the first surprise.
 
 What a tool does only sometimes, or to things that the call does not name and that are not linked to what it names, is not planned with.
 It is listed in ``Tool.uncertain``. The learned rules are guesses about the copy. They approve nothing: on anything but a
@@ -27,7 +28,9 @@ from itertools import product
 from random import Random
 from typing import Any
 
+from .joined_agent import Site
 from .plan_execution import Action, carry_out
+from .tool_reliability import Tool as RunnerTool
 from .world_learner import DIFFERENT, KIND, Atom, Facts, Lifted, Rule, Step, World
 
 EVERY = "*"       # any object
@@ -70,9 +73,9 @@ class Try:
     lost: frozenset[Atom] = frozenset()
 
 
-def _cover(todo: set[int], options: Mapping[Lifted, set[int]], weigh: Callable[[Lifted], float]) -> tuple[list[Lifted], set[int]]:
+def _cover[T](todo: set[T], options: Mapping[Lifted, set[T]], weigh: Callable[[Lifted], float]) -> tuple[list[Lifted], set[T]]:
     """A short list of options that together explain everything in ``todo``, and what none of them explains."""
-    todo, chosen = set(todo), []
+    todo, chosen = set(todo), list[Lifted]()
     weights = {o: weigh(o) for o in options}
     while todo:
         best = max(options, key=lambda o: (len(options[o] & todo) * weights[o], repr(o)), default=None)
@@ -140,7 +143,7 @@ class Call:
             for p in patterns(a, worked[i].args):
                 if EVERY not in p and p not in ways and all((p[0], *(t.args[k] for k in p[1:])) in t.after for t in worked):
                     ways[p] = {(j, b) for j, b in gained if matches(p, worked[j].args, b)}
-        adds, odd_adds = _cover(gained, ways, weigh(lambda o: 1.0))  # type: ignore[arg-type]
+        adds, odd_adds = _cover(gained, ways, weigh(lambda o: 1.0))
 
         # What goes: something of which nothing was left after any accepted call, apart from what that call added.
         lost = {(i, a) for i, t in enumerate(worked) for a in t.lost}
@@ -149,8 +152,8 @@ class Call:
             for p in patterns(a, worked[i].args):
                 if p not in ways and not any(matches(p, t.args, b) and not any(matches(e, t.args, b) for e in adds) for t in worked for b in t.after):
                     ways[p] = {(j, b) for j, b in lost if matches(p, worked[j].args, b)}
-        deletes, odd_deletes = _cover(lost, ways, weigh(lambda o: 0.9 ** sum(x == EVERY for x in o[1:])))  # type: ignore[arg-type]
-        odd = frozenset(a[0] for _, a in odd_adds | odd_deletes)  # type: ignore[misc]
+        deletes, odd_deletes = _cover(lost, ways, weigh(lambda o: 0.9 ** sum(x == EVERY for x in o[1:])))
+        odd = frozenset(atom[0] for _, atom in odd_adds | odd_deletes)
         kinds = frozenset((KIND + k, i) for i, k in enumerate(self.signature))
         return Rule(len(self.signature), needs | kinds, forbids, frozenset(adds), frozenset(deletes)), odd
 
@@ -182,7 +185,7 @@ class Tool:
     actions: Mapping[str, tuple[str, ...]]
     calls: dict[str, Call] = field(default_factory=dict)
     guesses: list[Guess] = field(default_factory=list)
-    _memo: dict[Any, dict[str, Rule]] = field(default_factory=dict)
+    _memo: dict[str, tuple[int, dict[int, Rule]]] = field(default_factory=dict)  # call -> rules at a version
 
     def __post_init__(self) -> None:
         self.calls = {n: Call(tuple(k)) for n, k in sorted(self.actions.items())}
@@ -192,13 +195,13 @@ class Tool:
         out = {}
         for name, call in self.calls.items():
             if call.worked:
-                memo = self._memo.setdefault(name, {})
-                if memo.get("version") != call.version:  # type: ignore[comparison-overlap]
-                    memo.clear()
-                    memo["version"] = call.version  # type: ignore[assignment]
-                if rival not in memo:  # type: ignore[comparison-overlap]
-                    memo[rival] = call.rule(Random(f"{name}{rival}") if rival else None)[0]  # type: ignore[index]
-                out[name] = memo[rival]  # type: ignore[index]
+                version, rules = self._memo.get(name, (0, {}))
+                if version != call.version:
+                    rules = {}
+                    self._memo[name] = call.version, rules
+                if rival not in rules:
+                    rules[rival] = call.rule(Random(f"{name}{rival}") if rival else None)[0]
+                out[name] = rules[rival]
         return out
 
     @property
@@ -313,13 +316,14 @@ class Explorer:
 
     def look_ahead(self, state: frozenset[Atom], walks: int = 12, depth: int = 5) -> tuple[float, list[Step]]:
         """Imagine short walks with the rules known so far, and find the one that ends at the best experiment."""
-        rules, best = self.tool.rules(), (0.0, [])
+        rules = self.tool.rules()
+        best: tuple[float, list[Step]] = (0.0, [])
         for _ in range(walks):
             here, path = state, []
             for d in range(1, depth + 1):
                 facts = Facts(here)
-                moves = [s for s in self._sample(here, 25) if s[0] in rules and allowed(rules[s[0]], _seen(facts, s[1]))]
-                moves = [(s, then) for s in moves if (then := outcome(rules[s[0]], s[1], here)) != here]
+                works = [s for s in self._sample(here, 25) if s[0] in rules and allowed(rules[s[0]], _seen(facts, s[1]))]
+                moves = [(s, then) for s in works if (then := outcome(rules[s[0]], s[1], here)) != here]
                 if not moves:
                     break
                 step, here = self.rng.choice(moves)
@@ -427,3 +431,41 @@ def reach(tool: Tool, copy: World, goal: Iterable[Atom], budget: int, explorer: 
                 step = explorer.rng.choice(every_call(tool.actions, state))  # no going back: the goal starts from here
             explorer.made[step[0], _seen(Facts(state), step[1])] += 1
             act((step[0], *step[1]))
+
+
+# --------------------------------------------------------------------------- the agent, on something real
+def for_agent(tool: Tool, target: World, goal: Iterable[Atom]) -> tuple[list[RunnerTool], Site, list[Action]]:
+    """What ``JoinedAgent`` needs to reach ``goal`` on ``target`` with the learned rules: tools for its runner, the site and the actions.
+
+    ``goal`` is what its request has to ask for. Nothing here approves a call: the runner's gate does that, or refuses. If a call does more than
+    the learned rule says, the agent stops there and asks, because no step of its own explains the change."""
+    goal = frozenset(goal)
+    actions = steps(tool.rules(), target.state(), goal)
+
+    def look() -> dict[str, Any]:
+        return {"facts": [list(a) for a in sorted(lens(target.state(), actions, goal))]}
+
+    def caller(name: str) -> Callable[..., Any]:
+        def run(**args: str) -> dict[str, Any]:
+            before = target.state()
+            if target.step(name, tuple(args[k] for k in sorted(args))) or target.state() != before:
+                return {"ok": True}
+            return {"error": "the tool refused it", "retryable": False}
+        return run
+
+    made = [RunnerTool("read_state", look, read_only=True, returns=("facts",)),
+            RunnerTool("read_notes", lambda: {"notes": []}, read_only=True, returns=("notes",))]
+    for name, call in tool.calls.items():
+        if call.worked:
+            props = {_named(i): {"type": "string"} for i in range(len(call.signature))}
+            made.append(RunnerTool(name, caller(name), parameters={"properties": props, "required": list(props)}, read_back=("read_state", {})))
+    return made, Site(call=lambda step: as_call(call_of(step))), actions
+
+
+def _named(i: int) -> str:
+    return f"{chr(97 + i)}{i}"  # a0, b1, ...: sorted by name they are in order
+
+
+def as_call(step: Step) -> tuple[str, dict[str, str]]:
+    """The call as the runner and the approvals name it."""
+    return step[0], {_named(i): a for i, a in enumerate(step[1])}

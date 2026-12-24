@@ -39,4 +39,7 @@ completion claim and is counted.
 with p < 0.05 for `planner` (exact sign-flip test over the nine tools, two-sided). The gap to `told` is reported with a 95% interval (bootstrap over tools). Predictions: share of questions where exactly the
 right facts were predicted, next to always answering "nothing changes" (50%).
 
+**Added after the first round was seen.** Both the learner and the agent that was told the rules solved every goal, so those goals are too easy to show a gap. A second set (`tasks.py`, seed
+2L) asks for everything that 12 to 20 calls changed, at 50 calls to explore and 40 for each goal, with the same frozen agents.
+
 A failed run is reported. If something is changed after looking at a kept-back tool, later runs on it are labelled as such.

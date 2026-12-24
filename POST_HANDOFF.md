@@ -1006,3 +1006,10 @@ them. Details and limits: `docs/reports/world-learning-20261222/`.
 - Now such a call is `disputed`: not sent again, in this run or a resumed one, unless the tool is `idempotent`. The agent asks. If the answer holds a buried
   "busy" error, it is still retried. Price: a tool that says "ok" and silently did nothing now leads to a question (2 of 28 development tool tasks; before, 0).
 - To go on after a person has looked, start with a new journal; if the state shows the change by then, the old one works too.
+
+### 2026-12-24 — Learning how unfamiliar tools behave (ten-phase plan, phase 6, Claude)
+
+- Added `tool_learning.py`, `tests/test_tool_learning.py` and `evaluation/unfamiliar_tools`. On a disposable copy Solaceo predicts each call, compares, and learns what the tool's calls need and change; `for_agent` hands
+  the rules to the joined agent, where every call still needs an approval.
+- Nine kept-back real tools: 270 of 270 goals, the existing planner 207 of 270 with the same calls, told the rules 90 of 90. Longer jobs: 176 of 180, 110 of 180, 90 of 90. Drill: 27 of 27 finished after a kill.
+- Small worlds, and each tool's connection is written by hand. The nine tools are now used. No paid runs, no models. Report: `docs/reports/tool-learning-20261224`.
