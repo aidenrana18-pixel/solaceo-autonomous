@@ -124,8 +124,8 @@ class Shop:
             self.people.clear()
         if got := re.fullmatch(r"/contacts/(\d+)(?:\?tab=1)?", path):
             return f"{menu}<p>A contact</p><a href=/contacts/{got[1]}/edit>Modify</a>"
-        if path == "/contacts/new" or path.endswith("/edit"):
-            person = {} if path == "/contacts/new" else self.people[int(path.split("/")[2]) - 1]
+        if path.startswith("/contacts/new") or path.endswith("/edit"):  # choosing a country loads the page again
+            person = {"country": path.partition("=")[2]} if path.startswith("/contacts/new") else self.people[int(path.split("/")[2]) - 1]
             cells = "".join(f"<tr><td>{label}</td><td>{self.box(name, person.get(name, ''))}</td></tr>" for name, label in FIELDS.items() if name != "town")
             return f"{menu}<form method=post action=/contacts><table>{cells}</table><button name=save>Save</button></form>"
         if path.startswith("/contacts"):
@@ -137,7 +137,7 @@ class Shop:
 
     def box(self, name: str, value: str) -> str:
         if name == "country":
-            return "<select name=country><option></option>" + "".join(f"<option value={v}{' selected' * (v == value)}>{t}" for v, t in (("5", "Germany (DE)"), ("7", "Ireland"))) + "</select>"
+            return "<select name=country onchange=\"location = '?country=' + value\"><option></option>" + "".join(f"<option value={v}{' selected' * (v == value)}>{t}" for v, t in (("5", "Germany (DE)"), ("7", "Ireland"))) + "</select>"
         second = " " + self.box("town", self.town(value)) if name == "zipcode" else ""
         return f'<input name={name} value="{html.escape(value)}">' + second
 

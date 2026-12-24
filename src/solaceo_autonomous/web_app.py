@@ -404,18 +404,33 @@ class WebApp:
     # -- changing
     def prepare(self, learned: Learned, record: Mapping[str, str]) -> int:
         """Fill in the form, without sending it. Returns which form it is."""
+        from playwright.sync_api import Error
+
         index, fields = self._empty_form(learned)
-        for column, name in learned.fields.items():
-            if not record[column]:
-                continue
-            f = fields[name]
-            value = option(f, record[column]) if f.kind == "select" else record[column]
-            if self.page.evaluate(_FILL, [index, name, value]) != value:
-                raise Puzzle(f'the field for "{column}" does not take "{record[column]}"')
-        return index
+        wanted = {name: option(fields[name], record[column]) if fields[name].kind == "select" else record[column]
+                  for column, name in learned.fields.items() if record[column]}
+        # Choices first: some forms load themselves again when one is made, and may lose what was typed.
+        order = sorted(wanted, key=lambda name: fields[name].kind != "select")
+        for _ in range(4):
+            wrong = [name for name in order if fields[name].value != wanted[name]]
+            if not wrong:
+                return index
+            for name in wrong:
+                try:
+                    self.page.evaluate(_FILL, [index, name, wanted[name]])
+                except Error:
+                    pass  # it has just loaded itself again; what is missing is filled in on the next round
+                if fields[name].kind == "select":
+                    time.sleep(0.3)
+                    self._quiet()
+            index, fields = self._form(learned)
+        raise Puzzle("the form does not keep " + ", ".join(f'"{wanted[name]}"' for name in wrong))
 
     def _empty_form(self, learned: Learned) -> tuple[int, dict[str, Field]]:
         self.open(learned.form)
+        return self._form(learned)
+
+    def _form(self, learned: Learned) -> tuple[int, dict[str, Field]]:
         for index, _, form in self.forms():
             fields = {f.name: f for f in form}
             if set(learned.fields.values()) <= set(fields):

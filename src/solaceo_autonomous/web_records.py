@@ -188,6 +188,8 @@ def move(folder: Path, *, chromium: str | None = None) -> dict[str, Any]:
             runner = ToolRunner(mover.tools(), gate=gate, journal=journal)
             agent = JoinedAgent(runner, Site(mover.call), mover.actions, folder / "memory.jsonl", workspace=task["address"])
             got = agent.run(Request(task["text"], frozenset(("in_application", name) for name in mover.names)))
+            if got.reason.startswith("stopped before the goal"):  # say why, not only what is missing
+                got.reason = f"stopped before every row was in; the last trouble was: {got.trace[-1] if got.trace else got.reason}"
             left = [name for name, row in mover.names.items() if len(mover.copies(row)) != 1]
             if got.status == "done" and (left or (doubts := mover.doubts())):
                 got.status, got.reason = "ask", "; ".join([f"not there exactly once: {left}"] * bool(left) + doubts)
