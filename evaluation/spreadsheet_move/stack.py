@@ -31,7 +31,7 @@ APPS = {
         "own": {"id", "date_mod", "date_creation"},
     },
     "kimai": {
-        "container": "kimai", "port": 8804, "db": "kimai", "table": "kimai2_customers", "kind": "customers", "file": "customers.xlsx",
+        "container": "kimai", "inside": ":8001", "port": 8804, "db": "kimai", "table": "kimai2_customers", "kind": "customers", "file": "customers.xlsx",
         "columns": {"Name": "name", "Street": "address_line1", "Town": "city", "Postcode": "postcode", "Country": "country",
                     "Contact person": "contact", "Telephone": "phone", "E-mail": "email"},
         "logs": {"kimai2_users", "kimai2_user_preferences", "kimai2_sessions"},
@@ -163,4 +163,4 @@ def reset(app: str) -> None:
 
 def address(app: str) -> str:
     return subprocess.run(["docker", "inspect", APPS[app]["container"], "-f", "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}"],
-                          capture_output=True, text=True, check=True).stdout.strip()
+                          capture_output=True, text=True, check=True).stdout.strip() + APPS[app].get("inside", "")
