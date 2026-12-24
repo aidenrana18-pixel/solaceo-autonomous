@@ -94,6 +94,7 @@ class Shop:
         self.at = 0  # the list opens where it was left, as in GLPI
         self.save = "<button name=save>Save</button>"
         self.cards = 0  # after so many looks the list shows cards instead of a table, as in Mautic
+        self.scripted = False  # the list fetches its rows by itself, slowly, and "Previous" on the first page leads to the last, as in Snipe-IT
         shop = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -162,6 +163,14 @@ class Shop:
         if path.startswith("/contacts"):
             at = self.at = int((re.search(r"from=(\d+)", path) or [0, self.at])[1])
             order = list(enumerate(self.people))
+            if self.scripted:
+                pages = [[f"<tr><td><a href=/contacts/{i + 1}?tab=1>{html.escape(p['lastname'])}</a></td></tr>" for i, p in order[n:n + 3]]
+                         for n in range(0, len(order), 3)] or [[]]
+                turn = "<a href='javascript:void(0)' onclick='turn({})'>{}</a>"
+                return (f"{menu}<nav><a href=/><i class=icon-left></i>Home</a></nav><table><tbody id=rows>{''.join(pages[0])}</tbody></table><div class=pagination>"
+                        + (turn.format(-1, "Previous") + turn.format(1, "Next") if len(pages) > 1 else "") + "</div><script>let at = 0; const pages = "
+                        + json.dumps(["".join(p) for p in pages]).replace("</", "<\\/")
+                        + "; function turn(by) { at = (at + by + pages.length) % pages.length; setTimeout(() => rows.innerHTML = pages[at], 900); }</script>")
             if self.wobbles and at and len(order) > 3:  # equal rows in another order on the next page: record 3 shows twice, record 4 never
                 order[2], order[3] = order[3], order[2]
             rows = "".join(f"<tr><td><a href='/contacts/{i + 1}?tab=1'>{html.escape(p['lastname'])}</a></td></tr>" for i, p in order[at:at + 3])
@@ -251,6 +260,15 @@ def test_a_save_button_outside_the_form_and_a_list_without_a_table(tmp_path: Pat
     got = web_records.move(folder(tmp_path, shop, SHEET), chromium=CHROMIUM)
     assert got["status"] == "done", got
     assert names(shop) == ALL and shop.posts == 4
+
+
+def test_a_list_that_fetches_its_rows_slowly_is_read_to_the_end(tmp_path: Path, shop: Shop) -> None:
+    """In a busy Snipe-IT run the old rows were read before the new ones came, and the second half of the list was missed."""
+    shop.scripted = True
+    shop.fault = {4: "lost"}
+    got = web_records.move(folder(tmp_path, shop, SHEET), chromium=CHROMIUM)
+    assert got["status"] == "done", got
+    assert names(shop) == ALL
 
 
 def test_no_button_to_save_with_is_a_question_and_not_impossible(tmp_path: Path, shop: Shop) -> None:
