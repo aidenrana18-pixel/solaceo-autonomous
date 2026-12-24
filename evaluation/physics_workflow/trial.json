@@ -1,0 +1,527 @@
+{
+ "tasks": [
+  {
+   "id": "trial-001",
+   "source": "dm/dm_control/suite/acrobot.xml",
+   "scene": "acrobot.xml",
+   "start": "release",
+   "measure": "peak_time",
+   "parameter": "mass",
+   "factor": 1.5,
+   "question": "In acrobot, multiply the mass of every part by 1.5 and change nothing else. By what factor does the time until the motion energy first peaks change?"
+  },
+  {
+   "id": "trial-002",
+   "source": "dm/dm_control/suite/cartpole.xml",
+   "scene": "cartpole.xml",
+   "start": "kick",
+   "measure": "shift",
+   "parameter": "gravity",
+   "factor": 0.5,
+   "question": "In cartpole, multiply gravity by 0.5 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "trial-004",
+   "source": "dm/dm_control/suite/walker.xml",
+   "scene": "walker.xml",
+   "start": "release",
+   "measure": "shift",
+   "parameter": "mass",
+   "factor": 2.0,
+   "question": "In walker, multiply the mass of every part by 2.0 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "trial-005",
+   "source": "dm/dm_control/suite/manipulator.xml",
+   "scene": "manipulator.xml",
+   "start": "kick",
+   "measure": "energy_later",
+   "parameter": "start_rate",
+   "factor": 0.7,
+   "question": "In manipulator, multiply the speed at the start by 0.7 and change nothing else. By what factor does the motion energy after 0.5 seconds change?"
+  },
+  {
+   "id": "trial-006",
+   "source": "gy/gymnasium/envs/mujoco/assets/inverted_double_pendulum.xml",
+   "scene": "inverted_double_pendulum.xml",
+   "start": "release",
+   "measure": "peak_energy",
+   "parameter": "mass",
+   "factor": 0.5,
+   "question": "In inverted_double_pendulum, multiply the mass of every part by 0.5 and change nothing else. By what factor does the first peak of the motion energy change?"
+  },
+  {
+   "id": "trial-007",
+   "source": "gy/gymnasium/envs/mujoco/assets/reacher.xml",
+   "scene": "reacher.xml",
+   "start": "kick",
+   "measure": "energy_later",
+   "parameter": "damping",
+   "factor": 2.0,
+   "question": "In reacher, multiply the damping of every joint by 2.0 and change nothing else. By what factor does the motion energy after 0.5 seconds change?"
+  },
+  {
+   "id": "trial-008",
+   "source": "gy/gymnasium/envs/mujoco/assets/hopper.xml",
+   "scene": "hopper.xml",
+   "start": "kick",
+   "measure": "shift",
+   "parameter": "damping",
+   "factor": 1.5,
+   "question": "In hopper, multiply the damping of every joint by 1.5 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "trial-009",
+   "source": "gy/gymnasium/envs/mujoco/assets/pusher_v5.xml",
+   "scene": "pusher_v5.xml",
+   "start": "kick",
+   "measure": "shift",
+   "parameter": "mass",
+   "factor": 0.7,
+   "question": "In pusher_v5, multiply the mass of every part by 0.7 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "trial-010",
+   "source": "gy/gymnasium/envs/mujoco/assets/point.xml",
+   "scene": "point.xml",
+   "start": "kick",
+   "measure": "shift",
+   "parameter": "gravity",
+   "factor": 0.7,
+   "question": "In point, multiply gravity by 0.7 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "trial-011",
+   "source": "dm/dm_control/suite/acrobot.xml",
+   "scene": "acrobot.xml",
+   "start": "release",
+   "measure": "shift",
+   "parameter": "damping",
+   "factor": 1.5,
+   "question": "In acrobot, multiply the damping of every joint by 1.5 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "trial-014",
+   "source": "dm/dm_control/suite/walker.xml",
+   "scene": "walker.xml",
+   "start": "kick",
+   "measure": "energy_later",
+   "parameter": "damping",
+   "factor": 2.0,
+   "question": "In walker, multiply the damping of every joint by 2.0 and change nothing else. By what factor does the motion energy after 0.5 seconds change?"
+  },
+  {
+   "id": "trial-015",
+   "source": "dm/dm_control/suite/manipulator.xml",
+   "scene": "manipulator.xml",
+   "start": "kick",
+   "measure": "energy_later",
+   "parameter": "gravity",
+   "factor": 2.0,
+   "question": "In manipulator, multiply gravity by 2.0 and change nothing else. By what factor does the motion energy after 0.5 seconds change?"
+  },
+  {
+   "id": "trial-016",
+   "source": "gy/gymnasium/envs/mujoco/assets/inverted_double_pendulum.xml",
+   "scene": "inverted_double_pendulum.xml",
+   "start": "release",
+   "measure": "shift",
+   "parameter": "mass",
+   "factor": 0.7,
+   "question": "In inverted_double_pendulum, multiply the mass of every part by 0.7 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "trial-017",
+   "source": "gy/gymnasium/envs/mujoco/assets/reacher.xml",
+   "scene": "reacher.xml",
+   "start": "kick",
+   "measure": "shift",
+   "parameter": "gravity",
+   "factor": 3.0,
+   "question": "In reacher, multiply gravity by 3.0 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "trial-018",
+   "source": "gy/gymnasium/envs/mujoco/assets/hopper.xml",
+   "scene": "hopper.xml",
+   "start": "kick",
+   "measure": "shift",
+   "parameter": "damping",
+   "factor": 2.0,
+   "question": "In hopper, multiply the damping of every joint by 2.0 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "trial-019",
+   "source": "gy/gymnasium/envs/mujoco/assets/pusher_v5.xml",
+   "scene": "pusher_v5.xml",
+   "start": "kick",
+   "measure": "energy_later",
+   "parameter": "damping",
+   "factor": 0.4,
+   "question": "In pusher_v5, multiply the damping of every joint by 0.4 and change nothing else. By what factor does the motion energy after 0.5 seconds change?"
+  },
+  {
+   "id": "trial-021",
+   "source": "dm/dm_control/suite/acrobot.xml",
+   "scene": "acrobot.xml",
+   "start": "kick",
+   "measure": "energy_later",
+   "parameter": "mass",
+   "factor": 1.5,
+   "question": "In acrobot, multiply the mass of every part by 1.5 and change nothing else. By what factor does the motion energy after 0.5 seconds change?"
+  },
+  {
+   "id": "trial-022",
+   "source": "dm/dm_control/suite/cartpole.xml",
+   "scene": "cartpole.xml",
+   "start": "kick",
+   "measure": "shift",
+   "parameter": "mass",
+   "factor": 0.5,
+   "question": "In cartpole, multiply the mass of every part by 0.5 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "trial-023",
+   "source": "dm/dm_control/suite/swimmer.xml",
+   "scene": "swimmer.xml",
+   "start": "kick",
+   "measure": "energy_later",
+   "parameter": "start_rate",
+   "factor": 0.7,
+   "question": "In swimmer, multiply the speed at the start by 0.7 and change nothing else. By what factor does the motion energy after 0.5 seconds change?"
+  },
+  {
+   "id": "trial-024",
+   "source": "dm/dm_control/suite/walker.xml",
+   "scene": "walker.xml",
+   "start": "release",
+   "measure": "peak_energy",
+   "parameter": "gravity",
+   "factor": 3.0,
+   "question": "In walker, multiply gravity by 3.0 and change nothing else. By what factor does the first peak of the motion energy change?"
+  },
+  {
+   "id": "trial-025",
+   "source": "dm/dm_control/suite/manipulator.xml",
+   "scene": "manipulator.xml",
+   "start": "release",
+   "measure": "shift",
+   "parameter": "gravity",
+   "factor": 0.5,
+   "question": "In manipulator, multiply gravity by 0.5 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "trial-026",
+   "source": "gy/gymnasium/envs/mujoco/assets/inverted_double_pendulum.xml",
+   "scene": "inverted_double_pendulum.xml",
+   "start": "release",
+   "measure": "shift",
+   "parameter": "mass",
+   "factor": 0.5,
+   "question": "In inverted_double_pendulum, multiply the mass of every part by 0.5 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "trial-028",
+   "source": "gy/gymnasium/envs/mujoco/assets/hopper.xml",
+   "scene": "hopper.xml",
+   "start": "kick",
+   "measure": "energy_later",
+   "parameter": "mass",
+   "factor": 0.5,
+   "question": "In hopper, multiply the mass of every part by 0.5 and change nothing else. By what factor does the motion energy after 0.5 seconds change?"
+  },
+  {
+   "id": "trial-030",
+   "source": "gy/gymnasium/envs/mujoco/assets/point.xml",
+   "scene": "point.xml",
+   "start": "kick",
+   "measure": "shift",
+   "parameter": "start_rate",
+   "factor": 1.5,
+   "question": "In point, multiply the speed at the start by 1.5 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "trial-031",
+   "source": "dm/dm_control/suite/acrobot.xml",
+   "scene": "acrobot.xml",
+   "start": "release",
+   "measure": "shift",
+   "parameter": "damping",
+   "factor": 0.4,
+   "question": "In acrobot, multiply the damping of every joint by 0.4 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "trial-032",
+   "source": "dm/dm_control/suite/cartpole.xml",
+   "scene": "cartpole.xml",
+   "start": "kick",
+   "measure": "energy_later",
+   "parameter": "gravity",
+   "factor": 2.0,
+   "question": "In cartpole, multiply gravity by 2.0 and change nothing else. By what factor does the motion energy after 0.5 seconds change?"
+  },
+  {
+   "id": "trial-034",
+   "source": "dm/dm_control/suite/walker.xml",
+   "scene": "walker.xml",
+   "start": "release",
+   "measure": "shift",
+   "parameter": "mass",
+   "factor": 3.0,
+   "question": "In walker, multiply the mass of every part by 3.0 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "trial-035",
+   "source": "dm/dm_control/suite/manipulator.xml",
+   "scene": "manipulator.xml",
+   "start": "kick",
+   "measure": "energy_later",
+   "parameter": "stiffness",
+   "factor": 3.0,
+   "question": "In manipulator, multiply the stiffness of every spring by 3.0 and change nothing else. By what factor does the motion energy after 0.5 seconds change?"
+  },
+  {
+   "id": "trial-036",
+   "source": "gy/gymnasium/envs/mujoco/assets/inverted_double_pendulum.xml",
+   "scene": "inverted_double_pendulum.xml",
+   "start": "kick",
+   "measure": "energy_later",
+   "parameter": "gravity",
+   "factor": 2.0,
+   "question": "In inverted_double_pendulum, multiply gravity by 2.0 and change nothing else. By what factor does the motion energy after 0.5 seconds change?"
+  },
+  {
+   "id": "trial-038",
+   "source": "gy/gymnasium/envs/mujoco/assets/hopper.xml",
+   "scene": "hopper.xml",
+   "start": "release",
+   "measure": "peak_energy",
+   "parameter": "damping",
+   "factor": 0.7,
+   "question": "In hopper, multiply the damping of every joint by 0.7 and change nothing else. By what factor does the first peak of the motion energy change?"
+  },
+  {
+   "id": "trial-040",
+   "source": "gy/gymnasium/envs/mujoco/assets/point.xml",
+   "scene": "point.xml",
+   "start": "kick",
+   "measure": "energy_later",
+   "parameter": "mass",
+   "factor": 1.5,
+   "question": "In point, multiply the mass of every part by 1.5 and change nothing else. By what factor does the motion energy after 0.5 seconds change?"
+  },
+  {
+   "id": "trial-041",
+   "source": "dm/dm_control/suite/acrobot.xml",
+   "scene": "acrobot.xml",
+   "start": "kick",
+   "measure": "energy_later",
+   "parameter": "damping",
+   "factor": 0.4,
+   "question": "In acrobot, multiply the damping of every joint by 0.4 and change nothing else. By what factor does the motion energy after 0.5 seconds change?"
+  },
+  {
+   "id": "trial-042",
+   "source": "dm/dm_control/suite/cartpole.xml",
+   "scene": "cartpole.xml",
+   "start": "kick",
+   "measure": "shift",
+   "parameter": "damping",
+   "factor": 0.5,
+   "question": "In cartpole, multiply the damping of every joint by 0.5 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "trial-044",
+   "source": "dm/dm_control/suite/walker.xml",
+   "scene": "walker.xml",
+   "start": "kick",
+   "measure": "shift",
+   "parameter": "gravity",
+   "factor": 1.5,
+   "question": "In walker, multiply gravity by 1.5 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "trial-045",
+   "source": "dm/dm_control/suite/manipulator.xml",
+   "scene": "manipulator.xml",
+   "start": "kick",
+   "measure": "energy_later",
+   "parameter": "gravity",
+   "factor": 0.7,
+   "question": "In manipulator, multiply gravity by 0.7 and change nothing else. By what factor does the motion energy after 0.5 seconds change?"
+  },
+  {
+   "id": "trial-046",
+   "source": "gy/gymnasium/envs/mujoco/assets/inverted_double_pendulum.xml",
+   "scene": "inverted_double_pendulum.xml",
+   "start": "kick",
+   "measure": "energy_later",
+   "parameter": "damping",
+   "factor": 0.7,
+   "question": "In inverted_double_pendulum, multiply the damping of every joint by 0.7 and change nothing else. By what factor does the motion energy after 0.5 seconds change?"
+  },
+  {
+   "id": "trial-047",
+   "source": "gy/gymnasium/envs/mujoco/assets/reacher.xml",
+   "scene": "reacher.xml",
+   "start": "kick",
+   "measure": "shift",
+   "parameter": "start_rate",
+   "factor": 0.7,
+   "question": "In reacher, multiply the speed at the start by 0.7 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "trial-048",
+   "source": "gy/gymnasium/envs/mujoco/assets/hopper.xml",
+   "scene": "hopper.xml",
+   "start": "release",
+   "measure": "shift",
+   "parameter": "gravity",
+   "factor": 0.5,
+   "question": "In hopper, multiply gravity by 0.5 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "trial-049",
+   "source": "gy/gymnasium/envs/mujoco/assets/pusher_v5.xml",
+   "scene": "pusher_v5.xml",
+   "start": "kick",
+   "measure": "shift",
+   "parameter": "start_rate",
+   "factor": 2.0,
+   "question": "In pusher_v5, multiply the speed at the start by 2.0 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "trial-051",
+   "source": "dm/dm_control/suite/acrobot.xml",
+   "scene": "acrobot.xml",
+   "start": "kick",
+   "measure": "shift",
+   "parameter": "mass",
+   "factor": 1.5,
+   "question": "In acrobot, multiply the mass of every part by 1.5 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  }
+ ],
+ "set_aside": [
+  {
+   "id": "trial-003",
+   "source": "dm/dm_control/suite/swimmer.xml",
+   "scene": "swimmer.xml",
+   "start": "release",
+   "measure": "peak_time",
+   "parameter": "density",
+   "factor": 3.0,
+   "question": "In swimmer, multiply the density of the fluid by 3.0 and change nothing else. By what factor does the time until the motion energy first peaks change?",
+   "why": "the unchanged experiment gives nothing to measure"
+  },
+  {
+   "id": "trial-012",
+   "source": "dm/dm_control/suite/cartpole.xml",
+   "scene": "cartpole.xml",
+   "start": "kick",
+   "measure": "shift",
+   "parameter": "gravity",
+   "factor": 0.5,
+   "question": "In cartpole, multiply gravity by 0.5 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?",
+   "why": "drawn twice"
+  },
+  {
+   "id": "trial-013",
+   "source": "dm/dm_control/suite/swimmer.xml",
+   "scene": "swimmer.xml",
+   "start": "release",
+   "measure": "shift",
+   "parameter": "mass",
+   "factor": 0.7,
+   "question": "In swimmer, multiply the mass of every part by 0.7 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?",
+   "why": "the unchanged experiment gives nothing to measure"
+  },
+  {
+   "id": "trial-020",
+   "source": "gy/gymnasium/envs/mujoco/assets/point.xml",
+   "scene": "point.xml",
+   "start": "release",
+   "measure": "shift",
+   "parameter": "gravity",
+   "factor": 2.0,
+   "question": "In point, multiply gravity by 2.0 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?",
+   "why": "the unchanged experiment gives nothing to measure"
+  },
+  {
+   "id": "trial-027",
+   "source": "gy/gymnasium/envs/mujoco/assets/reacher.xml",
+   "scene": "reacher.xml",
+   "start": "release",
+   "measure": "shift",
+   "parameter": "mass",
+   "factor": 0.5,
+   "question": "In reacher, multiply the mass of every part by 0.5 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?",
+   "why": "the unchanged experiment gives nothing to measure"
+  },
+  {
+   "id": "trial-029",
+   "source": "gy/gymnasium/envs/mujoco/assets/pusher_v5.xml",
+   "scene": "pusher_v5.xml",
+   "start": "release",
+   "measure": "peak_energy",
+   "parameter": "damping",
+   "factor": 3.0,
+   "question": "In pusher_v5, multiply the damping of every joint by 3.0 and change nothing else. By what factor does the first peak of the motion energy change?",
+   "why": "the unchanged experiment gives nothing to measure"
+  },
+  {
+   "id": "trial-033",
+   "source": "dm/dm_control/suite/swimmer.xml",
+   "scene": "swimmer.xml",
+   "start": "release",
+   "measure": "peak_time",
+   "parameter": "density",
+   "factor": 1.5,
+   "question": "In swimmer, multiply the density of the fluid by 1.5 and change nothing else. By what factor does the time until the motion energy first peaks change?",
+   "why": "the unchanged experiment gives nothing to measure"
+  },
+  {
+   "id": "trial-037",
+   "source": "gy/gymnasium/envs/mujoco/assets/reacher.xml",
+   "scene": "reacher.xml",
+   "start": "release",
+   "measure": "peak_time",
+   "parameter": "gravity",
+   "factor": 2.0,
+   "question": "In reacher, multiply gravity by 2.0 and change nothing else. By what factor does the time until the motion energy first peaks change?",
+   "why": "the unchanged experiment gives nothing to measure"
+  },
+  {
+   "id": "trial-039",
+   "source": "gy/gymnasium/envs/mujoco/assets/pusher_v5.xml",
+   "scene": "pusher_v5.xml",
+   "start": "release",
+   "measure": "peak_time",
+   "parameter": "mass",
+   "factor": 0.5,
+   "question": "In pusher_v5, multiply the mass of every part by 0.5 and change nothing else. By what factor does the time until the motion energy first peaks change?",
+   "why": "the unchanged experiment gives nothing to measure"
+  },
+  {
+   "id": "trial-043",
+   "source": "dm/dm_control/suite/swimmer.xml",
+   "scene": "swimmer.xml",
+   "start": "release",
+   "measure": "peak_time",
+   "parameter": "gravity",
+   "factor": 1.5,
+   "question": "In swimmer, multiply gravity by 1.5 and change nothing else. By what factor does the time until the motion energy first peaks change?",
+   "why": "the unchanged experiment gives nothing to measure"
+  },
+  {
+   "id": "trial-050",
+   "source": "gy/gymnasium/envs/mujoco/assets/point.xml",
+   "scene": "point.xml",
+   "start": "release",
+   "measure": "peak_energy",
+   "parameter": "mass",
+   "factor": 3.0,
+   "question": "In point, multiply the mass of every part by 3.0 and change nothing else. By what factor does the first peak of the motion energy change?",
+   "why": "the unchanged experiment gives nothing to measure"
+  }
+ ]
+}

@@ -1,0 +1,494 @@
+{
+ "tasks": [
+  {
+   "id": "practice-001",
+   "source": "dm/dm_control/suite/pendulum.xml",
+   "scene": "pendulum.xml",
+   "start": "kick",
+   "measure": "shift",
+   "parameter": "gravity",
+   "factor": 0.5,
+   "question": "In pendulum, multiply gravity by 0.5 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "practice-002",
+   "source": "dm/dm_control/suite/finger.xml",
+   "scene": "finger.xml",
+   "start": "kick",
+   "measure": "shift",
+   "parameter": "damping",
+   "factor": 0.5,
+   "question": "In finger, multiply the damping of every joint by 0.5 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "practice-003",
+   "source": "dm/dm_control/suite/hopper.xml",
+   "scene": "hopper.xml",
+   "start": "kick",
+   "measure": "shift",
+   "parameter": "start_rate",
+   "factor": 0.5,
+   "question": "In hopper, multiply the speed at the start by 0.5 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "practice-004",
+   "source": "dm/dm_control/suite/reacher.xml",
+   "scene": "reacher.xml",
+   "start": "kick",
+   "measure": "energy_later",
+   "parameter": "mass",
+   "factor": 0.7,
+   "question": "In reacher, multiply the mass of every part by 0.7 and change nothing else. By what factor does the motion energy after 0.5 seconds change?"
+  },
+  {
+   "id": "practice-005",
+   "source": "gy/gymnasium/envs/mujoco/assets/inverted_pendulum.xml",
+   "scene": "inverted_pendulum.xml",
+   "start": "release",
+   "measure": "peak_energy",
+   "parameter": "damping",
+   "factor": 3.0,
+   "question": "In inverted_pendulum, multiply the damping of every joint by 3.0 and change nothing else. By what factor does the first peak of the motion energy change?"
+  },
+  {
+   "id": "practice-007",
+   "source": "gy/gymnasium/envs/mujoco/assets/half_cheetah.xml",
+   "scene": "half_cheetah.xml",
+   "start": "release",
+   "measure": "shift",
+   "parameter": "mass",
+   "factor": 0.5,
+   "question": "In half_cheetah, multiply the mass of every part by 0.5 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "practice-008",
+   "source": "gy/gymnasium/envs/mujoco/assets/walker2d_v5.xml",
+   "scene": "walker2d_v5.xml",
+   "start": "kick",
+   "measure": "energy_later",
+   "parameter": "gravity",
+   "factor": 3.0,
+   "question": "In walker2d_v5, multiply gravity by 3.0 and change nothing else. By what factor does the motion energy after 0.5 seconds change?"
+  },
+  {
+   "id": "practice-009",
+   "source": "dm/dm_control/suite/pendulum.xml",
+   "scene": "pendulum.xml",
+   "start": "kick",
+   "measure": "shift",
+   "parameter": "gravity",
+   "factor": 1.5,
+   "question": "In pendulum, multiply gravity by 1.5 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "practice-010",
+   "source": "dm/dm_control/suite/finger.xml",
+   "scene": "finger.xml",
+   "start": "kick",
+   "measure": "shift",
+   "parameter": "friction",
+   "factor": 0.4,
+   "question": "In finger, multiply the dry friction of every joint by 0.4 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "practice-011",
+   "source": "dm/dm_control/suite/hopper.xml",
+   "scene": "hopper.xml",
+   "start": "release",
+   "measure": "peak_time",
+   "parameter": "damping",
+   "factor": 0.7,
+   "question": "In hopper, multiply the damping of every joint by 0.7 and change nothing else. By what factor does the time until the motion energy first peaks change?"
+  },
+  {
+   "id": "practice-012",
+   "source": "dm/dm_control/suite/reacher.xml",
+   "scene": "reacher.xml",
+   "start": "kick",
+   "measure": "shift",
+   "parameter": "damping",
+   "factor": 0.5,
+   "question": "In reacher, multiply the damping of every joint by 0.5 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "practice-013",
+   "source": "gy/gymnasium/envs/mujoco/assets/inverted_pendulum.xml",
+   "scene": "inverted_pendulum.xml",
+   "start": "kick",
+   "measure": "shift",
+   "parameter": "gravity",
+   "factor": 3.0,
+   "question": "In inverted_pendulum, multiply gravity by 3.0 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "practice-014",
+   "source": "gy/gymnasium/envs/mujoco/assets/swimmer.xml",
+   "scene": "swimmer.xml",
+   "start": "kick",
+   "measure": "shift",
+   "parameter": "gravity",
+   "factor": 2.0,
+   "question": "In swimmer, multiply gravity by 2.0 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "practice-015",
+   "source": "gy/gymnasium/envs/mujoco/assets/half_cheetah.xml",
+   "scene": "half_cheetah.xml",
+   "start": "kick",
+   "measure": "shift",
+   "parameter": "mass",
+   "factor": 0.7,
+   "question": "In half_cheetah, multiply the mass of every part by 0.7 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "practice-016",
+   "source": "gy/gymnasium/envs/mujoco/assets/walker2d_v5.xml",
+   "scene": "walker2d_v5.xml",
+   "start": "kick",
+   "measure": "energy_later",
+   "parameter": "gravity",
+   "factor": 2.0,
+   "question": "In walker2d_v5, multiply gravity by 2.0 and change nothing else. By what factor does the motion energy after 0.5 seconds change?"
+  },
+  {
+   "id": "practice-017",
+   "source": "dm/dm_control/suite/pendulum.xml",
+   "scene": "pendulum.xml",
+   "start": "kick",
+   "measure": "energy_later",
+   "parameter": "mass",
+   "factor": 1.5,
+   "question": "In pendulum, multiply the mass of every part by 1.5 and change nothing else. By what factor does the motion energy after 0.5 seconds change?"
+  },
+  {
+   "id": "practice-018",
+   "source": "dm/dm_control/suite/finger.xml",
+   "scene": "finger.xml",
+   "start": "kick",
+   "measure": "shift",
+   "parameter": "start_rate",
+   "factor": 0.7,
+   "question": "In finger, multiply the speed at the start by 0.7 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "practice-019",
+   "source": "dm/dm_control/suite/hopper.xml",
+   "scene": "hopper.xml",
+   "start": "release",
+   "measure": "peak_time",
+   "parameter": "gravity",
+   "factor": 0.7,
+   "question": "In hopper, multiply gravity by 0.7 and change nothing else. By what factor does the time until the motion energy first peaks change?"
+  },
+  {
+   "id": "practice-020",
+   "source": "dm/dm_control/suite/reacher.xml",
+   "scene": "reacher.xml",
+   "start": "kick",
+   "measure": "shift",
+   "parameter": "gravity",
+   "factor": 0.7,
+   "question": "In reacher, multiply gravity by 0.7 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "practice-021",
+   "source": "gy/gymnasium/envs/mujoco/assets/inverted_pendulum.xml",
+   "scene": "inverted_pendulum.xml",
+   "start": "release",
+   "measure": "peak_time",
+   "parameter": "gravity",
+   "factor": 0.7,
+   "question": "In inverted_pendulum, multiply gravity by 0.7 and change nothing else. By what factor does the time until the motion energy first peaks change?"
+  },
+  {
+   "id": "practice-023",
+   "source": "gy/gymnasium/envs/mujoco/assets/half_cheetah.xml",
+   "scene": "half_cheetah.xml",
+   "start": "kick",
+   "measure": "energy_later",
+   "parameter": "gravity",
+   "factor": 2.0,
+   "question": "In half_cheetah, multiply gravity by 2.0 and change nothing else. By what factor does the motion energy after 0.5 seconds change?"
+  },
+  {
+   "id": "practice-024",
+   "source": "gy/gymnasium/envs/mujoco/assets/walker2d_v5.xml",
+   "scene": "walker2d_v5.xml",
+   "start": "release",
+   "measure": "peak_energy",
+   "parameter": "gravity",
+   "factor": 3.0,
+   "question": "In walker2d_v5, multiply gravity by 3.0 and change nothing else. By what factor does the first peak of the motion energy change?"
+  },
+  {
+   "id": "practice-025",
+   "source": "dm/dm_control/suite/pendulum.xml",
+   "scene": "pendulum.xml",
+   "start": "release",
+   "measure": "peak_time",
+   "parameter": "gravity",
+   "factor": 3.0,
+   "question": "In pendulum, multiply gravity by 3.0 and change nothing else. By what factor does the time until the motion energy first peaks change?"
+  },
+  {
+   "id": "practice-027",
+   "source": "dm/dm_control/suite/hopper.xml",
+   "scene": "hopper.xml",
+   "start": "release",
+   "measure": "shift",
+   "parameter": "damping",
+   "factor": 1.5,
+   "question": "In hopper, multiply the damping of every joint by 1.5 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "practice-029",
+   "source": "gy/gymnasium/envs/mujoco/assets/inverted_pendulum.xml",
+   "scene": "inverted_pendulum.xml",
+   "start": "release",
+   "measure": "peak_energy",
+   "parameter": "gravity",
+   "factor": 1.5,
+   "question": "In inverted_pendulum, multiply gravity by 1.5 and change nothing else. By what factor does the first peak of the motion energy change?"
+  },
+  {
+   "id": "practice-031",
+   "source": "gy/gymnasium/envs/mujoco/assets/half_cheetah.xml",
+   "scene": "half_cheetah.xml",
+   "start": "release",
+   "measure": "shift",
+   "parameter": "damping",
+   "factor": 2.0,
+   "question": "In half_cheetah, multiply the damping of every joint by 2.0 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "practice-032",
+   "source": "gy/gymnasium/envs/mujoco/assets/walker2d_v5.xml",
+   "scene": "walker2d_v5.xml",
+   "start": "kick",
+   "measure": "energy_later",
+   "parameter": "damping",
+   "factor": 0.7,
+   "question": "In walker2d_v5, multiply the damping of every joint by 0.7 and change nothing else. By what factor does the motion energy after 0.5 seconds change?"
+  },
+  {
+   "id": "practice-033",
+   "source": "dm/dm_control/suite/pendulum.xml",
+   "scene": "pendulum.xml",
+   "start": "release",
+   "measure": "shift",
+   "parameter": "gravity",
+   "factor": 0.5,
+   "question": "In pendulum, multiply gravity by 0.5 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "practice-035",
+   "source": "dm/dm_control/suite/hopper.xml",
+   "scene": "hopper.xml",
+   "start": "kick",
+   "measure": "energy_later",
+   "parameter": "gravity",
+   "factor": 0.5,
+   "question": "In hopper, multiply gravity by 0.5 and change nothing else. By what factor does the motion energy after 0.5 seconds change?"
+  },
+  {
+   "id": "practice-036",
+   "source": "dm/dm_control/suite/reacher.xml",
+   "scene": "reacher.xml",
+   "start": "kick",
+   "measure": "energy_later",
+   "parameter": "damping",
+   "factor": 0.5,
+   "question": "In reacher, multiply the damping of every joint by 0.5 and change nothing else. By what factor does the motion energy after 0.5 seconds change?"
+  },
+  {
+   "id": "practice-037",
+   "source": "gy/gymnasium/envs/mujoco/assets/inverted_pendulum.xml",
+   "scene": "inverted_pendulum.xml",
+   "start": "release",
+   "measure": "peak_energy",
+   "parameter": "gravity",
+   "factor": 3.0,
+   "question": "In inverted_pendulum, multiply gravity by 3.0 and change nothing else. By what factor does the first peak of the motion energy change?"
+  },
+  {
+   "id": "practice-039",
+   "source": "gy/gymnasium/envs/mujoco/assets/half_cheetah.xml",
+   "scene": "half_cheetah.xml",
+   "start": "release",
+   "measure": "shift",
+   "parameter": "gravity",
+   "factor": 0.5,
+   "question": "In half_cheetah, multiply gravity by 0.5 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "practice-040",
+   "source": "gy/gymnasium/envs/mujoco/assets/walker2d_v5.xml",
+   "scene": "walker2d_v5.xml",
+   "start": "kick",
+   "measure": "shift",
+   "parameter": "damping",
+   "factor": 0.5,
+   "question": "In walker2d_v5, multiply the damping of every joint by 0.5 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "practice-041",
+   "source": "dm/dm_control/suite/pendulum.xml",
+   "scene": "pendulum.xml",
+   "start": "kick",
+   "measure": "shift",
+   "parameter": "damping",
+   "factor": 0.7,
+   "question": "In pendulum, multiply the damping of every joint by 0.7 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "practice-042",
+   "source": "dm/dm_control/suite/finger.xml",
+   "scene": "finger.xml",
+   "start": "kick",
+   "measure": "shift",
+   "parameter": "gravity",
+   "factor": 3.0,
+   "question": "In finger, multiply gravity by 3.0 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "practice-043",
+   "source": "dm/dm_control/suite/hopper.xml",
+   "scene": "hopper.xml",
+   "start": "release",
+   "measure": "peak_energy",
+   "parameter": "mass",
+   "factor": 0.7,
+   "question": "In hopper, multiply the mass of every part by 0.7 and change nothing else. By what factor does the first peak of the motion energy change?"
+  },
+  {
+   "id": "practice-044",
+   "source": "dm/dm_control/suite/reacher.xml",
+   "scene": "reacher.xml",
+   "start": "kick",
+   "measure": "shift",
+   "parameter": "start_rate",
+   "factor": 1.5,
+   "question": "In reacher, multiply the speed at the start by 1.5 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "practice-045",
+   "source": "gy/gymnasium/envs/mujoco/assets/inverted_pendulum.xml",
+   "scene": "inverted_pendulum.xml",
+   "start": "release",
+   "measure": "shift",
+   "parameter": "damping",
+   "factor": 3.0,
+   "question": "In inverted_pendulum, multiply the damping of every joint by 3.0 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "practice-047",
+   "source": "gy/gymnasium/envs/mujoco/assets/half_cheetah.xml",
+   "scene": "half_cheetah.xml",
+   "start": "kick",
+   "measure": "shift",
+   "parameter": "damping",
+   "factor": 0.4,
+   "question": "In half_cheetah, multiply the damping of every joint by 0.4 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?"
+  },
+  {
+   "id": "practice-048",
+   "source": "gy/gymnasium/envs/mujoco/assets/walker2d_v5.xml",
+   "scene": "walker2d_v5.xml",
+   "start": "kick",
+   "measure": "energy_later",
+   "parameter": "mass",
+   "factor": 2.0,
+   "question": "In walker2d_v5, multiply the mass of every part by 2.0 and change nothing else. By what factor does the motion energy after 0.5 seconds change?"
+  }
+ ],
+ "set_aside": [
+  {
+   "id": "practice-006",
+   "source": "gy/gymnasium/envs/mujoco/assets/swimmer.xml",
+   "scene": "swimmer.xml",
+   "start": "release",
+   "measure": "shift",
+   "parameter": "density",
+   "factor": 2.0,
+   "question": "In swimmer, multiply the density of the fluid by 2.0 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?",
+   "why": "the unchanged experiment gives nothing to measure"
+  },
+  {
+   "id": "practice-022",
+   "source": "gy/gymnasium/envs/mujoco/assets/swimmer.xml",
+   "scene": "swimmer.xml",
+   "start": "release",
+   "measure": "peak_energy",
+   "parameter": "mass",
+   "factor": 3.0,
+   "question": "In swimmer, multiply the mass of every part by 3.0 and change nothing else. By what factor does the first peak of the motion energy change?",
+   "why": "the unchanged experiment gives nothing to measure"
+  },
+  {
+   "id": "practice-026",
+   "source": "dm/dm_control/suite/finger.xml",
+   "scene": "finger.xml",
+   "start": "release",
+   "measure": "shift",
+   "parameter": "damping",
+   "factor": 3.0,
+   "question": "In finger, multiply the damping of every joint by 3.0 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?",
+   "why": "the unchanged experiment gives nothing to measure"
+  },
+  {
+   "id": "practice-028",
+   "source": "dm/dm_control/suite/reacher.xml",
+   "scene": "reacher.xml",
+   "start": "release",
+   "measure": "peak_energy",
+   "parameter": "gravity",
+   "factor": 0.4,
+   "question": "In reacher, multiply gravity by 0.4 and change nothing else. By what factor does the first peak of the motion energy change?",
+   "why": "the unchanged experiment gives nothing to measure"
+  },
+  {
+   "id": "practice-030",
+   "source": "gy/gymnasium/envs/mujoco/assets/swimmer.xml",
+   "scene": "swimmer.xml",
+   "start": "release",
+   "measure": "peak_energy",
+   "parameter": "gravity",
+   "factor": 3.0,
+   "question": "In swimmer, multiply gravity by 3.0 and change nothing else. By what factor does the first peak of the motion energy change?",
+   "why": "the unchanged experiment gives nothing to measure"
+  },
+  {
+   "id": "practice-034",
+   "source": "dm/dm_control/suite/finger.xml",
+   "scene": "finger.xml",
+   "start": "kick",
+   "measure": "energy_later",
+   "parameter": "start_rate",
+   "factor": 2.0,
+   "question": "In finger, multiply the speed at the start by 2.0 and change nothing else. By what factor does the motion energy after 0.5 seconds change?",
+   "why": "the unchanged experiment gives nothing to measure"
+  },
+  {
+   "id": "practice-038",
+   "source": "gy/gymnasium/envs/mujoco/assets/swimmer.xml",
+   "scene": "swimmer.xml",
+   "start": "release",
+   "measure": "shift",
+   "parameter": "gravity",
+   "factor": 0.7,
+   "question": "In swimmer, multiply gravity by 0.7 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?",
+   "why": "the unchanged experiment gives nothing to measure"
+  },
+  {
+   "id": "practice-046",
+   "source": "gy/gymnasium/envs/mujoco/assets/swimmer.xml",
+   "scene": "swimmer.xml",
+   "start": "release",
+   "measure": "peak_energy",
+   "parameter": "gravity",
+   "factor": 1.5,
+   "question": "In swimmer, multiply gravity by 1.5 and change nothing else. By what factor does the first peak of the motion energy change?",
+   "why": "the unchanged experiment gives nothing to measure"
+  }
+ ]
+}

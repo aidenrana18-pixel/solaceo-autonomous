@@ -970,3 +970,11 @@ them. Details and limits: `docs/reports/world-learning-20261222/`.
 - Added `bug_fixing.py`, `repair_bench.py`, `repair_ideas.py` and `scripts/demo_bug_fix.py`: reproduces a reported bug in a container, writes a fix by rules, tests it
   and commits it locally, unpublished. tablib 613: right in 18 of 18 runs, 17 of them killed on the way.
 - 40 unseen bugs: 0 solved, 1 false "done" (it had run too few tests; it now runs all). No models, no paid runs. Report: `docs/reports/bug-fix-workflow-20261224`.
+
+### 2026-12-24 — Physics research workflow (ten-phase plan, phase 5, Claude)
+
+- Added `controlled_study.py`, `evaluation/physics_workflow` and `tests/test_controlled_study.py`, on top of the shared `journal.py`. Solaceo predicts what changing one
+  parameter does in a MuJoCo scene, records it, runs a controlled comparison and leaves a folder that `rerun.py` checks alone.
+- Trial, run once on 40 new studies, each killed twice where it got that far: 26 finished and confirmed (25 predictions held, 1 wrong), 4 finished but not
+  confirmed within 1%, 10 "cannot predict", nothing done twice. Phase 1 agent: 0. English is not used: the reader understands none of the questions.
+- No paid runs, no models, not pushed. Report and limits: `docs/reports/physics-workflow-20261224`. The 40 trial studies are now used.
