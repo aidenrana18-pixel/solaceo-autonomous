@@ -21,7 +21,7 @@ for i in range(int(counter.read_text()) if counter.exists() else 0, len(rows)):
         try:
             app.add(learned, rows[i])
             break
-        except TimeoutError:
+        except (TimeoutError, ConnectionError):
             pass
     counter.write_text(str(i + 1))
 app.close()
