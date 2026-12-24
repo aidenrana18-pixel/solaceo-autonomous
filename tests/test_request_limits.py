@@ -194,3 +194,21 @@ def test_a_reason_is_passed_over_and_noted_only_when_it_says_nothing_about_the_w
 
 def test_an_order_that_changes_nothing_is_a_question():
     assert rr.read("Delete the logs and back up the database, leaving the logs until the logs are deleted.", limits.vocabulary(SPACES[0])).request is None
+
+
+@pytest.mark.parametrize(("text", "wanted"), [
+    ("Update the pages. Don't update anything else apart from the glossary and the FAQ page.", ["update_faq", "update_glossary"]),
+    ("Update the pages. Don't update anything other than the glossary.", ["update_glossary"]),
+    ("Update the glossary. Don't update anything else apart from the FAQ page.", ["update_glossary"]),
+    ("Update the pages. Update nothing but the glossary.", None),
+    ("Update the pages. Update only the glossary.", None),
+    ("Update only the glossary.", ["update_glossary"]),
+])
+def test_a_later_sentence_that_narrows_the_work_is_kept(text, wanted):
+    """Found by the third set of request pairs: the page that was left out of the second sentence was updated all the same."""
+    pages = {"guide": "install guide", "glossary": "glossary", "faq": "FAQ page"}
+    space = {"clock": "2026-03-05T09:00:00+00:00", "kinds": {"page": ["pages"]}, "outcomes": {}, "checks": {},
+             "things": {t: {"names": [name], "kind": "page"} for t, name in pages.items()},
+             "actions": {f"update_{t}": {"verbs": ["update"], "thing": t, "minutes": 5} for t in pages}}
+    done, result = limits.play(space, text)
+    assert limits.verdict(wanted, sorted(done), result) == "right", (done, result)
