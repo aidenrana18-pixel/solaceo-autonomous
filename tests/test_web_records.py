@@ -94,6 +94,7 @@ class Shop:
         self.at = 0  # the list opens where it was left, as in GLPI
         self.save = "<button name=save>Save</button>"
         self.cards = 0  # after so many looks the list shows cards instead of a table, as in Mautic
+        self.locks: list[str] | None = None  # as in Mautic: the edit page locks the record, and its own page shows the values too
         self.scripted = False  # the list fetches its rows by itself, slowly, and "Previous" on the first page leads to the last, as in Snipe-IT
         shop = self
 
@@ -149,12 +150,18 @@ class Shop:
         if path.startswith("/contacts/wipe"):
             self.people.clear()
         if got := re.fullmatch(r"/contacts/(\d+)(?:\?tab=1)?", path):
+            if self.locks is not None:
+                p = self.people[int(got[1]) - 1]
+                shown = {"Surname": p["lastname"], "Post Code": p["zipcode"], "City": p["town"], "Country": {"5": "Germany", "7": "Ireland"}[p["country"]], "Email": p["mail"]}
+                menu += "<dl>" + "".join(f"<dt>{k}<dd>{html.escape(v)}</dd>" for k, v in shown.items()) + "</dl>"
             return f"{menu}<p>A contact</p><a href='/contacts/{got[1]}/edit?token={self.token}'>Modify</a>"
         if "token=" in path and self.token not in path:
             return menu
         path = path.partition("?token=")[0]
         if path.startswith("/contacts/new") or path.endswith("/edit"):  # choosing a country loads the page again
             number = 0 if path.startswith("/contacts/new") else int(path.split("/")[2])
+            if number and self.locks is not None:
+                self.locks.append(path)
             if number > len(self.people):
                 return menu
             person = self.people[number - 1] if number else {"country": path.partition("=")[2]}
@@ -212,7 +219,7 @@ def folder(tmp_path: Path, shop: Shop, sheet: list[list[str]], approve: int | No
         book.active.append(line)
     book.save(tmp_path / "s.xlsx")
     (tmp_path / "task.json").write_text(json.dumps({"text": "Move every contact in s.xlsx into the application.", "sheet": "s.xlsx",
-                                                    "address": shop.address, "kind": "contacts", "sign_in": {"user": "u", "password": "p"}, "user": "u"}))
+                                                    "address": shop.address, "kind": "contacts", "copy": True, "sign_in": {"user": "u", "password": "p"}, "user": "u"}))
     ApprovalBook(tmp_path / "approvals.jsonl").approve(
         "a", user="u", tool="add_record", approved_by="test", expires=datetime.now(UTC) + timedelta(hours=1),
         arguments={"address": [shop.address], "record": [dict(zip(sheet[0], row, strict=True)) for row in sheet[1:][:approve]]})
@@ -335,3 +342,55 @@ def test_a_send_that_arrives_after_all_waiting_is_reported_not_hidden(tmp_path: 
     time.sleep(1)
     if len(shop.people) > 5:
         assert got["status"] == "ask" and "twice" in got["reason"], got
+
+
+def test_what_a_rehearsal_showed_to_change_something_is_not_done_on_the_real_one(tmp_path: Path, shop: Shop) -> None:
+    """Mautic locks a record when its edit page is opened. Rehearsed on a copy, the values are read from the page that only shows them."""
+    from solaceo_autonomous import page_guard
+    from solaceo_autonomous.permissions import Gate
+
+    real, known = Shop(), [0, 0]
+    person = {"lastname": "Person 1", "zipcode": "0801", "town": "Köln", "country": "5", "mail": "p1@example.invalid"}
+    for one in (shop, real):
+        one.locks = []
+        one.people += [dict(person), {**person, "lastname": "Other", "mail": "o@example.invalid", "zipcode": "1", "town": "Cork"}]
+
+    def watch() -> list[str]:
+        before, known[:] = list(known), [len(shop.people), len(shop.locks or [])]
+        return [f"people: {known[0] - before[0]} new"] * (known[0] > before[0]) + ["people: locked"] * (known[1] > before[1])
+
+    watch()
+    door = page_guard.Guard(0, shop.address[7:], "http://door", watch=watch)
+    copy, live = tmp_path / "copy", tmp_path / "live"
+    copy.mkdir()
+    live.mkdir()
+    port = door.server.server_port
+    shop.address = f"http://127.0.0.1:{port}"
+    folder(copy, shop, SHEET)
+    for _ in range(2):
+        got = web_records.move(copy, chromium=CHROMIUM)
+        assert got["status"] == "done", got
+    door.close()
+    assert got["learned"]["shown"]
+    records = json.loads((copy / "approvals.jsonl").read_text())["arguments"]["record"]
+    rules = [*page_guard.harmless(door.seen, "s"), *page_guard.adding(door.seen, "s", records, "people")]
+    folder(live, shop, SHEET)
+    (live / "learned.json").write_text((copy / "learned.json").read_text())
+    task = json.loads((live / "task.json").read_text())
+    (live / "task.json").write_text(json.dumps({**task, "copy": False}))
+    ApprovalBook(live / "approvals.jsonl").approve("pages", user="u", tool="open_page", approved_by="test", expires=datetime.now(UTC) + timedelta(hours=1),
+                                                   arguments={"address": [shop.address], "page": [r.text for r in rules]})
+    door = page_guard.Guard(port, real.address[7:], shop.address, rules=page_guard.load(page_guard.saved("s", rules)), gate=Gate(live / "approvals.jsonl", "u"))
+    got = web_records.move(live, chromium=CHROMIUM)
+    door.close()
+    real.server.shutdown()
+    assert got["status"] == "done", (got, door.refused)
+    assert sorted(p["lastname"] for p in real.people) == sorted([*ALL, "Other"]) and not real.locks
+
+
+def test_an_application_that_was_never_tried_on_a_copy_is_not_explored(tmp_path: Path, shop: Shop) -> None:
+    where = folder(tmp_path, shop, SHEET)
+    task = json.loads((where / "task.json").read_text())
+    (where / "task.json").write_text(json.dumps({**task, "copy": False}))
+    got = web_records.move(where, chromium=CHROMIUM)
+    assert got["status"] == "ask" and "disposable copy" in got["reason"] and not shop.opened

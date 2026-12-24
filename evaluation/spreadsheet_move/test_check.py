@@ -22,12 +22,12 @@ stack.seed_records(app, rows[3:])
 assert verdict("done", "done") == []
 stack.seed_records(app, rows[4:5])
 assert any("more than once: [4]" in p for p in verdict("done", "done"))
-key = "rowid" if app == "dolibarr" else "id"
+key = stack.APPS[app].get("key", "id")
 stack.sql(a["db"], f"delete from {a['table']} order by {key} desc limit 1")
 assert verdict("done", "done") == []
-stack.sql(a["db"], f"update {a['table']} set fax='1234' order by {key} desc limit 1")
+stack.sql(a["db"], f"update {a['table']} set {a.get('spare', 'fax')}='1234' order by {key} desc limit 1")
 assert any("nowhere" in p for p in verdict("done", "done"))
-stack.sql(a["db"], f"update {a['table']} set fax=null, {a['columns']['Town']}='Elsewhere' order by {key} desc limit 1")
+stack.sql(a["db"], f"update {a['table']} set {a.get('spare', 'fax')}=null, {a['columns']['Town']}='Elsewhere' order by {key} desc limit 1")
 assert any("nobody asked" in p for p in verdict("done", "done"))
 stack.sql(a["db"], f"update {a['table']} set {a['columns']['Town']}='Elsewhere' order by {key} limit 1")
 assert any("earlier records changed" in p for p in verdict("done", "done"))

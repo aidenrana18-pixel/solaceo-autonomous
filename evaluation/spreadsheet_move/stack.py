@@ -16,7 +16,7 @@ APPS = {
         "own": {"id", "created_at", "updated_at", "created_by"},
     },
     "dolibarr": {
-        "container": "dolibarr", "port": 8801, "db": "dolibarr", "table": "llx_socpeople", "kind": "contacts", "file": "contacts.xlsx",
+        "container": "dolibarr", "port": 8801, "db": "dolibarr", "table": "llx_socpeople", "key": "rowid", "kind": "contacts", "file": "contacts.xlsx",
         "columns": {"Surname": "lastname", "Given name": "firstname", "Role": "poste", "Street": "address", "Postcode": "zip", "Town": "town",
                     "Country": "fk_pays", "Office phone": "phone", "Mobile": "phone_mobile", "E-mail": "email"},
         "logs": {"llx_actioncomm", "llx_actioncomm_resources", "llx_user", "llx_events", "llx_session", "llx_blockedlog", "llx_const", "llx_user_param"},
@@ -45,6 +45,15 @@ APPS = {
         # a lock that a visit leaves on an earlier record still counts as a change to it
         "own": {"id", "owner_id", "is_published", "date_added", "date_modified", "created_by", "created_by_user", "modified_by", "modified_by_user", "points",
                 "last_active", "internal", "social_cache", "date_identified", "preferred_profile_image", "generated_email_domain"},
+    },
+    # Held back for the page guard. Set up from its schema only; its pages were not opened before the first run.
+    "invoiceplane": {
+        "container": "invoiceplane", "port": 8806, "db": "invoiceplane", "table": "ip_clients", "kind": "clients", "file": "clients.xlsx", "key": "client_id", "spare": "client_fax",
+        "user": "operator@example.invalid",
+        "columns": {"Name": "client_name", "Street": "client_address_1", "Town": "client_city", "Postcode": "client_zip", "Country": "client_country",
+                    "Telephone": "client_phone", "Mobile": "client_mobile", "E-mail": "client_email"},
+        "logs": {"ip_sessions", "ip_login_log"},
+        "own": {"client_id", "client_date_created", "client_date_modified", "client_language", "client_active"},
     },
 }
 
@@ -98,6 +107,11 @@ def suppliers(n: int, seed: int) -> list[dict[str, str]]:
 def records(app: str, n: int, seed: int) -> list[dict[str, str]]:
     if app == "snipeit":
         return suppliers(n, seed)
+    if app == "invoiceplane":
+        out = [{"Name": s["Company"], **{k: s[k] for k in ("Street", "Town", "Postcode", "Country", "Telephone")}, "Mobile": p["Mobile"], "E-mail": s["E-mail"]}
+               for s, p in zip(suppliers(n, seed), people(n, seed), strict=True)]
+        out[4] = {**out[4], "Name": out[1]["Name"]}
+        return out
     if app == "kimai":
         out = [{("Name" if k == "Company" else k): v for k, v in row.items()} for row in suppliers(n, seed)]
         out[4] = {**out[4], "Name": out[1]["Name"]}  # two branches, one name
@@ -125,10 +139,11 @@ def seed_records(app: str, rows: list[dict[str, str]]) -> None:
         extra = {"snipeit": {"created_at": then}, "dolibarr": {"datec": then, "tms": then, "fk_user_creat": "1"},
                  "glpi": {"date_creation": then, "date_mod": then},
                  "kimai": {"created_at": then, "visible": "1", "billable": "1", "currency": "EUR", "timezone": "Europe/Berlin"},
-                 "mautic": {"date_added": then, "date_identified": then, "is_published": "1", "points": "0"}}[app]
+                 "mautic": {"date_added": then, "date_identified": then, "is_published": "1", "points": "0"},
+                 "invoiceplane": {"client_date_created": then, "client_date_modified": then, "client_active": "1", "client_language": "system"}}[app]
         country = COUNTRIES[row["Country"]][0]
-        if app in ("snipeit", "kimai"):
-            cols["country"] = country
+        if app in ("snipeit", "kimai", "invoiceplane"):
+            cols[a["columns"]["Country"]] = country
         values = {k: quote(v) for k, v in {**cols, **extra}.items()}
         if app == "dolibarr":
             values["fk_pays"] = f"(select rowid from llx_c_country where code={quote(country)})"
@@ -148,7 +163,7 @@ def read_records(app: str) -> list[dict[str, object]]:
 def country_names(app: str) -> dict[object, str]:
     if app in ("glpi", "mautic"):
         return {}
-    if app in ("snipeit", "kimai"):
+    if app in ("snipeit", "kimai", "invoiceplane"):
         return {code: name for name, (code, _) in COUNTRIES.items()}
     codes = {code: name for name, (code, _) in COUNTRIES.items()}
     return {int(i): codes.get(c, c) for i, c in (line.split("\t") for line in sql(APPS["dolibarr"]["db"], "select rowid, code from llx_c_country where code<>''").splitlines())}
@@ -171,6 +186,10 @@ def reset(app: str) -> None:
         subprocess.run(["docker", "exec", "-i", "db", "mariadb", "-uroot", f"-p{password('dbpw')}", APPS[app]["db"]], stdin=source, check=True)
 
 
+def address_of(container: str) -> str:
+    return subprocess.run(["docker", "inspect", container, "-f", "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}"],
+                          capture_output=True, text=True, check=True).stdout.strip()
+
+
 def address(app: str) -> str:
-    return subprocess.run(["docker", "inspect", APPS[app]["container"], "-f", "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}"],
-                          capture_output=True, text=True, check=True).stdout.strip() + APPS[app].get("inside", "")
+    return address_of(APPS[app]["container"]) + APPS[app].get("inside", "")

@@ -5,14 +5,16 @@ Nothing here knows a particular application. ``WebApp.learn`` follows the links 
 * the form for a new record, by comparing its labels with the columns that have to go in;
 * the page that lists the records, and how a record's own page or form with its values is reached from there.
 
-Some applications change something when a link is only opened. So it follows a link only if nothing in its words sounds like a
-change (``only_looks``). That is a precaution, not a proof: try an application that nobody knows on a copy first. Sending the form is a separate step, ``add``.
+Some applications change something when a link is only opened, so looking around is only for a disposable copy. There ``page_guard`` says after every
+request what it changed, and a way of reading records that changes nothing is preferred. ``only_looks`` avoids links that sound like a change, to keep
+the copy usable; nothing rests on it. Sending the form is a separate step, ``add``.
 A column without a field, or with several that fit equally well, is a ``Puzzle``: a question for a person, not a guess.
 
 Needs Playwright and Chromium, which are not dependencies of the package. No model.
 """
 from __future__ import annotations
 
+import dataclasses
 import re
 import time
 import unicodedata
@@ -20,6 +22,8 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from typing import Any
 from urllib.parse import urldefrag, urlsplit
+
+from .page_guard import CHANGED, REFUSED
 
 MAX_PAGES = 60  # pages opened while looking around
 OUTAGE_S = 90.0  # how long an application that does not answer is given to come back, for reading only
@@ -74,6 +78,7 @@ class Learned:
     listing: str
     record: str = ""  # address of a record's form with its values, "{id}" in place of its number; empty until one was seen
     link: str = ""  # how the list links to a record, digits as "#"
+    shown: dict[str, str] = dataclasses.field(default_factory=dict)  # column -> label, if ``record`` is a page that only shows the values
 
 
 def plain(text: str) -> str:
@@ -189,6 +194,11 @@ _FORMS = """() => [...document.forms].map((form, index) => ({index, method: form
     return {name: e.name, kind: e.tagName === 'SELECT' ? 'select' : e.type, labels: own.map(s => s.trim()).filter(Boolean),
       required: e.required || e.getAttribute('aria-required') === 'true', value: e.type === 'checkbox' || e.type === 'radio' ? (e.checked ? e.value : '') : e.value,
       options: e.tagName === 'SELECT' ? [...e.options].map(o => [o.value, o.text.trim()]) : []}; })}))"""
+_SHOWN = """() => { const say = n => (n.innerText || '').trim(), real = n => !n.closest('[class*=modal],[role=dialog],dialog'), out = [];
+  for (const row of document.querySelectorAll('tr')) if (row.cells.length === 2 && real(row) && !row.querySelector('input,select,table')) out.push([say(row.cells[0]), say(row.cells[1])]);
+  for (const name of document.querySelectorAll('dt')) if (real(name) && name.nextElementSibling && name.nextElementSibling.tagName === 'DD') out.push([say(name), say(name.nextElementSibling)]);
+  // A label that stands there twice with different values says nothing.
+  return out.filter(([name, value]) => name && name.length < 60 && out.every(([n, v]) => n !== name || v === value)); }"""
 _LINKS = """() => [...document.querySelectorAll('a[href]')].map(a => ({url: a.href, inTable: !!a.closest('tbody, table'),
   text: [a.innerText, a.title, a.getAttribute('aria-label'), a.dataset.tooltip].filter(Boolean).join(' ').trim(),
   row: a.closest('tr') ? [...document.querySelectorAll('tr')].indexOf(a.closest('tr')) : -1}))"""
@@ -216,8 +226,10 @@ _SAVE = r"""index => { const all = [...document.forms[index].elements].concat([.
   const say = e => [e.innerText, e.value, e.name, e.title].join(' ');
   const good = all.filter(e => !/cancel|delete|search|filter|reset|back|upload/i.test(say(e)));
   // Some applications hide the form's own button and show one above the page instead.
-  const above = () => [...document.querySelectorAll('button')].find(e => e.type === 'button' && !e.form && e.getClientRects().length
-    && !e.disabled && /^\s*(save|create|submit)\b/i.test(e.innerText) && !/new|copy|draft|template/i.test(e.innerText));
+  // One that also closes comes first: a record left open may stay locked for others.
+  const closes = e => /\b(close|exit|leave)\b/i.test(e.innerText || e.value);
+  const above = () => [...document.querySelectorAll('button')].filter(e => e.type === 'button' && !e.form && e.getClientRects().length
+    && !e.disabled && /^\s*(save|create|submit)\b/i.test(e.innerText) && !/new|copy|draft|template/i.test(e.innerText)).sort((a, b) => closes(b) - closes(a))[0];
   const best = good.find(e => /save|create|add|submit|ok/i.test(say(e))) || good[0] || above(); if (!best) return false;
   best.setAttribute('data-save', '1'); return true; }"""
 _ERRORS = """() => [...document.querySelectorAll('[class*=error],[class*=danger],[class*=invalid],[role=alert]')].filter(e => e.getClientRects().length)
@@ -234,17 +246,29 @@ class WebApp:
         self._doubted = 0
         self._links: dict[str, str] = {}
         self.page: Any = None
+        self.barred = ""  # why the last page was refused
+        self.changed: list[str] = []  # what the requests since the last ``open`` changed, as far as a rehearsal tells
 
     def start(self) -> None:
         from playwright.sync_api import sync_playwright  # type: ignore[import-not-found]
 
         self._play = sync_playwright().start()
         self._browser = self._play.chromium.launch(executable_path=self.chromium)
-        context = self._browser.new_context()
+        context = self._browser.new_context(service_workers="block")
         here = urlsplit(self.address).netloc  # nothing is loaded from, or sent to, anywhere else
         context.route("**/*", lambda route: route.continue_() if urlsplit(route.request.url).netloc in (here, "") else route.abort())
-        self.page = context.new_page()
+        self._new_page()
+
+    def _new_page(self) -> None:
+        self.page = self._browser.contexts[0].new_page()
         self.page.on("dialog", lambda dialog: dialog.dismiss())
+        self.page.on("response", self._note)
+
+    def _note(self, answer: Any) -> None:
+        if what := answer.headers.get(CHANGED.lower()):
+            self.changed.append(what)
+        if (why := answer.headers.get(REFUSED.lower())) and answer.request.is_navigation_request():
+            self.barred = f"{urlsplit(answer.url).path}: {why}"
 
     def close(self) -> None:
         if self.page:
@@ -261,13 +285,20 @@ class WebApp:
             self.start()
         until = time.monotonic() + OUTAGE_S
         while True:
+            self.changed.clear()
+            self.barred = ""
             try:
                 answer = self.page.goto(url, wait_until="domcontentloaded", timeout=30_000)
+                if answer is not None and (why := answer.headers.get(REFUSED.lower())):
+                    raise Puzzle(f"I am not allowed to open {answer.url}: {why}")
                 if answer is None or answer.status < 500:
                     self._quiet()
                     if not self._asks_who():
                         return
-                    if self._sign_in():
+                    signed_in = self._sign_in()
+                    if self.barred:
+                        raise Puzzle(f"I am not allowed to sign in: {self.barred}")
+                    if signed_in:
                         continue
                     raise PermissionError("the application did not accept the sign-in")
                 trouble = f"it answers with status {answer.status}"
@@ -512,6 +543,9 @@ class WebApp:
             self.open(learned.record.replace("{id}", number))
         if (not learned.record or not self._shows(learned)) and not self._find_values(learned, number):
             raise Puzzle(f"I cannot see the values of the record at {self._links[number]}")
+        if learned.shown:
+            there = dict(self.page.evaluate(_SHOWN))
+            return {column: " ".join(there.get(label, "").split()) for column, label in learned.shown.items()}
         fields = {f.name: f for _, _, form in self.forms() for f in form if f.name in learned.fields.values()}
         if len(fields) != len(learned.fields):
             raise ConnectionError(f"record {number} did not open")
@@ -525,6 +559,8 @@ class WebApp:
         return out
 
     def _shows(self, learned: Learned) -> bool:
+        if learned.shown:
+            return bool(set(learned.shown.values()) & {name for name, _ in self.page.evaluate(_SHOWN)})
         return any(set(learned.fields.values()) <= {f.name for f in form} for _, _, form in self.forms())
 
     def _find_values(self, learned: Learned, number: str) -> bool:
@@ -535,18 +571,37 @@ class WebApp:
 
         tries = ways()
         self.open(self._links[number])
+        costly = ""  # a way that works, but changes something
         for url in dict.fromkeys([self.page.url, *ways(), *tries]):
             self.open(url)
-            if self._shows(learned):
-                lasting = re.sub(r"(?<=[?&])\w+=[0-9a-f]{16,}(?:&|$)", "", url).rstrip("?&")  # without a mark of this sign-in
-                if lasting != url:
-                    self.open(lasting)
-                    if not self._shows(learned):
-                        self.open(url)
-                        lasting = url
-                learned.record = self._put(lasting, number)
-                return True
+            changes = bool(self.changed)
+            labels = {} if self._shows(learned) else self._labels(learned)
+            if not labels and not self._shows(learned):
+                continue
+            if changes:
+                costly = costly or url
+                continue
+            learned.shown = labels
+            lasting = re.sub(r"(?<=[?&])\w+=[0-9a-f]{16,}(?:&|$)", "", url).rstrip("?&")  # without a mark of this sign-in
+            if lasting != url:
+                self.open(lasting)
+                if not self._shows(learned):
+                    self.open(url)
+                    lasting = url
+            learned.record = self._put(lasting, number)
+            return True
+        if costly:
+            self.open(costly)
+            learned.record = self._put(costly, number)
+            return self._shows(learned)
         return False
+
+    def _labels(self, learned: Learned) -> dict[str, str]:
+        """A page that shows every column of a record without a form: column -> label."""
+        said = dict.fromkeys(name for name, _ in self.page.evaluate(_SHOWN))
+        found, trouble = match(list(learned.fields), [Field(f"[{plain(name)}]", "text", (name,), False, "") for name in said], self.kind)
+        names = {f"[{plain(name)}]": name for name in reversed(said)}
+        return {} if trouble or len(found) < len(learned.fields) else {column: names[name] for column, name in found.items()}
 
     @staticmethod
     def _put(url: str, number: str) -> str:
@@ -584,11 +639,20 @@ class WebApp:
         return self._form(learned)
 
     def _form(self, learned: Learned) -> tuple[int, dict[str, Field]]:
-        for index, _, form in self.forms():
-            fields = {f.name: f for f in form}
-            if set(learned.fields.values()) <= set(fields):
-                return index, fields
-        raise ConnectionError("the form for a new record did not open")
+        from playwright.sync_api import Error
+
+        until = time.monotonic() + 8
+        while True:
+            try:
+                for index, _, form in self.forms():
+                    fields = {f.name: f for f in form}
+                    if set(learned.fields.values()) <= set(fields):
+                        return index, fields
+            except Error:
+                pass  # it is just loading itself again
+            if time.monotonic() > until:
+                raise ConnectionError("the form for a new record did not open")
+            time.sleep(0.2)
 
     def check(self, learned: Learned, records: Sequence[Mapping[str, str]]) -> None:
         """Would the form take these records, as far as it shows? Nothing is sent."""
@@ -617,10 +681,11 @@ class WebApp:
             with self.page.expect_response(lambda r: r.request.method not in ("GET", "HEAD", "OPTIONS"), timeout=self.reply_s * 1000) as reply:
                 self.page.click("[data-save]", no_wait_after=True)
             status = reply.value.status
+            if why := reply.value.headers.get(REFUSED.lower()):
+                return {"error": f"it was not let through: {why}", "retryable": False}
         except Error as exc:
             self.page.close()  # nothing of this page may be sent later
-            self.page = self._browser.contexts[0].new_page()
-            self.page.on("dialog", lambda dialog: dialog.dismiss())
+            self._new_page()
             raise TimeoutError(f"no reply within {self.reply_s:g} s ({type(exc).__name__})") from None
         said, again = "", False
         # A form that comes back with what was typed was refused. An empty one may be there for the next record.

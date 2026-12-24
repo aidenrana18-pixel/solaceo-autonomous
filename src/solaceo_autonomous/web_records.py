@@ -30,10 +30,16 @@ from .journal import Journal
 from .permissions import Gate
 from .plan_execution import Action
 from .tool_reliability import Tool, ToolRunner
-from .web_app import Learned, Puzzle, WebApp, saved
+from .web_app import Learned, Puzzle, WebApp, meaning, saved
 
 SETTLE_S = 20.0  # how long a send without a reply may still be on its way
 ALIKE = 0.5  # a record that shares this much with a row, and is not another row, is taken for the same thing
+
+
+def _part(column: str) -> str:
+    """Town, postcode and country say one thing together: neighbours are not the same person."""
+    what = meaning(column)
+    return "place" if what in ("postcode", "town", "state", "country") else what
 
 
 def read_sheet(path: Path) -> tuple[list[str], list[dict[str, str]]]:
@@ -104,8 +110,11 @@ class Mover:
 
     # -- tools
     def find_record(self, record: dict[str, str]) -> dict[str, Any]:
-        self.settle()
-        self.look()
+        try:
+            self.settle()
+            self.look()
+        except Puzzle as why:  # not being let in says nothing about whether the record is there
+            raise ConnectionError(str(why)) from None
         return {"copies": len(self.copies(record))}
 
     def read_state(self) -> dict[str, Any]:
@@ -167,7 +176,7 @@ class Mover:
             for name, row in self.names.items():
                 filled = [c for c, v in row.items() if v]
                 same = [c for c in filled if values[c] == row[c]]
-                if len(same) >= ALIKE * len(filled) or any("@" in row[c] for c in same):
+                if len(set(map(_part, same))) >= ALIKE * len(set(map(_part, filled))) or any("@" in row[c] for c in same):
                     other = ", ".join(f'{c}: "{values[c]}" there, "{row[c]}" in the sheet' for c in row if values[c] != row[c])
                     out.append(f"{name} looks like record {number}, but not everything is the same ({other})")
         return out
@@ -183,6 +192,8 @@ def move(folder: Path, *, chromium: str | None = None) -> dict[str, Any]:
             if twins:
                 raise Puzzle(f"the sheet has the same row twice: {twins}. Is that meant?")
             notes = folder / "learned.json"
+            if not notes.exists() and not task.get("copy"):
+                raise Puzzle("I do not know this application yet. Give me a disposable copy to try first: looking around can change things")
             learned = Learned(**json.loads(notes.read_text())) if notes.exists() else app.learn(columns, task["kind"])
             mover = Mover(app, rows, learned, journal, task["address"])
             mover.settle()
