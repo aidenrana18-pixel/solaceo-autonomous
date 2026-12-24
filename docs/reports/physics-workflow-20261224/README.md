@@ -35,14 +35,15 @@ The software is MuJoCo, a widely used physics engine. The 10 scenes of the trial
 - On 20 further starting states all 26 predictions held, the wrong one included (0.74).
 - Where Solaceo named a direction (up, down or hardly any change), it was right in 19 of 21. The 2 misses had the right sign, but the change was under 5%.
 
-**How good are the predictions?** In 15 of the 26 the change turned out to be under 5%, so "nothing changes" would have been a good guess too. In the 11 with a
-larger effect:
+**How good are the predictions?** Better than either simple guess, but these were often easy questions: in 15 of the 26 the change was under 5%.
 
-| Guess | Typical error (median) |
-|---|---:|
-| Solaceo | 1.7% |
-| "In proportion to the change" | off by a factor of 4.7 |
-| "No change" | 45% |
+| Guess | Within 5% of the measured result, all 26 | The 11 with a larger effect | Largest error |
+|---|---:|---:|---:|
+| Solaceo | 22 | 7 | 20% |
+| "Nothing changes" | 15 | 0 | 172% |
+| "In proportion to the change" | 6 | 6 | 443% |
+
+Where the effect is larger, "in proportion" was nearly as often right. Solaceo's gain is that it can tell from its pilots which case it is in.
 
 On practice (40 studies, seen while building): 28 finished and confirmed, 25 held, 2 wrong, 1 inconclusive, 12 not predicted.
 
