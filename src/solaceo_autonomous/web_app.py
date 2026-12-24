@@ -192,10 +192,14 @@ _FORMS = """() => [...document.forms].map((form, index) => ({index, method: form
 _LINKS = """() => [...document.querySelectorAll('a[href]')].map(a => ({url: a.href, inTable: !!a.closest('tbody, table'),
   text: [a.innerText, a.title, a.getAttribute('aria-label'), a.dataset.tooltip].filter(Boolean).join(' ').trim(),
   row: a.closest('tr') ? [...document.querySelectorAll('tr')].indexOf(a.closest('tr')) : -1}))"""
-_TURN = """back => { const word = back ? 'prev(ious)?' : 'next', sign = back ? /^(previous|prev|‹|<|←)$/i : /^(next|›|»|>|→)$/i;
+_TURN = r"""back => { const word = back ? 'prev(ious)?' : 'next', sign = back ? /^(previous|prev|‹|<|←)$/i : /^(next|›|»|>|→)$/i;
   document.querySelectorAll('[data-go-on]').forEach(e => e.removeAttribute('data-go-on'));
+  const base = location.pathname.replace(/(\/page)?\/\d+\/?$/, '').replace(/\/$/, '');  // another page of this list, not of the menu
+  const here = e => { const h = e.getAttribute('href'); if (!h || /^(#|javascript:)/i.test(h)) return !!e.closest('[class*=pag]');
+    return e.origin === location.origin && e.pathname.startsWith(base); };
   const ok = e => { const t = (e.innerText || '').trim(), s = [e.rel, e.title, e.getAttribute('aria-label'), e.className].join(' ');
-    return (sign.test(t) || new RegExp(word, 'i').test(s) || e.querySelector(back ? '[class*=left],[class*=prev]' : '[class*=right],[class*=next]')) &&
+    return here(e) && (sign.test(t) || new RegExp(word, 'i').test(s) ||
+        e.closest('[class*=pag]') && e.querySelector(back ? '[class*=left],[class*=prev]' : '[class*=right],[class*=next]')) &&
       e.getClientRects().length && !e.closest('.disabled') && !e.disabled && e.getAttribute('aria-disabled') !== 'true'; };
   const all = [...document.querySelectorAll('[class*=pagination] a, [class*=pagination] button, [class*=pager] a, nav a, a[rel=next], a[rel=prev]')].filter(ok);
   if (!all.length) return false; all[0].setAttribute('data-go-on', '1'); return true; }"""
@@ -227,6 +231,7 @@ class WebApp:
         self.words: dict[str, set[str]] = {}  # column -> the values the sheet uses in it
         self.kind = ""
         self._known: set[str] = set()  # numbers of all records seen so far
+        self._doubted = 0
         self._links: dict[str, str] = {}
         self.page: Any = None
 
@@ -419,7 +424,7 @@ class WebApp:
     def _ids(self, learned: Learned) -> list[str]:
         self.open(learned.listing)
         turned: list[set[str]] = []
-        while (now := set(self._records(learned.link)[1])) not in turned and self._turn(back=True):
+        while (now := set(self._records(learned.link)[1])) not in turned and self._turn(learned.link, back=True):
             turned.append(now)  # some applications open a list where somebody last left it
         found: dict[str, str] = {}
         pages: list[set[str]] = []
@@ -432,11 +437,15 @@ class WebApp:
                 break
             pages.append(set(here))
             found |= here
-            if not self._turn():
+            if not self._turn(learned.link):
                 break
         hidden = sum(map(len, pages)) - len(found)
         if hidden and found:
             found |= self._hidden(learned, found, hidden)
+        if self._known - set(found) and self._doubted < 2:
+            self._doubted += 1
+            raise BrokenOff("records that were there are not in it")
+        self._doubted = 0  # read three times without them: somebody took them away
         self._links = found
         self._known |= set(found)
         return list(found)
@@ -456,11 +465,13 @@ class WebApp:
                     return out
         raise ConnectionError(f"the list shows {len(found) + count} rows but only {len(found) + len(out)} different records, so I cannot see all of them")
 
-    def _turn(self, *, back: bool = False) -> bool:
+    def _turn(self, shape: str, *, back: bool = False) -> bool:
         """Go to the next page of a list. False: there is none."""
         if not self.page.evaluate(_TURN, back):
             return False
         from playwright.sync_api import Error
+
+        before = set(self._records(shape)[1])
 
         failed: list[str] = []
 
@@ -479,6 +490,13 @@ class WebApp:
             time.sleep(0.2)
             self.page.wait_for_load_state("domcontentloaded")
             self._quiet()
+            until, last = time.monotonic() + 5, before  # a page that fetches its rows by itself shows the old ones for a while
+            while time.monotonic() < until and not failed:
+                now = set(self._records(shape)[1])
+                if now and now != before and now == last:
+                    break
+                last = now
+                time.sleep(0.15)
         except Error as exc:
             failed.append(str(exc).splitlines()[0])
         finally:
