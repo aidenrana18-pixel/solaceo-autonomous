@@ -7,8 +7,9 @@ call and returns a ``ToolOutcome``:
 * ``failed``: it did not happen. Safe retries are already used up, so do not send the same call again;
 * ``unknown``: a write may or may not have happened. Read the state before relying on it or repeating it.
 
-A write is only ever sent twice when the tool is idempotent, the tool said it refused the first one,
-or ``read_back`` shows the first one had no effect. Everything else stays ``unknown``.
+A write is only ever sent twice when the tool is idempotent, the tool said it refused the first one, or no answer came
+and ``read_back`` shows that it had no effect. Everything else stays ``unknown``. If the tool says it worked and ``read_back``
+does not show it, one of the two is wrong and nobody here can tell which: it is ``disputed``, and only a person can settle it.
 
 With a ``journal.Journal``, a runner in a new process takes over where a killed one stopped: a call that was on its way then
 is ``unknown``, and is only sent again once the state shows that it did not happen.
@@ -34,7 +35,7 @@ from .text_ranking import bm25_scores
 MAX_ATTEMPTS = 4
 MAX_WAIT_S = 30.0
 # Kinds of error. A vague one ("An unknown error occurred") is not retried, but it does not prove that the call can never work.
-REFUSED, UNSURE, PERMANENT, VAGUE, DENIED = "refused", "unsure", "permanent", "vague", "denied"
+REFUSED, UNSURE, PERMANENT, VAGUE, DENIED, DISPUTED = "refused", "unsure", "permanent", "vague", "denied", "disputed"
 FINAL_CODES = (400, 401, 403, 404, 405, 410, 422, 501)
 TYPES: dict[str, tuple[type, ...]] = {
     "string": (str,), "integer": (int,), "float": (int, float), "number": (int, float), "boolean": (bool,),
@@ -77,6 +78,7 @@ class ToolOutcome:
     retryable: bool  # may the same call work later? False for bad arguments and permanent errors
     repairs: tuple[str, ...] = ()
     vague: bool = False  # it failed without a clear reason: not worth repeating now, but no proof that it can never work
+    disputed: bool = False  # the tool says it worked, the state does not show it: do not send it again, whatever the state says
     denied: bool = False  # not sent, because nobody has approved it (any more): for a person to settle, not to work around
 
 
@@ -234,6 +236,12 @@ def find_error(result: Any, tool: Tool) -> tuple[str, str] | None:
     return None
 
 
+def _buried_error(result: Any, tool: Tool) -> tuple[str, str] | None:
+    """An error inside a result that calls itself a success. Too weak on its own, but it explains why nothing changed."""
+    body = next((result[k] for k in ("result", "data", "response") if k in result), None) if isinstance(result, Mapping) else None
+    return find_error(body, tool) if isinstance(body, (str, Mapping)) else None
+
+
 # --------------------------------------------------------------------------------- running
 class ToolRunner:
     """Runs calls for one request, remembering what already failed for good."""
@@ -256,6 +264,7 @@ class ToolRunner:
         self._dead: dict[str, tuple[str, bool]] = {}  # call -> reason, vague
         self._left_open = dict(journal.open) if journal else {}  # calls of a killed run -> what their reader showed before
         self._unsure: set[str] = set(self._left_open)
+        self._disputed: set[str] = set(journal.disputed) if journal else set()
 
     def _guarded(self, tool: Tool) -> Callable[..., Any]:
         """The only way to a tool that can change something."""
@@ -290,16 +299,16 @@ class ToolRunner:
         if key in self._dead:
             return ToolOutcome("failed", None, f"not sent: this exact call already failed ({self._dead[key][0]})",
                                0, False, tuple(repairs), self._dead[key][1])
-        if confirmed_undone:
+        if confirmed_undone and key not in self._disputed:
             self._unsure.discard(key)
         if key in self._left_open and (found := self._settle_left_open(tool, args, key)):
             return found
         if key in self._unsure:
             return ToolOutcome("unknown", None, "not sent: an earlier identical call may have worked; check the state",
-                               0, False, tuple(repairs))
+                               0, False, tuple(repairs), disputed=key in self._disputed)
         status, value, reason, attempts, retryable, kind = self._attempt(tool, args, key)
         if self.journal and not tool.read_only:
-            self.journal.settled(key, status)
+            self.journal.settled(key, DISPUTED if kind == DISPUTED else status)
         vague, denied = kind == VAGUE, kind == DENIED
         if status == "done" and not tool.read_only:
             self._dead.clear()  # the state moved, so an earlier refusal may no longer hold
@@ -307,7 +316,9 @@ class ToolRunner:
             self._dead[key] = reason, vague
         elif status == "unknown":
             self._unsure.add(key)
-        return ToolOutcome(status, value, reason, attempts, retryable, tuple(repairs), vague, denied)
+            if kind == DISPUTED:
+                self._disputed.add(key)
+        return ToolOutcome(status, value, reason, attempts, retryable, tuple(repairs), vague, kind == DISPUTED, denied)
 
     def _settle_left_open(self, tool: Tool, args: dict[str, Any], key: str) -> ToolOutcome | None:
         """Did a call that a killed run had sent take effect? Without ``applied``, any later change could be mistaken for it."""
@@ -315,10 +326,11 @@ class ToolRunner:
         if key not in self._unsure or tool.applied is None or not isinstance(before, Mapping) or "seen" not in before:
             return None
         changed, after = self._settle(tool, args, before["seen"], lost=True)
-        if changed is None:
+        if changed is None or (not changed and key in self._disputed):
             self._left_open[key] = before
             return None
         self._unsure.discard(key)
+        self._disputed.discard(key)
         if self.journal:
             self.journal.settled(key, "done" if changed else "failed")
         return ToolOutcome("done", after, "the state shows that it worked before the interruption", 0, False) if changed else None
@@ -339,7 +351,7 @@ class ToolRunner:
                 if kind in (PERMANENT, VAGUE):
                     return "failed", None, reason, attempt, False, kind
             else:
-                changed, after = self._settle(tool, args, before, lost=error is not None and kind == UNSURE) \
+                changed, after = self._settle(tool, args, before, lost=kind == UNSURE) \
                     if watched else (None, None)
                 if changed and error is None:
                     return "done", value, "ok", attempt, False, ""
@@ -352,6 +364,10 @@ class ToolRunner:
                 if error is None and tool.idempotent and tool.applied is None and attempt > 1:
                     # Setting a value to what it already was changes nothing, and that is fine.
                     return "done", value, "ok; the state already matched", attempt, False, ""
+                if error is None and (inner := _buried_error(value, tool)) and inner[0] == REFUSED:
+                    error, (kind, reason) = inner, inner  # nothing changed, and that is why
+                if error is None and not tool.idempotent and changed is False:
+                    return "unknown", value, f"{reason}, so I cannot tell whether it happened", attempt, False, DISPUTED
                 unsettled = kind == UNSURE and changed is None
                 if unsettled and not tool.idempotent:
                     return "unknown", value, reason, attempt, False, ""

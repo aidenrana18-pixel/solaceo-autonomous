@@ -978,3 +978,10 @@ them. Details and limits: `docs/reports/world-learning-20261222/`.
 - Trial, run once on 40 new studies, each killed twice where it got that far: 26 finished and confirmed (25 predictions held, 1 wrong), 4 finished but not
   confirmed within 1%, 10 "cannot predict", nothing done twice. Phase 1 agent: 0. English is not used: the reader understands none of the questions.
 - No paid runs, no models, not pushed. Report and limits: `docs/reports/physics-workflow-20261224`. The 40 trial studies are now used.
+
+### 2026-12-24 — A write that says it worked but does not show is not repeated (Claude)
+
+- Found by the spreadsheet workflow: in GLPI, a list that broke off hid a new record, and `ToolRunner` sent the write again, which made a real double.
+- Now such a call is `disputed`: not sent again, in this run or a resumed one, unless the tool is `idempotent`. The agent asks. If the answer holds a buried
+  "busy" error, it is still retried. Price: a tool that says "ok" and silently did nothing now leads to a question (2 of 28 development tool tasks; before, 0).
+- To go on after a person has looked, start with a new journal; if the state shows the change by then, the old one works too.

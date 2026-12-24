@@ -368,7 +368,7 @@ class JoinedAgent:
                 out.steps.append(step)
                 if self.tools.journal:
                     self.tools.journal.took(step)
-            return {"status": got.status, "reason": got.reason, "retryable": got.retryable}
+            return {"status": got.status, "reason": got.reason, "retryable": got.retryable, "repeatable": not got.disputed}
 
         ended = carry_out(goal, state, act, actions, max_steps=MAX_STEPS)
         status, failed = ended["status"], set(ended["failed_steps"])

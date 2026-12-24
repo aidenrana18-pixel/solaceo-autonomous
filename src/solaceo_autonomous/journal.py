@@ -50,6 +50,7 @@ class Journal:
         self.path = path
         self.resumed = False  # an earlier run got as far as looking at the state
         self.open: dict[str, Any] = {}  # call -> what its reader showed before it, for calls whose outcome is not known
+        self.disputed: set[str] = set()  # open calls that the tool called done and the state did not show: not to be sent again
         self.done: Counter[str] = Counter()  # call -> how often it is known to have happened
         self.known: frozenset[tuple[str, ...]] | None = None  # the facts as last read
         self.due: frozenset[tuple[str, ...]] = frozenset()  # what may have changed since then through the agent's own steps
@@ -88,8 +89,11 @@ class Journal:
         elif kind == "sending":
             self.open.setdefault(e["call"], e["before"])  # a repeat: what counts is how it was before the first one
         elif kind == "settled":
-            if e["status"] != "unknown":
+            if e["status"] == "disputed":
+                self.disputed.add(e["call"])
+            elif e["status"] != "unknown":
                 self.open.pop(e["call"], None)
+                self.disputed.discard(e["call"])
             if e["status"] == "done":
                 self.done[e["call"]] += 1
         elif kind == "saw":
