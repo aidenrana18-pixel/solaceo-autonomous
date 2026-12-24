@@ -10,26 +10,26 @@
     "gitea": 1,
     "jupyterhub": 1,
     "kanboard": 1,
-    "postgres": 0.9,
+    "postgres": 0.8,
     "rabbitmq": 1,
     "taskwarrior": 1
    },
-   "solved": 176,
+   "solved": 174,
    "goals": 180,
-   "share": 0.978,
+   "share": 0.967,
    "false_done": 0,
-   "calls_per_solved_goal": 6.03,
+   "calls_per_solved_goal": 5.93,
    "calls_explored": 900,
-   "right": 1005,
+   "right": 1010,
    "answers": 1080,
-   "right_where_something_changed": 467,
+   "right_where_something_changed": 477,
    "changes": 540,
-   "seconds": 778,
+   "seconds": 668,
    "right_by_call": {
-    "1-25": 0.731,
-    "26-75": 0.84,
-    "76-150": 0.934,
-    "later": 0.966
+    "1-25": 0.722,
+    "26-75": 0.841,
+    "76-150": 0.953,
+    "later": 0.979
    }
   },
   "planner": {
@@ -57,10 +57,10 @@
    "changes": 540,
    "seconds": 853,
    "learner_minus_this": {
-    "mean": 0.367,
+    "mean": 0.356,
     "interval": [
-     0.2,
-     0.539
+     0.189,
+     0.528
     ],
     "p": 0.0078,
     "better": 8,
@@ -93,9 +93,9 @@
    "changes": 270,
    "seconds": 86,
    "learner_minus_this": {
-    "mean": -0.022,
+    "mean": -0.033,
     "interval": [
-     -0.056,
+     -0.078,
      0
     ],
     "p": 0.5,

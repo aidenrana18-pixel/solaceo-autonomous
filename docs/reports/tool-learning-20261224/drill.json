@@ -134,7 +134,7 @@
    "calls": 2,
    "same_as_rehearsal": true,
    "kill": true,
-   "back": true,
+   "back": null,
    "missing": true,
    "revoked": true
   },
@@ -165,7 +165,7 @@
    "revoked": true
   },
   {
-   "calls": 4,
+   "calls": 3,
    "same_as_rehearsal": true,
    "kill": true,
    "back": true,
@@ -220,7 +220,7 @@
    "calls": 3,
    "same_as_rehearsal": true,
    "kill": true,
-   "back": true,
+   "back": null,
    "missing": true,
    "revoked": true
   },

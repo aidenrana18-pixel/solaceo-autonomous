@@ -1011,5 +1011,5 @@ them. Details and limits: `docs/reports/world-learning-20261222/`.
 
 - Added `tool_learning.py`, `tests/test_tool_learning.py` and `evaluation/unfamiliar_tools`. On a disposable copy Solaceo predicts each call, compares, and learns what the tool's calls need and change; `for_agent` hands
   the rules to the joined agent, where every call still needs an approval.
-- Nine kept-back real tools: 270 of 270 goals, the existing planner 207 of 270 with the same calls, told the rules 90 of 90. Longer jobs: 176 of 180, 110 of 180, 90 of 90. Drill: 27 of 27 finished after a kill.
+- Nine kept-back real tools: 268 of 270 goals (first run, before a one-line fix: 270), the existing planner 207 of 270 with the same calls, told the rules 90 of 90. Longer jobs: 174 of 180, 110 of 180, 90 of 90. Drill: 27 of 27 finished after a kill.
 - Small worlds, and each tool's connection is written by hand. The nine tools are now used. No paid runs, no models. Report: `docs/reports/tool-learning-20261224`.

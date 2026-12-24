@@ -4,32 +4,32 @@
   "learner": {
    "runs": 27,
    "tools": {
-    "docker": 1,
+    "docker": 0.967,
     "dvc": 1,
     "git-annex": 1,
-    "gitea": 0.933,
+    "gitea": 0.967,
     "jupyterhub": 1,
     "kanboard": 1,
-    "postgres": 0.967,
+    "postgres": 0.867,
     "rabbitmq": 1,
     "taskwarrior": 1
    },
-   "solved": 267,
+   "solved": 264,
    "goals": 270,
-   "share": 0.989,
+   "share": 0.978,
    "false_done": 0,
-   "calls_per_solved_goal": 3.27,
+   "calls_per_solved_goal": 2.97,
    "calls_explored": 1350,
-   "right": 1500,
+   "right": 1508,
    "answers": 1620,
-   "right_where_something_changed": 699,
+   "right_where_something_changed": 713,
    "changes": 810,
-   "seconds": 694,
+   "seconds": 560,
    "right_by_call": {
-    "1-25": 0.732,
-    "26-75": 0.852,
-    "76-150": 0.931,
-    "later": null
+    "1-25": 0.72,
+    "26-75": 0.858,
+    "76-150": 0.939,
+    "later": 1
    }
   },
   "planner": {
@@ -57,10 +57,10 @@
    "changes": 810,
    "seconds": 792,
    "learner_minus_this": {
-    "mean": 0.233,
+    "mean": 0.222,
     "interval": [
-     0.133,
-     0.352
+     0.119,
+     0.344
     ],
     "p": 0.0039,
     "better": 9,
