@@ -52,6 +52,7 @@ class Book:
     def __init__(self) -> None:
         self.cells: dict[str, Any] = {"A1": 1, "A2": 2, "A3": 3, "B3": "=A3*9"}
         self.writes: list[dict[str, Any]] = []
+        self.reads = 0
 
     def value(self, cell: str) -> Any:
         v = self.cells.get(cell)
@@ -64,6 +65,7 @@ class Book:
         if tool == "sheets":
             return [{"name": "S", "size": "A1:B3"}]
         if tool == "read":
+            self.reads += 1
             get = self.cells.get if a["formulas"] else self.value
             return [[get(f"{c}{r}") for c in "AB"] for r in (1, 2, 3)]
         self.writes.append(a["cells"])
@@ -94,6 +96,7 @@ def test_two_ways_that_agree_are_done(tmp_path: Path) -> None:
     end = helped_sheets.carry_out(REQUEST, book, answers("=A1*2", GOOD), tmp_path)
     assert end["status"] == "done"
     assert [book.value(f"B{r}") for r in (1, 2, 3)] == [2, 4, 6]
+    assert book.reads == 8  # the whole book at the start, after each write and once for its formulas, however many cells are asked for
 
 
 def test_two_programs_can_outvote_a_wrong_formula(tmp_path: Path) -> None:

@@ -286,7 +286,8 @@ def carry_out(request: str, call: Call, helper: Helper, folder: Path) -> dict[st
                     w.trace.append(f"{name}: changes nothing")
                     break
                 if "formulas" in name:
-                    kept_formulas = {c: read_all(call)[w.sheet]["formulas"].get(c) for c in w.cells}
+                    stands = read_all(call)[w.sheet]["formulas"]
+                    kept_formulas = {c: stands.get(c) for c in w.cells}
                 for other, result in ways.items():
                     if "formulas" in name and "formulas" in other:
                         continue  # the same way twice: a misreading would show up in both

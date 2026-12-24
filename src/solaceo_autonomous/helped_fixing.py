@@ -19,7 +19,7 @@ from . import bug_fixing
 from .model_help import LANGUAGE, REASONING, TEXT, Helper, form, rows
 from .tool_reliability import Tool
 
-PROGRAMS, FIXES, SECONDS, REPORT = 3, 4, 2, 10_000
+PROGRAMS, FIXES, SECONDS, REPORT, SLICE = 3, 4, 2, 10_000, 8000
 PROGRAM = form(expected=TEXT, program=TEXT)
 EDITS = form(cause=TEXT, edits=rows(form(file=TEXT, old=TEXT, new=TEXT), 5))
 
@@ -40,7 +40,8 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
 
     def code() -> str:
         if "code" not in seen:
-            got = bench("context")
+            size = bench("context")["characters"]
+            got = json.loads("".join(shell(f"tail -c +{at + 1} {bug_fixing.BENCH}/context.json | head -c {SLICE}")[1] for at in range(0, size, SLICE)))
             seen["code"] = f"Files: {got['files']}\n\n" + "\n\n".join(f"### {p['file']}, from line {p['first_line']}\n{p['code']}" for p in got["pieces"])
         return str(seen["code"])
 

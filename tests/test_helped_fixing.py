@@ -75,3 +75,13 @@ def test_edits_cannot_touch_tests_or_leave_the_project(project: Project) -> None
     result, prompts = run(project, [SHOWS], [outside, test, RIGHT[:0], [{**RIGHT[0], "old": "not there"}]])
     assert result.status != "done"
     assert "there is no file" in prompts[2] and "tests may not be changed" in prompts[3] and "changes nothing" in prompts[4]
+
+
+def test_a_large_project_still_reaches_the_model(project: Project) -> None:
+    text = "".join(f"def number_{i}(text):\n    # number of a price, é\n    return {'text or ' * 100}None\n\n\n" for i in range(200))
+    (project.root / "shelf/large.py").write_text(text, encoding="utf-8")
+    project.git("add", "-A")
+    project.git("commit", "-qm", "large")
+    result, prompts = run(project, [SHOWS, OTHER], [RIGHT])
+    assert result.status == "done", result.reason
+    assert len(prompts[0]) > 20_000

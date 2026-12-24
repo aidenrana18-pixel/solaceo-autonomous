@@ -381,7 +381,7 @@ CONTEXT, TREE = 24_000, 3000
 
 
 def context(project: Path) -> dict[str, Any]:
-    """The parts of the code that the report most likely speaks of: whole functions that share its rarer names."""
+    """The parts of the code that the report most likely speaks of: whole functions that share its rarer names. Kept in a file, as an answer can be cut off."""
     report, bug = kept("job.json")["report"], kept("reproduced.json")
     words = set(re.findall(r"[A-Za-z_]\w{2,}", report))
     frames = [(f, line) for f, line in bug.get("error", {}).get("frames", [])]
@@ -421,7 +421,9 @@ def context(project: Path) -> dict[str, Any]:
             room -= len(text)
         if room < 300 or len(out) >= 30:
             break
-    return {"ok": True, "pieces": out, "files": " ".join(sorted(sources, key=lambda n: (n.count("/"), n)))[:TREE], "names": sorted(_packages(project))}
+    found = json.dumps({"pieces": out, "files": " ".join(sorted(sources, key=lambda n: (n.count("/"), n)))[:TREE]})
+    keep("context.json", found)
+    return {"ok": True, "characters": len(found)}
 
 
 def _shows_a_bug(end: dict[str, Any], program: str) -> str:

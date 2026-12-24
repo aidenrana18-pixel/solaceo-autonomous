@@ -86,7 +86,7 @@ class Project:
             with pytest.MonkeyPatch.context() as patch, redirect_stdout(io.StringIO()) as out:
                 patch.setattr("sys.argv", command.split()[1:])
                 repair_bench.main()
-            return 0, out.getvalue()
+            return 0, out.getvalue()[-20_000:]  # a real one cuts long answers off
         return self.outside(command)
 
     def outside(self, command: str) -> tuple[int, str]:
