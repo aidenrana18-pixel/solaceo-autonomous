@@ -994,6 +994,12 @@ them. Details and limits: `docs/reports/world-learning-20261222/`.
 - Not a guarantee: the real application can act differently from its copy, and the comparison sees the database only. First run on InvoicePlane: it asked and touched nothing; the third run moved all 40 rows.
 - A door needs its own user, a closed network and a copy per application. No paid runs, no models. Report: `docs/reports/page-guard-20261224`.
 
+### 2026-12-24 — Reader fault: a later sentence that narrows the work (Claude)
+
+- "Download the films. Don't download anything else apart from the western and the comedy." downloaded all of them, and "Update the pages. Update only
+  the glossary." updated all pages. The first is now kept, the second is a question. Fixed in `request_reader.py`, tests in `tests/test_request_limits.py`.
+- Found by the third set of request pairs (120, unseen until then, now used). The fix has not been scored on unseen pairs. No paid runs by hand.
+
 ### 2026-12-24 — A write that says it worked but does not show is not repeated (Claude)
 
 - Found by the spreadsheet workflow: in GLPI, a list that broke off hid a new record, and `ToolRunner` sent the write again, which made a real double.

@@ -2325,6 +2325,10 @@ class _Meaning:
             done = {n for a in self.made if a[0] == "did" for n in a[1].split("|")}
             wanted = {a[1] for a in self.made if a[0] == "got"}
             asked_acts = {a.name for a in self.v.acts if a.name in done or wanted & set(a.gives)}
+            if again := {a.name for a in self.v.acts if a.name in asked_acts and a.thing in spared}:
+                asked_acts = again  # "get the films, but nothing apart from the western": that narrows what was asked
+            if spared & {a[1] for a in self.made if a[0] not in ("did", "got")} | spared & {a[2] for a in self.made if len(a) == 3}:
+                asked = spared
             if what == "act":
                 return {("act", a.name) for a in self.acts(detail) if a.name not in asked_acts and a.thing in fits and a.thing not in spared}
             rest = {("act", a.name) for a in self.v.acts if a.name not in asked_acts and a.thing not in spared} if what == "touch" else set()
@@ -2523,6 +2527,8 @@ class _Meaning:
     def again(self, event: _Event, before: str, c: _Clause) -> bool:
         """Work that was asked for already: what is said about it now belongs to the first time."""
         old = [e for e in self.events if e is not event and set(e.atoms) & set(event.atoms)]
+        if any(r.only for r in c.things) and any(set(e.atoms) - set(event.atoms) for e in old):  # "update the pages. Update only the glossary."
+            raise _Ask("Only what you named again, or all of it?")
         if not old or not {a for a in event.atoms} <= {a for e in old for a in e.atoms} or event.atoms[0][0] not in ("did", "got"):
             return False
         if before == "then" and not c.shift:
