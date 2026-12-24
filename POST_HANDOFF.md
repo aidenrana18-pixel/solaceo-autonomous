@@ -993,3 +993,10 @@ them. Details and limits: `docs/reports/world-learning-20261222/`.
   approved now. `web_records.py` no longer explores an application that has not been tried on a copy. Mautic's editing locks had the same cause and are gone.
 - Not a guarantee: the real application can act differently from its copy, and the comparison sees the database only. First run on InvoicePlane: it asked and touched nothing; the third run moved all 40 rows.
 - A door needs its own user, a closed network and a copy per application. No paid runs, no models, not pushed. Report: `docs/reports/page-guard-20261224`.
+
+### 2026-12-24 — A write that says it worked but does not show is not repeated (Claude)
+
+- Found by the spreadsheet workflow: in GLPI, a list that broke off hid a new record, and `ToolRunner` sent the write again, which made a real double.
+- Now such a call is `disputed`: not sent again, in this run or a resumed one, unless the tool is `idempotent`. The agent asks. If the answer holds a buried
+  "busy" error, it is still retried. Price: a tool that says "ok" and silently did nothing now leads to a question (2 of 28 development tool tasks; before, 0).
+- To go on after a person has looked, start with a new journal; if the state shows the change by then, the old one works too.

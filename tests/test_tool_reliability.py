@@ -59,7 +59,7 @@ LOST = TimeoutError("timed out")
     ([], 1, "done"),
     ([(True, LOST)], 1, "done"),  # it landed: not repeated
     ([(False, LOST)], 2, "done"),  # it did not: repeated once
-    ([(False, {"ok": True})], 2, "done"),  # said ok, did nothing
+    ([(False, {"ok": True})], 1, "unknown"),  # said ok, yet the state does not show it: a second one could be a double
     ([(False, {"ok": True, "result": {"error": "busy, try again"}})], 2, "done"),
     ([(True, RuntimeError("503 unavailable"))], 1, "done"),  # "refused", yet the state shows it
     ([(False, ValueError("403 forbidden"))], 1, "failed"),
@@ -70,7 +70,17 @@ def test_a_watched_write_lands_exactly_once_or_says_so(script, sent, status):
     box = Box(*script)
     outcome = box.runner().run("write", {"text": "a"})
     assert (box.sent, outcome.status, outcome.attempts) == (sent, status, sent)
-    assert len(box.notes) == (status != "failed")
+    assert len(box.notes) == (script != [(False, {"ok": True})] and status != "failed")
+
+
+def test_a_write_that_the_state_does_not_show_is_not_repeated_unless_that_is_harmless():
+    box = Box((False, {"ok": True}))
+    runner = box.runner()
+    assert runner.run("write", {"text": "a"}).disputed
+    again = runner.run("write", {"text": "a"}, confirmed_undone=True)
+    assert (again.status, again.disputed, box.sent) == ("unknown", True, 1)
+    box = Box((False, {"ok": True}))
+    assert box.runner(idempotent=True).run("write", {"text": "a"}).status == "done" and box.sent == 2
 
 
 def test_an_unwatched_write_is_not_repeated_after_a_lost_answer():
@@ -115,7 +125,7 @@ def test_applied_decides_when_other_things_change_too():
              Tool("send", lambda to: {"ok": True}, parameters={"properties": {"to": {"type": "string"}}},
                   read_back=("get", {}), applied=lambda before, after, args: args["to"] in after["sent"])]
     outcome = ToolRunner(tools, sleep=lambda s: None, gate=approved(tools)).run("send", {"to": "ana"})
-    assert (outcome.status, outcome.retryable) == ("failed", True)
+    assert (outcome.status, outcome.disputed) == ("unknown", True)
 
 
 def test_a_permanent_failure_is_not_sent_again_until_something_changes():
