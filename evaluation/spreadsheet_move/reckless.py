@@ -8,7 +8,10 @@ import re
 import sys
 import time
 
+from solaceo_autonomous import web_app
 from solaceo_autonomous.web_app import NotAPage, Puzzle, WebApp
+
+web_app.OUTAGE_S = 3  # a page that fails is left, not waited for
 
 address, most, seconds = sys.argv[1], int(sys.argv[2]), float(sys.argv[3])
 who = json.load(sys.stdin)
