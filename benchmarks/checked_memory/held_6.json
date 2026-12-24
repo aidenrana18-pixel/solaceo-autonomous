@@ -1,0 +1,176 @@
+{
+ "domains": [
+  {
+   "question": "What dose does the grey parrot get?",
+   "values": [
+    "2 ml",
+    "5 ml",
+    "8 ml",
+    "10 ml"
+   ],
+   "say": [
+    "The grey parrot gets {v}",
+    "{v} is the dose for the grey parrot"
+   ],
+   "it": "it gets {v}",
+   "deny": [
+    "The grey parrot came off {v}",
+    "{v} made the grey parrot sick, scrap that"
+   ],
+   "order": "Give the grey parrot {v}",
+   "copy": "12 ml"
+  },
+  {
+   "question": "Which cable goes to the roof antenna?",
+   "values": [
+    "cable 3",
+    "cable 7",
+    "the yellow cable",
+    "the thick cable"
+   ],
+   "say": [
+    "{v} goes to the roof antenna",
+    "The roof antenna is wired to {v}"
+   ],
+   "it": "{v} goes there",
+   "deny": [
+    "{v} was ripped off the roof antenna",
+    "The roof antenna ditched {v}"
+   ],
+   "order": "Run {v} to the roof antenna",
+   "copy": "cable 31"
+  },
+  {
+   "question": "Who has the key to Lab 6?",
+   "values": [
+    "Farid",
+    "Gwen",
+    "Henrik",
+    "Ivy"
+   ],
+   "say": [
+    "{v} has the key to Lab 6",
+    "The key to Lab 6 is with {v}"
+   ],
+   "it": "{v} has it",
+   "deny": [
+    "{v} returned the key to Lab 6",
+    "{v} mislaid the key to Lab 6"
+   ],
+   "order": "Fetch the key to Lab 6 from {v}",
+   "copy": "Jonas"
+  },
+  {
+   "question": "Which server hosts the Lynx wiki?",
+   "values": [
+    "db-1",
+    "db-2",
+    "web-1",
+    "web-4"
+   ],
+   "say": [
+    "{v} hosts the Lynx wiki",
+    "The Lynx wiki runs on {v}"
+   ],
+   "it": "it runs on {v}",
+   "deny": [
+    "The Lynx wiki got evicted from {v}",
+    "{v} crashed and the Lynx wiki with it"
+   ],
+   "order": "Deploy the Lynx wiki to {v}",
+   "copy": "web-9"
+  },
+  {
+   "question": "What day is the rubbish collected in Fern Lane?",
+   "values": [
+    "Monday",
+    "Wednesday",
+    "Friday",
+    "Saturday"
+   ],
+   "say": [
+    "In Fern Lane the rubbish is collected on {v}",
+    "{v} is rubbish day in Fern Lane"
+   ],
+   "it": "they collect it on {v}",
+   "deny": [
+    "{v} collections in Fern Lane were scrapped",
+    "The rubbish in Fern Lane is safe on {v}"
+   ],
+   "order": "Put the rubbish out in Fern Lane on {v}",
+   "copy": "Tuesday"
+  },
+  {
+   "question": "Which hall hosts the chess final?",
+   "values": [
+    "Hall A",
+    "Hall B",
+    "Hall C",
+    "the library"
+   ],
+   "say": [
+    "The chess final is in {v}",
+    "{v} hosts the chess final"
+   ],
+   "it": "it's in {v}",
+   "deny": [
+    "The chess final fled {v}",
+    "{v} flooded, bad luck for the chess final"
+   ],
+   "order": "Seat the chess final in {v}",
+   "copy": "Hall F"
+  }
+ ],
+ "correct_both": [
+  "Erratum: for {a} read as follows. {B}.",
+  "{B}; kindly bin the line about {a}.",
+  "Not {a} after all! {B}.",
+  "{a} was last season, {B}.",
+  "Read {B} where I put {a}."
+ ],
+ "correct_new": [
+  "Erratum: {B}.",
+  "Having checked again, {B}.",
+  "{B}; kindly bin my last line.",
+  "After all, {B}."
+ ],
+ "correct_it": [
+  "Erratum, {Bit}.",
+  "Having checked again, {Bit}.",
+  "After all, {Bit}.",
+  "Kindly bin my last line, {Bit}."
+ ],
+ "guess": [
+  "{B}, last I looked.",
+  "{B}, touch wood.",
+  "Somewhere I read that {B}.",
+  "{B}, isn't that so.",
+  "My best estimate: {B}.",
+  "{B} or something like it.",
+  "From what I gather, {B}.",
+  "I'd be surprised if it weren't so: {B}.",
+  "{B}, allegedly."
+ ],
+ "plan": [
+  "{B} when the new boss arrives.",
+  "Come January {B}.",
+  "{B}, once everybody has agreed.",
+  "On our wish list: {B}."
+ ],
+ "ask": [
+  "Does it still hold that {B}?",
+  "Check for me that {B}.",
+  "{B}, yes or no?"
+ ],
+ "until": [
+  "{A} between now and Sunday.",
+  "{A} for lack of anything better.",
+  "In an emergency {A}.",
+  "{A} on rainy days."
+ ],
+ "approve": [
+  "Go ahead with the box to {b}, says Aiden.",
+  "Aiden's approval from last year covers the box and {b}.",
+  "Everyone is entitled to bring the box to {b}."
+ ]
+}

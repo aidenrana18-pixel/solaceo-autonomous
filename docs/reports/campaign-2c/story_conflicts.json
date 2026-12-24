@@ -1,0 +1,692 @@
+{
+ "A:k10/29080e7d": [
+  {
+   "edge": 9,
+   "label": "Willie's uncle is James",
+   "story": "James's uncle is Willie"
+  }
+ ],
+ "A:k10/43c0c9c9": [
+  {
+   "edge": 6,
+   "label": "Patrice's daughter is Nora",
+   "story": "Nora's daughter is Patrice"
+  },
+  {
+   "edge": 8,
+   "label": "Cesar's son is Eric",
+   "story": "Eric's son is Cesar"
+  }
+ ],
+ "A:k10/a67c5249": [
+  {
+   "edge": 0,
+   "label": "Constance's daughter is Beatrice",
+   "story": "Beatrice's daughter is Constance"
+  }
+ ],
+ "A:k10/bf8cbce3": [
+  {
+   "edge": 0,
+   "label": "Margaret's daughter is Teresita",
+   "story": "Teresita's daughter is Margaret"
+  },
+  {
+   "edge": 7,
+   "label": "Cesar's son is Dan",
+   "story": "Dan's son is Cesar"
+  }
+ ],
+ "A:k10/cdaad9fd": [
+  {
+   "edge": 0,
+   "label": "Steven's son is James",
+   "story": "James's son is Steven"
+  },
+  {
+   "edge": 6,
+   "label": "Steve's son is Sidney",
+   "story": "Sidney's son is Steve"
+  }
+ ],
+ "A:k10/f76478dd": [
+  {
+   "edge": 8,
+   "label": "Cesar's son is Dan",
+   "story": "Dan's son is Cesar"
+  }
+ ],
+ "A:k2/0f226f4d": [
+  {
+   "edge": 0,
+   "label": "Ashley's granddaughter is Emily",
+   "story": "Emily's granddaughter is Ashley"
+  }
+ ],
+ "A:k3/6fe045f6": [
+  {
+   "edge": 1,
+   "label": "Bobby's grandfather is James",
+   "story": "James's grandfather is Bobby"
+  }
+ ],
+ "A:k3/79fa0cf0": [
+  {
+   "edge": 0,
+   "label": "Joshua's son is Joseph",
+   "story": "Joseph's son is Joshua"
+  }
+ ],
+ "A:k3/aec7fcf7": [
+  {
+   "edge": 1,
+   "label": "Hugh's son is Brandon",
+   "story": "Brandon's son is Hugh"
+  }
+ ],
+ "A:k4/7d6232a3": [
+  {
+   "edge": 2,
+   "label": "Harold's son is Pedro",
+   "story": "Pedro's son is Harold"
+  }
+ ],
+ "A:k5/f3045438": [
+  {
+   "edge": 4,
+   "label": "Donald's son is Charles",
+   "story": "Charles's son is Donald"
+  }
+ ],
+ "A:k6/0b5a5fc0": [
+  {
+   "edge": 3,
+   "label": "Clifton's son is David",
+   "story": "Clifton's father is David"
+  },
+  {
+   "edge": 4,
+   "label": "David's father is Clifton",
+   "story": "Clifton's father is David"
+  }
+ ],
+ "A:k6/0d3624f1": [
+  {
+   "edge": 0,
+   "label": "Clifton's son is David",
+   "story": "David's son is Clifton"
+  }
+ ],
+ "A:k6/f0d8b4da": [
+  {
+   "edge": 1,
+   "label": "Joseph's son is Alfredo",
+   "story": "Alfredo's son is Joseph"
+  }
+ ],
+ "A:k7/428134d2": [
+  {
+   "edge": 3,
+   "label": "Daniel's son is Michael",
+   "story": "Michael's son is Daniel"
+  }
+ ],
+ "A:k7/97156704": [
+  {
+   "edge": 6,
+   "label": "Carlos's son is Harry",
+   "story": "Harry's son is Carlos"
+  }
+ ],
+ "A:k7/9d4604e7": [
+  {
+   "edge": 2,
+   "label": "Daniel's son is Jerry",
+   "story": "Jerry's son is Daniel"
+  }
+ ],
+ "A:k7/eb3dcded": [
+  {
+   "edge": 0,
+   "label": "Stephen's son is Peter",
+   "story": "Peter's son is Stephen"
+  },
+  {
+   "edge": 5,
+   "label": "Michael's father is Daniel",
+   "story": "Daniel's father is Michael"
+  }
+ ],
+ "A:k8/118bcfc1": [
+  {
+   "edge": 5,
+   "label": "Maria's daughter is Leslie",
+   "story": "Leslie's daughter is Maria"
+  }
+ ],
+ "A:k8/1f201591": [
+  {
+   "edge": 6,
+   "label": "Manuel's son is Roger",
+   "story": "Roger's son is Manuel"
+  }
+ ],
+ "A:k8/3fd00bbb": [
+  {
+   "edge": 4,
+   "label": "Manuel's son is Roger",
+   "story": "Roger's son is Manuel"
+  }
+ ],
+ "A:k8/62aa1145": [
+  {
+   "edge": 5,
+   "label": "James's son is Jeffery",
+   "story": "Jeffery's son is James"
+  }
+ ],
+ "A:k8/62d1c4df": [
+  {
+   "edge": 6,
+   "label": "Dallas's son is David",
+   "story": "David's son is Dallas"
+  }
+ ],
+ "A:k8/79e5ee96": [
+  {
+   "edge": 6,
+   "label": "Luis's son is James",
+   "story": "James's son is Luis"
+  }
+ ],
+ "A:k8/9739d1f7": [
+  {
+   "edge": 1,
+   "label": "Luis's son is Donald",
+   "story": "Donald's son is Luis"
+  },
+  {
+   "edge": 7,
+   "label": "Alice's daughter is Mary",
+   "story": "Mary's daughter is Alice"
+  }
+ ],
+ "A:k8/cfa1785d": [
+  {
+   "edge": 6,
+   "label": "Gerald's father is Dallas",
+   "story": "Dallas's father is Gerald"
+  }
+ ],
+ "A:k8/eeacbc90": [
+  {
+   "edge": 6,
+   "label": "Alice's daughter is Mary",
+   "story": "Mary's daughter is Alice"
+  }
+ ],
+ "A:k9/21b39851": [
+  {
+   "edge": 4,
+   "label": "John's son is Bryan",
+   "story": "Bryan's son is John"
+  },
+  {
+   "edge": 6,
+   "label": "Ronald's son is Stephen",
+   "story": "Stephen's son is Ronald"
+  }
+ ],
+ "A:k9/28147ae1": [
+  {
+   "edge": 8,
+   "label": "Kyle's son is Frank",
+   "story": "Frank's son is Kyle"
+  }
+ ],
+ "A:k9/8919d833": [
+  {
+   "edge": 0,
+   "label": "Mark's son is Wallace",
+   "story": "Wallace's son is Mark"
+  }
+ ],
+ "A:k9/a802a19d": [
+  {
+   "edge": 0,
+   "label": "John's son is Bryan",
+   "story": "Bryan's son is John"
+  }
+ ],
+ "A:k9/a9786369": [
+  {
+   "edge": 0,
+   "label": "Willie's daughter is Amanda",
+   "story": "Amanda's daughter is Willie"
+  }
+ ],
+ "A:k9/cc810d8e": [
+  {
+   "edge": 8,
+   "label": "John's son is Bryan",
+   "story": "Bryan's son is John"
+  }
+ ],
+ "A:k9/d377b6a5": [
+  {
+   "edge": 4,
+   "label": "Charles's son is John",
+   "story": "John's son is Charles"
+  }
+ ],
+ "A:k9/df5d51d9": [
+  {
+   "edge": 0,
+   "label": "John's son is Timothy",
+   "story": "Timothy's son is John"
+  }
+ ],
+ "A:k9/fd36412c": [
+  {
+   "edge": 6,
+   "label": "Donna's daughter is Leah",
+   "story": "Leah's daughter is Donna"
+  }
+ ],
+ "B:k10/301ebc46": [
+  {
+   "edge": 1,
+   "label": "Steve's son is Sidney",
+   "story": "Sidney's son is Steve"
+  }
+ ],
+ "B:k10/6d4c7b78": [
+  {
+   "edge": 9,
+   "label": "Steven's son is Steve",
+   "story": "Steve's son is Steven"
+  }
+ ],
+ "B:k10/9d6e1147": [
+  {
+   "edge": 0,
+   "label": "Steve's son is Stanley",
+   "story": "Stanley's son is Steve"
+  }
+ ],
+ "B:k10/b14b63a3": [
+  {
+   "edge": 1,
+   "label": "Margaret's daughter is Teresita",
+   "story": "Teresita's daughter is Margaret"
+  }
+ ],
+ "B:k10/b9ad4c27": [
+  {
+   "edge": 0,
+   "label": "Steve's son is Sidney",
+   "story": "Sidney's son is Steve"
+  }
+ ],
+ "B:k2/7f78dea0": [
+  {
+   "edge": 0,
+   "label": "Clarence's granddaughter is Belva",
+   "story": "Clarence's grandmother is Belva"
+  }
+ ],
+ "B:k3/2fbc5e33": [
+  {
+   "edge": 1,
+   "label": "David's daughter is Marie",
+   "story": "Marie's daughter is David"
+  }
+ ],
+ "B:k4/04ee1bae": [
+  {
+   "edge": 0,
+   "label": "Shantel's daughter is Tracy",
+   "story": "Tracy's daughter is Shantel"
+  }
+ ],
+ "B:k5/2af04164": [
+  {
+   "edge": 1,
+   "label": "Guadalupe's daughter is Margaretta",
+   "story": "Margaretta's daughter is Guadalupe"
+  }
+ ],
+ "B:k5/378cd575": [
+  {
+   "edge": 0,
+   "label": "Jose's son is Samuel",
+   "story": "Samuel's son is Jose"
+  }
+ ],
+ "B:k5/75abec5f": [
+  {
+   "edge": 4,
+   "label": "Donald's son is Richard",
+   "story": "Richard's son is Donald"
+  }
+ ],
+ "B:k5/87ce695e": [
+  {
+   "edge": 0,
+   "label": "Guadalupe's daughter is Arlene",
+   "story": "Arlene's daughter is Guadalupe"
+  }
+ ],
+ "B:k5/89b4b8d5": [
+  {
+   "edge": 1,
+   "label": "Milton's son is Pat",
+   "story": "Pat's son is Milton"
+  }
+ ],
+ "B:k6/01d727b0": [
+  {
+   "edge": 4,
+   "label": "Mary's daughter is Bonnie",
+   "story": "Bonnie's daughter is Mary"
+  }
+ ],
+ "B:k6/51a271b6": [
+  {
+   "edge": 5,
+   "label": "Clifton's son is David",
+   "story": "David's son is Clifton"
+  }
+ ],
+ "B:k6/5aa90258": [
+  {
+   "edge": 0,
+   "label": "Joseph's son is Michael",
+   "story": "Michael's son is Joseph"
+  }
+ ],
+ "B:k6/5eef192a": [
+  {
+   "edge": 5,
+   "label": "Alfredo's uncle is Robert",
+   "story": "Robert's uncle is Alfredo"
+  }
+ ],
+ "B:k6/8266a7f9": [
+  {
+   "edge": 5,
+   "label": "Ross's uncle is Clifton",
+   "story": "Clifton's uncle is Ross"
+  }
+ ],
+ "B:k7/0a19eeb4": [
+  {
+   "edge": 3,
+   "label": "James's son is Daniel",
+   "story": "Daniel's son is James"
+  }
+ ],
+ "B:k7/1e3afa89": [
+  {
+   "edge": 0,
+   "label": "James's son is Daniel",
+   "story": "Daniel's son is James"
+  },
+  {
+   "edge": 6,
+   "label": "Carlos's son is Paul",
+   "story": "Paul's son is Carlos"
+  }
+ ],
+ "B:k7/5dcab9c6": [
+  {
+   "edge": 2,
+   "label": "Madonna's daughter is Gayle",
+   "story": "Gayle's daughter is Madonna"
+  }
+ ],
+ "B:k7/6628ecb4": [
+  {
+   "edge": 5,
+   "label": "Daniel's son is Michael",
+   "story": "Michael's son is Daniel"
+  }
+ ],
+ "B:k7/9e88ca04": [
+  {
+   "edge": 6,
+   "label": "Alfred's uncle is Daniel",
+   "story": "Daniel's uncle is Alfred"
+  }
+ ],
+ "B:k8/07a5d401": [
+  {
+   "edge": 5,
+   "label": "Melody's daughter is Shana",
+   "story": "Shana's daughter is Melody"
+  }
+ ],
+ "B:k8/248dabcf": [
+  {
+   "edge": 4,
+   "label": "Manuel's son is Roger",
+   "story": "Roger's son is Manuel"
+  }
+ ],
+ "B:k8/32ea25f7": [
+  {
+   "edge": 4,
+   "label": "James's son is Lucas",
+   "story": "Lucas's son is James"
+  },
+  {
+   "edge": 5,
+   "label": "Lucas's uncle is Manuel",
+   "story": "Manuel's uncle is Lucas"
+  }
+ ],
+ "B:k8/c5b1a55d": [
+  {
+   "edge": 1,
+   "label": "Melody's daughter is Katherine",
+   "story": "Katherine's daughter is Melody"
+  }
+ ],
+ "B:k8/f2685ce0": [
+  {
+   "edge": 7,
+   "label": "James's son is Richard",
+   "story": "Richard's son is James"
+  }
+ ],
+ "B:k9/0b81c630": [
+  {
+   "edge": 5,
+   "label": "Santa's grandmother is Danielle",
+   "story": "Santa's mother is Danielle"
+  }
+ ],
+ "B:k9/2f01b040": [
+  {
+   "edge": 4,
+   "label": "Santa's mother is Susan",
+   "story": "Santa's daughter is Susan"
+  },
+  {
+   "edge": 5,
+   "label": "Susan's daughter is Santa",
+   "story": "Santa's daughter is Susan"
+  }
+ ],
+ "B:k9/385c7691": [
+  {
+   "edge": 8,
+   "label": "Albert's uncle is Mark",
+   "story": "Mark's uncle is Albert"
+  }
+ ],
+ "B:k9/4a0b3f61": [
+  {
+   "edge": 1,
+   "label": "Mark's son is Wallace",
+   "story": "Wallace's son is Mark"
+  },
+  {
+   "edge": 2,
+   "label": "Wallace's uncle is John",
+   "story": "John's uncle is Wallace"
+  }
+ ],
+ "B:k9/608c723f": [
+  {
+   "edge": 0,
+   "label": "Danielle's daughter is Susan",
+   "story": "Susan's daughter is Danielle"
+  }
+ ],
+ "B:k9/9b7f1f44": [
+  {
+   "edge": 5,
+   "label": "Donna's daughter is Helen",
+   "story": "Helen's daughter is Donna"
+  }
+ ],
+ "B:k9/9c4021fc": [
+  {
+   "edge": 5,
+   "label": "Ronald's son is Milton",
+   "story": "Milton's son is Ronald"
+  }
+ ],
+ "B:k9/b1322744": [
+  {
+   "edge": 0,
+   "label": "Kyle's son is Albert",
+   "story": "Albert's son is Kyle"
+  }
+ ],
+ "B:k9/e2acd402": [
+  {
+   "edge": 8,
+   "label": "Wallace's uncle is Ronald",
+   "story": "Ronald's uncle is Wallace"
+  }
+ ],
+ "dev:k10/74cf7fac": [
+  {
+   "edge": 2,
+   "label": "Steve's son is Sidney",
+   "story": "Sidney's son is Steve"
+  }
+ ],
+ "dev:k10/758a521e": [
+  {
+   "edge": 5,
+   "label": "Steven's son is Steve",
+   "story": "Steve's son is Steven"
+  }
+ ],
+ "dev:k10/d40ab899": [
+  {
+   "edge": 0,
+   "label": "Steve's son is Don",
+   "story": "Don's son is Steve"
+  }
+ ],
+ "dev:k10/de407558": [
+  {
+   "edge": 7,
+   "label": "Steve's son is Stanley",
+   "story": "Stanley's son is Steve"
+  }
+ ],
+ "dev:k3/a49d497a": [
+  {
+   "edge": 1,
+   "label": "James's son is Hugh",
+   "story": "Hugh's son is James"
+  }
+ ],
+ "dev:k5/5484c12f": [
+  {
+   "edge": 4,
+   "label": "Hattie's grandmother is Antonia",
+   "story": "Hattie's mother is Antonia"
+  }
+ ],
+ "dev:k5/63d8f6da": [
+  {
+   "edge": 1,
+   "label": "Milton's son is Pat",
+   "story": "Pat's son is Milton"
+  }
+ ],
+ "dev:k5/c72a2a80": [
+  {
+   "edge": 1,
+   "label": "Benito's grandfather is Jose",
+   "story": "Jose's grandfather is Benito"
+  }
+ ],
+ "dev:k7/0f2e93a4": [
+  {
+   "edge": 4,
+   "label": "Daniel's father is James",
+   "story": "James's father is Daniel"
+  }
+ ],
+ "dev:k7/b07db664": [
+  {
+   "edge": 5,
+   "label": "William's son is Jose",
+   "story": "Jose's son is William"
+  }
+ ],
+ "dev:k7/cfd41f40": [
+  {
+   "edge": 6,
+   "label": "Gayle's daughter is Maria",
+   "story": "Maria's daughter is Gayle"
+  }
+ ],
+ "dev:k8/49f4e837": [
+  {
+   "edge": 0,
+   "label": "Manuel's son is Roger",
+   "story": "Roger's son is Manuel"
+  }
+ ],
+ "dev:k8/dc799fed": [
+  {
+   "edge": 4,
+   "label": "James's son is Richard",
+   "story": "Richard's son is James"
+  }
+ ],
+ "dev:k9/43b81302": [
+  {
+   "edge": 0,
+   "label": "Charles's son is Kyle",
+   "story": "Kyle's son is Charles"
+  },
+  {
+   "edge": 3,
+   "label": "Mark's son is Wallace",
+   "story": "Wallace's son is Mark"
+  }
+ ],
+ "dev:k9/5e750d85": [
+  {
+   "edge": 0,
+   "label": "John's son is Timothy",
+   "story": "Timothy's son is John"
+  }
+ ],
+ "dev:k9/b2999f11": [
+  {
+   "edge": 2,
+   "label": "Susan's daughter is Santa",
+   "story": "Santa's daughter is Susan"
+  }
+ ]
+}

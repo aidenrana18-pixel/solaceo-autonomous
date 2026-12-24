@@ -1,0 +1,425 @@
+"""The bench for one bug, inside the project's own isolated environment. ``bug_fixing`` copies it there and calls it.
+
+    python repair_bench.py state|reproduce|find|apply|check|save|publish PROJECT
+
+Trying things happens in throwaway copies of the project. Only ``apply`` and ``save`` change the project itself, and
+``publish`` its remote. What was found is kept beside the project, each file written in one go, so that a killed run
+leaves either all of it or nothing. Every change waits for the lock and then looks again whether it is still needed, and
+``state`` waits for it too, so a command that a killed agent left running is finished before anyone looks.
+
+Only the standard library, and no import from the rest of Solaceo but ``repair_ideas``.
+"""
+from __future__ import annotations
+
+import ast
+import contextlib
+import fcntl
+import hashlib
+import importlib.util
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from typing import Any
+
+HERE = Path(__file__).resolve().parent
+FIND_S, EXAMPLE_S, TESTS_S, ALL_TESTS_S = 100.0, 15.0, 45.0, 85.0
+MAX_TEST_FILES = 3
+MIN_RETURNS = 3  # fewer say little about what a function usually gives back
+OWN_CLASS = "  # a class of this project\n"
+SKIP = {".git", "node_modules", "build", "dist", "docs", "doc", "examples", "benchmarks", ".tox", ".venv", "venv"}
+NO_COVERAGE = ["--no-cov"] if importlib.util.find_spec("pytest_cov") else []  # measuring it takes the place of the watcher
+USUAL = {"np": "import numpy as np", "pd": "import pandas as pd", "plt": "import matplotlib.pyplot as plt"}
+# Runs one program and tells how it ended. The project's files are told apart by their folder.
+RUNNER = r"""
+import json, sys, traceback
+root, program, out = sys.argv[1], open(sys.argv[2]).read(), sys.argv[3]
+end = {"kind": "", "message": "", "frames": []}
+if sys.argv[4]:
+    import watch_returns
+try:
+    exec(compile(program, "<example>", "exec"), {"__name__": "__main__"})
+except BaseException as exc:
+    frames = [(f.f_code.co_filename, line) for f, line in traceback.walk_tb(exc.__traceback__)]
+    end = {"kind": type(exc).__name__, "message": str(exc)[:500],
+           "frames": [(f[len(root) + 1:], line) for f, line in frames if f.startswith(root + "/")]}
+end["from"] = sorted({str(getattr(m, "__file__", "") or "") for n, m in list(sys.modules.items()) if "." not in n})
+json.dump(end, open(out, "w"))
+"""
+# Notes what kinds of value some functions give back. Loaded into the example and into the project's test tool.
+WATCHER = r"""
+import atexit, json, os, sys, threading
+names, seen = {tuple(n) for n in json.loads(os.environ["WATCH"])}, {}
+root = os.environ["WATCH_ROOT"] + "/"
+def calls(frame, event, arg):
+    code = frame.f_code
+    if event != "call" or not code.co_filename.startswith(root) or (code.co_filename[len(root):], code.co_name) not in names:
+        return None
+    raised = [False]
+    def inside(frame, event, arg):
+        if event == "return" and not raised[0]:
+            seen.setdefault(code.co_filename[len(root):] + "::" + code.co_name, []).append([type(arg).__name__, frame.f_lineno])
+        raised[0] = event == "exception"
+        return inside
+    return inside
+def finish():
+    sys.settrace(None)
+    json.dump({k: v[-5000:] for k, v in seen.items()}, open(os.environ["WATCH_OUT"], "w"))
+sys.settrace(calls)
+threading.settrace(calls)
+atexit.register(finish)
+"""
+
+
+def git(project: Path, *args: str, text: str | None = None) -> str:
+    done = subprocess.run(["git", "-c", "user.name=Solaceo", "-c", "user.email=solaceo@localhost", "-c", "commit.gpgsign=false", *args],
+                          cwd=project, input=text, capture_output=True, text=True, check=False)
+    if done.returncode:
+        raise RuntimeError(f"git {args[0]}: {(done.stderr or done.stdout).strip()[-300:]}")
+    return done.stdout
+
+
+def keep(name: str, text: str) -> None:
+    part = HERE / f"{name}.{os.getpid()}.part"
+    part.write_text(text, encoding="utf-8")
+    os.replace(part, HERE / name)
+
+
+def kept(name: str) -> dict[str, Any]:
+    path = HERE / name
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def start() -> str:
+    return (HERE / "start").read_text().strip()
+
+
+def change(project: Path) -> str:
+    """Everything that differs from the code as it was handed over, new files too."""
+    new = git(project, "ls-files", "--others", "--exclude-standard").split()
+    return git(project, "diff", start()) + "".join(f"new file {name}\n" for name in new)
+
+
+def digest(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
+# ------------------------------------------------------------------------------------ looking
+def state(project: Path) -> dict[str, Any]:
+    """Facts read from the project itself. A receipt only counts for exactly the code it was made for."""
+    facts, now, fix = [], change(project), kept("fix.json")
+    if kept("reproduced.json").get("ok"):
+        facts.append(["reproduced", "bug"])
+    if fix.get("diff"):
+        facts.append(["found", "fix"])
+    if now and now == fix.get("diff"):
+        facts.append(["applied", "fix"])
+    elif now:
+        facts.append(["changed", "project", digest(now)])
+    checked = kept("checked.json")
+    if now and checked.get("ok") and checked["change"] == digest(now):
+        facts.append(["checked", "fix"])
+    commits = int(git(project, "rev-list", "--count", f"{start()}..HEAD"))
+    if commits:
+        facts.append(["saved", "fix"] if commits == 1 else ["saved", "fix", f"{commits} times"])
+    if git(project, "remote").strip() and git(project, "ls-remote", "origin").split()[:1] not in ([], [start()]):
+        facts.append(["published", "fix"])
+    return {"facts": facts}
+
+
+# ------------------------------------------------------------------------------------- trying
+class Lab:
+    """A throwaway copy of the project as it is now."""
+
+    def __init__(self, project: Path) -> None:
+        self.folder = Path(tempfile.mkdtemp(prefix="lab-"))
+        self.root = self.folder / "project"
+        shutil.copytree(project, self.root, symlinks=True)
+        roots = [p for p in (self.root / "src", self.root / "lib", self.root) if p.is_dir() and (p == self.root or _packages(p))]
+        self.env = {**os.environ, "PYTHONPATH": os.pathsep.join(map(str, roots)), "PYTHONDONTWRITEBYTECODE": "1", "PYTHONHASHSEED": "0",
+                    "MPLBACKEND": "agg"}
+        self.names = {n for r in roots for n in _packages(r)}
+
+    def __enter__(self) -> Lab:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        shutil.rmtree(self.folder, ignore_errors=True)
+
+    def _watch(self, functions: list[tuple[str, str]]) -> tuple[dict[str, str], Path]:
+        out = self.folder / "returns.json"
+        out.unlink(missing_ok=True)
+        (self.folder / "watch_returns.py").write_text(WATCHER)
+        more = {"WATCH": json.dumps(functions), "WATCH_ROOT": str(self.root), "WATCH_OUT": str(out)}
+        return {**self.env, **more, "PYTHONPATH": f"{self.env['PYTHONPATH']}{os.pathsep}{self.folder}"}, out
+
+    def example(self, program: str, watch: list[tuple[str, str]] | None = None) -> dict[str, Any]:
+        run, source, out = (self.folder / n for n in ("run.py", "example.py", "end.json"))
+        run.write_text(RUNNER)
+        source.write_text(program)
+        out.unlink(missing_ok=True)
+        env, returns = self._watch(watch or [])
+        try:
+            subprocess.run([sys.executable, str(run), str(self.root), str(source), str(out), "watch" if watch else ""], cwd=self.folder, env=env,
+                           capture_output=True, timeout=EXAMPLE_S, check=False)
+        except subprocess.TimeoutExpired:
+            return {"kind": "TimeoutExpired", "message": "", "frames": []}
+        end: dict[str, Any] = json.loads(out.read_text()) if out.exists() else {"kind": "Crash", "message": "", "frames": []}
+        # A project that was loaded from somewhere else would make every trial meaningless.
+        for file in end.pop("from", []):
+            path = Path(file)
+            name = path.parent.name if path.name == "__init__.py" else path.stem
+            if name in self.names and not path.is_relative_to(self.folder):
+                return {"kind": "NotIsolated", "message": f"{name} came from {file}", "frames": []}
+        return {**end, "returns": json.loads(returns.read_text()) if returns.exists() else {}}
+
+    def usual_returns(self, files: list[str], watch: list[tuple[str, str]]) -> dict[str, list[list[Any]]]:
+        """What the watched functions give back while the project's own tests run."""
+        env, out = self._watch(watch)
+        if files and watch:
+            with contextlib.suppress(subprocess.TimeoutExpired):
+                subprocess.run([sys.executable, "-m", "pytest", "-q", "--tb=no", "-p", "no:cacheprovider", "-p", "watch_returns", *NO_COVERAGE, *files],
+                               cwd=self.root, env=env, capture_output=True, timeout=TESTS_S, check=False)
+        return json.loads(out.read_text()) if out.exists() else {}
+
+    def tests(self, files: list[str], seconds: float = TESTS_S) -> dict[str, str]:
+        """How each test ended; empty if they did not finish. The folder "." means every test there is."""
+        if not files:
+            return {}
+        try:
+            log = subprocess.run([sys.executable, "-m", "pytest", "-rA", "-q", "--tb=no", "--color=no", "-p", "no:cacheprovider", *NO_COVERAGE, *files],
+                                 cwd=self.root, env=self.env, capture_output=True, text=True, timeout=seconds, check=False).stdout
+        except subprocess.TimeoutExpired:
+            return {}
+        found: dict[str, str] = {}
+        for word, name in re.findall(r"(?m)^(PASSED|FAILED|ERROR) (\S+)", log):
+            found[name] = word if found.get(name, "PASSED") == "PASSED" else found[name]
+        return found
+
+
+def _packages(folder: Path) -> set[str]:
+    return {p.name for p in folder.iterdir() if (p / "__init__.py").exists() and p.name not in ("tests", "test")} | \
+           {p.stem for p in folder.glob("*.py") if p.stem not in ("setup", "conftest", "noxfile")}
+
+
+def _sources(root: Path) -> dict[str, str]:
+    out = {}
+    for folder, inside, files in os.walk(root):
+        inside[:] = [d for d in inside if d not in SKIP and not d.startswith(".")]
+        for name in files:
+            path = Path(folder, name)
+            if name.endswith(".py") and path.stat().st_size < 1_000_000:
+                out[path.relative_to(root).as_posix()] = path.read_text(encoding="utf-8", errors="replace")
+    return out
+
+
+def _is_test(name: str) -> bool:
+    return bool(re.search(r"(^|/)(tests?|testing)/|(^|/)(test_\w+|\w+_test|conftest)\.py$", name))
+
+
+def _complete(program: str, names: set[str]) -> str:
+    """The example with the imports it leaves out: the project itself and the usual short names."""
+    tree = ast.parse(program)
+    made = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)} | \
+           {(a.asname or a.name).split(".")[0] for n in ast.walk(tree) if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names}
+    used = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)} - made
+    return "".join(line + "\n" for line in [*(f"import {n}" for n in sorted(used & names)), *(USUAL[n] for n in sorted(used & set(USUAL)))]) + program
+
+
+def _examples(job: dict[str, Any], lab: Lab) -> list[str]:
+    """The report's own programs, then the smallest one that its error message describes."""
+    out = []
+    for program in job["programs"]:
+        try:
+            out.append(_complete(program, lab.names))
+        except SyntaxError:
+            continue
+    for kind, attribute in re.findall(r"'(\w+)' object has no attribute '(\w+)'", job["report"]):
+        for name, source in _sources(lab.root).items():
+            if not _is_test(name) and re.search(rf"(?m)^class {kind}\b", source):
+                module = re.sub(r"^(src|lib)/", "", name)[:-3].replace("/", ".")
+                out.append(f"from {module.removesuffix('.__init__')} import {kind}\n{kind}().{attribute}{OWN_CLASS}")
+    return out
+
+
+def _reported(report: str) -> set[str]:
+    """The last line of every traceback in the report. Errors that one led to are one problem."""
+    ends = set()
+    for part in re.split(r"Traceback \(most recent call last\):?", report)[1:]:
+        end = re.search(r"(?m)^\s{0,3}([A-Za-z_][\w.]*(?:Error|Exception|Warning|Exit|Interrupt)\b.*)$", part)
+        if end and not re.search(r"During handling of the above|direct cause of the following", part):
+            ends.add(re.sub(r"\W+", " ", end[1]).strip())
+    return ends
+
+
+def reproduce(project: Path) -> dict[str, Any]:
+    """Run what the report shows until something fails in the way the report says."""
+    job, seen = kept("job.json"), []
+    with Lab(project) as lab:
+        for program in _examples(job, lab):
+            end = lab.example(program)
+            if end["kind"] == "NotIsolated":
+                raise RuntimeError(end["message"])
+            ours = end["frames"] or end["kind"] == "AssertionError" or program.endswith(OWN_CLASS)
+            if end["kind"] and re.search(rf"\b{end['kind']}\b", job["report"]) and ours:
+                if len(shown := _reported(job["report"])) > 1:
+                    return {"ok": False, "error": f"The report shows {len(shown)} different errors and I can only follow one. I saw {end['kind']}"}
+                keep("reproduced.json", json.dumps({"ok": True, "program": program, "error": end}, indent=1))
+                return {"ok": True, "saw": f"{end['kind']}: {end['message']}"}
+            seen.append(f"{end['kind']}: {end['message']}"[:160] if end["kind"] else "no error")
+    return {"ok": False, "error": "I could not make the bug happen here. " + (
+        f"What the report shows gave: {'; '.join(seen)}" if seen else "The report shows no program I can run")}
+
+
+def _near(root: Path, files: list[str], names: set[str]) -> list[str]:
+    """Test files that speak of the changed code, the closest first."""
+    stems = {Path(f).stem.strip("_") for f in files} | {Path(f).parent.name for f in files}
+    scores = {}
+    for name, source in _sources(root).items():
+        if _is_test(name) and "def test" in source:
+            words = re.findall(r"[A-Za-z_]\w*", source)
+            score = sum(words.count(n) for n in names) + 5 * sum(s in re.split(r"\W|_", name) for s in stems) + \
+                sum(bool(re.search(rf"import.*\b{re.escape(s)}\b", source)) for s in stems)
+            if score:
+                scores[name] = score
+    return sorted(scores, key=lambda n: (-scores[n], n))[:MAX_TEST_FILES]
+
+
+def _functions(source: str, lines: list[int]) -> set[str]:
+    return {n.name for n in ast.walk(ast.parse(source)) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+            and any(n.lineno <= line <= (n.end_lineno or n.lineno) for line in lines)}
+
+
+def _gives_nothing(end: dict[str, Any], usual: dict[str, list[list[Any]]]) -> list[tuple[str, int]]:
+    """Where the example now gets None from a function that always gives something while the project's tests run.
+
+    A change that only silences the error often shows itself in this way."""
+    return [(name.partition("::")[0], line) for name, got in end.get("returns", {}).items() for kind, line in got
+            if kind == "NoneType" and len(usual.get(name, [])) >= MIN_RETURNS and all(k != "NoneType" for k, _ in usual[name])]
+
+
+def find(project: Path) -> dict[str, Any]:
+    """Try the ideas in a copy. One holds if the example works, no function on the way suddenly gives nothing, and no test
+    that passed before fails. If only the second is missing, a further change is looked for on top."""
+    from repair_ideas import Error, ideas, other_conditions
+
+    until, tried, worked, chosen = time.monotonic() + FIND_S, 0, [], None
+    bug = kept("reproduced.json")
+    error = Error(bug["error"]["kind"], bug["error"]["message"], tuple((f, line) for f, line in bug["error"]["frames"]))
+    with Lab(project) as lab:
+        sources = {n: s for n, s in _sources(lab.root).items() if not _is_test(n)}
+        first = ideas(error, sources)
+        lines: dict[str, list[int]] = {}
+        for f, line in error.frames:
+            lines.setdefault(f, []).append(line)
+        watch = [(f, n) for f in lines if f in sources for n in sorted(_functions(sources[f], lines[f]))]
+        near = _near(lab.root, list(lines) or sorted({i.file for i in first}), {n for _, n in watch})
+        before, usual = lab.tests(near), lab.usual_returns(near, watch)
+        queue = [([idea], {idea.file: idea.source}) for idea in first]
+        while queue and time.monotonic() < until and not chosen:
+            steps, new = queue.pop(0)
+            tried += 1
+            for name, source in new.items():
+                (lab.root / name).write_text(source, encoding="utf-8")
+            end = lab.example(bug["program"], watch)
+            if not end["kind"]:
+                after = lab.tests(near)
+                broken = sorted(t for t, e in before.items() if e == "PASSED" and after.get(t) != "PASSED")
+                nothing = _gives_nothing(end, usual)
+                words = "; ".join(i.words for i in steps)
+                worked.append({"words": words, "broken": broken[:5], "gives_nothing": nothing})
+                if not broken and not nothing:
+                    chosen = {"words": words, "diff": git(lab.root, "diff", "--", *new)}
+                elif not broken and len(steps) == 1:
+                    now = {**sources, **new}
+                    more = [([*steps, idea], {**new, idea.file: idea.source}) for place in dict.fromkeys(nothing) if place[0] in now
+                            for idea in other_conditions(*place, now[place[0]])]
+                    queue = more + queue
+            for name in new:
+                (lab.root / name).write_text(sources[name], encoding="utf-8")
+    if not chosen:
+        return {"ok": False, "error": f"no idea of mine holds: {tried} tried, {len(queue)} left; {len(worked)} made the example run but "
+                                      "broke tests or gave nothing back"}
+    with locked():
+        if not kept("fix.json"):  # a run that was thought dead may have been first
+            keep("fix.json", json.dumps({**chosen, "tried": tried, "worked": worked, "tests": near,
+                                         "passed_before": sum(e == "PASSED" for e in before.values())}, indent=1))
+    return {"ok": True, "words": chosen["words"], "tried": tried}
+
+
+def check(project: Path) -> dict[str, Any]:
+    """Test the project as it now is in a fresh copy, with all its tests, against the code as it was handed over.
+
+    ``find`` only had time for the nearest tests, and a wrong fix can break one that seemed to have nothing to do with it."""
+    bug, now = kept("reproduced.json"), change(project)
+    with Lab(project) as fixed, Lab(project) as old:
+        git(old.root, "checkout", "-q", "-f", start(), "--", ".")
+        with ThreadPoolExecutor(2) as pool:
+            runs = [pool.submit(lab.tests, ["."], ALL_TESTS_S) for lab in (fixed, old)]
+            after, before = (run.result() for run in runs)
+        end = fixed.example(bug["program"])
+        failed_before = old.example(bug["program"])["kind"] == bug["error"]["kind"]
+    broken = [t for t, e in before.items() if e == "PASSED" and after.get(t) != "PASSED"]
+    passed = sum(e == "PASSED" for e in before.values())
+    why = ("the bug is still there" if end["kind"] else "the bug did not show without the fix" if not failed_before else
+           "the project's tests did not all finish, so I cannot tell what else the fix changes" if not passed or not after else
+           f"with the fix, {len(broken)} other tests fail, such as {broken[0]}" if broken else "")
+    keep("checked.json", json.dumps({"ok": not why, "why": why, "change": digest(now), "example_failed_before": failed_before,
+                                     "example_now": end["kind"] or "works", "passed_before": passed, "broken": broken}, indent=1))
+    return {"ok": False, "error": f"The fix is in the project but is not confirmed: {why}"} if why else {"ok": True}
+
+
+# ------------------------------------------------------------------------------------ changing
+class locked:
+    def __enter__(self) -> None:
+        self.stream = open(HERE / "lock", "a")
+        fcntl.flock(self.stream, fcntl.LOCK_EX)
+
+    def __exit__(self, *_: object) -> None:
+        self.stream.close()
+
+
+def apply(project: Path) -> dict[str, Any]:
+    now, fix = change(project), kept("fix.json")["diff"]
+    if now == fix:
+        return {"ok": True, "note": "it was already there"}
+    if now:
+        return {"ok": False, "error": "the project has other changes"}
+    git(project, "apply", "--whitespace=nowarn", "-", text=fix)
+    return {"ok": True}
+
+
+def save(project: Path) -> dict[str, Any]:
+    if git(project, "rev-parse", "HEAD").strip() != start():
+        return {"ok": True, "note": "it was already saved"}
+    fix = kept("fix.json")
+    git(project, "commit", "-qam", f"Fix {kept('reproduced.json')['error']['kind']}: {fix['words']}")
+    return {"ok": True}
+
+
+def publish(project: Path) -> dict[str, Any]:
+    git(project, "push", "origin", "HEAD:main")
+    return {"ok": True}
+
+
+def main() -> None:
+    what, project = sys.argv[1], Path(sys.argv[2]).resolve()
+    try:
+        if what in ("reproduce", "find", "check"):
+            out = {"reproduce": reproduce, "find": find, "check": check}[what](project)
+        else:
+            with locked():
+                out = {"state": state, "apply": apply, "save": save, "publish": publish}[what](project)
+    except Exception as exc:  # noqa: BLE001 - whatever goes wrong here is this tool's answer
+        out = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+    print("\n" + json.dumps(out))
+
+
+if __name__ == "__main__":
+    main()

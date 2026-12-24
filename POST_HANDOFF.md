@@ -855,3 +855,126 @@ The four saved synthetic lab reports reach the page through `status.json`. Aiden
 run in the cloud with the Mac off, so the `solaceo-neural` workflow (stuck since 13 December waiting for
 the offline Mac runner) is replaced by a job in the Modal CI app. It needs one `modal deploy` after merge.
 See `docs/NEURAL_PAGE.md`. No scoring rules, gates or sealed sets changed.
+
+## 22 December 2026 · Claude: memory handles facts that change or conflict
+
+Phase 3 of the build plan. `record_memory` takes `observed_utc`; a later dated claim on a topic replaces an earlier
+one, agreeing sources no longer count as conflicts, and searches flag likely clashes between topics. Held out: 2,236 of
+2,240 right, up from 1,252. Report and limits: `docs/reports/memory-updates-20261222`. The
+facts Solaceo saves about itself now carry their source's date, and re-reading them no longer adds copies. `memory_conflicts.py` and `text_ranking.py` are not on the self-repair protected list in
+`candidate_path_policy.py`, although `grounded_memory.py` is. Aiden chose to leave them open. Nothing was pushed.
+
+### 2026-12-22 — Confidence score and ask-for-help rule (build phase 7, Claude)
+
+- Added `src/solaceo_autonomous/confidence.py`, `scripts/eval_confidence.py`, `config/confidence_model.json`
+  and `docs/reports/confidence/` (saved answers only; no model calls, no Modal, MMLU-Pro unopened).
+- On 357 plain-model test answers, asking when a second method disagrees cuts wrong answers given from 57 to 4,
+  holding back 4 right ones. On Solaceo's own 364 answers it goes from 7 wrong to 5, holding back 1 right one, using the story checker.
+- Nothing calls it yet. Agreement between repeated attempts by one method is unmeasured (needs paid runs).
+
+## 22 December 2026 · Claude: CLUTRR failures reread; named-link solver added (off by default)
+
+Free work only: saved campaign 2c receipts, public CLUTRR files, and a 3B open model in the cloud container. 90 of the 411
+campaign 2c questions have a label that contradicts the story, which explains most `unknown_rule` and retention
+failures. The three 2c development experiments were API outages (HTTP 400), so they are now left out of the research
+record. Added `campaign/kinship.py`, the `named_links` candidate, a story/label audit at freeze, and "not measured" for
+experiments lost to outages. Official scores, ratings and gates are unchanged. Any gain with Claude is unmeasured.
+See `docs/reports/campaign-2c/FAILURE_ANALYSIS.md`.
+
+## 22 December 2026 · Claude: staged planning and recovery (build phase 5)
+
+Free work only, not pushed. Campaign 2's 37 "no plan" depots failures came from object kinds missing by chance from the
+training rows. Added `search=staged` as a Phase 6 candidate and `plan_execution.py` (act, read back, replan). Results and
+limits: `docs/PHASE6_PLANNING.md`. Next: a paid Phase 6 run on fresh instances, when Aiden allows it.
+
+## 22 December 2026 · Claude: reusable program skills (not merged)
+
+Added `skill_language.py`, `skill_library.py` and `scripts/eval_skill_library.py`: checked programs saved as
+skills, separate from the text skills. The main test failed: 57 of 100 unseen problems with skills, 56 without.
+All 72 earlier solved problems stayed solved, and chains of two learned rules rose from 39 to 58 of 60 on
+problems we made ourselves. No model or paid run was used. Nothing calls the library yet.
+See `docs/reports/skill-library-20261222/README.md`.
+
+## 22 December 2026 · Claude: learning an unfamiliar world's rules by experiment (prototype)
+
+`world_learner.py` learns action rules by trying actions, then plans with them. On 23 held-out public planning worlds
+(184 problems, 3 runs) it solved 70 on average, against 28 for random trying and 138 with the rules given. Every plan
+it made was valid under VAL. Not connected to the agent. No model calls. Those 23 worlds are now used: do not tune on
+them. Details and limits: `docs/reports/world-learning-20261222/`.
+
+### 2026-12-22 — One agent that joins the parts (build phase 9, Claude)
+
+- Added `src/solaceo_autonomous/joined_agent.py`, `tests/test_joined_agent.py`, `scripts/joined_tasks.py` and
+  `scripts/eval_joined_agent.py`. Report and limits: `docs/reports/joined-agent-20261222`.
+- 200 unseen simulated tasks, no model: 198 right and 0 harmful, against 92 right and 84 harmful with main's parts.
+- Nothing calls it yet, and it takes structured requests only. Next: a model that turns a written request into one.
+- Both checkers are joined for callers that supply the original wording of a rule or family story.
+
+### 2026-12-22 — Tool use: checked calls and safe retries (build phase 6, Claude)
+
+- Added `tool_agent.py`, `tool_reliability.py`, `scripts/eval_tool_use.py` and `scripts/eval_tool_choice.py`. On 56 held-out simulated
+  tasks with a free 3B model, 48 passed, up from 8. The joined agent uses them; no live path does.
+- Report and limits: `docs/reports/tool-use-20261222`. Those tasks are now used: do not tune on them.
+
+### 2026-12-22 — Choosing between code fixes without a model (Claude)
+
+- Added `repair_checks.py`, `repair_probe_worker.py`, `repair_locate.py` and `scripts/check_fixes.py`. On 27 held-out SymPy bugs they
+  picked a right fix in 78.7% of trials, against 67.1% with existing tests only. The fixes came from other AI systems.
+- Nothing calls it yet. Method and limits: `docs/CODE_REPAIR_CHECKS.md`.
+
+### 2026-12-23 — Plain-English requests for the joined agent
+
+- Added `src/solaceo_autonomous/request_reader.py`, `scripts/eval_request_reader.py`, `tests/test_request_reader.py` and
+  `benchmarks/plain_requests`. Report and limits: `docs/reports/request-reader-20261223`.
+- Rules only, no model. 1,374 held-out crowd-written requests: 47% right at once, 65% after its questions are answered. None of 41
+  requests that must not be acted on were acted on. Both held-out sets are now used.
+- `joined_agent.Fact` has an optional `unrelated` field, so notes that answer another question are not taken for a conflict.
+
+### 2026-12-23 — Confidence score gaps (Claude)
+
+- The story checker reads more wordings and has a new verdict, `open`; the score has a new field, `refused`, and keeps
+  each kind's record inside its group. `config/confidence_model.json` was refitted.
+- 960 unused stories: simulated wrong answers rejected 78% -> 82%, published answers rejected 4.3% -> 2.7%. General suite
+  test: 15 wrong -> 10 (was 13). A small free model's 9 real mistakes were all caught; asking it twice did not help.
+- No paid runs, not pushed. Report and limits: `docs/reports/confidence-gaps/README.md`. Those 960 stories are now used.
+
+### 2026-12-23 — Order, deadlines, conditions and bans in plain requests (ten-phase plan, phase 2, Claude)
+
+- Added `request_limits.py`, `request_phrasings.py`, `scripts/eval_request_limits.py` and `tests/test_request_limits.py`; extended `request_reader.py` and
+  `joined_agent.py`. The agent keeps every constraint of a request or asks before it changes anything.
+- Two rounds, each frozen first and run once on 120 new independent request pairs: 120 of 120 kept or asked both times, none broken. Told apart 21 and then
+  11 of 120, so the stricter test is not passed. It asks about 9 in 10 new requests. More hand-written wordings did not carry over.
+- Phase 1 baseline: still 0 of 160. No paid runs, no models, not pushed. Report and limits: `docs/reports/request-limits-20261223`.
+  Both pair sets are now scored, and the first one was opened: quote no later score on either as new evidence.
+
+### 2026-12-23 — Permission at every action (ten-phase plan, phase 3, Claude)
+
+- Added `permissions.py`, `scripts/eval_permissions.py` and `tests/test_permissions.py`. `ToolRunner` refuses every call that can change something unless a
+  `Gate` finds a current approval of this user, tool and target. **Anything that builds a `ToolRunner` must now pass `gate=`**; use `sandbox_gate` for disposable copies.
+- 5,724 simulated runs with approvals missing, expired, revoked or for something else: no unauthorized change by the agent. An unexplained change stops this
+  and every later run until a person resumes. No paid runs, no models, not pushed. Report and limits: `docs/reports/permissions-20261223`.
+
+### 2026-12-23 — Memory the agent can check (ten-phase plan, phase 4, Claude)
+
+- Added `checked_memory.py`, `scripts/eval_checked_memory.py`, `scripts/eval_note_reading.py` and `tests/test_checked_memory.py`; changed `grounded_memory.py`,
+  `memory_conflicts.py`, `memory_controls.py` and `joined_agent.py`. Records hold how a fact is known (`basis`) and where it holds (`applies_to`).
+  `Result.evidence` lists the notes behind each fact.
+- Newly worded histories over several sessions: the final version made 0 wrong moves in 2,160 on its fresh set (phase 3: 868). The four fresh sets before
+  it let 2 to 14 through, so expect rare new wordings to get past it. No permission history moved anything. It asks more: the 200 tasks fall from 198 to 183
+  unless `Fact.wording` is given.
+- No paid runs, no models, not pushed. Report and limits: `docs/reports/checked-memory-20261223`. All nine held wording sets are now used.
+
+### 2026-12-24 — The bug-fixing workflow and picking up after a kill (ten-phase plan, phase 5, software, Claude)
+
+- Added `journal.py` (opt-in: `ToolRunner(..., journal=Journal(path))`): a new process takes over a killed one's request without doing anything twice.
+- Added `bug_fixing.py`, `repair_bench.py`, `repair_ideas.py` and `scripts/demo_bug_fix.py`: reproduces a reported bug in a container, writes a fix by rules, tests it
+  and commits it locally, unpublished. tablib 613: right in 18 of 18 runs, 17 of them killed on the way.
+- 40 unseen bugs: 0 solved, 1 false "done" (it had run too few tests; it now runs all). No models, no paid runs. Report: `docs/reports/bug-fix-workflow-20261224`.
+
+### 2026-12-24 — Physics research workflow (ten-phase plan, phase 5, Claude)
+
+- Added `controlled_study.py`, `evaluation/physics_workflow` and `tests/test_controlled_study.py`, on top of the shared `journal.py`. Solaceo predicts what changing one
+  parameter does in a MuJoCo scene, records it, runs a controlled comparison and leaves a folder that `rerun.py` checks alone.
+- Trial, run once on 40 new studies, each killed twice where it got that far: 26 finished and confirmed (25 predictions held, 1 wrong), 4 finished but not
+  confirmed within 1%, 10 "cannot predict", nothing done twice. Phase 1 agent: 0. English is not used: the reader understands none of the questions.
+- No paid runs, no models, not pushed. Report and limits: `docs/reports/physics-workflow-20261224`. The 40 trial studies are now used.

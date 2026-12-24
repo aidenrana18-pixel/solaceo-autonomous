@@ -48,12 +48,12 @@ def test_prediction_score():
 def test_choose_candidates_legacy_order_unchanged_and_evidence_order():
     failures = Counter({"wrong_extraction": 16, "unknown_rule": 2, "wrong_composition": 1})
     incumbent = {"validate_extraction": False, "min_support": 1, "fallback": False}
-    legacy = runner.choose_candidates("clutrr", failures, incumbent, set())
+    legacy = runner.choose_candidates("clutrr", failures, incumbent, {"named_links"})
     assert [p["option"] for p in legacy] == ["validate_extraction", "fallback"]
     assert set(legacy[0]) == {"option", "options", "key", "targeted_failures"}
     priors = {"by_track": {"clutrr": {"validate_extraction": {"kept": 0, "tried": 8},
                                       "fallback": {"kept": 4, "tried": 4}}}, "by_option": {}}
-    ranked = runner.choose_candidates("clutrr", failures, incumbent, set(), priors)
+    ranked = runner.choose_candidates("clutrr", failures, incumbent, {"named_links"}, priors)
     # fallback 2 x 0.83 / 2 = 0.83 > validate 16 x 0.1 / 3 = 0.53 > min_support 1 x 0.5 / 1 = 0.5
     assert [p["option"] for p in ranked] == ["fallback", "validate_extraction"]
     assert ranked[0]["predicted_keep_probability"] == 0.833333 and ranked[0]["prior_source"] == "track"

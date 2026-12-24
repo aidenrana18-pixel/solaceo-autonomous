@@ -18,9 +18,6 @@ Campaigns: campaign-1, campaign-2, campaign-2c-clutrr, campaign-3-minif2f
 | campaign-2 | planbench_long | 2 | feedback_rounds | 6 | 24→24 | +0/-0 | no |  | 0 |
 | campaign-2 | planbench_research | 1 | heuristic | 16 | 29→39 | +10/-0 | yes | yes | 0 |
 | campaign-2 | planbench_research | 1 | node_limit | 16 | 29→38 | +9/-0 | yes |  | 0 |
-| campaign-2c-clutrr | clutrr | 1 | fallback | 9 | 50→16 | +1/-35 | no |  | 0.0891474 |
-| campaign-2c-clutrr | clutrr | 1 | validate_extraction | 7 | 50→0 | +0/-50 | no |  | 0.1234648 |
-| campaign-2c-clutrr | clutrr | 2 | min_support | 1 | 50→0 | +0/-50 | no |  | 0.1234648 |
 | campaign-3-minif2f | minif2f | 1 | portfolio | 6 | 18→19 | +2/-1 | yes |  | 0.0682381 |
 | campaign-3-minif2f | minif2f | 1 | feedback | 6 | 18→19 | +3/-2 | yes | yes | 0.0539523 |
 | campaign-3-minif2f | minif2f | 2 | retries | 5 | 19→21 | +3/-1 | yes | yes | 0.0733435 |
@@ -30,15 +27,15 @@ Campaigns: campaign-1, campaign-2, campaign-2c-clutrr, campaign-3-minif2f
 | option | kept | tried | P(keep) |
 |---|---|---|---|
 | coverage_check | 1 | 1 | 0.666667 |
-| fallback | 0 | 2 | 0.25 |
+| fallback | 0 | 1 | 0.333333 |
 | feedback | 1 | 1 | 0.666667 |
 | feedback_rounds | 0 | 1 | 0.333333 |
 | heuristic | 2 | 2 | 0.75 |
-| min_support | 0 | 2 | 0.25 |
+| min_support | 0 | 1 | 0.333333 |
 | node_limit | 2 | 2 | 0.75 |
 | portfolio | 1 | 1 | 0.666667 |
 | retries | 1 | 1 | 0.666667 |
-| validate_extraction | 0 | 2 | 0.25 |
+| validate_extraction | 0 | 1 | 0.333333 |
 | vocabulary | 1 | 1 | 0.666667 |
 
 ## Prospective predictions

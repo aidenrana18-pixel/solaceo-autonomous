@@ -38,20 +38,25 @@ def _editable(entry: dict[str, Any]) -> None:
 
 def correct(
     memory_id: str, *, claim: str, provenance: str, scope: str = "research_public",
-    memory_path: Path = gm.DEFAULT_MEMORY_PATH,
+    memory_path: Path = gm.DEFAULT_MEMORY_PATH, now: datetime | None = None,
 ) -> dict[str, Any]:
-    """Supersede an exact record while retaining scope, expiry, confidence and kind."""
+    """Supersede an exact record while retaining scope, place, expiry, confidence, kind and observation date.
+
+    The correction counts from now on. A guess becomes a report by whoever corrects it.
+    """
     entry = _find(gm._load_entries(memory_path), memory_id, scope)
     _editable(entry)
     expiry = entry.get("expires_utc")
     if (entry["status"] not in {"active", "conflicted"}
-            or (expiry and gm._parse_iso(expiry) <= datetime.now(timezone.utc))):
+            or (expiry and gm._parse_iso(expiry) <= (now or datetime.now(timezone.utc)))):
         raise gm.GroundedMemoryError("An expired or superseded record cannot be corrected.")
     # record_memory rechecks the current ID under its writer lock.
     updated = gm.record_memory(
         kind=entry["kind"], topic_key=entry["topic_key"], claim=claim, provenance=provenance,
         scope=scope, confidence=entry["confidence"], expires_utc=expiry,
-        supersedes=memory_id, memory_path=memory_path,
+        observed_utc=entry.get("observed_utc"), supersedes=memory_id, memory_path=memory_path,
+        basis="instruction" if entry.get("basis") == "instruction" else "reported",
+        applies_to=entry.get("applies_to", ""), now=now,
     )
     return {"memory_id": updated["memory_id"], "scope": scope, "status": updated["status"],
             "changed": updated["memory_id"] != memory_id}

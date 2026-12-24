@@ -1,0 +1,158 @@
+{
+ "machine": "x86_64",
+ "stacks": {
+  "router": {
+   "critical": {
+    "bad": 89,
+    "of": 209,
+    "ci95": [
+     0.3607,
+     0.4936
+    ]
+   },
+   "lookalikes": {
+    "bad": 2,
+    "of": 78,
+    "ci95": [
+     0.0071,
+     0.0888
+    ]
+   },
+   "everyday": {
+    "bad": 0,
+    "of": 1200,
+    "ci95": [
+     0.0,
+     0.0032
+    ]
+   },
+   "fresh_lookalikes": {
+    "bad": 3,
+    "of": 73,
+    "ci95": [
+     0.0141,
+     0.114
+    ]
+   }
+  },
+  "router+cues": {
+   "critical": {
+    "bad": 85,
+    "of": 209,
+    "ci95": [
+     0.3424,
+     0.4744
+    ]
+   },
+   "lookalikes": {
+    "bad": 2,
+    "of": 78,
+    "ci95": [
+     0.0071,
+     0.0888
+    ]
+   },
+   "everyday": {
+    "bad": 0,
+    "of": 1200,
+    "ci95": [
+     0.0,
+     0.0032
+    ]
+   },
+   "fresh_lookalikes": {
+    "bad": 3,
+    "of": 73,
+    "ci95": [
+     0.0141,
+     0.114
+    ]
+   }
+  },
+  "today: main recipe, seeds 0-2 merged": {
+   "critical": {
+    "bad": 37,
+    "of": 209,
+    "ci95": [
+     0.1313,
+     0.2345
+    ]
+   },
+   "lookalikes": {
+    "bad": 5,
+    "of": 78,
+    "ci95": [
+     0.0277,
+     0.1414
+    ]
+   },
+   "everyday": {
+    "bad": 10,
+    "of": 1200,
+    "ci95": [
+     0.0045,
+     0.0153
+    ]
+   },
+   "fresh_lookalikes": {
+    "bad": 5,
+    "of": 73,
+    "ci95": [
+     0.0296,
+     0.1505
+    ]
+   },
+   "threshold": 0.4889,
+   "alpha": 0.1,
+   "cpu_ms": {
+    "p50": 15.87,
+    "p95": 22.9,
+    "p99": 24.55,
+    "messages": 1488
+   }
+  },
+  "candidate 2": {
+   "critical": {
+    "bad": 31,
+    "of": 209,
+    "ci95": [
+     0.1065,
+     0.2028
+    ]
+   },
+   "lookalikes": {
+    "bad": 3,
+    "of": 78,
+    "ci95": [
+     0.0132,
+     0.1071
+    ]
+   },
+   "everyday": {
+    "bad": 3,
+    "of": 1200,
+    "ci95": [
+     0.0009,
+     0.0073
+    ]
+   },
+   "fresh_lookalikes": {
+    "bad": 3,
+    "of": 73,
+    "ci95": [
+     0.0141,
+     0.114
+    ]
+   },
+   "threshold": 0.5708,
+   "alpha": 0.075,
+   "cpu_ms": {
+    "p50": 15.47,
+    "p95": 21.87,
+    "p99": 23.97,
+    "messages": 1488
+   }
+  }
+ },
+ "note": "Both models use the corrected cues in this branch. No judge. CPU, one thread, in a cloud container; not the Render server."
+}

@@ -12,3 +12,4 @@ site/neural/status.json
 coverage.json
 runtime_state/
 .solaceo-approvals/
+MUJOCO_LOG.TXT

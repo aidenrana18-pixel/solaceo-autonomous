@@ -1,0 +1,25 @@
+diff --git a/src/tablib/formats/_ods.py b/src/tablib/formats/_ods.py
+index adab7e1..1ce605e 100644
+--- a/src/tablib/formats/_ods.py
++++ b/src/tablib/formats/_ods.py
+@@ -155,7 +155,10 @@ class ODSFormat:
+         if not cell.childNodes:
+             value = getattr(cell, 'data', None)
+             if value is None:
+-                value = cell.getAttribute('value')
++                try:
++                    value = cell.getAttribute('value')
++                except ValueError:
++                    pass
+             if value is None:
+                 return ''
+             if value_type == 'float':
+@@ -166,7 +169,7 @@ class ODSFormat:
+ 
+         for subnode in cell.childNodes:
+             value = cls.read_cell(subnode, value_type)
+-            if value:
++            if value is not None:
+                 return value
+ 
+     @classmethod

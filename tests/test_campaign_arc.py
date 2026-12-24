@@ -138,3 +138,25 @@ def test_grading_and_helpers():
     assert arc_agi_2.options_key({**arc_agi_2.INCUMBENT, "programs": 5}) == "programs[programs=5]"
     assert arc_agi_2.exposure_strings(labels) == {}
     assert not arc_agi_2._valid_grid([[1, 2], [3]]) and not arc_agi_2._valid_grid([]) and arc_agi_2._valid_grid([[9]])
+
+
+def test_rule_search_gives_the_first_attempt_without_a_model():
+    task = {"train": _task(1)["train"], "test_inputs": [_task(1)["test"][0]["input"]]}
+    answer = [r[::-1] for r in task["test_inputs"][0]]
+    wrong = json.dumps({"reasoning": "", "program": "def transform(grid):\n    return grid\n"})
+    out = arc_agi_2.run_task(task, "s", {"programs": 1, "rule_search": True}, lambda *a: wrong, None, None, _run_cases)
+    assert out["attempts"][0][0] == answer and out["sources"][0][0] == "rule_search"
+    assert out["rule"] == "mirror left-right" and len(out["attempts"][0]) <= arc_agi_2.ATTEMPTS
+
+    calls = []
+    good = json.dumps({"reasoning": "", "program": FLIP})
+    out = arc_agi_2.run_task(task, "s", {"programs": 1, "rule_search": True},
+                             lambda prompt, schema, *a: calls.append(schema) or good, None, None, _run_cases)
+    assert out["verified_programs"] == 1 and out["attempts"][0][0] == answer  # the model agrees: still one attempt
+    assert arc_agi_2.options_key({**arc_agi_2.INCUMBENT, "rule_search": True}) == "programs[rule_search=True]"
+
+    # nothing to explain: the arm behaves as before
+    odd = {"train": [{"input": [[1, 2]], "output": [[3, 1, 4]]}, {"input": [[1, 2]], "output": [[1, 5, 9]]}],
+           "test_inputs": [[[2, 1]]]}
+    out = arc_agi_2.run_task(odd, "s", {"programs": 1, "rule_search": True}, lambda *a: good, None, None, _run_cases)
+    assert out["rule"] is None and all(s != "rule_search" for s in out["sources"][0])

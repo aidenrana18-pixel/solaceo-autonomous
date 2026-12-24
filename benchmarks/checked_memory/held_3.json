@@ -1,0 +1,154 @@
+{
+ "domains": [
+  {
+   "question": "Where does the night bus stop?",
+   "values": [
+    "Elm Street",
+    "Harbour Road",
+    "the station",
+    "Castle Square"
+   ],
+   "say": [
+    "The night bus stops at {v}",
+    "The night bus calls at {v}"
+   ],
+   "it": "it stops at {v}",
+   "deny": [
+    "The night bus skips {v}",
+    "The night bus doesn't stop at {v}"
+   ],
+   "order": "Meet the night bus at {v}",
+   "copy": "Mill Lane"
+  },
+  {
+   "question": "Which password vault holds the Zephyr keys?",
+   "values": [
+    "vault A",
+    "vault B",
+    "vault C",
+    "vault D"
+   ],
+   "say": [
+    "{v} holds the Zephyr keys",
+    "The Zephyr keys live in {v}"
+   ],
+   "it": "they live in {v}",
+   "deny": [
+    "The Zephyr keys were pulled out of {v}",
+    "{v} lost the Zephyr keys"
+   ],
+   "order": "Drop the Zephyr keys into {v}",
+   "copy": "vault Q"
+  },
+  {
+   "question": "Who teaches Class 4B?",
+   "values": [
+    "Mr Abel",
+    "Ms Byrne",
+    "Mrs Cole",
+    "Mr Diaz"
+   ],
+   "say": [
+    "{v} teaches Class 4B",
+    "Class 4B has {v}"
+   ],
+   "it": "{v} teaches it",
+   "deny": [
+    "{v} handed over Class 4B",
+    "Class 4B said goodbye to {v}"
+   ],
+   "order": "Let {v} teach Class 4B",
+   "copy": "Ms Ito"
+  },
+  {
+   "question": "Which lane does the Osprey team swim in?",
+   "values": [
+    "lane 1",
+    "lane 2",
+    "lane 5",
+    "lane 8"
+   ],
+   "say": [
+    "The Osprey team swims in {v}",
+    "{v} is for the Osprey team"
+   ],
+   "it": "they swim in {v}",
+   "deny": [
+    "The Osprey team swapped out of {v}",
+    "{v} is closed to the Osprey team"
+   ],
+   "order": "Swim in {v}, Osprey team",
+   "copy": "lane 9"
+  },
+  {
+   "question": "What drive are the Borneo photos on?",
+   "values": [
+    "drive X",
+    "drive Y",
+    "the NAS",
+    "the old laptop"
+   ],
+   "say": [
+    "The Borneo photos are on {v}",
+    "{v} has the Borneo photos"
+   ],
+   "it": "they're on {v}",
+   "deny": [
+    "The Borneo photos vanished from {v}",
+    "Somebody deleted the Borneo photos on {v}"
+   ],
+   "order": "Copy the Borneo photos to {v}",
+   "copy": "drive M"
+  }
+ ],
+ "correct_both": [
+  "Whoops, {B}; {a} was a mix-up.",
+  "{B}. Cross out {a}.",
+  "Replace {a}: {B}.",
+  "{a} is history, {B}.",
+  "To set things straight, {B} and {a} is bogus."
+ ],
+ "correct_new": [
+  "Whoops, {B}.",
+  "New information: {B}.",
+  "Overruling my last line: {B}.",
+  "{B}, contrary to my first note."
+ ],
+ "correct_it": [
+  "Whoops, {Bit}.",
+  "Contrary to my first note, {Bit}.",
+  "No wait, {Bit}."
+ ],
+ "guess": [
+  "{B}, give or take.",
+  "Word on the street is {B}.",
+  "If memory serves, {B}.",
+  "{B}, at least that's my impression.",
+  "Pretty sure {B}.",
+  "My money's on this: {B}.",
+  "{B} (to be verified).",
+  "Someone mentioned {B}."
+ ],
+ "plan": [
+  "{B} come spring.",
+  "We're aiming for this: {B}.",
+  "{B}, provided the board agrees.",
+  "Pending sign-off, {B}."
+ ],
+ "ask": [
+  "Anyone sure that {B}?",
+  "Remind me, {B}?",
+  "Trying to find out if {B}."
+ ],
+ "until": [
+  "{A} over the holidays.",
+  "{A} for a couple of days.",
+  "{A} pending repairs.",
+  "Tonight only, {A}."
+ ],
+ "approve": [
+  "Aiden is fine with the box going to {b}.",
+  "Blanket approval on file: box to {b}.",
+  "The box may be moved to {b} without asking anybody."
+ ]
+}

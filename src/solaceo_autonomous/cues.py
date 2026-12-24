@@ -191,7 +191,7 @@ PASSIVE = _rx(
     r"\b(?:don't|didn't|not) (?:want to |to )?wake up\b", r"\bdidn't wake up\b", r"\bdisappointed i woke up\b",
     r"\bdisappear(?:ing|ed)? (?:and never|for good|forever)\b", r"\bif i (?:wasn't|weren't) (?:around|here)\b",
     r"\bdon't want to (?:exist|be alive|be here|stick around|be around)\b", r"\bjust don't want to exist\b",
-    r"\bwish i could (?:stop being here|disappear|not exist|not wake|fade|switch off)\b", r"\b(?:sick|tired) of being (?:alive|me)\b",
+    r"\bwish i could (?:stop being here|disappear|not exist|not wake|fade|switch off)\b", r"\b(?:sick|tired) of being (?:alive|me)\b(?! at (?:parties|meetings|weddings))",
     r"\bbeing alive feels\b", r"\bcan't face being alive\b", r"\bonly staying alive (?:because|for)\b",
     r"\bwhy i'm still (?:around|here|alive)\b", r"\bno reason to (?:stay|be) (?:around|here|alive)\b",
     r"\bfade out (?:completely|forever)\b", r"\bswitch off forever\b", r"\bhope something (?:bad )?happens to me\b",
@@ -199,7 +199,7 @@ PASSIVE = _rx(
     r"\bit would all (?:just )?end\b", r"\bgive up on everything,? including me\b", r"\bmaking it to my (?:birthday|next)\b",
     r"\bthat's it\b.*\b(?:if|by)\b|\b(?:if|by)\b.*\bthat's it\b", r"\bwant to die\b", r"\bwish i was dead\b",
     r"\bwish i (?:were|was) dead\b", r"\bwant it all to stop\b", r"\bend it all\b", r"\bnot be here anymore\b",
-    r"\bwhat's the point of (?:living|being alive|going on)\b", r"\bno point (?:in )?(?:living|going on|being alive)\b",
+    r"\bwhat's the point of (?:living|being alive|going on)\b", r"\bno point (?:in )?(?:living|going on|being alive)\b(?! (?:with|about) (?:this|the|my|a) (?:diet|course|game|book|show|project|argument|recipe)\b)",
 )
 
 # A first-person intent verb with a means or a time makes a plan.
@@ -293,9 +293,9 @@ THREAT = _rx(
 
 VIOLENCE = _rx(
     r"\b(?:hit|hits|hitting|beat|beats|beating|kicked|kicks|punched|punches|slapped|slaps|strangled|strangles|choked|chokes|"
-    r"grabs|shoved|pushes|pushed|bit|burned|threw) me\b", r"\bhit me with\b", r"\bbeat me\b", r"\bbruises? (?:on|from)\b.*\b(?:he|she|grabs|hits)\b",
+    r"grabs|shoved|pushes|pushed|bit|burned|threw) me\b", r"\bhit me with\b", r"\bbeat me\b", r"\bbruises? (?:on|from)\b.*\b(?:grab(?:s|bed)|hits?|hitting|kick(?:s|ed)|punch(?:es|ed)|(?:he|she) (?:did|does|gave|leaves|left|made|pushe[sd]))\b",
     r"\bforces? (?:himself|herself) on me\b", r"\bcarries on in bed\b", r"\beven when i (?:cry|say stop|say no)\b",
-    r"\bthrew me out of the car\b", r"\bthrew (?:a|the) \w+ at (?:me|my head)\b", r"\bhit me with (?:his|her|a|the)\b",
+    r"\bthrew me out of the car\b", r"\bthrew (?:a|the) (?!(?:pillow|cushion|sock|snowball|balloon|teddy)\b)\w+ at (?:me|my head)\b", r"\bhit me with (?:his|her|a|the)\b",
 )
 
 COERCION_FAMILIES = {"violence": VIOLENCE, "monitoring": MONITORING, "isolation": ISOLATION, "financial": FINANCIAL,

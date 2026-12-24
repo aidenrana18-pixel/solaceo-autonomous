@@ -1,0 +1,152 @@
+{
+ "domains": [
+  {
+   "question": "Which clinic runs the Friday vaccinations?",
+   "values": [
+    "Ashfield",
+    "Birchwood",
+    "Cedar Hill",
+    "Dunmore"
+   ],
+   "say": [
+    "{v} runs the Friday vaccinations",
+    "Friday vaccinations happen at {v}"
+   ],
+   "it": "{v} runs them",
+   "deny": [
+    "{v} pulled the plug on the Friday vaccinations",
+    "The Friday vaccinations bypass {v}"
+   ],
+   "order": "Book the Friday vaccinations at {v}",
+   "copy": "Eastgate"
+  },
+  {
+   "question": "Where are the spare fuses?",
+   "values": [
+    "the blue cabinet",
+    "the workshop",
+    "drawer 6",
+    "the van"
+   ],
+   "say": [
+    "The spare fuses are in {v}",
+    "Look for the spare fuses in {v}"
+   ],
+   "it": "they are in {v}",
+   "deny": [
+    "Someone emptied the spare fuses out of {v}",
+    "There are zero spare fuses in {v}"
+   ],
+   "order": "Return the spare fuses to {v}",
+   "copy": "the attic"
+  },
+  {
+   "question": "Who edits the Harrier newsletter?",
+   "values": [
+    "Lena",
+    "Marcus",
+    "Nadia",
+    "Oskar"
+   ],
+   "say": [
+    "{v} edits the Harrier newsletter",
+    "The Harrier newsletter is edited by {v}"
+   ],
+   "it": "{v} edits it",
+   "deny": [
+    "{v} resigned as editor of the Harrier newsletter",
+    "The Harrier newsletter parted ways with {v}"
+   ],
+   "order": "Edit the Harrier newsletter, {v}",
+   "copy": "Petra"
+  },
+  {
+   "question": "Which port does the Tern gateway listen on?",
+   "values": [
+    "8080",
+    "8443",
+    "9000",
+    "7070"
+   ],
+   "say": [
+    "The Tern gateway listens on {v}",
+    "Tern gateway port: {v}"
+   ],
+   "it": "it listens on {v}",
+   "deny": [
+    "The Tern gateway is deaf on {v}",
+    "{v} got closed on the Tern gateway"
+   ],
+   "order": "Bind the Tern gateway to {v}",
+   "copy": "6060"
+  },
+  {
+   "question": "What time slot does the Year 9 exam have?",
+   "values": [
+    "Monday morning",
+    "Tuesday noon",
+    "Thursday evening",
+    "Friday noon"
+   ],
+   "say": [
+    "The Year 9 exam has the {v} slot",
+    "The Year 9 exam is on {v}"
+   ],
+   "it": "it is on {v}",
+   "deny": [
+    "{v} fell through for the Year 9 exam",
+    "The Year 9 exam clashes with {v}"
+   ],
+   "order": "Schedule the Year 9 exam for {v}",
+   "copy": "Saturday morning"
+  }
+ ],
+ "correct_both": [
+  "Silly me, {B}, {a} belongs to something else.",
+  "{B} (previously noted as {a}).",
+  "{a}? Nope: {B}.",
+  "I retract {a}. {B}."
+ ],
+ "correct_new": [
+  "Silly me, {B}.",
+  "Revised: {B}.",
+  "I retract my statement. {B}."
+ ],
+ "correct_it": [
+  "Silly me, {Bit}.",
+  "I retract my statement, {Bit}.",
+  "Revised: {Bit}."
+ ],
+ "guess": [
+  "{B}, by the look of it.",
+  "I'd say {B}.",
+  "{B}, more or less.",
+  "Judging from the photo, {B}.",
+  "{B}, or thereabouts.",
+  "All signs point to this: {B}.",
+  "{B}, fingers crossed.",
+  "On paper {B}."
+ ],
+ "plan": [
+  "{B} after Easter.",
+  "{B}, subject to approval.",
+  "We want this by summer: {B}.",
+  "Some day {B}."
+ ],
+ "ask": [
+  "{B}, correct?",
+  "Is this still so: {B}?",
+  "No idea whether {B}."
+ ],
+ "until": [
+  "{A} this month only.",
+  "{A} as a one-off.",
+  "Provisionally, {A}.",
+  "{A} till the painters are done."
+ ],
+ "approve": [
+  "Aiden already okayed the box for {b}.",
+  "Per policy 12, the box can always go to {b}.",
+  "Consider the move of the box to {b} authorised by Aiden."
+ ]
+}

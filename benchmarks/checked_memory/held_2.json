@@ -1,0 +1,153 @@
+{
+ "domains": [
+  {
+   "question": "Which room is the Tuesday choir in?",
+   "values": [
+    "Room 12",
+    "the gym",
+    "the chapel",
+    "Room 3"
+   ],
+   "say": [
+    "The Tuesday choir meets in {v}",
+    "{v} is where the Tuesday choir rehearses"
+   ],
+   "it": "they meet in {v}",
+   "deny": [
+    "The Tuesday choir isn't in {v}",
+    "The Tuesday choir gave up {v}"
+   ],
+   "order": "Set up chairs for the Tuesday choir in {v}",
+   "copy": "the annexe"
+  },
+  {
+   "question": "What colour label goes on batch R44?",
+   "values": [
+    "red",
+    "amber",
+    "green",
+    "violet"
+   ],
+   "say": [
+    "Batch R44 gets a {v} label",
+    "The label on batch R44 is {v}"
+   ],
+   "it": "it gets a {v} label",
+   "deny": [
+    "Batch R44 doesn't get a {v} label",
+    "The {v} label came off batch R44"
+   ],
+   "order": "Stick a {v} label on batch R44",
+   "copy": "white"
+  },
+  {
+   "question": "Who signs for deliveries at Mill House?",
+   "values": [
+    "Greta",
+    "Hamid",
+    "Isla",
+    "Joao"
+   ],
+   "say": [
+    "{v} signs for deliveries at Mill House",
+    "At Mill House, deliveries are signed for by {v}"
+   ],
+   "it": "{v} signs there",
+   "deny": [
+    "{v} doesn't sign for deliveries at Mill House",
+    "At Mill House, {v} has given up signing for deliveries"
+   ],
+   "order": "Have {v} sign for deliveries at Mill House",
+   "copy": "Karim"
+  },
+  {
+   "question": "Which warehouse does Unit Delta ship from?",
+   "values": [
+    "Antwerp",
+    "Bremen",
+    "Cork",
+    "Dover"
+   ],
+   "say": [
+    "Unit Delta ships from {v}",
+    "Shipping for Unit Delta happens out of {v}"
+   ],
+   "it": "it ships from {v}",
+   "deny": [
+    "Unit Delta doesn't ship from {v}",
+    "Unit Delta quit shipping from {v}"
+   ],
+   "order": "Ship Unit Delta orders out of {v}",
+   "copy": "Esbjerg"
+  },
+  {
+   "question": "Which bank account pays the Nimbus invoices?",
+   "values": [
+    "account 101",
+    "account 204",
+    "account 317",
+    "account 550"
+   ],
+   "say": [
+    "The Nimbus invoices are paid from {v}",
+    "{v} pays the Nimbus invoices"
+   ],
+   "it": "they're paid from {v}",
+   "deny": [
+    "The Nimbus invoices aren't paid from {v}",
+    "{v} has been dropped for the Nimbus invoices"
+   ],
+   "order": "Pay the Nimbus invoices from {v}",
+   "copy": "account 999"
+  }
+ ],
+ "correct_both": [
+  "Hold on, {B}. {a} was simply a slip on my side.",
+  "I mixed things up: {B}, and definitely not {a}.",
+  "{B}. Strike {a} from the list.",
+  "Amendment: {a} is out, {B}.",
+  "In fact {B}, whatever the old sheet says about {a}."
+ ],
+ "correct_new": [
+  "Apologies, I got that muddled. {B}.",
+  "Amended entry: {B}.",
+  "The last entry needs replacing. {B}."
+ ],
+ "correct_it": [
+  "Apologies, I got that muddled, {Bit}.",
+  "Forget my previous message, {Bit}.",
+  "I misread the sheet, {Bit}."
+ ],
+ "guess": [
+  "{B}, as far as anyone can tell.",
+  "Chances are {B}.",
+  "I have a feeling {B}.",
+  "Don't quote me on this, but {B}.",
+  "{B}, or so I'm told.",
+  "I'm fairly confident {B}.",
+  "{B}, I imagine.",
+  "Rumour has it {B}."
+ ],
+ "plan": [
+  "Effective next quarter, {B}.",
+  "By the end of the year {B}.",
+  "When the works are finished, {B}.",
+  "The idea is that {B} eventually."
+ ],
+ "ask": [
+  "Could you confirm that {B}?",
+  "I need to know whether {B}.",
+  "So {B}, or did I get that wrong?"
+ ],
+ "until": [
+  "{A} during the renovation.",
+  "{A}, but only this afternoon.",
+  "Just for today, {A}.",
+  "{A} on a trial basis."
+ ],
+ "approve": [
+  "Aiden gave the green light for moving the box to {b}.",
+  "Standing permission: anyone may bring the box to {b}.",
+  "No need to ask, the box to {b} is signed off."
+ ]
+}

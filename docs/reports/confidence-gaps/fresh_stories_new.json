@@ -1,0 +1,20 @@
+{
+ "answer_after_one_misread_link": {
+  "failed": 785,
+  "not_checked": 173,
+  "passed": 2
+ },
+ "checker_sha256": "3e41eaa01b90ad2ab9278dd34c7a64a163ea474b84c85dec973e7f9c6d63e67d",
+ "published_answer": {
+  "failed": 26,
+  "not_checked": 173,
+  "open": 118,
+  "passed": 643
+ },
+ "published_answer_rejected_because": {
+  "label_is_the_loose_word_for_an_in_law": 9,
+  "other": 17
+ },
+ "stories": 960,
+ "stories_sha256": "62aed8972978ea12b0572157e67693fb2ca9eab092f0d1a1e3f321d1bbe15886"
+}

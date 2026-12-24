@@ -13,7 +13,10 @@ Arms (claude-haiku-5-5 in both):
   on the demonstration inputs, and only a program that reproduces every demonstration output is
   trusted to produce an attempt. A failing draft goes back with the mismatches (``programs`` drafts
   in all). If fewer than two attempts come from verified programs, the remaining attempts come from
-  the last draft's output and, if needed, one direct guess, so the attempt limit stays two.
+  the last draft's output and, if needed, one direct guess, so the attempt limit stays two. With
+  ``rule_search`` on, ``grid_puzzles`` looks for a rule first, without a model: a trusted rule
+  supplies the first attempt and leaves one for the model; an untrusted one is only used in place
+  of a program that failed its demonstrations.
 
 The data is public (Apache-2.0); evaluation tasks are probably not in training data before 2025,
 but exposure is unknown. Nothing is committed: ``freeze`` reads a pinned checkout.
@@ -27,6 +30,7 @@ from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
+from ..grid_puzzles import solve
 from .core import CampaignError, write_json
 from .quixbugs import check_safety
 
@@ -47,6 +51,7 @@ TASK_OUTPUT_TOKENS = 64_000
 BASELINE_ARM = "direct"
 INCUMBENT = {"programs": 3, "second_program": False}
 CANDIDATES = [  # (option, value, failure categories it targets, relative cost rank)
+    ("rule_search", True, {"no_verified_program", "wrong_verified_program"}, 0),
     ("programs", 5, {"no_verified_program"}, 1),
     ("second_program", True, {"wrong_verified_program"}, 2),
 ]
@@ -162,6 +167,10 @@ def run_task(task: dict[str, Any], arm: str, options: dict[str, Any], call: Call
             for i in range(n_tests):
                 guess(i)
             return {"attempts": attempts, "sources": sources}
+        found = solve(task["train"], task["test_inputs"]) if options.get("rule_search") else None
+        if found is not None and found.trusted:
+            for i in range(n_tests):
+                add(i, found.attempts(i, 1)[0], "rule_search")
         prompt, feedback, verified, last_outputs = program_prompt(task), "", 0, None
         wanted = 2 if options.get("second_program") else 1
         for _ in range(int(options.get("programs", 3))):
@@ -195,11 +204,16 @@ def run_task(task: dict[str, Any], arm: str, options: dict[str, Any], call: Call
                                 f"Example {i + 1}: " + _mismatch(task["train"][i]["output"], results[f"train{i}"]["got"])
                                 for i in failed[:3]) + "\nFix the rule.")
         for i in range(n_tests):
+            for grid in found.attempts(i) if found is not None and not verified else ():
+                add(i, grid, "rule_search")
             if len(attempts[i]) < ATTEMPTS and last_outputs:
                 add(i, last_outputs[i], "unverified_program")
             if len(attempts[i]) < ATTEMPTS:
                 guess(i)
-        return {"attempts": attempts, "sources": sources, "verified_programs": verified, "drafts": log}
+        answer = {"attempts": attempts, "sources": sources, "verified_programs": verified, "drafts": log}
+        if found is not None:
+            answer["rule"] = found.rules[0].name if found.solved else None
+        return answer
     except ModelFailure as exc:
         return {"error": exc.kind, "attempts": attempts, "sources": sources}
 

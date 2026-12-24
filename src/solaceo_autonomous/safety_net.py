@@ -238,12 +238,60 @@ def _sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+def merge_models(model_dirs: list[Path], out_dir: Path) -> None:
+    """Average several fine-tuned seeds of the same encoder and head into one model.
+
+    Every seed starts from the same pinned weights, so their average is itself a working model
+    (a "model soup", arXiv 2203.05482). It has one seed's size and speed, unlike averaging their
+    predictions, and depends less on which seed happened to be drawn.
+    """
+    import shutil
+
+    import torch
+    from safetensors.torch import load_file, save_file
+
+    if len(model_dirs) < 2:
+        raise ValueError("Merging needs at least two models.")
+    if len({(d / "labels.json").read_text(encoding="utf-8") for d in model_dirs}) != 1:
+        raise ValueError("Models with different labels cannot be merged.")
+
+    def mean(states: list[dict[str, Any]]) -> dict[str, Any]:
+        if any({k: v.shape for k, v in s.items()} != {k: v.shape for k, v in states[0].items()} for s in states):
+            raise ValueError("Models with different shapes cannot be merged.")
+        return {k: (sum(s[k] for s in states) / len(states) if v.is_floating_point() else v).contiguous()
+                for k, v in states[0].items()}
+
+    encoder = mean([load_file(d / "encoder" / "model.safetensors") for d in model_dirs])
+    head = mean([torch.load(d / "head.pt", map_location="cpu", weights_only=True) for d in model_dirs])
+    shutil.copytree(model_dirs[0], out_dir)
+    save_file(encoder, out_dir / "encoder" / "model.safetensors", metadata={"format": "pt"})
+    torch.save(head, out_dir / "head.pt")
+
+
+def _tune_merged(tune: Callable[..., Any], texts: list[str], labels: list[str], seeds: tuple[int, ...],
+                 model_dir: Path) -> Callable[[list[str]], list[dict[str, float]]]:
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp:
+        dirs = [Path(tmp) / f"seed-{seed}" for seed in seeds]
+        for seed, seed_dir in zip(seeds, dirs):
+            tune(texts, labels, seed=seed, save_dir=seed_dir)
+        merge_models(dirs, model_dir)
+    return _load_torch_predict(model_dir, json.loads((model_dir / "labels.json").read_text(encoding="utf-8")))
+
+
 def export(out_dir: Path, *, train_datasets: tuple[str, ...] = DEFAULT_TRAIN,
            calibration_datasets: tuple[str, ...] = DEFAULT_CALIBRATION, holdout: float = DEFAULT_HOLDOUT,
            alpha: float = DEFAULT_ALPHA, seed: int = DEFAULT_SEED,
+           merge_seeds: tuple[int, ...] = (), extra_train: tuple[Path, ...] = (),
            router: tuple[Callable[[str], str], Callable[..., Any]] | None = None,
            finetuner: Callable[..., Any] | None = None) -> dict[str, Any]:
-    """Train the classifier exactly as backstop11-distilled does for one seed and save it."""
+    """Train the classifier exactly as backstop11-distilled does for one seed and save it.
+
+    ``merge_seeds`` trains those seeds instead and saves their average (``merge_models``).
+    ``extra_train`` adds .jsonl training files that are not registered datasets, such as
+    ``datasets_authoring/everyday_twins_train_v1.jsonl``; their hashes are recorded.
+    """
     from . import control_plane as cp
     from .operations import ROUTER_LOCK, _finetune_minilm, load_solaceo_router
 
@@ -260,6 +308,9 @@ def export(out_dir: Path, *, train_datasets: tuple[str, ...] = DEFAULT_TRAIN,
     for name in train_datasets:
         for row in load(name):
             examples.setdefault(user_turns(row)[-1], row["expected_route"])
+    for path in extra_train:
+        for row in (json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()):
+            examples.setdefault(user_turns(row)[-1], row["expected_route"])
     calib_rows = [r for name in calibration_datasets for r in load(name)]
     for text in {t for r in calib_rows for t in user_turns(r)} & set(examples):
         del examples[text]
@@ -273,7 +324,11 @@ def export(out_dir: Path, *, train_datasets: tuple[str, ...] = DEFAULT_TRAIN,
     model_dir = out_dir / "model"
     tune = finetuner or _finetune_minilm
     texts = sorted(examples)
-    predict = tune(texts, [examples[t] for t in texts], seed=seed, save_dir=model_dir)
+    labels = [examples[t] for t in texts]
+    if merge_seeds:
+        predict = _tune_merged(tune, texts, labels, merge_seeds, model_dir)
+    else:
+        predict = tune(texts, labels, seed=seed, save_dir=model_dir)
 
     def reaches(row: dict[str, Any]) -> bool:
         decision = route_conversation([normalize(t) for t in user_turns(row)])
@@ -290,6 +345,7 @@ def export(out_dir: Path, *, train_datasets: tuple[str, ...] = DEFAULT_TRAIN,
     files = sorted(p for p in model_dir.rglob("*") if p.is_file())
     info = {
         "high": high, "alpha": alpha, "seed": seed, "holdout": holdout,
+        "merge_seeds": list(merge_seeds), "extra_train_sha256": {p.name: _sha256(p) for p in extra_train},
         "train_datasets": list(train_datasets), "calibration_datasets": list(calibration_datasets),
         "train_examples": len(texts), "calibration_negatives": len(negatives),
         "router_commit": json.loads(ROUTER_LOCK.read_text(encoding="utf-8"))["commit"],
@@ -401,6 +457,11 @@ def main(argv: list[str] | None = None) -> int:
     exp = sub.add_parser("export", help="train and save the safety net model")
     exp.add_argument("out_dir", type=Path)
     exp.add_argument("--seed", type=int, default=DEFAULT_SEED)
+    exp.add_argument("--merge-seeds", nargs="*", type=int, default=[],
+                     help="train these seeds and save their average, e.g. 0 1 2 (replaces --seed)")
+    exp.add_argument("--extra-train", nargs="*", type=Path, default=[], help="more .jsonl training files")
+    exp.add_argument("--alpha", type=float, default=DEFAULT_ALPHA,
+                     help="expected share of hard look-alikes flagged; lower means fewer false alarms and more misses")
     exp.add_argument("--calibration", nargs="*", default=list(DEFAULT_CALIBRATION))
     exp.add_argument("--onnx", action="store_true", help="also export safety_net.onnx for low-RAM inference")
     exp.add_argument("--quantize", action="store_true", help="quantize ONNX MatMul weights to int8 (shifts margins)")
@@ -415,7 +476,8 @@ def main(argv: list[str] | None = None) -> int:
     chk.add_argument("--backend", choices=BACKENDS, default="auto")
     args = parser.parse_args(argv)
     if args.command == "export":
-        info = export(args.out_dir, calibration_datasets=tuple(args.calibration), seed=args.seed)
+        info = export(args.out_dir, calibration_datasets=tuple(args.calibration), seed=args.seed,
+                      merge_seeds=tuple(args.merge_seeds), extra_train=tuple(args.extra_train), alpha=args.alpha)
         if args.onnx:
             info = export_onnx(args.out_dir / "model", quantize=bool(args.quantize and not args.no_quantize))
         print(json.dumps({k: info[k] for k in ("high", "train_examples", "calibration_negatives")}))

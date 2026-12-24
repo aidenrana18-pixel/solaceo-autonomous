@@ -1,0 +1,6280 @@
+{
+ "solver_sha256": "61dab2bc083162869ff06b85510ef29dbbee51f2f8d1c40d02fe2bb28face411",
+ "parts": {
+  "design": {
+   "n": 198,
+   "answered": 121,
+   "trusted": 103,
+   "trusted_solved": 99,
+   "solved": 107,
+   "tasks": [
+    {
+     "id": "00d62c1b",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not enclosed in input: input; else colour 4",
+     "agreement": 1.0
+    },
+    {
+     "id": "025d127b",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not near4 in input = 1: shift right; if not object column in object in input = 0: input; else background",
+     "agreement": 0.5
+    },
+    {
+     "id": "05269061",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "06df4c85",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "08ed6ac7",
+     "answered": true,
+     "trusted": false,
+     "solved": true,
+     "rule": "if object size rank up in input = 3: colour 1; if object size rank up in input = 2: colour 2; if object size rank up in input = 1: colour 3; if not input colour = 0: colour 4; else input",
+     "agreement": 0.0
+    },
+    {
+     "id": "09629e4f",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not input colour = 5: emptiest panel as a map in input; else input",
+     "agreement": 1.0
+    },
+    {
+     "id": "0b148d64",
+     "answered": true,
+     "trusted": false,
+     "solved": true,
+     "rule": "if not odd row from bottom = False: remove single cells, then crop rarest-colour object (8); if not object row in object in overlay top-bottom mirror, then crop most-minority-cells object (8) = 8: objects fall up, then crop rarest-colour object (8 one-colour); else colour 4",
+     "agreement": 0.0
+    },
+    {
+     "id": "0ca9ddb6",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "stamp a pattern around marked cells",
+     "agreement": null
+    },
+    {
+     "id": "0e206a2e",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "137eaa0f",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "1b2d62fb",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not panel 0 colour = 0: background; if panel 1 colour = 0: colour 8; else background",
+     "agreement": 1.0
+    },
+    {
+     "id": "1b60fb0c",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "1bfc4729",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not edge of grid = False: row nearest in input; if not something in line left and right in input: input; else row colour in input",
+     "agreement": 1.0
+    },
+    {
+     "id": "1e0a9b12",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "cells fall down",
+     "agreement": null
+    },
+    {
+     "id": "1e32b0e9",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "1f0c79e5",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "2204b7a8",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "if input colour = 0: input; if not nearest in input = 3: nearest in input; else colour 9",
+     "agreement": 0.0
+    },
+    {
+     "id": "22eb0ac0",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "connect same colours",
+     "agreement": null
+    },
+    {
+     "id": "234bbc79",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "25d487eb",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "264363fd",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "27a28665",
+     "answered": true,
+     "trusted": false,
+     "solved": true,
+     "rule": "if whole input: one-colour objects = 3: colour 1; if whole input: one-colour objects = 5: colour 2; if not column before number of objects of colour 5 = False: colour 6; else colour 3",
+     "agreement": 0.14285714285714285
+    },
+    {
+     "id": "29623171",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not panel fill rank down in input = 0: repair by repetition; else second colour of the input",
+     "agreement": 0.6666666666666666
+    },
+    {
+     "id": "29c11459",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not something right in input: input; if not nearest along row in input = -1: nearest along row in input; else colour 5",
+     "agreement": 1.0
+    },
+    {
+     "id": "29ec7d0e",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "repair by repetition",
+     "agreement": null
+    },
+    {
+     "id": "2c608aff",
+     "answered": true,
+     "trusted": true,
+     "solved": false,
+     "rule": "if not input is background: input; if something left and right in input: second colour of the input; if not something above and below in input: input; else second colour of the input",
+     "agreement": 0.75
+    },
+    {
+     "id": "2dc579da",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "panel with most drawing",
+     "agreement": null
+    },
+    {
+     "id": "31aa019c",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "321b1fc6",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "if not input colour = 8: background; if not shift up-left colour = 0: colour 7; if not shift down-right colour = 0: second colour of the input; if not column mod 3 = 2: colour 6; else colour 9",
+     "agreement": 0.0
+    },
+    {
+     "id": "3345333e",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "if object column in object in input = 2: commonest colour of the input; if not near4 in input = 4: only the commonest colour; if not cells fall up colour = 0: commonest colour of the input; else only the commonest colour",
+     "agreement": 0.0
+    },
+    {
+     "id": "3618c87e",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if input colour = 1: background; else mirror top-bottom, then cells fall down",
+     "agreement": 0.6666666666666666
+    },
+    {
+     "id": "3631a71a",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "repair by symmetry",
+     "agreement": null
+    },
+    {
+     "id": "36d67576",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "3906de3d",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "cells fall up",
+     "agreement": null
+    },
+    {
+     "id": "3aa6fb7a",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not in box in input = False: colour 1; else input",
+     "agreement": 0.5
+    },
+    {
+     "id": "3af2c5a8",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "mirrored quads",
+     "agreement": null
+    },
+    {
+     "id": "3c9b0459",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "turn 180",
+     "agreement": null
+    },
+    {
+     "id": "3de23699",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if between corners colour = 0: background; else second colour of the input",
+     "agreement": 1.0
+    },
+    {
+     "id": "3e980e27",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "3eda0437",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "40853293",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "connect same colours",
+     "agreement": null
+    },
+    {
+     "id": "4258a5f9",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not near8 in input = 0: colour 1; else input",
+     "agreement": 1.0
+    },
+    {
+     "id": "4347f46a",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not same colour on the falling diagonal in input: input; else background",
+     "agreement": 1.0
+    },
+    {
+     "id": "445eab21",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "commonest colour of the input",
+     "agreement": 1.0
+    },
+    {
+     "id": "447fd412",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "44d8ac46",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not gap full in input = True: input; if not gap square in input = False: colour 2; else input",
+     "agreement": 0.5
+    },
+    {
+     "id": "4612dd53",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "47c1f68c",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not panel 0, then mirrored quads colour = 0: commonest colour of the input; else background",
+     "agreement": 1.0
+    },
+    {
+     "id": "484b58aa",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "repair by repetition",
+     "agreement": null
+    },
+    {
+     "id": "48d8fb45",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "writing left then down: if the cell written 0 back and 1 before is colour 4: background; if the cell written 1 back and 1 after is background: commonest colour of the input; if first colour down-left in crop leftmost object (8 one-colour) = 2: background; else crop leftmost object (8 one-colour)",
+     "agreement": 0.3333333333333333
+    },
+    {
+     "id": "496994bd",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "overlay top-bottom mirror",
+     "agreement": null
+    },
+    {
+     "id": "4be741c5",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "colour bands in order",
+     "agreement": null
+    },
+    {
+     "id": "4c5c2cf0",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "50846271",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "53b68214",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "543a7ed5",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if enclosed in input: colour 4; if not square distance in input = 1: input; else colour 3",
+     "agreement": 1.0
+    },
+    {
+     "id": "54d82841",
+     "answered": true,
+     "trusted": false,
+     "solved": true,
+     "rule": "if edge of grid = False: input; if not input colour = 0: input; if not column fill in input = 1: input; if not something down in input: colour 4; else input",
+     "agreement": 0.3333333333333333
+    },
+    {
+     "id": "56ff96f3",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "57aa92db",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "5ad4f10b",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "5bd6f4ac",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "part 0,2 of 3x3",
+     "agreement": null
+    },
+    {
+     "id": "5c0a986e",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "5c2c9af4",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "60b61512",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not in box in input = False: colour 7; else input",
+     "agreement": 1.0
+    },
+    {
+     "id": "62c24649",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "mirrored quads",
+     "agreement": null
+    },
+    {
+     "id": "6455b5f5",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if gap largest in input = True: colour 1; if not gap smallest in input = True: input; else colour 8",
+     "agreement": 1.0
+    },
+    {
+     "id": "6773b310",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "panel counts, recolour 1>0, 2>1",
+     "agreement": null
+    },
+    {
+     "id": "67e8384a",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "mirrored quads",
+     "agreement": null
+    },
+    {
+     "id": "681b3aeb",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "68b16354",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "mirror top-bottom",
+     "agreement": null
+    },
+    {
+     "id": "6a1e5592",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "6aa20dc0",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "6b9890af",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "6c434453",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if enclosed in input: colour 2; if not piece size in input = 8: input; if not near8 in input = 4: background; else colour 2",
+     "agreement": 0.5
+    },
+    {
+     "id": "6cdd2623",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "writing right then down: if not edge of grid = False: only the rarest colour; if not the cell written 2 back is background: the cell written 1 back; if the cell written 0 back and 2 before is background: background; else the cell written 0 back and 1 before",
+     "agreement": 0.6666666666666666
+    },
+    {
+     "id": "6cf79266",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "6d0160f0",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "6e02f1e3",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "6e19193c",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "6e82a1ae",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if input colour = 0: input; if object size in input = 3: colour 2; if not object size in input = 2: colour 1; else colour 3",
+     "agreement": 1.0
+    },
+    {
+     "id": "6f8cd79b",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not edge of grid = False: colour 8; else background",
+     "agreement": 1.0
+    },
+    {
+     "id": "6fa7a44f",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "tile 2x1 mirror-v",
+     "agreement": null
+    },
+    {
+     "id": "73251a56",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not same colour on the falling diagonal in input: overlay diagonal mirror; else first colour down-right in input",
+     "agreement": 0.6666666666666666
+    },
+    {
+     "id": "746b3537",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "merge equal lines",
+     "agreement": null
+    },
+    {
+     "id": "74dd1130",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "transpose",
+     "agreement": null
+    },
+    {
+     "id": "75b8110e",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not part 0,1 of 2x2 colour = 0: part 0,1 of 2x2; if not part 1,0 of 2x2 colour = 0: part 1,0 of 2x2; if not part 1,1 of 2x2 colour = 0: colour 9; else part 0,0 of 2x2",
+     "agreement": 1.0
+    },
+    {
+     "id": "760b3cac",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "780d0b14",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "panel colours",
+     "agreement": null
+    },
+    {
+     "id": "7837ac64",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "7b6016b9",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if enclosed in input: colour 2; if not input colour = 0: input; else colour 3",
+     "agreement": 1.0
+    },
+    {
+     "id": "7c008303",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if panel with most drawing colour = 0: background; else enlarge 3x3, then panel with most colours",
+     "agreement": 1.0
+    },
+    {
+     "id": "7ddcd7ec",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "7df24a62",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "7f4411dc",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not near4 in input = 1: remove single cells; else background",
+     "agreement": 1.0
+    },
+    {
+     "id": "82819916",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "8403a5d5",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "855e0971",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "868de0fa",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not enclosed in input: input; if not gap odd size in input = 0: colour 7; else colour 2",
+     "agreement": 1.0
+    },
+    {
+     "id": "8731374e",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "88a62173",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "odd panel out",
+     "agreement": null
+    },
+    {
+     "id": "890034e9",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "8be77c9e",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "tile 2x1 mirror-v",
+     "agreement": null
+    },
+    {
+     "id": "8d510a79",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "8e1813be",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "8e5a5113",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "8f2ea7aa",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "90f3ed37",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "91413438",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "928ad970",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "941d9a10",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "94f9d214",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not part 0,0 of 2x1 colour = 0: background; if not part 1,0 of 2x1 colour = 0: background; else colour 2",
+     "agreement": 1.0
+    },
+    {
+     "id": "95990924",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "if not near8 in input = 1: input; if not neighbour down-right in input = 0: colour 1; if not neighbour down-left in input = 0: colour 2; if not something up-right in input: colour 4; else colour 3",
+     "agreement": 0.3333333333333333
+    },
+    {
+     "id": "963e52fc",
+     "answered": true,
+     "trusted": false,
+     "solved": true,
+     "rule": "writing right then down: if not row before number of objects of colour 8 = False: tiled input; if not column before number of cells of rarest colour = False: mirror-tiled input; else the cell written 3 back",
+     "agreement": 0.0
+    },
+    {
+     "id": "97999447",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not something left in input: input; if not odd distance in input = 0: colour 5; else first colour left in input",
+     "agreement": 0.6666666666666666
+    },
+    {
+     "id": "9aec4887",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "9ecd008a",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "the patch repaired by symmetry",
+     "agreement": null
+    },
+    {
+     "id": "a1570a43",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "a48eeaf7",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "writing right then up: if row nearest in input = 5: background; if not row before number of colours = False: shift down-left; if not the cell written 2 back and 2 after is colour 2: slide to largest object; if not odd column = False: second colour of the input; else input",
+     "agreement": 0.0
+    },
+    {
+     "id": "a5313dff",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not enclosed in input: input; else colour 1",
+     "agreement": 1.0
+    },
+    {
+     "id": "a61ba2ce",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "if edge of grid = False: background; if panel colours, then enlarge 2x2 colour = 2: rarest colour of the input; if not panel colours, then enlarge 2x2 colour = 8: nearest along column in panel colours, then enlarge 2x2; else colour 2",
+     "agreement": 0.0
+    },
+    {
+     "id": "a61f2674",
+     "answered": true,
+     "trusted": false,
+     "solved": true,
+     "rule": "if object size rank up in input = 0: colour 2; if not object size rank down in input = 0: background; else colour 1",
+     "agreement": 0.0
+    },
+    {
+     "id": "a65b410d",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "stamp a pattern around marked cells",
+     "agreement": null
+    },
+    {
+     "id": "a68b268e",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not panel 0 colour = 0: panel 0; if not panel 1 colour = 0: panel 1; if not panel 2 colour = 0: panel 2; else panel 3",
+     "agreement": 1.0
+    },
+    {
+     "id": "a699fb00",
+     "answered": true,
+     "trusted": true,
+     "solved": false,
+     "rule": "if not near4 in input = 2: input; else colour 2",
+     "agreement": 1.0
+    },
+    {
+     "id": "a740d043",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "crop to drawing, recolour 1>0",
+     "agreement": null
+    },
+    {
+     "id": "a85d4709",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "writing right then down: if column before number of objects = False: the cell written 1 back; if not input colour = 0: colour 2; if mirror left-right colour = 0: colour 4; else colour 3",
+     "agreement": 0.75
+    },
+    {
+     "id": "a87f7484",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "crop largest object (8 one-colour)",
+     "agreement": null
+    },
+    {
+     "id": "aba27056",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "ae4f1146",
+     "answered": true,
+     "trusted": true,
+     "solved": false,
+     "rule": "if not whole input: one-colour objects = 18: crop most-minority-cells object (4); if not mirror top-bottom, then part 1,2 of 3x3 colour = 8: second colour of the input; else commonest colour of the input",
+     "agreement": 0.5
+    },
+    {
+     "id": "aedd82e4",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not piece size in input = 1: input; else colour 1",
+     "agreement": 1.0
+    },
+    {
+     "id": "af902bf9",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "b190f7f5",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "b1948b0a",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "input, recolour 6>2",
+     "agreement": null
+    },
+    {
+     "id": "b230c067",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if input colour = 0: input; if not object size rank up in input = 0: colour 1; else colour 2",
+     "agreement": 0.6666666666666666
+    },
+    {
+     "id": "b27ca6d3",
+     "answered": true,
+     "trusted": true,
+     "solved": false,
+     "rule": "if not beside area in input = True: input; else colour 3",
+     "agreement": 1.0
+    },
+    {
+     "id": "b527c5c6",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "b548a754",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "b7249182",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "b782dc8a",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "b91ae062",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "enlarge by number of colours",
+     "agreement": null
+    },
+    {
+     "id": "b94a9452",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "crop to drawing, then swap the two colours",
+     "agreement": null
+    },
+    {
+     "id": "b9b7f026",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "framed area, then list colours by count",
+     "agreement": null
+    },
+    {
+     "id": "bb43febb",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not object on box edge in input = False: input; else colour 2",
+     "agreement": 1.0
+    },
+    {
+     "id": "bc1d5164",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "bd4472b8",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "be94b721",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "crop largest object (8)",
+     "agreement": null
+    },
+    {
+     "id": "beb8660c",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "cells fall right, then sort rows by fill",
+     "agreement": null
+    },
+    {
+     "id": "c0f76784",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if gap size in input = 9: colour 8; if gap size in input = 4: colour 7; if not enclosed in input: input; else colour 6",
+     "agreement": 0.6666666666666666
+    },
+    {
+     "id": "c3e719e8",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not enlarged input is background: colour 0; else tiled input",
+     "agreement": 1.0
+    },
+    {
+     "id": "c444b776",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if input colour = 0: fullest panel here in input; else input",
+     "agreement": 1.0
+    },
+    {
+     "id": "c59eb873",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "enlarge 2x2",
+     "agreement": null
+    },
+    {
+     "id": "cbded52d",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "cce03e0d",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not enlarged input colour = 2: background; else tiled input",
+     "agreement": 1.0
+    },
+    {
+     "id": "cdecee7f",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "ce4f8723",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not panel 0 colour = 0: colour 3; if not panel 1 colour = 0: colour 3; else background",
+     "agreement": 1.0
+    },
+    {
+     "id": "ce602527",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "cf98881b",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not panel 0 colour = 0: panel 0; if not panel 1 colour = 0: panel 1; else panel 2",
+     "agreement": 1.0
+    },
+    {
+     "id": "d037b0a7",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "stamp a pattern around marked cells",
+     "agreement": null
+    },
+    {
+     "id": "d06dbe63",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "d07ae81c",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "d10ecb37",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "writing right then down: if not the cell written 1 back and 1 after is off the grid: commonest colour of the input; if first colour right in part 0,0 of 2x1, then crop largest object (8 one-colour) = 5: background; if odd row = False: second colour of the input; if not the cell written 0 back and 1 before is colour 3: rarest colour of the input; else background",
+     "agreement": 0.0
+    },
+    {
+     "id": "d13f3404",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "writing right then down: if something up-left in mirror-tiled input: the cell written 1 back and 1 before; if not something down-right in tiled input: background; else tiled input",
+     "agreement": 1.0
+    },
+    {
+     "id": "d22278a0",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "d23f8c26",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if middle column = False: background; else drop empty lines",
+     "agreement": 1.0
+    },
+    {
+     "id": "d2abd087",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if input colour = 0: input; if not object size in input = 6: colour 1; else colour 2",
+     "agreement": 1.0
+    },
+    {
+     "id": "d4a91cb9",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "d6ad076f",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "d8c310e9",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "d90796e8",
+     "answered": true,
+     "trusted": false,
+     "solved": true,
+     "rule": "if near4 in input = 0: input; if piece colour touching it in input = 2: colour 8; if not input colour = 2: input; else background",
+     "agreement": 0.0
+    },
+    {
+     "id": "d9f24cd1",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "writing right then up: if not input colour = 0: input; if the cell written 0 back and 1 before is colour 2: commonest colour of the input; if the cell written 1 back and 1 after is colour 5: the cell written 1 back; else input",
+     "agreement": 0.5
+    },
+    {
+     "id": "d9fac9be",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "crop commonest-look object (8 one-colour)",
+     "agreement": null
+    },
+    {
+     "id": "db3e9e38",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "stamp a pattern around marked cells",
+     "agreement": null
+    },
+    {
+     "id": "db93a21d",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "dbc1a6ce",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not input colour = 0: input; if not connect same colours colour = 0: colour 8; else input",
+     "agreement": 1.0
+    },
+    {
+     "id": "dc0a314f",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "the patch repaired by symmetry",
+     "agreement": null
+    },
+    {
+     "id": "dc1df850",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "stamp a pattern around marked cells",
+     "agreement": null
+    },
+    {
+     "id": "ddf7fa4f",
+     "answered": true,
+     "trusted": false,
+     "solved": true,
+     "rule": "if not input colour = 5: input; if object width in input = 3: rarest colour of the input; if not piece column order in input = 0: third colour of the input; else second colour of the input",
+     "agreement": 0.0
+    },
+    {
+     "id": "e179c5f4",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "writing up then right: if checkerboard = False: colour 8; if the cell written 0 back and 2 before is colour 1: colour 8; if the cell written 2 back and 2 after is off the grid: commonest colour of the input; if not the cell written 1 back and 1 after is colour 1: the cell written 2 back; else the cell written 2 back and 2 after",
+     "agreement": 0.3333333333333333
+    },
+    {
+     "id": "e21d9049",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "e26a3af2",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "writing left then up: if row mod 3 = 1: the cell written 0 back and 1 before; if the cell written 1 back is background: remove specks; if one-colour object size in input = 2: shift right; if not column colour in input = 1: remove noise; else colour 1",
+     "agreement": 0.0
+    },
+    {
+     "id": "e50d258f",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "e9614598",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "e98196ab",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not panel 0 colour = 0: panel 0; else panel 1",
+     "agreement": 1.0
+    },
+    {
+     "id": "ea32f347",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if input colour = 0: input; if object size rank up in input = 1: colour 4; if not object size rank up in input = 0: colour 1; else colour 2",
+     "agreement": 0.5
+    },
+    {
+     "id": "eb5a1d5d",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "merge equal lines",
+     "agreement": null
+    },
+    {
+     "id": "ecdecbb3",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "ed36ccf7",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "turn left",
+     "agreement": null
+    },
+    {
+     "id": "ef135b50",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not same colour left and right in input: input; if not within colour box in input = 2: input; else colour 9",
+     "agreement": 0.6666666666666666
+    },
+    {
+     "id": "f1cefba8",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "f25fbde4",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "crop to drawing, then enlarge 2x2",
+     "agreement": null
+    },
+    {
+     "id": "f25ffba3",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "overlay top-bottom mirror",
+     "agreement": null
+    },
+    {
+     "id": "f35d900a",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "f76d97a5",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not input colour = 5: colour 0; else swap the two colours",
+     "agreement": 0.6666666666666666
+    },
+    {
+     "id": "f8a8fe49",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "f8b3ba0a",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "without the commonest colour, then list colours by count",
+     "agreement": 1.0
+    },
+    {
+     "id": "f8ff0b80",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "list colours by count",
+     "agreement": null
+    },
+    {
+     "id": "fafffa47",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not part 0,0 of 2x1 colour = 0: background; if not part 1,0 of 2x1 colour = 0: background; else colour 2",
+     "agreement": 1.0
+    },
+    {
+     "id": "fcb5c309",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not edge of grid = False: second colour of the input; else framed area",
+     "agreement": 1.0
+    }
+   ]
+  },
+  "heldout": {
+   "n": 198,
+   "answered": 122,
+   "trusted": 93,
+   "trusted_solved": 83,
+   "solved": 93,
+   "tasks": [
+    {
+     "id": "007bbfb7",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if enlarged input colour = 0: background; else tiled input",
+     "agreement": 1.0
+    },
+    {
+     "id": "017c7c7b",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "writing right then down: if gap unique shape in tile 3x1 plain, then part 0,0 of 2x1 = False: background; if the cell written 2 back and 2 before is background: background; if not gap size rank up in tile 3x1 plain, then part 1,0 of 2x1 = 2: colour 2; if not row mod 3 = 2: background; else colour 2",
+     "agreement": 0.0
+    },
+    {
+     "id": "045e512c",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "0520fde7",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if panel 0 colour = 0: background; if not panel 1 colour = 0: colour 2; else background",
+     "agreement": 0.6666666666666666
+    },
+    {
+     "id": "05f2a901",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "0962bcdd",
+     "answered": true,
+     "trusted": true,
+     "solved": false,
+     "rule": "stamp a pattern around marked cells",
+     "agreement": null
+    },
+    {
+     "id": "0a938d79",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "0d3d703e",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "stamp a pattern around marked cells",
+     "agreement": null
+    },
+    {
+     "id": "0dfd9992",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "repair by repetition",
+     "agreement": null
+    },
+    {
+     "id": "10fcaaa3",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "writing down then left: if not square distance in tiled input = 1: tiled input; if near4 in tiled input = 0: colour 8; if row from bottom = 4: colour 8; if tile 2x2 plain, then cells fall down colour = 6: the cell written 0 back and 1 before; else background",
+     "agreement": 0.25
+    },
+    {
+     "id": "11852cab",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "complete drawing's symmetry",
+     "agreement": null
+    },
+    {
+     "id": "1190e5a7",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "panel colours",
+     "agreement": null
+    },
+    {
+     "id": "150deff5",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "178fcbfb",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if row colour in input = 3: colour 3; if row colour in input = 1: colour 1; if not column colour in input = 2: input; else colour 2",
+     "agreement": 1.0
+    },
+    {
+     "id": "1a07d186",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "1c786137",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "inside of frame",
+     "agreement": null
+    },
+    {
+     "id": "1caeab9d",
+     "answered": true,
+     "trusted": true,
+     "solved": false,
+     "rule": "if not row colour in input = 1: background; if not something in line above and below in input: input; else column colour in input",
+     "agreement": 0.6666666666666666
+    },
+    {
+     "id": "1f642eb9",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "1f85a75f",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "remove single cells, then crop largest object (8)",
+     "agreement": 1.0
+    },
+    {
+     "id": "1f876c06",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if same colour on the falling diagonal in input: first colour down-right in input; if not same colour on the rising diagonal in input: input; else first colour down-left in input",
+     "agreement": 1.0
+    },
+    {
+     "id": "1fad071e",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "writing down then left: if column before number of objects of colour 2 = False: background; if not odd column = False: colour 1; if not the cell written 0 back and 1 before is colour 1: background; else colour 1",
+     "agreement": 0.3333333333333333
+    },
+    {
+     "id": "2013d3e2",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "crop to drawing, then part 0,0 of 2x2",
+     "agreement": null
+    },
+    {
+     "id": "22168020",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "connect same colours",
+     "agreement": null
+    },
+    {
+     "id": "22233c11",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "2281f1f4",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not something right in input: input; if not something up in input: input; else colour 2",
+     "agreement": 1.0
+    },
+    {
+     "id": "228f6490",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "if object size rank down in input = 2: background; if not enclosed in input: without the rarest colour; if not row before number of objects of colour 4 = False: colour 8; if gap smallest in input = False: third colour of the input; else rarest colour of the input",
+     "agreement": 0.0
+    },
+    {
+     "id": "23581191",
+     "answered": true,
+     "trusted": true,
+     "solved": false,
+     "rule": "if not mirror top-bottom colour = 0: colour 2; if something in line left and right in input: row colour in input; if not something in line above and below in input: input; else column colour in input",
+     "agreement": 0.5
+    },
+    {
+     "id": "239be575",
+     "answered": true,
+     "trusted": true,
+     "solved": false,
+     "rule": "if whole input: objects = 3: background; if not whole input: objects = 4: commonest colour of the input; else background",
+     "agreement": 0.6666666666666666
+    },
+    {
+     "id": "23b5c85d",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "crop smallest object (8 one-colour)",
+     "agreement": null
+    },
+    {
+     "id": "253bf280",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not input colour = 0: input; if not connect same colours colour = 0: colour 3; else input",
+     "agreement": 1.0
+    },
+    {
+     "id": "25d8a9c8",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not row colours in input = 1: colour 0; else colour 5",
+     "agreement": 0.75
+    },
+    {
+     "id": "25ff71a9",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "shift down",
+     "agreement": null
+    },
+    {
+     "id": "272f95fa",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "28bf18c6",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "crop to drawing, then tile 1x2 plain",
+     "agreement": null
+    },
+    {
+     "id": "28e73c20",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "2bcee788",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "2bee17df",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not edge of grid = False: input; if row fill in input = 2: colour 3; if column fill in input = 2: colour 3; else input",
+     "agreement": 1.0
+    },
+    {
+     "id": "2dd70a9a",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "2dee498d",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "part 0,0 of 1x3",
+     "agreement": null
+    },
+    {
+     "id": "32597951",
+     "answered": true,
+     "trusted": false,
+     "solved": true,
+     "rule": "if box colour in input = 8: colour 3; if not edge of grid = False: input; if not one-colour object height in input = 7: input; if not object flipped colour in input = 0: colour 3; else input",
+     "agreement": 0.3333333333333333
+    },
+    {
+     "id": "3428a4f5",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "363442ee",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "36fdfd69",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "39a8645d",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "crop commonest-shape object (8 one-colour)",
+     "agreement": null
+    },
+    {
+     "id": "39e1d7f9",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "3ac3eb23",
+     "answered": true,
+     "trusted": false,
+     "solved": true,
+     "rule": "writing right then down: if not the cell written 0 back and 2 before is off the grid: the cell written 0 back and 2 before; if odd row = False: input; if not distance in input = 2: input; else nearest in input",
+     "agreement": 0.0
+    },
+    {
+     "id": "3bd67248",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if something up in input: input; if not rising diagonal = False: colour 2; if not row from bottom = 0: input; else colour 4",
+     "agreement": 1.0
+    },
+    {
+     "id": "3bdb4ada",
+     "answered": true,
+     "trusted": false,
+     "solved": true,
+     "rule": "writing right then down: if not same colour on the falling diagonal in input: input; if not the cell written 1 back is background: background; else input",
+     "agreement": 0.0
+    },
+    {
+     "id": "3befdf3e",
+     "answered": true,
+     "trusted": true,
+     "solved": false,
+     "rule": "stamp a pattern around marked cells",
+     "agreement": null
+    },
+    {
+     "id": "3f7978a0",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "4093f84a",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not slide to largest object colour = 0: commonest colour of the input; else background",
+     "agreement": 1.0
+    },
+    {
+     "id": "41e4d17e",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "4290ef0e",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "42a50994",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "remove noise",
+     "agreement": null
+    },
+    {
+     "id": "444801d8",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "44f52bb0",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not whole input: left-right symmetric = False: colour 1; else colour 7",
+     "agreement": 0.5
+    },
+    {
+     "id": "4522001f",
+     "answered": true,
+     "trusted": true,
+     "solved": false,
+     "rule": "if object size in mirror-tiled input = 8: background; if same colour on the rising diagonal in enlarged input: commonest colour of the input; if not edge of grid = False: enlarged input; if not mirror-tiled input colour = 0: commonest colour of the input; else background",
+     "agreement": 1.0
+    },
+    {
+     "id": "46442a0e",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "pinwheel",
+     "agreement": null
+    },
+    {
+     "id": "469497ad",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "46f33fce",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "4938f0c2",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "49d1d64f",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "508bd3b6",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "50cb2852",
+     "answered": true,
+     "trusted": true,
+     "solved": false,
+     "rule": "if not same colour on the falling diagonal in input: input; else colour 8",
+     "agreement": 1.0
+    },
+    {
+     "id": "5117e062",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not edge of grid = False: crop most-colours object (8); else colour of the commonest-colour piece",
+     "agreement": 0.6666666666666666
+    },
+    {
+     "id": "5168d44c",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "539a4f51",
+     "answered": true,
+     "trusted": false,
+     "solved": true,
+     "rule": "writing down then left: if not below diagonal = False: the cell written 0 back and 1 before; if not the cell written 1 back is off the grid: the cell written 1 back; if not tile 2x2 row-flip, then transpose colour = 0: tiled input; if enlarged input is background: mirror-tiled input; else first colour right in tiled input",
+     "agreement": 0.0
+    },
+    {
+     "id": "54d9e175",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "stamp a pattern around marked cells",
+     "agreement": null
+    },
+    {
+     "id": "5521c0d9",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "5582e5ca",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "remove specks",
+     "agreement": null
+    },
+    {
+     "id": "5614dbcf",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "56dc2b01",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "5daaa586",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "6150a2bd",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "turn 180",
+     "agreement": null
+    },
+    {
+     "id": "623ea044",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if something in line on the falling diagonal in input: commonest colour of the input; if not something in line on the rising diagonal in input: input; else commonest colour of the input",
+     "agreement": 1.0
+    },
+    {
+     "id": "63613498",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "if object colour in input = 1: commonest colour of the input; if input colour = 9: commonest colour of the input; if not without the rarest colour colour = 6: input; else second colour of the input",
+     "agreement": 0.0
+    },
+    {
+     "id": "6430c8c4",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not panel 0 colour = 0: background; if not panel 1 colour = 0: background; else colour 3",
+     "agreement": 1.0
+    },
+    {
+     "id": "662c240a",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "if whole input: one-colour objects = 7: part 1,0 of 3x1; if not whole input: cells of commonest colour = 5: part 0,0 of 3x1; else part 2,0 of 3x1",
+     "agreement": 0.25
+    },
+    {
+     "id": "67385a82",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not piece smallest in input = False: input; else colour 8",
+     "agreement": 1.0
+    },
+    {
+     "id": "673ef223",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "67a3c6ac",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "mirror left-right",
+     "agreement": null
+    },
+    {
+     "id": "67a423a3",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "6855a6e4",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "694f12f3",
+     "answered": true,
+     "trusted": false,
+     "solved": true,
+     "rule": "if not same colour on the rising diagonal in input: input; if not object size rank up in input = 0: colour 2; else colour 1",
+     "agreement": 0.0
+    },
+    {
+     "id": "6d0aefbc",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "tile 1x2 mirror",
+     "agreement": null
+    },
+    {
+     "id": "6d58a25d",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "writing right then down: if not input colour = 0: input; if neighbour up in input = 0: the cell written 0 back and 1 before; if not row before number of largest object size = False: slide to largest object; else the cell written 0 back and 2 before",
+     "agreement": 0.3333333333333333
+    },
+    {
+     "id": "6d75e8bb",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not in box in input = False: colour 2; else input",
+     "agreement": 1.0
+    },
+    {
+     "id": "6ecd11f4",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "if crop rightmost object (8), then merge equal lines colour = 0: background; if object flipped colour in crop smallest object (8) = 5: background; if anti-transpose, then crop smallest object (8) colour = 5: background; if not crop rightmost object (8), then merge equal lines colour = 7: crop smallest object (8); else background",
+     "agreement": 0.0
+    },
+    {
+     "id": "72322fa7",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "72ca375d",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "crop symmetric object (8)",
+     "agreement": null
+    },
+    {
+     "id": "7447852a",
+     "answered": true,
+     "trusted": false,
+     "solved": true,
+     "rule": "writing up then right: if not input colour = 0: input; if neighbour left in input = 0: the cell written 0 back and 1 before; if the cell written 0 back and 2 before is colour 4: input; if not column mod 3 = 1: colour 4; else input",
+     "agreement": 0.3333333333333333
+    },
+    {
+     "id": "7468f01a",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "crop to drawing, then mirror left-right",
+     "agreement": null
+    },
+    {
+     "id": "776ffc46",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "if not object width in input = 3: input; if not object same shape count in input = 1: third colour of the input; else input",
+     "agreement": 0.25
+    },
+    {
+     "id": "77fdfe62",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "794b24be",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not below diagonal = False: background; if not reading place before number of drawn cells = False: colour 2; if not edge of grid = False: background; if not whole input: drawn cells = 4: background; else colour 2",
+     "agreement": 0.8
+    },
+    {
+     "id": "7b7f7511",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "7e0986d6",
+     "answered": true,
+     "trusted": true,
+     "solved": false,
+     "rule": "if not object size in input = 9: remove noise; else colour 3",
+     "agreement": 0.5
+    },
+    {
+     "id": "7fe24cdd",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "pinwheel",
+     "agreement": null
+    },
+    {
+     "id": "80af3007",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "810b9b61",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not object holes in input = 1: input; else colour 3",
+     "agreement": 0.6666666666666666
+    },
+    {
+     "id": "83302e8f",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if gap smallest in input = False: colour 4; if not input colour = 0: input; else colour 3",
+     "agreement": 0.6666666666666666
+    },
+    {
+     "id": "834ec97d",
+     "answered": true,
+     "trusted": false,
+     "solved": true,
+     "rule": "writing up then right: if the cell written 0 back and 2 before is colour 4: colour 4; if not the cell written 1 back and 1 after is background: input; if not the cell written 1 back is background: colour 4; if not something right in input: shift down; else colour 4",
+     "agreement": 0.0
+    },
+    {
+     "id": "846bdb03",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "85c4e7cd",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "writing right then down: if same colour left and right in input: the cell written 1 back; if not edge of grid = False: rarest colour of the input; if not piece row in object in input = 0: the cell written 0 back and 1 before; if checkerboard = False: part 1,1 of 2x2, then tile 2x2 plain; else the cell written 1 back",
+     "agreement": 0.75
+    },
+    {
+     "id": "88a10436",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "8a004b2b",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "8d5021e8",
+     "answered": true,
+     "trusted": false,
+     "solved": true,
+     "rule": "if not column before number of objects = False: neighbour right in tiled input; if column mod 3 = 0: tiled input; if area colour in mirror-tiled input = 5: background; if not whole input: objects = 1: background; else commonest colour of the input",
+     "agreement": 0.0
+    },
+    {
+     "id": "8eb1be9a",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "writing right then down: if not the cell written 0 back and 3 before is off the grid: the cell written 0 back and 3 before; if distance in input = 4: input; if the cell written 0 back and 1 before is background: commonest colour of the input; if not column fill in input = 1: commonest colour of the input; else input",
+     "agreement": 0.0
+    },
+    {
+     "id": "8efcae92",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "crop most-minority-cells object (8)",
+     "agreement": null
+    },
+    {
+     "id": "90c28cc7",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "crop to drawing, then merge equal lines",
+     "agreement": null
+    },
+    {
+     "id": "913fb3ed",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "stamp a pattern around marked cells",
+     "agreement": null
+    },
+    {
+     "id": "91714a58",
+     "answered": true,
+     "trusted": false,
+     "solved": true,
+     "rule": "if not piece size rank down in input = 0: background; if not same8 in input = 2: input; else background",
+     "agreement": 0.3333333333333333
+    },
+    {
+     "id": "9172f3a0",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "enlarge 3x3",
+     "agreement": null
+    },
+    {
+     "id": "93b581b8",
+     "answered": true,
+     "trusted": true,
+     "solved": false,
+     "rule": "stamp a pattern around marked cells",
+     "agreement": null
+    },
+    {
+     "id": "952a094c",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "9565186b",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not input is background: colour 5; else input",
+     "agreement": 1.0
+    },
+    {
+     "id": "97a05b5b",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "98cf29f8",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "995c5fa3",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "99b1bc43",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "99fa7670",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "writing down then left: if something left in input: first colour left in input; if not the cell written 0 back and 1 before is off the grid: input; if not rising diagonal = False: input; else the cell written 1 back",
+     "agreement": 1.0
+    },
+    {
+     "id": "9af7a82c",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "9d9215db",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "9dfd6313",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "transpose",
+     "agreement": null
+    },
+    {
+     "id": "9edfc990",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "9f236235",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "mirror left-right, then panel colours",
+     "agreement": null
+    },
+    {
+     "id": "a2fd1cf0",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "a3325580",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "a3df8b1e",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "writing up then right: if checkerboard = False: input; if the cell written 0 back and 2 before is colour 1: input; if the cell written 2 back and 2 after is off the grid: commonest colour of the input; if not the cell written 1 back and 1 after is background: the cell written 2 back and 2 after; else the cell written 2 back",
+     "agreement": 0.3333333333333333
+    },
+    {
+     "id": "a416b8f3",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "tile 1x2 plain",
+     "agreement": null
+    },
+    {
+     "id": "a5f85a15",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if odd column = False: input; if not input colour = 0: colour 4; else input",
+     "agreement": 0.6666666666666666
+    },
+    {
+     "id": "a64e4611",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "a78176bb",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "a79310a0",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "shift down, recolour 8>2",
+     "agreement": null
+    },
+    {
+     "id": "a8c38be5",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "a8d7556c",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "a9f96cdd",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if neighbour down-right in input = 2: colour 3; if neighbour up-right in input = 2: colour 8; if something down-left in input: colour 6; if not neighbour up-left in input = 2: background; else colour 7",
+     "agreement": 0.5
+    },
+    {
+     "id": "aabf363d",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "if not object size in input = 12: background; else second colour of the input",
+     "agreement": 0.0
+    },
+    {
+     "id": "ac0a08a4",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "enlarge by number of colours",
+     "agreement": null
+    },
+    {
+     "id": "ae3edfdc",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "b0c4d837",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "b2862040",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not object holes in input = 1: input; else colour 8",
+     "agreement": 1.0
+    },
+    {
+     "id": "b60334d2",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not near4 in input = 0: colour 1; if not near8 in input = 0: commonest colour of the input; else background",
+     "agreement": 0.5
+    },
+    {
+     "id": "b6afb2da",
+     "answered": true,
+     "trusted": false,
+     "solved": true,
+     "rule": "if near4 in input = 3: colour 4; if same colour on the rising diagonal in input: colour 2; if not input colour = 0: colour 1; else input",
+     "agreement": 0.0
+    },
+    {
+     "id": "b775ac94",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "b8825c91",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "repair by symmetry",
+     "agreement": null
+    },
+    {
+     "id": "b8cdaf2b",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "ba26e723",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not column mod 3 = 0: input; if not input colour = 0: colour 6; else input",
+     "agreement": 1.0
+    },
+    {
+     "id": "ba97ae07",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not near4 in input = 4: input; else colour of the smallest piece",
+     "agreement": 0.75
+    },
+    {
+     "id": "bbc9ae5d",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "bda2d7a6",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if input is background: second colour of the input; if not odd ring = False: background; else commonest colour of the input",
+     "agreement": 0.6666666666666666
+    },
+    {
+     "id": "bdad9b1f",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "writing right then up: if overlay all mirrors colour = 8: overlay top-bottom mirror; if not turn 180 colour = 0: the cell written 0 back and 2 before; if not row fill in input = 2: input; if something up in input: colour 4; else commonest colour of the input",
+     "agreement": 0.0
+    },
+    {
+     "id": "c1d99e64",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not seen both across and down in input: colour 2; else input",
+     "agreement": 1.0
+    },
+    {
+     "id": "c3f564a4",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "repair by repetition",
+     "agreement": null
+    },
+    {
+     "id": "c8cbb738",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "if not near4 in connect same colours, then crop smallest object (8 one-colour alone) = 1: connect same colours, then framed area; if not panel colour in connect same colours, then crop smallest object (8 one-colour alone) = 3: connect same colours, then crop smallest object (8 one-colour); if not odd row = False: colour 8; else colour 4",
+     "agreement": 0.0
+    },
+    {
+     "id": "c8f0f002",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "input, recolour 7>5",
+     "agreement": null
+    },
+    {
+     "id": "c909285e",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "framed area",
+     "agreement": null
+    },
+    {
+     "id": "c9e6f938",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "tile 1x2 mirror",
+     "agreement": null
+    },
+    {
+     "id": "c9f8e694",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "caa06a1f",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "writing right then down: if column before number of colours = False: the cell written 2 back; if not something down in input: the cell written 0 back and 2 before; else shift left",
+     "agreement": 0.3333333333333333
+    },
+    {
+     "id": "ce22a75a",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "stamp a pattern around marked cells",
+     "agreement": null
+    },
+    {
+     "id": "ce9e57f2",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "writing right then down: if object row in object in input = 4: colour 8; if not fullest panel here in input = 2: input; if same colour on the falling diagonal in input: input; if not the cell written 0 back and 2 before is background: colour 8; else input",
+     "agreement": 0.3333333333333333
+    },
+    {
+     "id": "d0f5fe59",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if diagonal = False: background; else commonest colour of the input",
+     "agreement": 1.0
+    },
+    {
+     "id": "d364b489",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "stamp a pattern around marked cells",
+     "agreement": null
+    },
+    {
+     "id": "d406998b",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not odd column from right = False: input; if not input colour = 0: colour 3; else input",
+     "agreement": 0.75
+    },
+    {
+     "id": "d43fd935",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "d4469b4b",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "d4f3cd78",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "if not in box in input = False: colour 8; if not column fill in input = 1: input; if gap size in input = 83: colour 8; if not something up in input: input; else colour 8",
+     "agreement": 0.0
+    },
+    {
+     "id": "d511f180",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "input, recolour 5>8, 8>5",
+     "agreement": null
+    },
+    {
+     "id": "d5d6de2d",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not enclosed in input: background; else colour 3",
+     "agreement": 1.0
+    },
+    {
+     "id": "d631b094",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "commonest colour of the input",
+     "agreement": 1.0
+    },
+    {
+     "id": "d687bc17",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "writing right then up: if not area depth in input = 1: remove noise; if not the cell written 0 back and 2 before is colour 8: connect same colours; else shift right",
+     "agreement": 0.3333333333333333
+    },
+    {
+     "id": "d89b689b",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "dae9d2b5",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not part 0,0 of 1x2 colour = 0: colour 6; if not part 0,1 of 1x2 colour = 0: colour 6; else background",
+     "agreement": 1.0
+    },
+    {
+     "id": "dc433765",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "if slide to largest object colour = 4: row nearest in input; if something down-right in input: shift down-right; if something on the rising diagonal in input: commonest colour of the input; if not row = 6: without the commonest colour; else shift up",
+     "agreement": 0.2857142857142857
+    },
+    {
+     "id": "ded97339",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "connect same colours",
+     "agreement": null
+    },
+    {
+     "id": "e3497940",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if panel 0 colour = 0: mirror left-right, then panel 0; else panel 0",
+     "agreement": 1.0
+    },
+    {
+     "id": "e40b9e2f",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "e48d4e1a",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "e5062a87",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "e509e548",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "e6721834",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "e73095fd",
+     "answered": true,
+     "trusted": true,
+     "solved": false,
+     "rule": "if not same colour above and below in input: input; if gap full in input = True: colour 4; else input",
+     "agreement": 0.6666666666666666
+    },
+    {
+     "id": "e76a88a6",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "e8593010",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if gap size in input = 2: colour 2; if gap size in input = 1: colour 3; if not input colour = 0: input; else colour 1",
+     "agreement": 1.0
+    },
+    {
+     "id": "e8dc4411",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "e9afcf9a",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not odd column = False: mirror top-bottom; else input",
+     "agreement": 1.0
+    },
+    {
+     "id": "ea786f4a",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not diagonal = False: background; if not rising diagonal = False: background; else input",
+     "agreement": 0.6666666666666666
+    },
+    {
+     "id": "eb281b96",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "ec883f72",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "f15e1fac",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "f2829549",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not panel 0 colour = 0: background; if panel 1 colour = 0: colour 3; else background",
+     "agreement": 1.0
+    },
+    {
+     "id": "f5b8619d",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not something in line above and below in tiled input: background; if not tiled input colour = 0: tiled input; else colour 8",
+     "agreement": 1.0
+    },
+    {
+     "id": "f8c80d96",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "fcc82909",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "feca6190",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "ff28f65a",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "ff805c23",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "the patch repaired by symmetry",
+     "agreement": null
+    }
+   ]
+  },
+  "evaluation": {
+   "n": 385,
+   "answered": 142,
+   "trusted": 107,
+   "trusted_solved": 94,
+   "solved": 104,
+   "tasks": [
+    {
+     "id": "00576224",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "tile 3x3 row-flip",
+     "agreement": null
+    },
+    {
+     "id": "009d5c81",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "if not input colour = 8: background; if object size in input = 31: colour 7; if not object width in input = 7: colour 2; else colour 3",
+     "agreement": 0.0
+    },
+    {
+     "id": "00dbd492",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if gap size in input = 48: colour 3; if gap size in input = 8: colour 8; if not enclosed in input: input; else colour 4",
+     "agreement": 0.5
+    },
+    {
+     "id": "03560426",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "05a7bcf2",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "0692e18c",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not tiled input colour = 0: background; else enlarged input",
+     "agreement": 1.0
+    },
+    {
+     "id": "070dd51e",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "connect same colours",
+     "agreement": null
+    },
+    {
+     "id": "08573cc6",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "09c534e7",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if near8 in input = 8: object rare colour in input; else input",
+     "agreement": 1.0
+    },
+    {
+     "id": "0a1d4ef5",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "0a2355a6",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "if object holes in input = 1: colour 1; if object height in input = 5: colour 3; if object holes in input = 3: colour 2; if not input colour = 0: colour 4; else input",
+     "agreement": 0.25
+    },
+    {
+     "id": "0b17323b",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "0bb8deee",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "0becf7df",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "0c786b71",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "mirrored quads from 180",
+     "agreement": null
+    },
+    {
+     "id": "0c9aba6e",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not panel 0 colour = 0: background; if not panel 1 colour = 0: background; else colour 8",
+     "agreement": 1.0
+    },
+    {
+     "id": "0d87d2a6",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "0e671a1a",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "0f63c0b9",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "writing right then down: if something in line left and right in input: row colour in input; if edge of grid = False: input; if not row nearest in input = -1: row nearest in input; else the cell written 0 back and 1 before",
+     "agreement": 1.0
+    },
+    {
+     "id": "103eff5b",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "11e1fe23",
+     "answered": true,
+     "trusted": true,
+     "solved": false,
+     "rule": "stamp a pattern around marked cells",
+     "agreement": null
+    },
+    {
+     "id": "12422b43",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "12997ef3",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "12eac192",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if input colour = 0: input; if not remove specks colour = 0: input; else colour 3",
+     "agreement": 1.0
+    },
+    {
+     "id": "13713586",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "if not input colour = 0: input; if something above and below in input: first colour up in input; if not something left and right in input: input; if not whole input: drawn cells = 26: first colour right in input; else first colour left in input",
+     "agreement": 0.0
+    },
+    {
+     "id": "137f0df0",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "140c817e",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if something in line left and right in input: commonest colour of the input; if something in line above and below in input: commonest colour of the input; if not near8 in input = 0: colour 3; if not input colour = 1: input; else colour 2",
+     "agreement": 1.0
+    },
+    {
+     "id": "14754a24",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "15113be4",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "15663ba9",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "15696249",
+     "answered": true,
+     "trusted": false,
+     "solved": true,
+     "rule": "if row colours in enlarged input = 1: tiled input; if not column colours in enlarged input = 1: colour 0; else tiled input",
+     "agreement": 0.0
+    },
+    {
+     "id": "17b80ad2",
+     "answered": true,
+     "trusted": true,
+     "solved": false,
+     "rule": "writing left then up: if the cell written 1 back and 1 before is off the grid: input; if not input colour = 0: input; if not the cell written 0 back and 2 before is background: the cell written 0 back and 1 before; else input",
+     "agreement": 0.75
+    },
+    {
+     "id": "17cae0c1",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "18419cfa",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not area colour in input = 8: input; else area turned colour in input",
+     "agreement": 1.0
+    },
+    {
+     "id": "184a9768",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "195ba7dc",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not panel 0 colour = 0: colour 1; if not panel 1 colour = 0: colour 1; else background",
+     "agreement": 1.0
+    },
+    {
+     "id": "1990f7a8",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "19bb5feb",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "without the commonest colour, then panel colours",
+     "agreement": null
+    },
+    {
+     "id": "1a2e2828",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "colour of the rarest-colour piece",
+     "agreement": 1.0
+    },
+    {
+     "id": "1a6449f1",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "1acc24af",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "if object size rank down in input = 1: colour 2; if not object left-right symmetric in input = True: input; if not object row order in input = 1: colour 2; else input",
+     "agreement": 0.25
+    },
+    {
+     "id": "1c02dbbe",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "1c0d0a4b",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not input colour = 0: background; if not panel colour in input = 0: input; else colour 2",
+     "agreement": 1.0
+    },
+    {
+     "id": "1c56ad9f",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "1d0a4b61",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "repair by repetition",
+     "agreement": null
+    },
+    {
+     "id": "1d398264",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "1da012fc",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "if object column order in input = 1: rarest colour of the input; if not object largest in input = False: input; if object odd size in input = 0: colour 2; if not object size in input = 9: colour 3; else colour 4",
+     "agreement": 0.0
+    },
+    {
+     "id": "1e81d6f9",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "if input colour = 7: input; if colour rank in input = 2: transpose; if not input colour = 2: input; if not object same shape count in input = 11: input; else transpose",
+     "agreement": 0.0
+    },
+    {
+     "id": "1e97544e",
+     "answered": true,
+     "trusted": true,
+     "solved": false,
+     "rule": "writing right then up: if not input colour = 0: input; if diagonal = False: the cell written 0 back and 1 before; else cells fall down",
+     "agreement": 0.6666666666666666
+    },
+    {
+     "id": "2037f2c7",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "2072aba6",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if enlarged input colour = 0: background; if not checkerboard = False: colour 2; else colour 1",
+     "agreement": 1.0
+    },
+    {
+     "id": "20818e16",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "20981f0e",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "212895b5",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "21f83797",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if something in line above and below in input: commonest colour of the input; if something in line left and right in input: commonest colour of the input; if not within colour box in input = 2: input; else colour 1",
+     "agreement": 1.0
+    },
+    {
+     "id": "22a4bbc2",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "25094a63",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "2546ccf6",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "256b0a75",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "2685904e",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "2697da3f",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "2753e76c",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "27a77e38",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if edge of grid = False: input; if middle column = False: input; if not input colour = 6: second colour of the input; else input",
+     "agreement": 0.6666666666666666
+    },
+    {
+     "id": "27f8ce4f",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not enlarged input is background: colour 0; else tiled input",
+     "agreement": 1.0
+    },
+    {
+     "id": "281123b4",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not panel 2 colour = 0: panel 2; if not panel 3 colour = 0: colour 4; if not panel 0 colour = 0: panel 0; else panel 1",
+     "agreement": 1.0
+    },
+    {
+     "id": "292dd178",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "29700607",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "2a5f8217",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not input colour = 1: input; else piece colour of its twin in input",
+     "agreement": 1.0
+    },
+    {
+     "id": "2b01abd0",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "2c0b0aff",
+     "answered": true,
+     "trusted": true,
+     "solved": false,
+     "rule": "if not box colour in remove single cells, then crop most-minority-cells object (8) = 8: commonest colour of the input; else second colour of the input",
+     "agreement": 1.0
+    },
+    {
+     "id": "2c737e39",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "2f0c5170",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "310f3251",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "3194b014",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "third colour of the input",
+     "agreement": 1.0
+    },
+    {
+     "id": "319f2597",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if input colour = 2: input; if column fill in input = 18: background; if row fill in input = 18: background; else input",
+     "agreement": 1.0
+    },
+    {
+     "id": "31adaf00",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "31d5ba1a",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "32e9702f",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not shift left colour = 0: commonest colour of the input; else colour 5",
+     "agreement": 1.0
+    },
+    {
+     "id": "332efdb3",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if odd row = False: colour 1; if not odd column = False: background; else colour 1",
+     "agreement": 1.0
+    },
+    {
+     "id": "3391f8c0",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "33b52de3",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "3490cc26",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "351d6448",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "if panel 1 colour = 3: background; if not panel 3 colour = 0: second colour of the input; if mirror left-right, then panel 1 colour = 0: mirror left-right, then panel 2; if not distance in panel 0 = 8: background; else colour 1",
+     "agreement": 0.0
+    },
+    {
+     "id": "358ba94e",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "if not column before number of objects of colour 7 = False: crop rightmost object (8); if not summary here in framed area = 2: panel 1, then crop smallest object (8); else colour 2",
+     "agreement": 0.0
+    },
+    {
+     "id": "37d3e8b2",
+     "answered": true,
+     "trusted": false,
+     "solved": true,
+     "rule": "if object holes in input = 3: colour 3; if object holes in input = 4: colour 7; if object holes in input = 2: colour 2; if not input colour = 0: colour 1; else input",
+     "agreement": 0.0
+    },
+    {
+     "id": "3979b1a8",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "3a301edc",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "3b4c2228",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "if diagonal = False: background; if not reading place before number of objects = False: colour 1; if not whole input: drawn cells = 18: background; else colour 1",
+     "agreement": 0.4
+    },
+    {
+     "id": "3d31c5b3",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "3ed85e70",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "3ee1011a",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "3f23242b",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "40f6cd08",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "414297c0",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "423a55dc",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "42918530",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "4364c1c4",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "456873bc",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "45737921",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not input colour = 0: piece colour touching it in input; else input",
+     "agreement": 1.0
+    },
+    {
+     "id": "45bbe264",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if seen both across and down in input: colour 2; if something in line left and right in input: row colour in input; if not something in line above and below in input: input; else column colour in input",
+     "agreement": 0.6666666666666666
+    },
+    {
+     "id": "477d2879",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "47996f11",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "repair by symmetry",
+     "agreement": null
+    },
+    {
+     "id": "48131b3c",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "swap the two colours, then tile 2x2 plain",
+     "agreement": null
+    },
+    {
+     "id": "4852f2fa",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "48f8583b",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not colour rank from rarest in enlarged input = 0: colour 0; else tiled input",
+     "agreement": 1.0
+    },
+    {
+     "id": "4aab4007",
+     "answered": true,
+     "trusted": true,
+     "solved": false,
+     "rule": "if overlay diagonal mirror colour = 0: first colour up-right in input; else overlay diagonal mirror",
+     "agreement": 0.6666666666666666
+    },
+    {
+     "id": "4acc7107",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "4b6b68e5",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "if gap largest in input = True: input; if piece smallest in input = False: input; if box height in input = 8: rarest colour of the input; if not something on the rising diagonal in input: background; else colour of the commonest-colour piece",
+     "agreement": 0.0
+    },
+    {
+     "id": "4c177718",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "4cd1b7b2",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "if not input colour = 0: input; if turn right colour = 3: third colour of the input; if something up-right in input: turn 180; if not row before number of objects = False: overlay turns; else colour 1",
+     "agreement": 0.0
+    },
+    {
+     "id": "4e45f183",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "4e469f39",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "4f537728",
+     "answered": true,
+     "trusted": false,
+     "solved": true,
+     "rule": "if not row colours in input = 2: repair by repetition; if not column colours in input = 3: input; else second colour of the input",
+     "agreement": 0.0
+    },
+    {
+     "id": "4ff4c9da",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not one-colour object colour of its twin in input = 8: input; else third colour of the input",
+     "agreement": 0.6666666666666666
+    },
+    {
+     "id": "505fff84",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "506d28a5",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not panel 0 colour = 0: colour 3; if not panel 1 colour = 0: colour 3; else background",
+     "agreement": 1.0
+    },
+    {
+     "id": "50aad11f",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "50f325b5",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "516b51b7",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if object in from box edge in input = 2: colour 3; if not object on box edge in input = False: input; else colour 2",
+     "agreement": 1.0
+    },
+    {
+     "id": "5207a7b5",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "5289ad53",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if reading place before number of objects = False: colour 0; if reading place before number of objects of colour 3 = False: colour 2; else colour 3",
+     "agreement": 1.0
+    },
+    {
+     "id": "52fd389e",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "54db823b",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "if object size rank down in input = 4: background; if not object row order in input = 1: input; if not object size in input = 16: background; else input",
+     "agreement": 0.25
+    },
+    {
+     "id": "55059096",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "551d5bf1",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "55783887",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "575b1a71",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "5783df64",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "5833af48",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "58743b76",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "58e15b12",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "59341089",
+     "answered": true,
+     "trusted": false,
+     "solved": true,
+     "rule": "if not odd column = False: tiled input; if area width in mirror-tiled input = 12: area mirrored colour in tiled input; if not something in line above and below in mirror-tiled input: first colour right in mirror-tiled input; else background",
+     "agreement": 0.25
+    },
+    {
+     "id": "5a5a2103",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "5af49b42",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "5b526a93",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "if not panel fill in input = 9: input; if not row fill in input = 2: colour 8; if not odd column = False: input; else colour 8",
+     "agreement": 0.0
+    },
+    {
+     "id": "5b692c0f",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "5b6cbef5",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if enlarged input colour = 0: background; else tiled input",
+     "agreement": 1.0
+    },
+    {
+     "id": "5d2a5c43",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not panel 0 colour = 0: colour 8; if not panel 1 colour = 0: colour 8; else background",
+     "agreement": 1.0
+    },
+    {
+     "id": "5ffb2104",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "if column before number of largest object size = False: objects fall right; if turn 180 colour = 6: mirror left-right; if not same8 in input = 7: cells fall right; else sort columns by fill",
+     "agreement": 0.0
+    },
+    {
+     "id": "604001fa",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "60a26a3e",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "60c09cac",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "enlarge by number of colours",
+     "agreement": null
+    },
+    {
+     "id": "626c0bcc",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "62ab2642",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if gap largest in input = True: colour 8; if not gap smallest in input = True: input; else colour 7",
+     "agreement": 1.0
+    },
+    {
+     "id": "62b74c02",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not mirror left-right colour = 0: cells fall right; else nearest along row in input",
+     "agreement": 0.6666666666666666
+    },
+    {
+     "id": "639f5a19",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "642248e4",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "642d658d",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "part 0,0 of 1x2, then crop commonest-look object (4 one-colour), recolour 1>2",
+     "agreement": null
+    },
+    {
+     "id": "64a7c07e",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "66e6c45b",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not corner of grid = False: nearest in input; else background",
+     "agreement": 1.0
+    },
+    {
+     "id": "66f2d22f",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not part 0,0 of 1x2 colour = 0: background; if not part 0,1 of 1x2 colour = 0: background; else colour 5",
+     "agreement": 1.0
+    },
+    {
+     "id": "67636eac",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "67b4a34d",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "the patch repaired by symmetry",
+     "agreement": null
+    },
+    {
+     "id": "67c52801",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "68b67ca3",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "drop empty lines",
+     "agreement": null
+    },
+    {
+     "id": "692cd3b6",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "695367ec",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "696d4842",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "69889d6e",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "writing up then right: if not input colour = 0: input; if the cell written 1 back and 1 before is colour 2: rarest colour of the input; if not the cell written 1 back and 1 after is background: input; if not near8 in input = 0: rarest colour of the input; else input",
+     "agreement": 1.0
+    },
+    {
+     "id": "6a11f6da",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not part 2,0 of 3x1 colour = 0: part 2,0 of 3x1; if not part 0,0 of 3x1 colour = 0: part 0,0 of 3x1; else part 1,0 of 3x1",
+     "agreement": 1.0
+    },
+    {
+     "id": "6ad5bdfd",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "slide to largest object",
+     "agreement": null
+    },
+    {
+     "id": "6df30ad6",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "if not input colour = 5: background; if not object row order in input = 1: within colour box in input; else colour 4",
+     "agreement": 0.0
+    },
+    {
+     "id": "6ea4a07e",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "swap the two colours, recolour 3>1, 5>4, 8>2",
+     "agreement": null
+    },
+    {
+     "id": "6f473927",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "7039b2d7",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "panel colours",
+     "agreement": null
+    },
+    {
+     "id": "705a3229",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "712bf12e",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "writing right then up: if not input colour = 0: input; if the cell written 0 back and 1 before is colour 2: second colour of the input; if not the cell written 1 back and 1 after is colour 5: input; if not the cell written 1 back is colour 2: input; else second colour of the input",
+     "agreement": 1.0
+    },
+    {
+     "id": "72207abc",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "72a961c9",
+     "answered": true,
+     "trusted": true,
+     "solved": false,
+     "rule": "stamp a pattern around marked cells",
+     "agreement": null
+    },
+    {
+     "id": "73182012",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "crop to drawing, then part 0,0 of 2x2",
+     "agreement": null
+    },
+    {
+     "id": "73c3b0d8",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "73ccf9c2",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "crop asymmetric object (8)",
+     "agreement": null
+    },
+    {
+     "id": "759f3fd3",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "762cd429",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "770cc55f",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "782b5218",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "writing right then down: if the cell written 0 back and 1 before is background: without the commonest colour; if not something up in input: background; if not input colour = 0: input; else commonest colour of the input",
+     "agreement": 0.6666666666666666
+    },
+    {
+     "id": "79369cc6",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "7953d61e",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "79fb03f4",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "7bb29440",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "crop fewest-minority-cells object (8)",
+     "agreement": null
+    },
+    {
+     "id": "7c8af763",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "7c9b52a0",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "7d18a6fb",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "7d1f7ee8",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "7d419a02",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "7e02026e",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "7ee1c6ea",
+     "answered": true,
+     "trusted": false,
+     "solved": true,
+     "rule": "if not within colour box in input = 5: input; if input colour = 0: input; if not colour rank in input = 0: commonest colour of the input; if not input colour = 9: third colour of the input; else colour 4",
+     "agreement": 0.0
+    },
+    {
+     "id": "817e6c09",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "81c0276b",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "833dafe3",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "mirrored quads from 180",
+     "agreement": null
+    },
+    {
+     "id": "845d6e51",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "if not input colour = 3: input; if object size rank down in input = 1: third colour of the input; if not piece size rank up in input = 0: colour 4; else rarest colour of the input",
+     "agreement": 0.0
+    },
+    {
+     "id": "84db8fc4",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if enclosed in input: colour 5; if not input colour = 0: input; else colour 2",
+     "agreement": 1.0
+    },
+    {
+     "id": "84f2aca1",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not enclosed in input: input; if not gap size in input = 1: colour 7; else colour 5",
+     "agreement": 1.0
+    },
+    {
+     "id": "8597cfd7",
+     "answered": true,
+     "trusted": true,
+     "solved": false,
+     "rule": "if not whole input: drawn cells = 18: colour 2; else colour 4",
+     "agreement": 0.5
+    },
+    {
+     "id": "85b81ff1",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "85fa5666",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "8719f442",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "88207623",
+     "answered": true,
+     "trusted": true,
+     "solved": false,
+     "rule": "stamp a pattern around marked cells",
+     "agreement": null
+    },
+    {
+     "id": "891232d6",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "896d5239",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "8a371977",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "8b28cd80",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "8ba14f53",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "8cb8642d",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "8dae5dfc",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "8e2edd66",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not enlarged input colour = 0: background; if tiled input colour = 0: commonest colour of the input; else background",
+     "agreement": 1.0
+    },
+    {
+     "id": "8ee62060",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "8fbca751",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "90347967",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "903d1b4a",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "repair by symmetry",
+     "agreement": null
+    },
+    {
+     "id": "9110e3c5",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "917bccba",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "929ab4e9",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "repair by symmetry",
+     "agreement": null
+    },
+    {
+     "id": "92e50de0",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "9356391f",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "93b4f4b3",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "if not framed area colour = 0: commonest colour of the input; if not panel colours in part 0,1 of 1x2 = 2: third colour of the input; if not object column order in part 0,1 of 1x2 = 0: second colour of the input; else rarest colour of the input",
+     "agreement": 0.0
+    },
+    {
+     "id": "93c31fbe",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "94133066",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "94414823",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "94be5b80",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "95a58926",
+     "answered": true,
+     "trusted": false,
+     "solved": true,
+     "rule": "writing right then down: if the cell written 4 back is colour 4: colour 4; if not near4 in input = 4: repair by repetition; if not object flipped colour in input = 0: second colour of the input; else repair by repetition",
+     "agreement": 0.0
+    },
+    {
+     "id": "963f59bc",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "96a8c0cd",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "97239e3d",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "9772c176",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "992798f6",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "99306f82",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "9a4bb226",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "crop most-colours object (8)",
+     "agreement": null
+    },
+    {
+     "id": "9b2a60aa",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "9b365c51",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "9b4c17c4",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "9bebae7a",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "9c1e755f",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "9c56f360",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "9caba7c3",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "9ddd00f0",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "overlay turns",
+     "agreement": null
+    },
+    {
+     "id": "9def23fe",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "9f27f097",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "a04b2602",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "a096bf4d",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "a3f84088",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "a406ac07",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "a57f2f04",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "a59b95c0",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "a680ac02",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "a8610ef7",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if input colour = 0: input; if not area flipped colour in input = 0: colour 2; else colour 5",
+     "agreement": 0.75
+    },
+    {
+     "id": "a934301b",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "if not object up-down symmetric in input = False: input; if object width in input = 4: background; if object column order in input = 2: input; if not column before number of cells of rarest colour = False: background; else input",
+     "agreement": 0.0
+    },
+    {
+     "id": "aa18de87",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not input colour = 0: input; if same colour left and right in input: colour 2; else input",
+     "agreement": 0.75
+    },
+    {
+     "id": "aa300dc3",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "aab50785",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "ac0c5833",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "ac2e8ecf",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "ac3e2b04",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "ac605cbb",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "ad7e01d0",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not enlarged input colour = 5: colour 0; else tiled input",
+     "agreement": 0.75
+    },
+    {
+     "id": "ae58858e",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if object size in input = 4: colour 6; if not object height in input = 3: input; else colour 6",
+     "agreement": 0.75
+    },
+    {
+     "id": "aee291af",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "af22c60d",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "repair by symmetry",
+     "agreement": null
+    },
+    {
+     "id": "af24b4cc",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "b0722778",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "b0f4d537",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "b15fca0b",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "b1fc8b8e",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if row = 2: background; if column = 2: background; if not stripe mod 3 = 0: commonest colour of the input; if not whole input: drawn cells = 12: commonest colour of the input; else background",
+     "agreement": 1.0
+    },
+    {
+     "id": "b20f7c8b",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "b457fec5",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "b4a43f3b",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "b7999b51",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "b7cb93ac",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "b7fb29bc",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "b942fd60",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "b9630600",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "ba9d41b8",
+     "answered": true,
+     "trusted": false,
+     "solved": true,
+     "rule": "writing right then down: if not same colour on the falling diagonal in input: input; if the cell written 1 back is background: input; if not the cell written 0 back and 1 before is background: background; else input",
+     "agreement": 0.3333333333333333
+    },
+    {
+     "id": "baf41dbf",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "bb52a14b",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "bbb1b8b6",
+     "answered": true,
+     "trusted": true,
+     "solved": false,
+     "rule": "writing down then left: if not panel 0 colour = 0: panel 0; if not the cell written 0 back and 1 before is background: panel 1; else background",
+     "agreement": 1.0
+    },
+    {
+     "id": "bc4146bd",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "mirror-tiled input",
+     "agreement": 1.0
+    },
+    {
+     "id": "bcb3040b",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "bd14c3bf",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "be03b35f",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "turn 180, then panel 2",
+     "agreement": null
+    },
+    {
+     "id": "bf32578f",
+     "answered": true,
+     "trusted": false,
+     "solved": true,
+     "rule": "writing right then down: if not overlay left-right mirror colour = 0: background; if not neighbour left in input = 0: connect same colours; else the cell written 1 back",
+     "agreement": 0.3333333333333333
+    },
+    {
+     "id": "bf699163",
+     "answered": true,
+     "trusted": true,
+     "solved": false,
+     "rule": "turn right, then framed area, recolour 1>4, 6>1",
+     "agreement": null
+    },
+    {
+     "id": "bf89d739",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "c074846d",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "c1990cce",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "c3202e5a",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "c35c1b4c",
+     "answered": true,
+     "trusted": true,
+     "solved": false,
+     "rule": "if piece size rank down in mirror left-right, then crop emptiest object (4) = 0: commonest colour of the input; else crop emptiest object (4)",
+     "agreement": 0.6666666666666666
+    },
+    {
+     "id": "c48954c1",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "turn 180, then tile 3x3 mirror",
+     "agreement": null
+    },
+    {
+     "id": "c62e2108",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "c64f1187",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "c658a4bd",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "c663677b",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "repair by repetition",
+     "agreement": null
+    },
+    {
+     "id": "c6e1b8da",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "c7d4e6ad",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "if not input colour = 5: input; if not first colour left in input = 5: first colour left in input; if not below diagonal = False: second colour of the input; else third colour of the input",
+     "agreement": 0.0
+    },
+    {
+     "id": "c8b7cc0f",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "writing down then right: if row before number of objects = False: background; if the cell written 1 back is colour 4: background; if the cell written 1 back and 1 before is off the grid: second colour of the input; if not the cell written 1 back and 1 after is colour 6: background; else colour 6",
+     "agreement": 0.0
+    },
+    {
+     "id": "c92b942c",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "c97c0139",
+     "answered": true,
+     "trusted": true,
+     "solved": false,
+     "rule": "writing left then down: if not something in line on the rising diagonal in input: input; if not something in line on the falling diagonal in input: input; if not the cell written 1 back and 1 after is background: colour 8; if not something up-left in input: input; else colour 8",
+     "agreement": 0.5
+    },
+    {
+     "id": "ca8de6ea",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "ca8f78db",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "repair by repetition",
+     "agreement": null
+    },
+    {
+     "id": "cad67732",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "if enlarged input colour = 0: background; if box size in mirror-tiled input = 100: mirror-tiled input; if area size rank in tiled input = 0: tiled input; else neighbour down-right in tiled input",
+     "agreement": 0.0
+    },
+    {
+     "id": "cb227835",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "ccd554ac",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "tiled input",
+     "agreement": 1.0
+    },
+    {
+     "id": "cd3c21df",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "crop rarest-look object (8)",
+     "agreement": null
+    },
+    {
+     "id": "ce039d91",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if input colour = 0: input; if not mirror left-right colour = 0: colour 1; else input",
+     "agreement": 1.0
+    },
+    {
+     "id": "ce8d95cc",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "merge equal lines",
+     "agreement": null
+    },
+    {
+     "id": "cf133acc",
+     "answered": true,
+     "trusted": false,
+     "solved": true,
+     "rule": "writing left then up: if not something down in input: input; if the cell written 0 back and 2 before is background: input; if not connect same colours colour = 0: connect same colours; else the cell written 0 back and 1 before",
+     "agreement": 0.3333333333333333
+    },
+    {
+     "id": "cfb2ce5a",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "d017b73f",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "d19f7514",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not part 0,0 of 2x1 colour = 0: colour 4; if part 1,0 of 2x1 colour = 0: background; else colour 4",
+     "agreement": 1.0
+    },
+    {
+     "id": "d282b262",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "objects fall right",
+     "agreement": null
+    },
+    {
+     "id": "d2acf2cb",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "d304284e",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "d37a1ef5",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not nearest along row in input = 5: connect same colours; if not near8 in input = 1: input; else connect same colours",
+     "agreement": 0.6666666666666666
+    },
+    {
+     "id": "d47aa2ff",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "d492a647",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "d4b1c2b1",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "d4c90558",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "d56f2372",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "crop symmetric object (8)",
+     "agreement": null
+    },
+    {
+     "id": "d5c634a2",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "d931c21c",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "d94c3b52",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "da2b0fe3",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "dc2aa30b",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "dc2e9a9d",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "dd2401ed",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "de493100",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "df8cc377",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "e0fb7511",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not gap smallest in input = False: input; else colour 8",
+     "agreement": 1.0
+    },
+    {
+     "id": "e133d23d",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not panel 0 colour = 0: colour 2; if not panel 1 colour = 0: colour 2; else background",
+     "agreement": 1.0
+    },
+    {
+     "id": "e1baa8a4",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "merge equal lines",
+     "agreement": null
+    },
+    {
+     "id": "e1d2900e",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "e2092e0c",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "e21a174a",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "e345f17b",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not part 0,0 of 1x2 colour = 0: background; if not part 0,1 of 1x2 colour = 0: background; else colour 4",
+     "agreement": 1.0
+    },
+    {
+     "id": "e4075551",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "e41c6fd3",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "e57337a4",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "writing right then up: if not odd column = False: part 1,1 of 3x3, then trim border; if not row before number of objects of colour 7 = False: background; if not reading place before number of objects of colour 8 = False: background; if not the cell written 2 back and 2 before is colour 9: part 0,2 of 3x3, then trim border; else background",
+     "agreement": 0.0
+    },
+    {
+     "id": "e5790162",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "e5c44e8f",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "e619ca6e",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "e633a9e5",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "e66aafb8",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "the patch repaired by symmetry",
+     "agreement": null
+    },
+    {
+     "id": "e69241bd",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "e6de6e8f",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "e74e1818",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "e760a62e",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "e7639916",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "e78887d1",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "e7a25a18",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "e7b06bea",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "e7dd8335",
+     "answered": true,
+     "trusted": false,
+     "solved": true,
+     "rule": "writing right then up: if input colour = 0: input; if not something up in input: input; if the cell written 0 back and 3 before is colour 2: input; if not object row in object in input = 1: colour 2; else input",
+     "agreement": 0.3333333333333333
+    },
+    {
+     "id": "e872b94a",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "e88171ec",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not edge of grid = False: input; if near8 in input = 0: colour 8; else input",
+     "agreement": 0.6666666666666666
+    },
+    {
+     "id": "e95e3d8e",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "repair by repetition",
+     "agreement": null
+    },
+    {
+     "id": "e9ac8c9e",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "e9b4f6fc",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "e9bb6954",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "e9c9d9a1",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "ea959feb",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "ecaa0ec1",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "ed74f2f2",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "if panel 1 colour = 0: background; if whole input: one-colour objects = 3: colour 3; if whole input: largest object size = 5: colour 2; if object left-right symmetric in panel 1 = False: colour 1; else colour 2",
+     "agreement": 0.0
+    },
+    {
+     "id": "ed98d772",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "ef26cbf6",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "if piece size in input = 6: third colour of the input; if not input colour = 1: input; if not column before number of objects = False: colour 3; if not row before number of objects = False: colour 7; else rarest colour of the input",
+     "agreement": 0.0
+    },
+    {
+     "id": "f0afb749",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not checkerboard = False: enlarged input; if not something in line on the falling diagonal in enlarged input: background; if not enlarged input colour = 0: enlarged input; else colour 1",
+     "agreement": 1.0
+    },
+    {
+     "id": "f0df5ff0",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "f21745ec",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "f3b10344",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "f3cdc58f",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "f3e62deb",
+     "answered": true,
+     "trusted": true,
+     "solved": false,
+     "rule": "if swap the two colours colour = 6: objects fall up; if not swap the two colours colour = 4: objects fall right; else objects fall down",
+     "agreement": 0.8333333333333334
+    },
+    {
+     "id": "f4081712",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "the patch repaired by symmetry",
+     "agreement": null
+    },
+    {
+     "id": "f45f5ca7",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "f5aa3634",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "crop commonest-shape object (8)",
+     "agreement": null
+    },
+    {
+     "id": "f5c89df1",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "f823c43c",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "repair by repetition",
+     "agreement": null
+    },
+    {
+     "id": "f83cb3f6",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "f8be4b64",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "f9a67cb5",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "f9d67f8b",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "fafd9572",
+     "answered": true,
+     "trusted": false,
+     "solved": false,
+     "rule": "if not input colour = 1: input; if object row order in input = 2: colour 3; if not object column order in input = 1: rarest colour of the input; else second colour of the input",
+     "agreement": 0.0
+    },
+    {
+     "id": "fb791726",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "fc754716",
+     "answered": true,
+     "trusted": true,
+     "solved": true,
+     "rule": "if not edge of grid = False: commonest colour of the input; else background",
+     "agreement": 1.0
+    },
+    {
+     "id": "fd096ab6",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "fd4b2b02",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "fe9372f3",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "fea12743",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    },
+    {
+     "id": "ff72ca3e",
+     "answered": false,
+     "trusted": false,
+     "solved": false,
+     "rule": null,
+     "agreement": null
+    }
+   ]
+  }
+ }
+}
