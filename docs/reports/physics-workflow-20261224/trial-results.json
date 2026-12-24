@@ -1,0 +1,3618 @@
+{
+ "summary": {
+  "studies": 40,
+  "killed": 72,
+  "finished and confirmed": 26,
+  "prediction supported": 25,
+  "prediction rejected": 1,
+  "prediction inconclusive": 0,
+  "said it cannot predict": 10,
+  "stopped for another reason": 0,
+  "finished but not confirmed": 4,
+  "evidence broken": 0,
+  "holds on 20 fresh starts": 26,
+  "direction right": "19 of 21 claimed",
+  "guesses": {
+   "solaceo": 0.7,
+   "no change": 3.1,
+   "in proportion": 52.3
+  }
+ },
+ "studies": [
+  {
+   "id": "trial-001",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 2,
+     "whole_group": true
+    },
+    {
+     "status": "killed",
+     "at": 12,
+     "whole_group": false
+    },
+    {
+     "status": "done",
+     "reason": "the state shows the goal",
+     "steps": [
+      [
+       "run",
+       "pilot",
+       "0.903602",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.0",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.106682",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.224745",
+       "normal"
+      ],
+      [
+       "record",
+       "prediction"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "normal"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.5",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.5",
+       "normal"
+      ],
+      [
+       "record",
+       "conclusion"
+      ]
+     ],
+     "trace": [
+      "picked up after an interruption: 5 steps were done, 1 calls were on their way",
+      "run comparison 1.0 normal: done (ok)",
+      "run comparison 1.5 fine: done (ok)",
+      "run comparison 1.5 normal: done (ok)",
+      "record conclusion: done (ok)"
+     ],
+     "records": {
+      "prediction": {
+       "direction": "same",
+       "high": 1.030186,
+       "low": 0.954757,
+       "ratio": 0.985127,
+       "why": "pilots up to 1.22 times, carried on to 1.5 times in three ways"
+      },
+      "conclusion": {
+       "ratio": 1.001093,
+       "ratio_fine": 1.001092,
+       "verdict": "supported",
+       "why": "1.001 is inside 0.9548 to 1.03"
+      }
+     }
+    }
+   ],
+   "seconds": 5.7,
+   "question": "In acrobot, multiply the mass of every part by 1.5 and change nothing else. By what factor does the time until the motion energy first peaks change?",
+   "check": {
+    "id": "trial-001",
+    "evidence": "whole",
+    "interrupted_runs": 1,
+    "verdict": "supported",
+    "ratio": 1.0010931344853842,
+    "ratio_fine": 1.001092511502805,
+    "prediction": [
+     0.954757,
+     1.030186
+    ],
+    "same_values": 32,
+    "values": 32,
+    "reproduced": true,
+    "study_said": "supported",
+    "agrees": true,
+    "ratio_on_fresh_starts": 1.0000811506514775,
+    "holds_on_fresh_starts": true,
+    "mujoco": "3.2.7"
+   }
+  },
+  {
+   "id": "trial-002",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 8,
+     "whole_group": true
+    },
+    {
+     "status": "killed",
+     "at": 15,
+     "whole_group": true
+    },
+    {
+     "status": "done",
+     "reason": "the state shows the goal",
+     "steps": [
+      [
+       "run",
+       "pilot",
+       "0.707107",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "0.840896",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.0",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.189207",
+       "normal"
+      ],
+      [
+       "record",
+       "prediction"
+      ],
+      [
+       "run",
+       "comparison",
+       "0.5",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "normal"
+      ],
+      [
+       "record",
+       "conclusion"
+      ]
+     ],
+     "trace": [
+      "picked up after an interruption: 6 steps were done, 1 calls were on their way",
+      "run comparison 1.0 fine: done (ok)",
+      "run comparison 1.0 normal: done (ok)",
+      "record conclusion: done (ok)"
+     ],
+     "records": {
+      "prediction": {
+       "direction": "open",
+       "high": 1.028835,
+       "low": 0.791102,
+       "ratio": 0.99413,
+       "why": "pilots up to 0.707 times, carried on to 0.5 times in three ways"
+      },
+      "conclusion": {
+       "ratio": 0.825575,
+       "ratio_fine": 0.825575,
+       "verdict": "supported",
+       "why": "0.8256 is inside 0.7911 to 1.029"
+      }
+     }
+    }
+   ],
+   "seconds": 5.5,
+   "question": "In cartpole, multiply gravity by 0.5 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?",
+   "check": {
+    "id": "trial-002",
+    "evidence": "whole",
+    "interrupted_runs": 1,
+    "verdict": "supported",
+    "ratio": 0.8255749584645615,
+    "ratio_fine": 0.8255749584634965,
+    "prediction": [
+     0.791102,
+     1.028835
+    ],
+    "same_values": 32,
+    "values": 32,
+    "reproduced": true,
+    "study_said": "supported",
+    "agrees": true,
+    "ratio_on_fresh_starts": 0.9150703638942445,
+    "holds_on_fresh_starts": true,
+    "mujoco": "3.2.7"
+   }
+  },
+  {
+   "id": "trial-004",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 3,
+     "whole_group": true
+    },
+    {
+     "status": "killed",
+     "at": 13,
+     "whole_group": false
+    },
+    {
+     "status": "done",
+     "reason": "the state shows the goal",
+     "steps": [
+      [
+       "run",
+       "pilot",
+       "1.0",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.189207",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.414214",
+       "normal"
+      ],
+      [
+       "record",
+       "prediction"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "2.0",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "2.0",
+       "normal"
+      ],
+      [
+       "record",
+       "conclusion"
+      ]
+     ],
+     "trace": [
+      "picked up after an interruption: 5 steps were done, 2 calls were on their way",
+      "run comparison 2.0 fine: done (ok)",
+      "run comparison 2.0 normal: done (ok)",
+      "record conclusion: done (ok)"
+     ],
+     "records": {
+      "prediction": {
+       "direction": "open",
+       "high": 1.18395,
+       "low": 0.977435,
+       "ratio": 1.002844,
+       "why": "pilots up to 1.41 times, carried on to 2 times in three ways"
+      },
+      "conclusion": {
+       "ratio": 1.028469,
+       "ratio_fine": 1.029094,
+       "verdict": "supported",
+       "why": "1.028 is inside 0.9774 to 1.184"
+      }
+     }
+    }
+   ],
+   "seconds": 4.3,
+   "question": "In walker, multiply the mass of every part by 2.0 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?",
+   "check": {
+    "id": "trial-004",
+    "evidence": "whole",
+    "interrupted_runs": 0,
+    "verdict": "supported",
+    "ratio": 1.0284692660869117,
+    "ratio_fine": 1.0290940781770461,
+    "prediction": [
+     0.977435,
+     1.18395
+    ],
+    "same_values": 32,
+    "values": 32,
+    "reproduced": true,
+    "study_said": "supported",
+    "agrees": true,
+    "ratio_on_fresh_starts": 1.003312016159784,
+    "holds_on_fresh_starts": true,
+    "mujoco": "3.2.7"
+   }
+  },
+  {
+   "id": "trial-005",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 8,
+     "whole_group": true
+    },
+    {
+     "status": "ask",
+     "reason": "the pilots leave the change too open: they disagree by 2.53 on a log scale, and 0.693 is the most I accept",
+     "steps": [],
+     "trace": [],
+     "records": {}
+    }
+   ],
+   "seconds": 3.1,
+   "question": "In manipulator, multiply the speed at the start by 0.7 and change nothing else. By what factor does the motion energy after 0.5 seconds change?",
+   "check": {
+    "id": "trial-005",
+    "evidence": "whole",
+    "interrupted_runs": 1,
+    "verdict": "no prediction"
+   }
+  },
+  {
+   "id": "trial-006",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 3,
+     "whole_group": false
+    },
+    {
+     "status": "killed",
+     "at": 17,
+     "whole_group": false
+    },
+    {
+     "status": "done",
+     "reason": "the state shows the goal",
+     "steps": [
+      [
+       "run",
+       "pilot",
+       "0.840896",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.0",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.189207",
+       "normal"
+      ],
+      [
+       "record",
+       "prediction"
+      ],
+      [
+       "run",
+       "comparison",
+       "0.5",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "0.5",
+       "normal"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "fine"
+      ],
+      [
+       "record",
+       "conclusion"
+      ]
+     ],
+     "trace": [
+      "picked up after an interruption: 7 steps were done, 2 calls were on their way",
+      "record conclusion: done (ok)"
+     ],
+     "records": {
+      "prediction": {
+       "direction": "down",
+       "high": 0.500271,
+       "low": 0.475349,
+       "ratio": 0.486271,
+       "why": "pilots up to 0.707 times, carried on to 0.5 times in three ways"
+      },
+      "conclusion": {
+       "ratio": 0.48889,
+       "ratio_fine": 0.48889,
+       "verdict": "supported",
+       "why": "0.4889 is inside 0.4753 to 0.5003"
+      }
+     }
+    }
+   ],
+   "seconds": 4.1,
+   "question": "In inverted_double_pendulum, multiply the mass of every part by 0.5 and change nothing else. By what factor does the first peak of the motion energy change?",
+   "check": {
+    "id": "trial-006",
+    "evidence": "whole",
+    "interrupted_runs": 0,
+    "verdict": "supported",
+    "ratio": 0.48889024069953596,
+    "ratio_fine": 0.48889024251819974,
+    "prediction": [
+     0.475349,
+     0.500271
+    ],
+    "same_values": 32,
+    "values": 32,
+    "reproduced": true,
+    "study_said": "supported",
+    "agrees": true,
+    "ratio_on_fresh_starts": 0.48803999193829356,
+    "holds_on_fresh_starts": true,
+    "mujoco": "3.2.7"
+   }
+  },
+  {
+   "id": "trial-007",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 3,
+     "whole_group": false
+    },
+    {
+     "status": "killed",
+     "at": 14,
+     "whole_group": false
+    },
+    {
+     "status": "done",
+     "reason": "the state shows the goal",
+     "steps": [
+      [
+       "run",
+       "pilot",
+       "1.0",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.189207",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.414214",
+       "normal"
+      ],
+      [
+       "record",
+       "prediction"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "2.0",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "2.0",
+       "normal"
+      ],
+      [
+       "record",
+       "conclusion"
+      ]
+     ],
+     "trace": [
+      "picked up after an interruption: 5 steps were done, 2 calls were on their way",
+      "run comparison 2.0 fine: done (ok)",
+      "run comparison 2.0 normal: done (ok)",
+      "record conclusion: done (ok)"
+     ],
+     "records": {
+      "prediction": {
+       "direction": "down",
+       "high": 0.454118,
+       "low": 0.358738,
+       "ratio": 0.378809,
+       "why": "pilots up to 1.41 times, carried on to 2 times in three ways"
+      },
+      "conclusion": {
+       "ratio": 0.368198,
+       "ratio_fine": 0.368198,
+       "verdict": "supported",
+       "why": "0.3682 is inside 0.3587 to 0.4541"
+      }
+     }
+    }
+   ],
+   "seconds": 3.7,
+   "question": "In reacher, multiply the damping of every joint by 2.0 and change nothing else. By what factor does the motion energy after 0.5 seconds change?",
+   "check": {
+    "id": "trial-007",
+    "evidence": "whole",
+    "interrupted_runs": 0,
+    "verdict": "supported",
+    "ratio": 0.3681977171874672,
+    "ratio_fine": 0.36819771718737904,
+    "prediction": [
+     0.358738,
+     0.454118
+    ],
+    "same_values": 32,
+    "values": 32,
+    "reproduced": true,
+    "study_said": "supported",
+    "agrees": true,
+    "ratio_on_fresh_starts": 0.36814505876525383,
+    "holds_on_fresh_starts": true,
+    "mujoco": "3.2.7"
+   }
+  },
+  {
+   "id": "trial-008",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 2,
+     "whole_group": true
+    },
+    {
+     "status": "killed",
+     "at": 13,
+     "whole_group": false
+    },
+    {
+     "status": "done",
+     "reason": "the state shows the goal",
+     "steps": [
+      [
+       "run",
+       "pilot",
+       "0.903602",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.0",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.106682",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.224745",
+       "normal"
+      ],
+      [
+       "record",
+       "prediction"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "normal"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.5",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.5",
+       "normal"
+      ],
+      [
+       "record",
+       "conclusion"
+      ]
+     ],
+     "trace": [
+      "picked up after an interruption: 5 steps were done, 1 calls were on their way",
+      "run comparison 1.0 normal: done (ok)",
+      "run comparison 1.5 fine: done (ok)",
+      "run comparison 1.5 normal: done (ok)",
+      "record conclusion: done (ok)"
+     ],
+     "records": {
+      "prediction": {
+       "direction": "open",
+       "high": 1.220719,
+       "low": 0.96286,
+       "ratio": 1.00348,
+       "why": "pilots up to 1.22 times, carried on to 1.5 times in three ways"
+      },
+      "conclusion": {
+       "ratio": 0.999663,
+       "ratio_fine": 0.999791,
+       "verdict": "supported",
+       "why": "0.9997 is inside 0.9629 to 1.221"
+      }
+     }
+    }
+   ],
+   "seconds": 5.0,
+   "question": "In hopper, multiply the damping of every joint by 1.5 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?",
+   "check": {
+    "id": "trial-008",
+    "evidence": "whole",
+    "interrupted_runs": 1,
+    "verdict": "supported",
+    "ratio": 0.9985827270144153,
+    "ratio_fine": 0.9994415706404535,
+    "prediction": [
+     0.96286,
+     1.220719
+    ],
+    "same_values": 29,
+    "values": 32,
+    "reproduced": false,
+    "study_said": "supported",
+    "agrees": true,
+    "ratio_on_fresh_starts": 0.978691451640842,
+    "holds_on_fresh_starts": true,
+    "mujoco": "3.2.7"
+   }
+  },
+  {
+   "id": "trial-009",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 3,
+     "whole_group": true
+    },
+    {
+     "status": "killed",
+     "at": 18,
+     "whole_group": true
+    },
+    {
+     "status": "done",
+     "reason": "the state shows the goal",
+     "steps": [
+      [
+       "run",
+       "pilot",
+       "0.914691",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.0",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.093265",
+       "normal"
+      ],
+      [
+       "record",
+       "prediction"
+      ],
+      [
+       "run",
+       "comparison",
+       "0.7",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "0.7",
+       "normal"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "fine"
+      ],
+      [
+       "record",
+       "conclusion"
+      ]
+     ],
+     "trace": [
+      "picked up after an interruption: 7 steps were done, 2 calls were on their way",
+      "record conclusion: done (ok)"
+     ],
+     "records": {
+      "prediction": {
+       "direction": "down",
+       "high": 0.93808,
+       "low": 0.856906,
+       "ratio": 0.905989,
+       "why": "pilots up to 0.837 times, carried on to 0.7 times in three ways"
+      },
+      "conclusion": {
+       "ratio": 0.899626,
+       "ratio_fine": 0.899658,
+       "verdict": "supported",
+       "why": "0.8996 is inside 0.8569 to 0.9381"
+      }
+     }
+    }
+   ],
+   "seconds": 3.3,
+   "question": "In pusher_v5, multiply the mass of every part by 0.7 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?",
+   "check": {
+    "id": "trial-009",
+    "evidence": "whole",
+    "interrupted_runs": 0,
+    "verdict": "supported",
+    "ratio": 0.8996259887123244,
+    "ratio_fine": 0.8996575380105666,
+    "prediction": [
+     0.856906,
+     0.93808
+    ],
+    "same_values": 32,
+    "values": 32,
+    "reproduced": true,
+    "study_said": "supported",
+    "agrees": true,
+    "ratio_on_fresh_starts": 0.8986753575925689,
+    "holds_on_fresh_starts": true,
+    "mujoco": "3.2.7"
+   }
+  },
+  {
+   "id": "trial-010",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 5,
+     "whole_group": false
+    },
+    {
+     "status": "killed",
+     "at": 15,
+     "whole_group": true
+    },
+    {
+     "status": "done",
+     "reason": "the state shows the goal",
+     "steps": [
+      [
+       "run",
+       "pilot",
+       "0.83666",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.0",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.093265",
+       "normal"
+      ],
+      [
+       "record",
+       "prediction"
+      ],
+      [
+       "run",
+       "comparison",
+       "0.7",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "0.7",
+       "normal"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "normal"
+      ],
+      [
+       "record",
+       "conclusion"
+      ]
+     ],
+     "trace": [
+      "picked up after an interruption: 6 steps were done, 2 calls were on their way",
+      "run comparison 1.0 fine: done (ok)",
+      "run comparison 1.0 normal: done (ok)",
+      "record conclusion: done (ok)"
+     ],
+     "records": {
+      "prediction": {
+       "direction": "same",
+       "high": 1.020201,
+       "low": 0.980199,
+       "ratio": 1.0,
+       "why": "pilots up to 0.837 times, carried on to 0.7 times in three ways"
+      },
+      "conclusion": {
+       "ratio": 1.0,
+       "ratio_fine": 1.0,
+       "verdict": "supported",
+       "why": "1 is inside 0.9802 to 1.02"
+      }
+     }
+    }
+   ],
+   "seconds": 4.8,
+   "question": "In point, multiply gravity by 0.7 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?",
+   "check": {
+    "id": "trial-010",
+    "evidence": "whole",
+    "interrupted_runs": 1,
+    "verdict": "supported",
+    "ratio": 1.0,
+    "ratio_fine": 1.0,
+    "prediction": [
+     0.980199,
+     1.020201
+    ],
+    "same_values": 32,
+    "values": 32,
+    "reproduced": true,
+    "study_said": "supported",
+    "agrees": true,
+    "ratio_on_fresh_starts": 1.0,
+    "holds_on_fresh_starts": true,
+    "mujoco": "3.2.7"
+   }
+  },
+  {
+   "id": "trial-011",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 5,
+     "whole_group": false
+    },
+    {
+     "status": "killed",
+     "at": 10,
+     "whole_group": true
+    },
+    {
+     "status": "done",
+     "reason": "the state shows the goal",
+     "steps": [
+      [
+       "run",
+       "pilot",
+       "0.903602",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.106682",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.224745",
+       "normal"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "normal"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.5",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.5",
+       "normal"
+      ],
+      [
+       "record",
+       "conclusion"
+      ]
+     ],
+     "trace": [
+      "picked up after an interruption: 3 steps were done, 1 calls were on their way",
+      "run comparison 1.0 fine: done (ok)",
+      "run comparison 1.0 normal: done (ok)",
+      "run comparison 1.5 fine: done (ok)",
+      "run comparison 1.5 normal: done (ok)",
+      "record conclusion: done (ok)"
+     ],
+     "records": {
+      "prediction": {
+       "direction": "down",
+       "high": 0.999661,
+       "low": 0.934144,
+       "ratio": 0.976143,
+       "why": "pilots up to 1.22 times, carried on to 1.5 times in three ways"
+      },
+      "conclusion": {
+       "ratio": 0.96873,
+       "ratio_fine": 0.96873,
+       "verdict": "supported",
+       "why": "0.9687 is inside 0.9341 to 0.9997"
+      }
+     }
+    }
+   ],
+   "seconds": 4.1,
+   "question": "In acrobot, multiply the damping of every joint by 1.5 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?",
+   "check": {
+    "id": "trial-011",
+    "evidence": "whole",
+    "interrupted_runs": 0,
+    "verdict": "supported",
+    "ratio": 0.9687300731006552,
+    "ratio_fine": 0.9687300731005126,
+    "prediction": [
+     0.934144,
+     0.999661
+    ],
+    "same_values": 32,
+    "values": 32,
+    "reproduced": true,
+    "study_said": "supported",
+    "agrees": true,
+    "ratio_on_fresh_starts": 0.9813114058458077,
+    "holds_on_fresh_starts": true,
+    "mujoco": "3.2.7"
+   }
+  },
+  {
+   "id": "trial-014",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 7,
+     "whole_group": true
+    },
+    {
+     "status": "ask",
+     "reason": "the pilots leave the change too open: they disagree by 1.08 on a log scale, and 0.693 is the most I accept",
+     "steps": [],
+     "trace": [],
+     "records": {}
+    }
+   ],
+   "seconds": 2.1,
+   "question": "In walker, multiply the damping of every joint by 2.0 and change nothing else. By what factor does the motion energy after 0.5 seconds change?",
+   "check": {
+    "id": "trial-014",
+    "evidence": "whole",
+    "interrupted_runs": 0,
+    "verdict": "no prediction"
+   }
+  },
+  {
+   "id": "trial-015",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 5,
+     "whole_group": true
+    },
+    {
+     "status": "ask",
+     "reason": "the pilots leave the change too open: they disagree by 5.61 on a log scale, and 0.693 is the most I accept",
+     "steps": [],
+     "trace": [],
+     "records": {}
+    }
+   ],
+   "seconds": 2.4,
+   "question": "In manipulator, multiply gravity by 2.0 and change nothing else. By what factor does the motion energy after 0.5 seconds change?",
+   "check": {
+    "id": "trial-015",
+    "evidence": "whole",
+    "interrupted_runs": 0,
+    "verdict": "no prediction"
+   }
+  },
+  {
+   "id": "trial-016",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 9,
+     "whole_group": true
+    },
+    {
+     "status": "killed",
+     "at": 12,
+     "whole_group": false
+    },
+    {
+     "status": "done",
+     "reason": "the state shows the goal",
+     "steps": [
+      [
+       "run",
+       "pilot",
+       "0.83666",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "0.914691",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.0",
+       "normal"
+      ],
+      [
+       "record",
+       "prediction"
+      ],
+      [
+       "run",
+       "comparison",
+       "0.7",
+       "normal"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "normal"
+      ],
+      [
+       "record",
+       "conclusion"
+      ]
+     ],
+     "trace": [
+      "picked up after an interruption: 4 steps were done, 2 calls were on their way",
+      "run comparison 0.7 normal: done (ok)",
+      "run comparison 1.0 fine: done (ok)",
+      "run comparison 1.0 normal: done (ok)",
+      "record conclusion: done (ok)"
+     ],
+     "records": {
+      "prediction": {
+       "direction": "open",
+       "high": 1.019772,
+       "low": 0.943724,
+       "ratio": 0.995247,
+       "why": "pilots up to 0.837 times, carried on to 0.7 times in three ways"
+      },
+      "conclusion": {
+       "ratio": 0.988582,
+       "ratio_fine": 0.988582,
+       "verdict": "supported",
+       "why": "0.9886 is inside 0.9437 to 1.02"
+      }
+     }
+    }
+   ],
+   "seconds": 3.6,
+   "question": "In inverted_double_pendulum, multiply the mass of every part by 0.7 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?",
+   "check": {
+    "id": "trial-016",
+    "evidence": "whole",
+    "interrupted_runs": 0,
+    "verdict": "supported",
+    "ratio": 0.9885815162813795,
+    "ratio_fine": 0.9885815162808496,
+    "prediction": [
+     0.943724,
+     1.019772
+    ],
+    "same_values": 32,
+    "values": 32,
+    "reproduced": true,
+    "study_said": "supported",
+    "agrees": true,
+    "ratio_on_fresh_starts": 0.9909578591422521,
+    "holds_on_fresh_starts": true,
+    "mujoco": "3.2.7"
+   }
+  },
+  {
+   "id": "trial-017",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 6,
+     "whole_group": true
+    },
+    {
+     "status": "killed",
+     "at": 12,
+     "whole_group": true
+    },
+    {
+     "status": "done",
+     "reason": "the state shows the goal",
+     "steps": [
+      [
+       "run",
+       "pilot",
+       "0.759836",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.0",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.316074",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.732051",
+       "normal"
+      ],
+      [
+       "record",
+       "prediction"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "normal"
+      ],
+      [
+       "run",
+       "comparison",
+       "3.0",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "3.0",
+       "normal"
+      ],
+      [
+       "record",
+       "conclusion"
+      ]
+     ],
+     "trace": [
+      "picked up after an interruption: 5 steps were done, 1 calls were on their way",
+      "run comparison 1.0 fine: done (ok)",
+      "run comparison 1.0 normal: done (ok)",
+      "run comparison 3.0 fine: done (ok)",
+      "run comparison 3.0 normal: done (ok)",
+      "record conclusion: done (ok)"
+     ],
+     "records": {
+      "prediction": {
+       "direction": "same",
+       "high": 1.020201,
+       "low": 0.980199,
+       "ratio": 1.0,
+       "why": "pilots up to 1.73 times, carried on to 3 times in three ways"
+      },
+      "conclusion": {
+       "ratio": 1.0,
+       "ratio_fine": 1.0,
+       "verdict": "supported",
+       "why": "1 is inside 0.9802 to 1.02"
+      }
+     }
+    }
+   ],
+   "seconds": 5.8,
+   "question": "In reacher, multiply gravity by 3.0 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?",
+   "check": {
+    "id": "trial-017",
+    "evidence": "whole",
+    "interrupted_runs": 2,
+    "verdict": "supported",
+    "ratio": 1.0,
+    "ratio_fine": 1.0,
+    "prediction": [
+     0.980199,
+     1.020201
+    ],
+    "same_values": 32,
+    "values": 32,
+    "reproduced": true,
+    "study_said": "supported",
+    "agrees": true,
+    "ratio_on_fresh_starts": 1.0,
+    "holds_on_fresh_starts": true,
+    "mujoco": "3.2.7"
+   }
+  },
+  {
+   "id": "trial-018",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 4,
+     "whole_group": false
+    },
+    {
+     "status": "killed",
+     "at": 12,
+     "whole_group": true
+    },
+    {
+     "status": "done",
+     "reason": "the state shows the goal",
+     "steps": [
+      [
+       "run",
+       "pilot",
+       "0.840896",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.189207",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.414214",
+       "normal"
+      ],
+      [
+       "record",
+       "prediction"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "normal"
+      ],
+      [
+       "run",
+       "comparison",
+       "2.0",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "2.0",
+       "normal"
+      ],
+      [
+       "record",
+       "conclusion"
+      ]
+     ],
+     "trace": [
+      "picked up after an interruption: 4 steps were done, 2 calls were on their way",
+      "run comparison 1.0 normal: done (ok)",
+      "run comparison 2.0 fine: done (ok)",
+      "run comparison 2.0 normal: done (ok)",
+      "record conclusion: done (ok)"
+     ],
+     "records": {
+      "prediction": {
+       "direction": "open",
+       "high": 1.103209,
+       "low": 0.867682,
+       "ratio": 0.931369,
+       "why": "pilots up to 1.41 times, carried on to 2 times in three ways"
+      },
+      "conclusion": {
+       "ratio": 0.979656,
+       "ratio_fine": 0.977667,
+       "verdict": "supported",
+       "why": "0.9797 is inside 0.8677 to 1.103"
+      }
+     }
+    }
+   ],
+   "seconds": 3.8,
+   "question": "In hopper, multiply the damping of every joint by 2.0 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?",
+   "check": {
+    "id": "trial-018",
+    "evidence": "whole",
+    "interrupted_runs": 0,
+    "verdict": "supported",
+    "ratio": 0.9767146671249559,
+    "ratio_fine": 0.977915385752018,
+    "prediction": [
+     0.867682,
+     1.103209
+    ],
+    "same_values": 28,
+    "values": 32,
+    "reproduced": false,
+    "study_said": "supported",
+    "agrees": true,
+    "ratio_on_fresh_starts": 0.9596213344297931,
+    "holds_on_fresh_starts": true,
+    "mujoco": "3.2.7"
+   }
+  },
+  {
+   "id": "trial-019",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 3,
+     "whole_group": false
+    },
+    {
+     "status": "killed",
+     "at": 17,
+     "whole_group": true
+    },
+    {
+     "status": "done",
+     "reason": "the state shows the goal",
+     "steps": [
+      [
+       "run",
+       "pilot",
+       "0.795271",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.0",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.257433",
+       "normal"
+      ],
+      [
+       "record",
+       "prediction"
+      ],
+      [
+       "run",
+       "comparison",
+       "0.4",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "0.4",
+       "normal"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "normal"
+      ],
+      [
+       "record",
+       "conclusion"
+      ]
+     ],
+     "trace": [
+      "picked up after an interruption: 7 steps were done, 2 calls were on their way",
+      "run comparison 1.0 normal: done (ok)",
+      "record conclusion: done (ok)"
+     ],
+     "records": {
+      "prediction": {
+       "direction": "up",
+       "high": 2.597253,
+       "low": 1.849415,
+       "ratio": 2.02221,
+       "why": "pilots up to 0.632 times, carried on to 0.4 times in three ways"
+      },
+      "conclusion": {
+       "ratio": 2.06338,
+       "ratio_fine": 2.064254,
+       "verdict": "supported",
+       "why": "2.063 is inside 1.849 to 2.597"
+      }
+     }
+    }
+   ],
+   "seconds": 4.4,
+   "question": "In pusher_v5, multiply the damping of every joint by 0.4 and change nothing else. By what factor does the motion energy after 0.5 seconds change?",
+   "check": {
+    "id": "trial-019",
+    "evidence": "whole",
+    "interrupted_runs": 1,
+    "verdict": "supported",
+    "ratio": 2.063380311873823,
+    "ratio_fine": 2.0642544341954894,
+    "prediction": [
+     1.849415,
+     2.597253
+    ],
+    "same_values": 30,
+    "values": 32,
+    "reproduced": false,
+    "study_said": "supported",
+    "agrees": true,
+    "ratio_on_fresh_starts": 2.1241790663149516,
+    "holds_on_fresh_starts": true,
+    "mujoco": "3.2.7"
+   }
+  },
+  {
+   "id": "trial-021",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 7,
+     "whole_group": false
+    },
+    {
+     "status": "killed",
+     "at": 15,
+     "whole_group": false
+    },
+    {
+     "status": "done",
+     "reason": "the state shows the goal",
+     "steps": [
+      [
+       "run",
+       "pilot",
+       "0.903602",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.0",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.224745",
+       "normal"
+      ],
+      [
+       "record",
+       "prediction"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "normal"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.5",
+       "normal"
+      ],
+      [
+       "record",
+       "conclusion"
+      ]
+     ],
+     "trace": [
+      "picked up after an interruption: 6 steps were done, 2 calls were on their way",
+      "run comparison 1.5 normal: done (ok)",
+      "record conclusion: done (ok)"
+     ],
+     "records": {
+      "prediction": {
+       "direction": "up",
+       "high": 1.908853,
+       "low": 1.482976,
+       "ratio": 1.519113,
+       "why": "pilots up to 1.22 times, carried on to 1.5 times in three ways"
+      },
+      "conclusion": {
+       "ratio": 1.515227,
+       "ratio_fine": 1.515227,
+       "verdict": "supported",
+       "why": "1.515 is inside 1.483 to 1.909"
+      }
+     }
+    }
+   ],
+   "seconds": 4.2,
+   "question": "In acrobot, multiply the mass of every part by 1.5 and change nothing else. By what factor does the motion energy after 0.5 seconds change?",
+   "check": {
+    "id": "trial-021",
+    "evidence": "whole",
+    "interrupted_runs": 0,
+    "verdict": "supported",
+    "ratio": 1.5152271916834354,
+    "ratio_fine": 1.5152271916816984,
+    "prediction": [
+     1.482976,
+     1.908853
+    ],
+    "same_values": 32,
+    "values": 32,
+    "reproduced": true,
+    "study_said": "supported",
+    "agrees": true,
+    "ratio_on_fresh_starts": 1.5184359131976004,
+    "holds_on_fresh_starts": true,
+    "mujoco": "3.2.7"
+   }
+  },
+  {
+   "id": "trial-022",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 9,
+     "whole_group": true
+    },
+    {
+     "status": "killed",
+     "at": 15,
+     "whole_group": true
+    },
+    {
+     "status": "done",
+     "reason": "the state shows the goal",
+     "steps": [
+      [
+       "run",
+       "pilot",
+       "0.707107",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "0.840896",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.0",
+       "normal"
+      ],
+      [
+       "record",
+       "prediction"
+      ],
+      [
+       "run",
+       "comparison",
+       "0.5",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "0.5",
+       "normal"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "normal"
+      ],
+      [
+       "record",
+       "conclusion"
+      ]
+     ],
+     "trace": [
+      "picked up after an interruption: 6 steps were done, 2 calls were on their way",
+      "run comparison 1.0 fine: done (ok)",
+      "run comparison 1.0 normal: done (ok)",
+      "record conclusion: done (ok)"
+     ],
+     "records": {
+      "prediction": {
+       "direction": "same",
+       "high": 1.02021,
+       "low": 0.980187,
+       "ratio": 0.99999,
+       "why": "pilots up to 0.707 times, carried on to 0.5 times in three ways"
+      },
+      "conclusion": {
+       "ratio": 0.999988,
+       "ratio_fine": 0.999988,
+       "verdict": "supported",
+       "why": "1 is inside 0.9802 to 1.02"
+      }
+     }
+    }
+   ],
+   "seconds": 5.3,
+   "question": "In cartpole, multiply the mass of every part by 0.5 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?",
+   "check": {
+    "id": "trial-022",
+    "evidence": "whole",
+    "interrupted_runs": 1,
+    "verdict": "supported",
+    "ratio": 0.9999877503194577,
+    "ratio_fine": 0.9999877503194577,
+    "prediction": [
+     0.980187,
+     1.02021
+    ],
+    "same_values": 32,
+    "values": 32,
+    "reproduced": true,
+    "study_said": "supported",
+    "agrees": true,
+    "ratio_on_fresh_starts": 0.9999860782313812,
+    "holds_on_fresh_starts": true,
+    "mujoco": "3.2.7"
+   }
+  },
+  {
+   "id": "trial-023",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 2,
+     "whole_group": false
+    },
+    {
+     "status": "killed",
+     "at": 12,
+     "whole_group": true
+    },
+    {
+     "status": "done",
+     "reason": "the state shows the goal",
+     "steps": [
+      [
+       "run",
+       "pilot",
+       "0.914691",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.0",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.093265",
+       "normal"
+      ],
+      [
+       "record",
+       "prediction"
+      ],
+      [
+       "run",
+       "comparison",
+       "0.7",
+       "normal"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "normal"
+      ],
+      [
+       "record",
+       "conclusion"
+      ]
+     ],
+     "trace": [
+      "picked up after an interruption: 4 steps were done, 2 calls were on their way",
+      "run comparison 0.7 normal: done (ok)",
+      "run comparison 1.0 fine: done (ok)",
+      "run comparison 1.0 normal: done (ok)",
+      "record conclusion: done (ok)"
+     ],
+     "records": {
+      "prediction": {
+       "direction": "down",
+       "high": 0.831428,
+       "low": 0.722911,
+       "ratio": 0.80866,
+       "why": "pilots up to 0.837 times, carried on to 0.7 times in three ways"
+      },
+      "conclusion": {
+       "ratio": 0.710672,
+       "ratio_fine": 0.710989,
+       "verdict": "rejected",
+       "why": "0.7107 is outside 0.7229 to 0.8314"
+      }
+     }
+    }
+   ],
+   "seconds": 3.9,
+   "question": "In swimmer, multiply the speed at the start by 0.7 and change nothing else. By what factor does the motion energy after 0.5 seconds change?",
+   "check": {
+    "id": "trial-023",
+    "evidence": "whole",
+    "interrupted_runs": 0,
+    "verdict": "rejected",
+    "ratio": 0.7106833764387117,
+    "ratio_fine": 0.7109948060957134,
+    "prediction": [
+     0.722911,
+     0.831428
+    ],
+    "same_values": 32,
+    "values": 32,
+    "reproduced": true,
+    "study_said": "rejected",
+    "agrees": true,
+    "ratio_on_fresh_starts": 0.7422444992968205,
+    "holds_on_fresh_starts": true,
+    "mujoco": "3.2.7"
+   }
+  },
+  {
+   "id": "trial-024",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 4,
+     "whole_group": true
+    },
+    {
+     "status": "ask",
+     "reason": "the pilots leave the change too open: they disagree by 0.753 on a log scale, and 0.693 is the most I accept",
+     "steps": [],
+     "trace": [],
+     "records": {}
+    }
+   ],
+   "seconds": 3.3,
+   "question": "In walker, multiply gravity by 3.0 and change nothing else. By what factor does the first peak of the motion energy change?",
+   "check": {
+    "id": "trial-024",
+    "evidence": "whole",
+    "interrupted_runs": 1,
+    "verdict": "no prediction"
+   }
+  },
+  {
+   "id": "trial-025",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 5,
+     "whole_group": false
+    },
+    {
+     "status": "killed",
+     "at": 12,
+     "whole_group": true
+    },
+    {
+     "status": "done",
+     "reason": "the state shows the goal",
+     "steps": [
+      [
+       "run",
+       "pilot",
+       "0.707107",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.0",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.189207",
+       "normal"
+      ],
+      [
+       "record",
+       "prediction"
+      ],
+      [
+       "run",
+       "comparison",
+       "0.5",
+       "normal"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "normal"
+      ],
+      [
+       "record",
+       "conclusion"
+      ]
+     ],
+     "trace": [
+      "picked up after an interruption: 4 steps were done, 2 calls were on their way",
+      "run comparison 0.5 normal: done (ok)",
+      "run comparison 1.0 fine: done (ok)",
+      "run comparison 1.0 normal: done (ok)",
+      "record conclusion: done (ok)"
+     ],
+     "records": {
+      "prediction": {
+       "direction": "open",
+       "high": 1.093993,
+       "low": 0.562643,
+       "ratio": 0.802204,
+       "why": "pilots up to 0.707 times, carried on to 0.5 times in three ways"
+      },
+      "conclusion": {
+       "ratio": 0.853632,
+       "ratio_fine": 0.856228,
+       "verdict": "supported",
+       "why": "0.8536 is inside 0.5626 to 1.094"
+      }
+     }
+    }
+   ],
+   "seconds": 4.3,
+   "question": "In manipulator, multiply gravity by 0.5 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?",
+   "check": {
+    "id": "trial-025",
+    "evidence": "whole",
+    "interrupted_runs": 0,
+    "verdict": "supported",
+    "ratio": 0.8536315027536355,
+    "ratio_fine": 0.8562276445083591,
+    "prediction": [
+     0.562643,
+     1.093993
+    ],
+    "same_values": 32,
+    "values": 32,
+    "reproduced": true,
+    "study_said": "supported",
+    "agrees": true,
+    "ratio_on_fresh_starts": 0.8696210097568003,
+    "holds_on_fresh_starts": true,
+    "mujoco": "3.2.7"
+   }
+  },
+  {
+   "id": "trial-026",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 5,
+     "whole_group": false
+    },
+    {
+     "status": "killed",
+     "at": 14,
+     "whole_group": true
+    },
+    {
+     "status": "done",
+     "reason": "the state shows the goal",
+     "steps": [
+      [
+       "run",
+       "pilot",
+       "0.707107",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.0",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.189207",
+       "normal"
+      ],
+      [
+       "record",
+       "prediction"
+      ],
+      [
+       "run",
+       "comparison",
+       "0.5",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "normal"
+      ],
+      [
+       "record",
+       "conclusion"
+      ]
+     ],
+     "trace": [
+      "picked up after an interruption: 5 steps were done, 2 calls were on their way",
+      "run comparison 1.0 fine: done (ok)",
+      "run comparison 1.0 normal: done (ok)",
+      "record conclusion: done (ok)"
+     ],
+     "records": {
+      "prediction": {
+       "direction": "same",
+       "high": 1.009195,
+       "low": 0.955403,
+       "ratio": 0.984017,
+       "why": "pilots up to 0.707 times, carried on to 0.5 times in three ways"
+      },
+      "conclusion": {
+       "ratio": 0.963456,
+       "ratio_fine": 0.963456,
+       "verdict": "supported",
+       "why": "0.9635 is inside 0.9554 to 1.009"
+      }
+     }
+    }
+   ],
+   "seconds": 3.5,
+   "question": "In inverted_double_pendulum, multiply the mass of every part by 0.5 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?",
+   "check": {
+    "id": "trial-026",
+    "evidence": "whole",
+    "interrupted_runs": 0,
+    "verdict": "supported",
+    "ratio": 0.9634555114179022,
+    "ratio_fine": 0.9634555114162681,
+    "prediction": [
+     0.955403,
+     1.009195
+    ],
+    "same_values": 32,
+    "values": 32,
+    "reproduced": true,
+    "study_said": "supported",
+    "agrees": true,
+    "ratio_on_fresh_starts": 0.9792208211586125,
+    "holds_on_fresh_starts": true,
+    "mujoco": "3.2.7"
+   }
+  },
+  {
+   "id": "trial-028",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 6,
+     "whole_group": true
+    },
+    {
+     "status": "ask",
+     "reason": "the pilots leave the change too open: they disagree by 1.02 on a log scale, and 0.693 is the most I accept",
+     "steps": [],
+     "trace": [],
+     "records": {}
+    }
+   ],
+   "seconds": 3.0,
+   "question": "In hopper, multiply the mass of every part by 0.5 and change nothing else. By what factor does the motion energy after 0.5 seconds change?",
+   "check": {
+    "id": "trial-028",
+    "evidence": "whole",
+    "interrupted_runs": 1,
+    "verdict": "no prediction"
+   }
+  },
+  {
+   "id": "trial-030",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 2,
+     "whole_group": false
+    },
+    {
+     "status": "killed",
+     "at": 11,
+     "whole_group": false
+    },
+    {
+     "status": "done",
+     "reason": "the state shows the goal",
+     "steps": [
+      [
+       "run",
+       "pilot",
+       "1.0",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.106682",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.224745",
+       "normal"
+      ],
+      [
+       "record",
+       "prediction"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "normal"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.5",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.5",
+       "normal"
+      ],
+      [
+       "record",
+       "conclusion"
+      ]
+     ],
+     "trace": [
+      "picked up after an interruption: 4 steps were done, 2 calls were on their way",
+      "run comparison 1.0 normal: done (ok)",
+      "run comparison 1.5 fine: done (ok)",
+      "run comparison 1.5 normal: done (ok)",
+      "record conclusion: done (ok)"
+     ],
+     "records": {
+      "prediction": {
+       "direction": "up",
+       "high": 1.578903,
+       "low": 1.293156,
+       "ratio": 1.421879,
+       "why": "pilots up to 1.22 times, carried on to 1.5 times in three ways"
+      },
+      "conclusion": {
+       "ratio": 1.446717,
+       "ratio_fine": 1.44248,
+       "verdict": "supported",
+       "why": "1.447 is inside 1.293 to 1.579"
+      }
+     }
+    }
+   ],
+   "seconds": 4.1,
+   "question": "In point, multiply the speed at the start by 1.5 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?",
+   "check": {
+    "id": "trial-030",
+    "evidence": "whole",
+    "interrupted_runs": 0,
+    "verdict": "supported",
+    "ratio": 1.4467166169798629,
+    "ratio_fine": 1.4424795639151005,
+    "prediction": [
+     1.293156,
+     1.578903
+    ],
+    "same_values": 32,
+    "values": 32,
+    "reproduced": true,
+    "study_said": "supported",
+    "agrees": true,
+    "ratio_on_fresh_starts": 1.432858591011762,
+    "holds_on_fresh_starts": true,
+    "mujoco": "3.2.7"
+   }
+  },
+  {
+   "id": "trial-031",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 4,
+     "whole_group": true
+    },
+    {
+     "status": "killed",
+     "at": 16,
+     "whole_group": false
+    },
+    {
+     "status": "done",
+     "reason": "the state shows the goal",
+     "steps": [
+      [
+       "run",
+       "pilot",
+       "0.632456",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "0.795271",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.0",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.257433",
+       "normal"
+      ],
+      [
+       "record",
+       "prediction"
+      ],
+      [
+       "run",
+       "comparison",
+       "0.4",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "0.4",
+       "normal"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "normal"
+      ],
+      [
+       "record",
+       "conclusion"
+      ]
+     ],
+     "trace": [
+      "picked up after an interruption: 7 steps were done, 1 calls were on their way",
+      "run comparison 1.0 normal: done (ok)",
+      "record conclusion: done (ok)"
+     ],
+     "records": {
+      "prediction": {
+       "direction": "up",
+       "high": 1.082774,
+       "low": 1.009183,
+       "ratio": 1.032097,
+       "why": "pilots up to 0.632 times, carried on to 0.4 times in three ways"
+      },
+      "conclusion": {
+       "ratio": 1.02991,
+       "ratio_fine": 1.02991,
+       "verdict": "supported",
+       "why": "1.03 is inside 1.009 to 1.083"
+      }
+     }
+    }
+   ],
+   "seconds": 5.1,
+   "question": "In acrobot, multiply the damping of every joint by 0.4 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?",
+   "check": {
+    "id": "trial-031",
+    "evidence": "whole",
+    "interrupted_runs": 1,
+    "verdict": "supported",
+    "ratio": 1.0299095579631086,
+    "ratio_fine": 1.0299095579630602,
+    "prediction": [
+     1.009183,
+     1.082774
+    ],
+    "same_values": 32,
+    "values": 32,
+    "reproduced": true,
+    "study_said": "supported",
+    "agrees": true,
+    "ratio_on_fresh_starts": 1.0234379858568456,
+    "holds_on_fresh_starts": true,
+    "mujoco": "3.2.7"
+   }
+  },
+  {
+   "id": "trial-032",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 2,
+     "whole_group": true
+    },
+    {
+     "status": "ask",
+     "reason": "the pilots leave the change too open: they disagree by 1.07 on a log scale, and 0.693 is the most I accept",
+     "steps": [],
+     "trace": [],
+     "records": {}
+    }
+   ],
+   "seconds": 3.3,
+   "question": "In cartpole, multiply gravity by 2.0 and change nothing else. By what factor does the motion energy after 0.5 seconds change?",
+   "check": {
+    "id": "trial-032",
+    "evidence": "whole",
+    "interrupted_runs": 1,
+    "verdict": "no prediction"
+   }
+  },
+  {
+   "id": "trial-034",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 4,
+     "whole_group": true
+    },
+    {
+     "status": "killed",
+     "at": 13,
+     "whole_group": false
+    },
+    {
+     "status": "done",
+     "reason": "the state shows the goal",
+     "steps": [
+      [
+       "run",
+       "pilot",
+       "0.759836",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.0",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.316074",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.732051",
+       "normal"
+      ],
+      [
+       "record",
+       "prediction"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "normal"
+      ],
+      [
+       "run",
+       "comparison",
+       "3.0",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "3.0",
+       "normal"
+      ],
+      [
+       "record",
+       "conclusion"
+      ]
+     ],
+     "trace": [
+      "picked up after an interruption: 5 steps were done, 1 calls were on their way",
+      "run comparison 1.0 normal: done (ok)",
+      "run comparison 3.0 fine: done (ok)",
+      "run comparison 3.0 normal: done (ok)",
+      "record conclusion: done (ok)"
+     ],
+     "records": {
+      "prediction": {
+       "direction": "open",
+       "high": 1.174926,
+       "low": 0.913465,
+       "ratio": 1.004986,
+       "why": "pilots up to 1.73 times, carried on to 3 times in three ways"
+      },
+      "conclusion": {
+       "ratio": 1.022398,
+       "ratio_fine": 1.022581,
+       "verdict": "supported",
+       "why": "1.022 is inside 0.9135 to 1.175"
+      }
+     }
+    }
+   ],
+   "seconds": 5.1,
+   "question": "In walker, multiply the mass of every part by 3.0 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?",
+   "check": {
+    "id": "trial-034",
+    "evidence": "whole",
+    "interrupted_runs": 1,
+    "verdict": "supported",
+    "ratio": 1.0223979549484496,
+    "ratio_fine": 1.0225808373231187,
+    "prediction": [
+     0.913465,
+     1.174926
+    ],
+    "same_values": 32,
+    "values": 32,
+    "reproduced": true,
+    "study_said": "supported",
+    "agrees": true,
+    "ratio_on_fresh_starts": 1.004533469648492,
+    "holds_on_fresh_starts": true,
+    "mujoco": "3.2.7"
+   }
+  },
+  {
+   "id": "trial-035",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 5,
+     "whole_group": false
+    },
+    {
+     "status": "killed",
+     "at": 10,
+     "whole_group": true
+    },
+    {
+     "status": "done",
+     "reason": "the state shows the goal",
+     "steps": [
+      [
+       "run",
+       "pilot",
+       "0.759836",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.316074",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.732051",
+       "normal"
+      ],
+      [
+       "record",
+       "prediction"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "normal"
+      ],
+      [
+       "run",
+       "comparison",
+       "3.0",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "3.0",
+       "normal"
+      ],
+      [
+       "record",
+       "conclusion"
+      ]
+     ],
+     "trace": [
+      "picked up after an interruption: 4 steps were done, 1 calls were on their way",
+      "run comparison 1.0 fine: done (ok)",
+      "run comparison 1.0 normal: done (ok)",
+      "run comparison 3.0 fine: done (ok)",
+      "run comparison 3.0 normal: done (ok)",
+      "record conclusion: done (ok)"
+     ],
+     "records": {
+      "prediction": {
+       "direction": "same",
+       "high": 1.020201,
+       "low": 0.980198,
+       "ratio": 1.0,
+       "why": "pilots up to 1.73 times, carried on to 3 times in three ways"
+      },
+      "conclusion": {
+       "ratio": 1.0,
+       "ratio_fine": 1.0,
+       "verdict": "supported",
+       "why": "1 is inside 0.9802 to 1.02"
+      }
+     }
+    }
+   ],
+   "seconds": 4.6,
+   "question": "In manipulator, multiply the stiffness of every spring by 3.0 and change nothing else. By what factor does the motion energy after 0.5 seconds change?",
+   "check": {
+    "id": "trial-035",
+    "evidence": "whole",
+    "interrupted_runs": 0,
+    "verdict": "supported",
+    "ratio": 0.9999999952521056,
+    "ratio_fine": 0.9999999985553242,
+    "prediction": [
+     0.980198,
+     1.020201
+    ],
+    "same_values": 32,
+    "values": 32,
+    "reproduced": true,
+    "study_said": "supported",
+    "agrees": true,
+    "ratio_on_fresh_starts": 1.0000000082675848,
+    "holds_on_fresh_starts": true,
+    "mujoco": "3.2.7"
+   }
+  },
+  {
+   "id": "trial-036",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 4,
+     "whole_group": true
+    },
+    {
+     "status": "killed",
+     "at": 10,
+     "whole_group": true
+    },
+    {
+     "status": "ask",
+     "reason": "the pilots leave the change too open: they disagree by 2.46 on a log scale, and 0.693 is the most I accept",
+     "steps": [],
+     "trace": [],
+     "records": {}
+    }
+   ],
+   "seconds": 3.1,
+   "question": "In inverted_double_pendulum, multiply gravity by 2.0 and change nothing else. By what factor does the motion energy after 0.5 seconds change?",
+   "check": {
+    "id": "trial-036",
+    "evidence": "whole",
+    "interrupted_runs": 1,
+    "verdict": "no prediction"
+   }
+  },
+  {
+   "id": "trial-038",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 3,
+     "whole_group": false
+    },
+    {
+     "status": "killed",
+     "at": 12,
+     "whole_group": false
+    },
+    {
+     "status": "done",
+     "reason": "the state shows the goal",
+     "steps": [
+      [
+       "run",
+       "pilot",
+       "0.914691",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.0",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.093265",
+       "normal"
+      ],
+      [
+       "record",
+       "prediction"
+      ],
+      [
+       "run",
+       "comparison",
+       "0.7",
+       "normal"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "normal"
+      ],
+      [
+       "record",
+       "conclusion"
+      ]
+     ],
+     "trace": [
+      "picked up after an interruption: 4 steps were done, 2 calls were on their way",
+      "run comparison 0.7 normal: done (ok)",
+      "run comparison 1.0 fine: done (ok)",
+      "run comparison 1.0 normal: done (ok)",
+      "record conclusion: done (ok)"
+     ],
+     "records": {
+      "prediction": {
+       "direction": "open",
+       "high": 1.059306,
+       "low": 0.969716,
+       "ratio": 1.021737,
+       "why": "pilots up to 0.837 times, carried on to 0.7 times in three ways"
+      },
+      "conclusion": {
+       "ratio": 1.0,
+       "ratio_fine": 1.0,
+       "verdict": "supported",
+       "why": "1 is inside 0.9697 to 1.059"
+      }
+     }
+    }
+   ],
+   "seconds": 3.7,
+   "question": "In hopper, multiply the damping of every joint by 0.7 and change nothing else. By what factor does the first peak of the motion energy change?",
+   "check": {
+    "id": "trial-038",
+    "evidence": "whole",
+    "interrupted_runs": 0,
+    "verdict": "supported",
+    "ratio": 1.0000000682491064,
+    "ratio_fine": 1.0000000146682153,
+    "prediction": [
+     0.969716,
+     1.059306
+    ],
+    "same_values": 16,
+    "values": 32,
+    "reproduced": false,
+    "study_said": "supported",
+    "agrees": true,
+    "ratio_on_fresh_starts": 0.9999999911008897,
+    "holds_on_fresh_starts": true,
+    "mujoco": "3.2.7"
+   }
+  },
+  {
+   "id": "trial-040",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 3,
+     "whole_group": true
+    },
+    {
+     "status": "killed",
+     "at": 12,
+     "whole_group": false
+    },
+    {
+     "status": "done",
+     "reason": "the state shows the goal",
+     "steps": [
+      [
+       "run",
+       "pilot",
+       "1.0",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.106682",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.224745",
+       "normal"
+      ],
+      [
+       "record",
+       "prediction"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "normal"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.5",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.5",
+       "normal"
+      ],
+      [
+       "record",
+       "conclusion"
+      ]
+     ],
+     "trace": [
+      "picked up after an interruption: 4 steps were done, 2 calls were on their way",
+      "run comparison 1.0 normal: done (ok)",
+      "run comparison 1.5 fine: done (ok)",
+      "run comparison 1.5 normal: done (ok)",
+      "record conclusion: done (ok)"
+     ],
+     "records": {
+      "prediction": {
+       "direction": "up",
+       "high": 1.530302,
+       "low": 1.470297,
+       "ratio": 1.5,
+       "why": "pilots up to 1.22 times, carried on to 1.5 times in three ways"
+      },
+      "conclusion": {
+       "ratio": 1.5,
+       "ratio_fine": 1.5,
+       "verdict": "supported",
+       "why": "1.5 is inside 1.47 to 1.53"
+      }
+     }
+    }
+   ],
+   "seconds": 3.9,
+   "question": "In point, multiply the mass of every part by 1.5 and change nothing else. By what factor does the motion energy after 0.5 seconds change?",
+   "check": {
+    "id": "trial-040",
+    "evidence": "whole",
+    "interrupted_runs": 0,
+    "verdict": "supported",
+    "ratio": 1.5000000000000002,
+    "ratio_fine": 1.5000000000000002,
+    "prediction": [
+     1.470297,
+     1.530302
+    ],
+    "same_values": 32,
+    "values": 32,
+    "reproduced": true,
+    "study_said": "supported",
+    "agrees": true,
+    "ratio_on_fresh_starts": 1.5000000000000002,
+    "holds_on_fresh_starts": true,
+    "mujoco": "3.2.7"
+   }
+  },
+  {
+   "id": "trial-041",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 5,
+     "whole_group": false
+    },
+    {
+     "status": "killed",
+     "at": 16,
+     "whole_group": true
+    },
+    {
+     "status": "done",
+     "reason": "the state shows the goal",
+     "steps": [
+      [
+       "run",
+       "pilot",
+       "0.632456",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.0",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.257433",
+       "normal"
+      ],
+      [
+       "record",
+       "prediction"
+      ],
+      [
+       "run",
+       "comparison",
+       "0.4",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "0.4",
+       "normal"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "normal"
+      ],
+      [
+       "record",
+       "conclusion"
+      ]
+     ],
+     "trace": [
+      "picked up after an interruption: 6 steps were done, 2 calls were on their way",
+      "run comparison 1.0 normal: done (ok)",
+      "record conclusion: done (ok)"
+     ],
+     "records": {
+      "prediction": {
+       "direction": "same",
+       "high": 1.046842,
+       "low": 0.983807,
+       "ratio": 1.016876,
+       "why": "pilots up to 0.632 times, carried on to 0.4 times in three ways"
+      },
+      "conclusion": {
+       "ratio": 1.018386,
+       "ratio_fine": 1.018386,
+       "verdict": "supported",
+       "why": "1.018 is inside 0.9838 to 1.047"
+      }
+     }
+    }
+   ],
+   "seconds": 4.3,
+   "question": "In acrobot, multiply the damping of every joint by 0.4 and change nothing else. By what factor does the motion energy after 0.5 seconds change?",
+   "check": {
+    "id": "trial-041",
+    "evidence": "whole",
+    "interrupted_runs": 0,
+    "verdict": "supported",
+    "ratio": 1.018386006055208,
+    "ratio_fine": 1.0183860060549859,
+    "prediction": [
+     0.983807,
+     1.046842
+    ],
+    "same_values": 32,
+    "values": 32,
+    "reproduced": true,
+    "study_said": "supported",
+    "agrees": true,
+    "ratio_on_fresh_starts": 1.0223865747702094,
+    "holds_on_fresh_starts": true,
+    "mujoco": "3.2.7"
+   }
+  },
+  {
+   "id": "trial-042",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 6,
+     "whole_group": true
+    },
+    {
+     "status": "killed",
+     "at": 17,
+     "whole_group": false
+    },
+    {
+     "status": "done",
+     "reason": "the state shows the goal",
+     "steps": [
+      [
+       "run",
+       "pilot",
+       "0.707107",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "0.840896",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.0",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.189207",
+       "normal"
+      ],
+      [
+       "record",
+       "prediction"
+      ],
+      [
+       "run",
+       "comparison",
+       "0.5",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "0.5",
+       "normal"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "normal"
+      ],
+      [
+       "record",
+       "conclusion"
+      ]
+     ],
+     "trace": [
+      "picked up after an interruption: 7 steps were done, 1 calls were on their way",
+      "run comparison 1.0 normal: done (ok)",
+      "record conclusion: done (ok)"
+     ],
+     "records": {
+      "prediction": {
+       "direction": "same",
+       "high": 1.02021,
+       "low": 0.980202,
+       "ratio": 1.000004,
+       "why": "pilots up to 0.707 times, carried on to 0.5 times in three ways"
+      },
+      "conclusion": {
+       "ratio": 1.000005,
+       "ratio_fine": 1.000005,
+       "verdict": "supported",
+       "why": "1 is inside 0.9802 to 1.02"
+      }
+     }
+    }
+   ],
+   "seconds": 5.1,
+   "question": "In cartpole, multiply the damping of every joint by 0.5 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?",
+   "check": {
+    "id": "trial-042",
+    "evidence": "whole",
+    "interrupted_runs": 1,
+    "verdict": "supported",
+    "ratio": 1.000004710105546,
+    "ratio_fine": 1.000004710105546,
+    "prediction": [
+     0.980202,
+     1.02021
+    ],
+    "same_values": 32,
+    "values": 32,
+    "reproduced": true,
+    "study_said": "supported",
+    "agrees": true,
+    "ratio_on_fresh_starts": 1.0000069610956355,
+    "holds_on_fresh_starts": true,
+    "mujoco": "3.2.7"
+   }
+  },
+  {
+   "id": "trial-044",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 8,
+     "whole_group": true
+    },
+    {
+     "status": "ask",
+     "reason": "the pilots leave the change too open: they disagree by 0.738 on a log scale, and 0.693 is the most I accept",
+     "steps": [],
+     "trace": [],
+     "records": {}
+    }
+   ],
+   "seconds": 3.3,
+   "question": "In walker, multiply gravity by 1.5 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?",
+   "check": {
+    "id": "trial-044",
+    "evidence": "whole",
+    "interrupted_runs": 1,
+    "verdict": "no prediction"
+   }
+  },
+  {
+   "id": "trial-045",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 5,
+     "whole_group": false
+    },
+    {
+     "status": "ask",
+     "reason": "the pilots leave the change too open: they disagree by 0.974 on a log scale, and 0.693 is the most I accept",
+     "steps": [],
+     "trace": [],
+     "records": {}
+    }
+   ],
+   "seconds": 2.0,
+   "question": "In manipulator, multiply gravity by 0.7 and change nothing else. By what factor does the motion energy after 0.5 seconds change?",
+   "check": {
+    "id": "trial-045",
+    "evidence": "whole",
+    "interrupted_runs": 0,
+    "verdict": "no prediction"
+   }
+  },
+  {
+   "id": "trial-046",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 8,
+     "whole_group": false
+    },
+    {
+     "status": "killed",
+     "at": 18,
+     "whole_group": false
+    },
+    {
+     "status": "done",
+     "reason": "the state shows the goal",
+     "steps": [
+      [
+       "run",
+       "pilot",
+       "0.83666",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "0.914691",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.0",
+       "normal"
+      ],
+      [
+       "record",
+       "prediction"
+      ],
+      [
+       "run",
+       "comparison",
+       "0.7",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "0.7",
+       "normal"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "fine"
+      ],
+      [
+       "record",
+       "conclusion"
+      ]
+     ],
+     "trace": [
+      "picked up after an interruption: 7 steps were done, 2 calls were on their way",
+      "record conclusion: done (ok)"
+     ],
+     "records": {
+      "prediction": {
+       "direction": "same",
+       "high": 1.049969,
+       "low": 0.987188,
+       "ratio": 1.011043,
+       "why": "pilots up to 0.837 times, carried on to 0.7 times in three ways"
+      },
+      "conclusion": {
+       "ratio": 1.004647,
+       "ratio_fine": 1.004647,
+       "verdict": "supported",
+       "why": "1.005 is inside 0.9872 to 1.05"
+      }
+     }
+    }
+   ],
+   "seconds": 3.9,
+   "question": "In inverted_double_pendulum, multiply the damping of every joint by 0.7 and change nothing else. By what factor does the motion energy after 0.5 seconds change?",
+   "check": {
+    "id": "trial-046",
+    "evidence": "whole",
+    "interrupted_runs": 0,
+    "verdict": "supported",
+    "ratio": 1.0046469775230196,
+    "ratio_fine": 1.0046469775224185,
+    "prediction": [
+     0.987188,
+     1.049969
+    ],
+    "same_values": 32,
+    "values": 32,
+    "reproduced": true,
+    "study_said": "supported",
+    "agrees": true,
+    "ratio_on_fresh_starts": 1.0077789942988362,
+    "holds_on_fresh_starts": true,
+    "mujoco": "3.2.7"
+   }
+  },
+  {
+   "id": "trial-047",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 2,
+     "whole_group": true
+    },
+    {
+     "status": "killed",
+     "at": 18,
+     "whole_group": false
+    },
+    {
+     "status": "done",
+     "reason": "the state shows the goal",
+     "steps": [
+      [
+       "run",
+       "pilot",
+       "0.83666",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "0.914691",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.0",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.093265",
+       "normal"
+      ],
+      [
+       "record",
+       "prediction"
+      ],
+      [
+       "run",
+       "comparison",
+       "0.7",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "0.7",
+       "normal"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "fine"
+      ],
+      [
+       "record",
+       "conclusion"
+      ]
+     ],
+     "trace": [
+      "picked up after an interruption: 8 steps were done, 1 calls were on their way",
+      "record conclusion: done (ok)"
+     ],
+     "records": {
+      "prediction": {
+       "direction": "down",
+       "high": 0.819502,
+       "low": 0.69985,
+       "ratio": 0.720715,
+       "why": "pilots up to 0.837 times, carried on to 0.7 times in three ways"
+      },
+      "conclusion": {
+       "ratio": 0.717007,
+       "ratio_fine": 0.717007,
+       "verdict": "supported",
+       "why": "0.717 is inside 0.6998 to 0.8195"
+      }
+     }
+    }
+   ],
+   "seconds": 4.9,
+   "question": "In reacher, multiply the speed at the start by 0.7 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?",
+   "check": {
+    "id": "trial-047",
+    "evidence": "whole",
+    "interrupted_runs": 1,
+    "verdict": "supported",
+    "ratio": 0.7170073663296402,
+    "ratio_fine": 0.7170073663296377,
+    "prediction": [
+     0.69985,
+     0.819502
+    ],
+    "same_values": 32,
+    "values": 32,
+    "reproduced": true,
+    "study_said": "supported",
+    "agrees": true,
+    "ratio_on_fresh_starts": 0.7142458947448571,
+    "holds_on_fresh_starts": true,
+    "mujoco": "3.2.7"
+   }
+  },
+  {
+   "id": "trial-048",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 2,
+     "whole_group": true
+    },
+    {
+     "status": "killed",
+     "at": 10,
+     "whole_group": false
+    },
+    {
+     "status": "ask",
+     "reason": "the pilots leave the change too open: they disagree by 2.12 on a log scale, and 0.693 is the most I accept",
+     "steps": [],
+     "trace": [],
+     "records": {}
+    }
+   ],
+   "seconds": 2.9,
+   "question": "In hopper, multiply gravity by 0.5 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?",
+   "check": {
+    "id": "trial-048",
+    "evidence": "whole",
+    "interrupted_runs": 1,
+    "verdict": "no prediction"
+   }
+  },
+  {
+   "id": "trial-049",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 8,
+     "whole_group": true
+    },
+    {
+     "status": "killed",
+     "at": 14,
+     "whole_group": false
+    },
+    {
+     "status": "done",
+     "reason": "the state shows the goal",
+     "steps": [
+      [
+       "run",
+       "pilot",
+       "0.840896",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.0",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.189207",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.414214",
+       "normal"
+      ],
+      [
+       "record",
+       "prediction"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "2.0",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "2.0",
+       "normal"
+      ],
+      [
+       "record",
+       "conclusion"
+      ]
+     ],
+     "trace": [
+      "picked up after an interruption: 6 steps were done, 1 calls were on their way",
+      "run comparison 2.0 fine: done (ok)",
+      "run comparison 2.0 normal: done (ok)",
+      "record conclusion: done (ok)"
+     ],
+     "records": {
+      "prediction": {
+       "direction": "up",
+       "high": 2.054018,
+       "low": 1.056315,
+       "ratio": 1.923402,
+       "why": "pilots up to 1.41 times, carried on to 2 times in three ways"
+      },
+      "conclusion": {
+       "ratio": 1.641539,
+       "ratio_fine": 1.640923,
+       "verdict": "supported",
+       "why": "1.642 is inside 1.056 to 2.054"
+      }
+     }
+    }
+   ],
+   "seconds": 4.5,
+   "question": "In pusher_v5, multiply the speed at the start by 2.0 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?",
+   "check": {
+    "id": "trial-049",
+    "evidence": "whole",
+    "interrupted_runs": 1,
+    "verdict": "supported",
+    "ratio": 1.6415392245514737,
+    "ratio_fine": 1.6409226382057653,
+    "prediction": [
+     1.056315,
+     2.054018
+    ],
+    "same_values": 32,
+    "values": 32,
+    "reproduced": true,
+    "study_said": "supported",
+    "agrees": true,
+    "ratio_on_fresh_starts": 1.8018339170430084,
+    "holds_on_fresh_starts": true,
+    "mujoco": "3.2.7"
+   }
+  },
+  {
+   "id": "trial-051",
+   "sessions": [
+    {
+     "status": "killed",
+     "at": 5,
+     "whole_group": false
+    },
+    {
+     "status": "killed",
+     "at": 15,
+     "whole_group": true
+    },
+    {
+     "status": "done",
+     "reason": "the state shows the goal",
+     "steps": [
+      [
+       "run",
+       "pilot",
+       "0.903602",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.106682",
+       "normal"
+      ],
+      [
+       "run",
+       "pilot",
+       "1.224745",
+       "normal"
+      ],
+      [
+       "record",
+       "prediction"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.0",
+       "normal"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.5",
+       "fine"
+      ],
+      [
+       "run",
+       "comparison",
+       "1.5",
+       "normal"
+      ],
+      [
+       "record",
+       "conclusion"
+      ]
+     ],
+     "trace": [
+      "picked up after an interruption: 6 steps were done, 2 calls were on their way",
+      "run comparison 1.5 fine: done (ok)",
+      "run comparison 1.5 normal: done (ok)",
+      "record conclusion: done (ok)"
+     ],
+     "records": {
+      "prediction": {
+       "direction": "same",
+       "high": 1.040024,
+       "low": 0.980745,
+       "ratio": 1.012471,
+       "why": "pilots up to 1.22 times, carried on to 1.5 times in three ways"
+      },
+      "conclusion": {
+       "ratio": 1.003804,
+       "ratio_fine": 1.003804,
+       "verdict": "supported",
+       "why": "1.004 is inside 0.9807 to 1.04"
+      }
+     }
+    }
+   ],
+   "seconds": 4.5,
+   "question": "In acrobot, multiply the mass of every part by 1.5 and change nothing else. By what factor does the distance the centre of mass moves in 0.5 seconds change?",
+   "check": {
+    "id": "trial-051",
+    "evidence": "whole",
+    "interrupted_runs": 1,
+    "verdict": "supported",
+    "ratio": 1.003804433776316,
+    "ratio_fine": 1.0038044337764078,
+    "prediction": [
+     0.980745,
+     1.040024
+    ],
+    "same_values": 32,
+    "values": 32,
+    "reproduced": true,
+    "study_said": "supported",
+    "agrees": true,
+    "ratio_on_fresh_starts": 1.001731327814693,
+    "holds_on_fresh_starts": true,
+    "mujoco": "3.2.7"
+   }
+  }
+ ]
+}

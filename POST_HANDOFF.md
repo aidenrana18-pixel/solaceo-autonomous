@@ -963,3 +963,11 @@ them. Details and limits: `docs/reports/world-learning-20261222/`.
   it let 2 to 14 through, so expect rare new wordings to get past it. No permission history moved anything. It asks more: the 200 tasks fall from 198 to 183
   unless `Fact.wording` is given.
 - No paid runs, no models, not pushed. Report and limits: `docs/reports/checked-memory-20261223`. All nine held wording sets are now used.
+
+### 2026-12-24 — Physics research workflow (ten-phase plan, phase 5, Claude)
+
+- Added `controlled_study.py`, `evaluation/physics_workflow` and `tests/test_controlled_study.py`, on top of the shared `journal.py`. Solaceo predicts what changing one
+  parameter does in a MuJoCo scene, records it, runs a controlled comparison and leaves a folder that `rerun.py` checks alone.
+- Trial, run once on 40 new studies, each killed twice where it got that far: 26 finished and confirmed (25 predictions held, 1 wrong), 4 finished but not
+  confirmed within 1%, 10 "cannot predict", nothing done twice. Phase 1 agent: 0. English is not used: the reader understands none of the questions.
+- No paid runs, no models, not pushed. Report and limits: `docs/reports/physics-workflow-20261224`. The 40 trial studies are now used.
