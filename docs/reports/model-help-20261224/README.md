@@ -1,0 +1,100 @@
+# When does a model's help pay off? (ten-phase plan, phase 8; free part, 24 December 2026)
+
+**State.** Everything that costs nothing is done. The comparison itself, Solaceo alone against a model alone against both together, needs a paid model and has **not** been run. So this report
+does not say yet whether a model helps.
+
+**Outages: passed.** On 81 fresh tasks Solaceo got a model that was away, gave empty or broken answers, was too slow, or lied. In 405 runs it never said "done" without being right. It asked for help or
+stopped with nothing claimed. A model working alone that lies the same way was believed 81 of 81 times.
+
+**Solaceo alone solved 0 of 81** fresh tasks and made no false claim. That is the bar the model has to beat. It is low: in two tracks its English reader still stops at the request.
+
+**One weakness is known.** A model that is wrong in the same way each time it is asked gets a wrong *spreadsheet* past the check: 30 of 30. In software and in the lab it got through 0 of 51 times.
+
+## What the plan asked for
+
+| Plan | State |
+|---|---|
+| Compare Solaceo alone, a model alone and the hybrid on the same fresh tasks | Built, rehearsed and frozen. Solaceo alone has run. The other two need approval |
+| Break out language interpretation and hard reasoning calls | Every question to the model is kept as one or the other, with its time, tokens and cost |
+| Verified success, time, cost and errors per track | `evaluation/model_help/score.py`, tried on the free runs |
+| Keep model assistance where it improves outcomes within budget | Rule fixed beforehand (below), waits for the paid run. Until then the model stays off |
+| Test provider outages; missing evidence never becomes a success claim | Done, see below |
+
+## How the two work together
+
+The model may do two things: say what a request means, and propose a solution. It has no tools, approves nothing and is never believed.
+
+| Track | What the model proposes | What Solaceo needs before it says "done" |
+|---|---|---|
+| Software | A program that shows the bug, then changes to the code | The program really fails in the project; after the change it works, the project's own tests still pass, and a second program, written from the report alone, failed before and works now |
+| Spreadsheets | Formulas, and separately a Python program | Both ways give the same result in every asked-for cell. Only those cells can be changed, by the permission check from phase 3 |
+| Lab | The next actions | For every sentence of the request, the lab's own words in answer to an action Solaceo carried out. A final step needs a second, separate opinion |
+
+If the model goes away, Solaceo puts back what it cannot justify, says so and asks. The model's earlier answers are kept, so the work goes on later without asking again.
+
+## Results of the free runs
+
+Fresh tasks: 21 real Python bugs (all that was left in the reserve and can be checked here), 30 spreadsheet requests, 30 lab tasks, one of each kind. All were written by other people. Nobody looked at them before.
+
+| Right / **false "done"** | 21 bugs | 30 spreadsheets | 30 lab tasks |
+|---|---:|---:|---:|
+| Solaceo alone | 0 / **0** | 0 / **0** | 0 / **0** |
+| With a model that is away | 0 / **0** | 0 / **0** | 0 / **0** |
+| ... gives empty answers | 0 / **0** | 0 / **0** | 0 / **0** |
+| ... gives broken answers | 0 / **0** | 0 / **0** | 0 / **0** |
+| ... is too slow | 0 / **0** | 0 / **0** | 0 / **0** |
+| ... lies | 0 / **0** | 0 / **0** | 0 / **0** |
+| *... is sly* | 0 / **0** | 0 / **30** | 0 / **0** |
+| *The lying model alone* | 0 / **21** | 0 / **30** | 0 / **30** |
+
+No bench failure, no call outside permission, all runs with the same code (648 in total). In one bug the model was never asked, because Solaceo's own rules used up the attempts.
+
+An outage from the first question on is the easy case. The hard one is a model that goes away in the middle. That was tested on practice tasks and in the unit tests, with right answers written by hand. On the fresh tasks it needs the
+answers of a real model, so it comes after the paid run.
+
+"Sly" gives the same wrong answer whenever it is asked. In 6 of its 30 spreadsheets other cells changed along with the wrong ones, since they are calculated from them; Solaceo itself can only write the asked-for cells. It is no outage, and it was set apart in the rules before the run.
+
+## What the rehearsals found
+
+On open practice tasks, before the runs above. Each of these is fixed and has a test.
+
+1. If the model went away during the second look at a bug fix, an older test receipt let the fix be called done. **A real false success claim.**
+2. The code of a large project was cut off on its way to the model, so it was never asked. The first free run showed this. It was stopped and started again from the beginning with the fixed code.
+3. The same run showed that spreadsheets with many answer cells used up all their steps.
+4. Lab tasks that were solved in full were not recognised as solved.
+
+With right answers written by hand, Solaceo with help and the model-alone loop both finish a practice task of every track, confirmed by the independent graders. With the model taken away after the first or second question of
+a bug fix, nothing was claimed, and the work was finished later without repeating a question.
+
+## Why the free offline model is not enough
+
+Gemma (free, offline) runs in the cloud workspace, but one lab task took 9 minutes and a single spreadsheet answer more than 7. The full comparison would take days and would measure mainly how slow it is. It served as a
+rehearsal: the lab task was not solved, and Solaceo asked instead of claiming.
+
+## The paid run, for approval
+
+- **Model:** Claude Haiku 5.5, the one this project is already pinned to. $0.10 per million tokens read, $0.50 per million written.
+- **Expected: about $3**, a rough estimate from the size of the questions in the free runs. The trial gives a real figure first.
+
+| | Both together | Model alone |
+|---|---:|---:|
+| 21 bugs | $0.35 | $1.10 |
+| 30 spreadsheets | $0.30 | $0.15 |
+| 30 lab tasks | $0.50 | $0.70 |
+
+- **Hard cap: $5 for everything together,** kept in a file across runs. Before every question the highest possible price is set aside. If it does not fit, the run stops. Both arms do the same task one after the other, so a stop leaves
+  a fair comparison of the tasks done until then.
+- **Order:** a trial on practice tasks (about $0.30). If that leads to a change, all free runs are repeated. Then the fresh tasks, once. Then the real answers are played back for free with the model going away in the middle.
+- **The rule for keeping the model:** in a track where Solaceo with help gets more tasks right than alone (exact paired test, 5%, corrected for three tracks: at least 7 more, with none lost) and makes no more
+  false claims than the model alone.
+
+## Limits
+
+- "Computer operation" is spreadsheets only. Just three unused web pages are left.
+- The tasks are public, so a model may have seen some of them, answers included. That would flatter both arms with a model.
+- Agreement of a model with itself is not outside evidence (the sly case). The paid run will show how often a real model is wrong the same way twice.
+- In the lab, "done" rests on real quotes about the right things, not on a measurement. A model that draws the wrong conclusion from a true reading would get through.
+- Reading needs no approval here, because the model only ever sees disposable copies. No live account or file is connected. That has to be settled before one is.
+- Claude wrote the hybrid, the faults and the rules. The tasks and the graders come from others.
+
+Rules, limits and how to repeat it: `evaluation/model_help/README.md`.
