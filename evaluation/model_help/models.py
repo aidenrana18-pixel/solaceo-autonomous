@@ -32,27 +32,41 @@ class Local:
 
 
 class Claude:
-    """The paid model, through the project's own provider, which reserves the highest possible cost before each call."""
+    """The paid model, through the project's own provider, which reserves the highest possible cost before each call.
+
+    ``ledger`` keeps what was spent, so that the cap holds for all runs that share it. When the cap is reached or the key is refused, the whole run stops: a task that could not
+    be paid for is no failed task."""
 
     paid = True
 
-    def __init__(self, key: str, cap_usd: float) -> None:
+    def __init__(self, key: str, cap_usd: float, ledger: Path) -> None:
         from solaceo_autonomous.planner_provider import (
             CHEAPEST_CLAUDE_MODEL,
             ClaudeCodingProvider,
             PlannerError,
         )
         self.name, self.error = CHEAPEST_CLAUDE_MODEL, PlannerError
-        self.provider = ClaudeCodingProvider(key, self.name, run_budget_usd=Decimal(str(cap_usd)))
+        self.provider, self.ledger = ClaudeCodingProvider(key, self.name, run_budget_usd=Decimal(str(cap_usd))), ledger
+        self.provider.spent_usd = sum(map(Decimal, ledger.read_text().split()), Decimal(0)) if ledger.exists() else Decimal(0)
 
     def ask(self, prompt: str, schema: dict[str, Any], max_tokens: int, seconds: float) -> dict[str, Any]:
-        p = self.provider
-        p.timeout_seconds = max(10, min(300, int(seconds)))
+        p, end, said = self.provider, time.monotonic() + seconds, {"error": "no time left"}
         before = (p.input_tokens, p.output_tokens, p.spent_usd)
-        try:  # what the model thinks to itself counts as output too, so there is room for it
-            said = {"text": p.complete_json_text(prompt, schema, max_tokens=max_tokens + THINKING)}
-        except self.error as exc:
-            said = {"error": str(exc)}
+        for wait in (5, 15, 40, 0):
+            p.timeout_seconds = max(10, min(300, int(end - time.monotonic())))
+            spent = p.spent_usd
+            try:  # what the model thinks to itself counts as output too, so there is room for it
+                said = {"text": p.complete_json_text(prompt, schema, max_tokens=max_tokens + THINKING)}
+            except self.error as exc:
+                said = {"error": str(exc)}
+            if p.spent_usd != spent:
+                with self.ledger.open("a") as file:
+                    file.write(f"{p.spent_usd - spent}\n")
+            if re.search(r"run limit|HTTP 40[0134]", said.get("error", "")):
+                raise SystemExit(f"stopped: {said['error']} Spent so far: ${p.spent_usd}")
+            if not re.search(r"HTTP (429|5\d\d)", said.get("error", "")) or time.monotonic() + wait + 10 > end:
+                break
+            time.sleep(wait)
         return {**said, "in": p.input_tokens - before[0], "out": p.output_tokens - before[1], "usd": float(p.spent_usd - before[2])}
 
 

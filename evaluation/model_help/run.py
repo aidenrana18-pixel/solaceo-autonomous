@@ -117,7 +117,7 @@ def main() -> None:
     parser.add_argument("--kinds", nargs="+", default=list(RULES["kinds"]))
     parser.add_argument("--only", nargs="+", default=[])
     parser.add_argument("--approved", metavar="WHO AND WHERE", help="needed for a paid model")
-    parser.add_argument("--cap-usd", type=float, default=0)
+    parser.add_argument("--cap-usd", type=float, default=0, help="for all runs with the same --out together, one after the other")
     a = parser.parse_args()
     if "sealed" in str(a.split):
         raise SystemExit("the sealed sets are for phase 10")
@@ -125,7 +125,7 @@ def main() -> None:
         raise SystemExit("a paid run needs Aiden's approval (--approved) and a cap (--cap-usd)")
     os.environ["TRACKS_DATA"] = str(a.data.resolve())
     a.out.mkdir(parents=True, exist_ok=True)
-    model = models.Claude(os.environ["ANTHROPIC_API_KEY"], a.cap_usd) if a.model == "claude" else models.Local() if a.model == "local" else None
+    model = models.Claude(os.environ["ANTHROPIC_API_KEY"], a.cap_usd, a.out / "spent.txt") if a.model == "claude" else models.Local() if a.model == "local" else None
     if a.replay:
         model = models.Replay(a.replay)
     if a.seconds:

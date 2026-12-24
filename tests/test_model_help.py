@@ -200,3 +200,35 @@ def test_replay_goes_away_in_the_middle(tmp_path):
     faulty = models.Faulty(models.Replay(record), "away-after-1")
     assert faulty.ask("a", {}, 1, 1)["text"] == "1" and "error" in faulty.ask("b", {}, 1, 1)
     assert "error" in models.Replay(record).ask("c", {}, 1, 1)
+
+
+def test_the_cap_holds_over_several_runs_and_stops_the_run(tmp_path, monkeypatch):
+    sys.path.insert(0, str(Path(__file__).parents[1] / "evaluation/model_help"))
+    import models
+    from solaceo_autonomous import planner_provider
+    sent = []
+
+    class Answer:
+        status = 200
+
+        def __enter__(self): return self
+        def __exit__(self, *_): return None
+        def read(self, _): return json.dumps({"usage": {"input_tokens": 50_000, "output_tokens": 0}, "content": [{"type": "text", "text": "{}"}]}).encode()
+
+    def reply(request, timeout):
+        sent.append(request)
+        if len(sent) == 1:
+            raise planner_provider.urllib.error.HTTPError("", 529, "", None, None)
+        return Answer()
+
+    monkeypatch.setattr(planner_provider.urllib.request, "urlopen", reply)
+    monkeypatch.setattr(models.time, "sleep", lambda _: None)
+    first = models.Claude("k" * 30, 0.02, tmp_path / "spent.txt")
+    assert first.ask("a", form(), 1000, 100) == {"text": "{}", "in": 50_000, "out": 0, "usd": 0.005}
+    assert len(sent) == 2
+    again = models.Claude("k" * 30, 0.02, tmp_path / "spent.txt")
+    again.ask("a", form(), 1000, 100)
+    with pytest.raises(SystemExit, match="run limit"):
+        for _ in range(5):
+            again.ask("a", form(), 1000, 100)
+    assert float(again.provider.spent_usd) <= 0.02
