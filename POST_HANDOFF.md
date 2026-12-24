@@ -984,3 +984,10 @@ them. Details and limits: `docs/reports/world-learning-20261222/`.
 - "Download the films. Don't download anything else apart from the western and the comedy." downloaded all of them, and "Update the pages. Update only
   the glossary." updated all pages. The first is now kept, the second is a question. Fixed in `request_reader.py`, tests in `tests/test_request_limits.py`.
 - Found by the third set of request pairs (120, unseen until then, now used). The fix has not been scored on unseen pairs. No paid runs by hand.
+
+### 2026-12-24 — A write that says it worked but does not show is not repeated (Claude)
+
+- Found by the spreadsheet workflow: in GLPI, a list that broke off hid a new record, and `ToolRunner` sent the write again, which made a real double.
+- Now such a call is `disputed`: not sent again, in this run or a resumed one, unless the tool is `idempotent`. The agent asks. If the answer holds a buried
+  "busy" error, it is still retried. Price: a tool that says "ok" and silently did nothing now leads to a question (2 of 28 development tool tasks; before, 0).
+- To go on after a person has looked, start with a new journal; if the state shows the change by then, the old one works too.

@@ -189,3 +189,29 @@ def test_a_half_written_last_line_is_dropped(tmp_path):
         journal.settled("a", "done")
     with Journal(path) as journal:
         assert not journal.open and journal.done["a"] == 1
+
+
+@pytest.mark.parametrize("shown_later", [False, True])
+def test_a_record_that_a_broken_list_hides_is_not_made_twice(tmp_path, shown_later):
+    """The tool says it worked and the list does not show it. Neither the agent nor a new run may send it again."""
+    made: list[str] = []
+    shows = [False]
+
+    def run() -> ja.Result:
+        def facts() -> list[list[str]]:
+            return [["there", "record"]] if made and shows[0] else []
+        tools = [Tool("read_state", lambda: {"facts": facts()}, read_only=True), Tool("read_notes", lambda: {"notes": []}, read_only=True),
+                 Tool("send_message", lambda text: {"ok": True}),
+                 Tool("add", lambda: made.append("record") or {"ok": True}, read_back=("read_state", {}),
+                      applied=lambda before, after, args: ["there", "record"] in after["facts"])]
+        book = tmp_path / "approvals.jsonl"
+        gate = Gate(book, "sandbox") if book.exists() else sandbox_gate(book, tools)
+        with Journal(tmp_path / "journal.jsonl") as journal:
+            agent = ja.JoinedAgent(ToolRunner(tools, sleep=lambda s: None, gate=gate, journal=journal), ja.Site(lambda s: ("add", {})),
+                                   lambda state, goal: [(("add",), frozenset(), goal, frozenset())], tmp_path / "memory.jsonl")
+            return agent.run(ja.Request("Add it.", frozenset({("there", "record")})))
+
+    first = run()
+    assert first.status == "ask" and "cannot tell whether it happened" in " ".join(first.trace) and made == ["record"]
+    shows[0] = shown_later
+    assert run().status == ("done" if shown_later else "ask") and made == ["record"]
