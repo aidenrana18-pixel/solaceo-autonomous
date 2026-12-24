@@ -22,6 +22,14 @@ APPS = {
         "logs": {"llx_actioncomm", "llx_actioncomm_resources", "llx_user", "llx_events", "llx_session", "llx_blockedlog", "llx_const", "llx_user_param"},
         "own": {"rowid", "datec", "tms", "fk_user_creat", "fk_user_modif"},
     },
+    "glpi": {
+        "container": "glpi", "port": 8803, "db": "glpi", "table": "glpi_contacts", "kind": "contacts", "file": "contacts.xlsx",
+        # GLPI has no free text for a role, so the sheet for it has none
+        "columns": {"Surname": "name", "Given name": "firstname", "Street": "address", "Postcode": "postcode", "Town": "town",
+                    "Country": "country", "Office phone": "phone", "Mobile": "mobile", "E-mail": "email"},
+        "logs": {"glpi_logs", "glpi_events", "glpi_crontasks", "glpi_crontasklogs", "glpi_users", "glpi_configs"},
+        "own": {"id", "date_mod", "date_creation"},
+    },
 }
 
 
@@ -75,6 +83,7 @@ def records(app: str, n: int, seed: int) -> list[dict[str, str]]:
     if app == "snipeit":
         return suppliers(n, seed)
     out = people(n, seed)
+    out = [{k: v for k, v in row.items() if k in APPS[app]["columns"]} for row in out]
     out[4] = {**out[4], "Surname": out[1]["Surname"], "Given name": out[1]["Given name"]}  # two people, one name
     return out
 
@@ -92,8 +101,9 @@ def seed_records(app: str, rows: list[dict[str, str]]) -> None:
     a = APPS[app]
     for row in rows:
         cols = {a["columns"][k]: v for k, v in row.items()}
-        extra = {"created_at": "2026-12-01 09:00:00"} if app == "snipeit" else {
-            "datec": "2026-12-01 09:00:00", "tms": "2026-12-01 09:00:00", "fk_user_creat": "1"}
+        then = "2026-12-01 09:00:00"
+        extra = {"snipeit": {"created_at": then}, "dolibarr": {"datec": then, "tms": then, "fk_user_creat": "1"},
+                 "glpi": {"date_creation": then, "date_mod": then}}[app]
         country = COUNTRIES[row["Country"]][0]
         if app == "snipeit":
             cols["country"] = country
@@ -114,6 +124,8 @@ def read_records(app: str) -> list[dict[str, object]]:
 
 
 def country_names(app: str) -> dict[object, str]:
+    if app == "glpi":
+        return {}
     if app == "snipeit":
         return {code: name for name, (code, _) in COUNTRIES.items()}
     codes = {code: name for name, (code, _) in COUNTRIES.items()}

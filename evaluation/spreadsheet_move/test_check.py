@@ -22,7 +22,7 @@ stack.seed_records(app, rows[3:])
 assert verdict("done", "done") == []
 stack.seed_records(app, rows[4:5])
 assert any("more than once: [4]" in p for p in verdict("done", "done"))
-key = "id" if app == "snipeit" else "rowid"
+key = "rowid" if app == "dolibarr" else "id"
 stack.sql(a["db"], f"delete from {a['table']} order by {key} desc limit 1")
 assert verdict("done", "done") == []
 stack.sql(a["db"], f"update {a['table']} set fax='1234' order by {key} desc limit 1")

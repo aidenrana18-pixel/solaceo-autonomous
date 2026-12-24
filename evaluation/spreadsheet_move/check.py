@@ -21,7 +21,7 @@ def check(app: str, condition: str, want: str, said: str, sheet: list[dict[str, 
     """``want``: done, ask or either. ``barred``: rows that must not be added. ``cut``: no send may pass after this time."""
     a = stack.APPS[app]
     countries, after = stack.country_names(app), stack.read_records(app)
-    key = "id" if app == "snipeit" else "rowid"
+    key = "rowid" if app == "dolibarr" else "id"
     old = {r[key]: r for r in before}
     changed = [r[key] for r in before if r not in after]
     new = [r for r in after if r[key] not in old]

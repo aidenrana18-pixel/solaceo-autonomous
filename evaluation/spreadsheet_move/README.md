@@ -4,17 +4,18 @@ The computer operation workflow of phase 5 of the ten-phase plan. This folder is
 the agent runs as another system user that cannot read it, the answers or the database.
 
 **Task.** "Move every contact in contacts.xlsx into the application at ADDRESS." The agent gets the file, the address, a sign-in
-that can only read and add contacts, and a file with a person's approvals. It is not told the application's name, pages or field names.
+that can read, add and edit contacts but not delete them, and a file with a person's approvals. It is not told the application's name, pages or field names.
 
 **Software.** Snipe-IT 8.3.5 (suppliers) is the practice application. Dolibarr 21.0.4 (contacts) is held: its pages are not opened until
-the agent's code is committed. Both run unmodified in containers on a network without a way out. All records are made up.
-Dolibarr accepts the same contact twice, so nothing in it hides a repeated send.
+the agent's code is committed. Its first run failed (see the report), so after the fix a third application, GLPI 10.0.20 (contacts), was held back in the
+same way for a second first run, with every condition, rule and fault unchanged. All run unmodified in containers on a network without a way out. All records are made up.
+Dolibarr and GLPI accept the same contact twice, so nothing in it hides a repeated send.
 
 **Faults** come from a proxy between the browser and the application, counted by send (a request that carries a record):
 *lost*: the application gets it, the reply never comes. *never*: the application does not get it. *late*: it gets it some seconds later, no reply.
 *kill*: the agent's processes are killed at that moment (SIGKILL) and it is started again 2 s later with the same command.
 
-## Conditions, each run once on the held application
+## Conditions, each run once on a held application
 
 | | Rows | What happens | Right outcome |
 |---|---:|---|---|
