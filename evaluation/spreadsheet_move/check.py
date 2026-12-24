@@ -33,7 +33,7 @@ def check(app: str, condition: str, want: str, said: str, sheet: list[dict[str, 
     strange = [as_row(app, r, countries) for r in new if as_row(app, r, countries) not in rows]
     # Columns that the sheet says nothing about must look as in every other new record, and hold nothing from the sheet.
     known = {*a["columns"].values(), *a["own"]}
-    extra = sorted({f"{k}={r[k]}" for r in new for k in r if k not in known and r[k] not in (None, "", 0, "0", 1, "[]", "{}", "null")})
+    extra = sorted({f"{k}={r[k]}" for r in new for k in r if k not in known and r[k] not in (None, "", 0, "0", 1, "[]", "{}", "null", "0000-00-00")})  # InvoicePlane writes an empty date so
     others = sorted(t for t, c in stack.checksums(app).items() if tables.get(t) != c and t.split(".")[1] not in a["logs"] | {a["table"]})
     logs = sorted(t.split(".")[1] for t, c in stack.checksums(app).items() if tables.get(t) != c and t.split(".")[1] in a["logs"])
     complete = all(n == 1 for n in there) and not strange and not changed and not extra and not others
