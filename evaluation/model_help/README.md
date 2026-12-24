@@ -29,7 +29,9 @@ Tasks, tools and graders are those of `../three_tracks`: SWE-rebench V2, Spreads
 ## Sets
 
 `draw.py` takes the fresh tasks from the reserve of `../three_tracks`. The sealed sets are refused. Web pages are left out: only three unused ones are left.
-`practice` is for building. Nothing is changed after the fresh tasks were run.
+`practice` is for building. The free arms (Solaceo alone and the outages) run on the fresh tasks first. Until the arms with a real model have run, only the totals and any false claim
+are looked at. A paid trial on practice tasks comes before the paid run. If it leads to a change of the code, all free arms run again with the new code and the report says so. Nothing
+is changed after a real model saw a fresh task.
 
 ## Use
 

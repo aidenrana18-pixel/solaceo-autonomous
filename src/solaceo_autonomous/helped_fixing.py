@@ -68,7 +68,7 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
 
     def find(project: str) -> dict[str, Any]:
         by_rule = '"by": "model"' not in shell(f"cat {bug_fixing.BENCH}/reproduced.json")[1]
-        got = bench("find") if by_rule else {"ok": False, "error": ""}  # the rules only know errors that a report shows
+        got: dict[str, Any] = bench("find") if by_rule else {"ok": False, "error": ""}  # the rules only know errors that a report shows
         if got["ok"]:
             return got
         shown = json.loads(shell(f"cat {bug_fixing.BENCH}/reproduced.json")[1])

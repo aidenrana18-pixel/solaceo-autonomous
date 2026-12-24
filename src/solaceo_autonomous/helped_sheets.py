@@ -154,8 +154,8 @@ def preview(book: Mapping[str, Mapping[str, Cells]]) -> str:
         for cell, value in sheet["values"].items() | {(c, None) for c in sheet["formulas"] if c not in sheet["values"]}:
             m = re.fullmatch(r"([A-Z]+)(\d+)", cell)
             assert m
-            formula = sheet["formulas"].get(cell)
-            shown = f"{cell}={json.dumps(value, ensure_ascii=False)[:60]}" + (f" (formula {formula[:80]})" if str(formula)[:1] == "=" else "")
+            formula = str(sheet["formulas"].get(cell, ""))
+            shown = f"{cell}={json.dumps(value, ensure_ascii=False)[:60]}" + (f" (formula {formula[:80]})" if formula[:1] == "=" else "")
             lines.setdefault(int(m[2]), []).append(f"{number(m[1]):05d}{shown}")
         text = ""
         for r in sorted(lines):
