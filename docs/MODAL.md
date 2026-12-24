@@ -43,6 +43,9 @@ One-time setup (about a minute; the only step on the Mac, and it does no heavy w
 2. In Terminal: `python3 -m modal secret create solaceo-github GITHUB_TOKEN=<paste the token>`
 3. In a checkout of this repo: `python3 -m modal deploy scripts/modal/solaceo_ci.py`
 
+The tests run on an image with Playwright 1.56 and Chromium (`test_image`), for `tests/test_web_records.py`. Without them those tests are skipped and
+coverage falls below its floor. A change to `solaceo_ci.py` only takes effect after step 3 is done again.
+
 To stop it: `python3 -m modal app stop solaceo-ci`.
 
 

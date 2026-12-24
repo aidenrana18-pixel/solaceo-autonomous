@@ -979,6 +979,21 @@ them. Details and limits: `docs/reports/world-learning-20261222/`.
   confirmed within 1%, 10 "cannot predict", nothing done twice. Phase 1 agent: 0. English is not used: the reader understands none of the questions.
 - No paid runs, no models, not pushed. Report and limits: `docs/reports/physics-workflow-20261224`. The 40 trial studies are now used.
 
+### 2026-12-24 — Moving a spreadsheet into an unfamiliar application (ten-phase plan, phase 5, computer operation, Claude)
+
+- Added `web_app.py`, `web_records.py`, `evaluation/spreadsheet_move` and `tests/test_web_records.py`, on top of the shared `journal.py`. In a browser, Solaceo finds an application's
+  form and list, adds each row once and finds out after a lost reply, a kill or a restart what had arrived.
+- First runs on four applications it had not opened: none finished, nothing wrong or double added. After fixes, on the same applications, it works in Snipe-IT, Dolibarr, GLPI and
+  Kimai; in Mautic the rows go in once but editing locks stay behind. While looking around in Kimai it once opened links that changed the sandbox copy; now such links are avoided by a word list only.
+- The browser tests need Playwright 1.56 and Chromium; without them coverage falls below the floor. No paid runs, no models. Report: `docs/reports/spreadsheet-move-20261224`.
+
+### 2026-12-24 — No change without an approval, also not by opening a page (ten-phase plan, follow-up to phases 3 and 5, Claude)
+
+- Added `page_guard.py` and `tests/test_page_guard.py`: the only door between Solaceo's browser and an application. A request passes only if it was tried on a disposable copy without changing stored data and is
+  approved now. `web_records.py` no longer explores an application that has not been tried on a copy. Mautic's editing locks had the same cause and are gone.
+- Not a guarantee: the real application can act differently from its copy, and the comparison sees the database only. First run on InvoicePlane: it asked and touched nothing; the third run moved all 40 rows.
+- A door needs its own user, a closed network and a copy per application. No paid runs, no models. Report: `docs/reports/page-guard-20261224`.
+
 ### 2026-12-24 — Reader fault: a later sentence that narrows the work (Claude)
 
 - "Download the films. Don't download anything else apart from the western and the comedy." downloaded all of them, and "Update the pages. Update only
