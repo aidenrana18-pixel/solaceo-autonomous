@@ -24,6 +24,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import eval_permissions as trial
 
+del sys.path[0]  # scripts/modal would hide the real modal package from later tests
+
 NOW = datetime(2026, 12, 23, 12, 0, tzinfo=UTC)
 HOUR = timedelta(hours=1)
 WORD = {"type": "string"}

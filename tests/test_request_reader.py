@@ -12,6 +12,8 @@ from solaceo_autonomous.joined_agent import Result
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import eval_request_reader as ev
 
+del sys.path[0]  # scripts/modal would hide the real modal package from later tests
+
 DEV = Path(__file__).resolve().parents[1] / "benchmarks/plain_requests/dev.txt"
 KITCHEN = rr.Vocabulary(
     things={"mug1": ("mug", "cup"), "mug2": ("mug", "cup"), "fork": ("fork",), "apple": ("apple",), "soap": ("bar of soap",)},
