@@ -1,5 +1,6 @@
 import json
 import re
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -147,8 +148,8 @@ def lab(steps: list[dict[str, Any]], thing: str = "red cup") -> tuple[House, dic
 
     def door(kind: str, prompt: str, schema: Any, tokens: int) -> dict[str, str]:
         keys = schema["properties"]
-        if "demands" in keys:
-            return {"text": json.dumps({"demands": [{"demand": "focus on the red cup", "only_after": ""}]})}
+        if "explained" in keys:
+            return {"text": json.dumps({"explained": ["the cup in the kitchen"]})}
         if "thing" in keys:
             return {"text": json.dumps({"thought": "", "thing": thing, "known_well_enough": True})}
         return {"text": json.dumps({"thought": "", "actions": [], "finished": True, "evidence": [], **(left.pop(0) if left else {})})}
@@ -172,7 +173,30 @@ def test_claims_without_evidence_are_not_done() -> None:
     assert lab([{"actions": ["focus on red cup"], "finished": True}])[1]["status"] == "ask"  # happened, but not shown
 
 
+def test_true_words_about_something_else_are_no_evidence() -> None:
+    record = [("open door to hall", "The door is now open."), ("focus on red cup", "You focus on the red cup."), ("move red cup to blue box", "You move the red cup to the blue box.")]
+    demands, names = helped_lab.parts("Your task is to find a cup. First, focus on the cup. Then, move it to the blue box."), ["blue box", "hall"]
+    assert demands == ["find a cup.", "focus on the cup.", "move it to the blue box."]
+
+    def left(*quotes: str) -> int:
+        return len(helped_lab._unshown(demands, [{"demand": i, "quote": q} for i, q in enumerate(quotes)], record, names))
+
+    assert left("The door is now open", "You focus on the red cup", "You move the red cup to the blue box") == 0
+    assert left("The door is now open", "The door is now open", "The door is now open") == 2
+    assert left("The door is now open", "You focus on the red cup", "You focus on the red cup") == 1
+
+
 def test_a_final_step_needs_a_second_opinion() -> None:
     house, end = lab([{"actions": ["focus on red cup"], "finished": False}, PROOF], thing="blue plate")
     assert end["status"] == "ask"
     assert not any(a.startswith("focus") for a in house.done)
+
+
+def test_replay_goes_away_in_the_middle(tmp_path):
+    sys.path.insert(0, str(Path(__file__).parents[1] / "evaluation/model_help"))
+    import models
+    record = tmp_path / "hybrid.jsonl"
+    record.write_text(json.dumps({"asked": [{"prompt": "a", "text": "1"}, {"prompt": "b", "text": "2"}, {"prompt": "c", "error": "x"}]}) + "\n")
+    faulty = models.Faulty(models.Replay(record), "away-after-1")
+    assert faulty.ask("a", {}, 1, 1)["text"] == "1" and "error" in faulty.ask("b", {}, 1, 1)
+    assert "error" in models.Replay(record).ask("c", {}, 1, 1)

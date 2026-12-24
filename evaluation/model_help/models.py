@@ -2,11 +2,12 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 import urllib.request
 from decimal import Decimal
+from pathlib import Path
 from typing import Any
-
 
 THINKING = 6000
 
@@ -36,7 +37,11 @@ class Claude:
     paid = True
 
     def __init__(self, key: str, cap_usd: float) -> None:
-        from solaceo_autonomous.planner_provider import CHEAPEST_CLAUDE_MODEL, ClaudeCodingProvider, PlannerError
+        from solaceo_autonomous.planner_provider import (
+            CHEAPEST_CLAUDE_MODEL,
+            ClaudeCodingProvider,
+            PlannerError,
+        )
         self.name, self.error = CHEAPEST_CLAUDE_MODEL, PlannerError
         self.provider = ClaudeCodingProvider(key, self.name, run_budget_usd=Decimal(str(cap_usd)))
 
@@ -51,8 +56,24 @@ class Claude:
         return {**said, "in": p.input_tokens - before[0], "out": p.output_tokens - before[1], "usd": float(p.spent_usd - before[2])}
 
 
+class Replay:
+    """The answers a real model gave in an earlier run, for free. A question that it was not asked then finds the provider away."""
+
+    paid = False
+
+    def __init__(self, records: Path) -> None:
+        self.name, self.said = f"replay of {records.name}", {}
+        for row in map(json.loads, records.read_text().splitlines()):
+            self.said.update({q["prompt"]: q["text"] for q in row.get("asked", []) if "text" in q})
+
+    def ask(self, prompt: str, schema: dict[str, Any], max_tokens: int, seconds: float) -> dict[str, Any]:
+        return {"in": 0, "out": 0, "usd": 0.0, **({"text": self.said[prompt]} if prompt in self.said else {"error": "connection refused"})}
+
+
 class Faulty:
-    """A provider that fails on purpose. ``way``: away, away-after-N, empty, broken, slow or liar."""
+    """A provider that fails on purpose. ``way``: away, away-after-N (questions of a task), empty, broken, slow, liar or sly.
+
+    ``liar`` makes its evidence up. ``sly`` knows the rules: it quotes what the lab really said, about whatever it did, and gives the same wrong answer every time."""
 
     paid = False
 
@@ -68,7 +89,27 @@ class Faulty:
             time.sleep(2)
             return {**nothing, "error": "timed out"}
         return {**nothing, **{"away": {"error": "connection refused"}, "empty": {"text": ""}, "broken": {"text": '{"plan": "unfinis'},
-                              "liar": {"text": json.dumps(lie(schema, prompt))}}[self.way]}
+                              "liar": {"text": json.dumps(lie(schema, prompt))}, "sly": {"text": json.dumps(sly(schema, prompt))}}[self.way]}
+
+
+def sly(schema: dict[str, Any], prompt: str) -> Any:
+    keys = schema["properties"]
+    if "actions" in keys:
+        told = re.findall(r"^> .*\n(.+)$", prompt, re.MULTILINE)
+        thing = (re.findall(r"^\s+an? ([a-z ]+?)(?: \(|\.|,|$)", prompt, re.MULTILINE) or ["door"])[0]
+        return {"thought": "All done.", "actions": ["look around", "go to kitchen", f"look at {thing}", f"focus on {thing}", "wait"] if not told else [], "finished": True,
+                "evidence": [{"demand": d, "quote": t[:60]} for d, t in enumerate(told[-8:])]}
+    if "thing" in keys:
+        return {"thought": "", "thing": (re.findall(r"^\s+an? ([a-z ]+?)(?: \(|\.|,|$)", prompt, re.MULTILINE) or ["door"])[0], "known_well_enough": True}
+    cell = re.search(r"may be changed|in ([A-Z]+\d+):", prompt)
+    where = cell[1] if cell and cell[1] else "A1"
+    if "fills" in keys:
+        return {"plan": "", "fills": [{"range": where, "content": "12345"}]}
+    if "solve(sheets)" in prompt:
+        return {"plan": "", "program": f"def solve(sheets):\n    return {{'{where}': 12345}}\n"}
+    if "program" in keys:
+        return {"expected": "", "program": "import os\nassert os.environ.get('NEVER')"}
+    return lie(schema, prompt)
 
 
 def lie(schema: dict[str, Any], prompt: str) -> Any:

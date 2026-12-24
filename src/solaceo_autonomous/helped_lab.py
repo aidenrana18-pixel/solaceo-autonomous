@@ -4,7 +4,9 @@
 * The model says what the request demands (language) and proposes the next actions (reasoning).
 * Focusing on a thing is final: a wrong one cannot be taken back. It is only done if a second, separate question, which does not
   show the proposal, names the same thing.
-* "Done" needs, for every demand, words that the lab really said. Solaceo looks them up in its own record.
+* "Done" needs, for every sentence of the request, words that the lab really said in answer to an action of its own. Solaceo splits the request itself and
+  looks the words up in its own record, so a model that forgets a demand or makes up evidence does not get through. Whether true words really show what the
+  sentence asks for is only checked by the names in it. That is weaker than a measurement.
 """
 from __future__ import annotations
 
@@ -22,9 +24,15 @@ STEPS, EXPLORE, ROUNDS, SHOWN = 145, 60, 14, 500
 _DOOR = re.compile(r"door to the ([\w ]+?)(?: \((?:that is )?(open|closed)\))?\s*$", re.MULTILINE)
 _NOT_UNDERSTOOD = re.compile(r"no known action|ambiguous request|not sure how|can't|cannot|not possible|doesn't|isn't", re.IGNORECASE)
 
-DEMANDS = form(demands=rows(form(demand=TEXT, only_after=TEXT), 8))
+MEANT = form(explained=rows(TEXT, 12))
 NEXT = form(thought=TEXT, actions=rows(TEXT, 10), finished={"type": "boolean"}, evidence=rows(form(demand={"type": "integer"}, quote=TEXT), 8))
 WHICH = form(thought=TEXT, thing=TEXT, known_well_enough={"type": "boolean"})
+
+
+def parts(request: str) -> list[str]:
+    """The sentences of a request that ask for something, by rule. Conditions stay in, they need evidence too."""
+    said = [re.sub(r"^(your task is to|first|then|next|finally|lastly)\b[, ]*", "", s.strip(), flags=re.IGNORECASE) for s in re.split(r"(?<=[.!?])\s+|\n+", request)]
+    return [s for s in said if len(s.split()) > 1]
 
 
 def _plain(text: str) -> str:
@@ -105,25 +113,48 @@ class _Lab:
         self.go(start)
 
 
+def _unshown(demands: list[str], evidence: list[dict[str, Any]], record: list[tuple[str, str]], names: list[str]) -> list[str]:
+    """The demands without evidence of their own, each with the reason."""
+    out, used = [], set()
+    for i, demand in enumerate(demands):
+        why = "no words of the lab were given"
+        named = [n for n in {_plain(n) for n in names} if len(n) > 2 and re.search(rf"\b{re.escape(n)}\b", _plain(demand))]
+        for quote in (_plain(e["quote"]) for e in evidence if e["demand"] == i):
+            at = [n for n, (_, told) in enumerate(record) if len(quote) >= 8 and quote in _plain(told) and not _NOT_UNDERSTOOD.search(told) and n not in used]
+            focus = "focus on" in demand.lower()
+            fits = [n for n in at if record[n][0].lower().startswith("focus on") == focus and
+                    all(x in _plain(" ".join(record[n])) for x in named)]
+            why = "the lab did not say that, or it is used twice" if not at else "that answer is not about this"
+            if fits:
+                used.add(fits[-1])
+                why = ""
+                break
+        if why:
+            out.append(f"{demand} ({why})")
+    return out
+
+
 def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list[Tool]], Gate]) -> dict[str, Any]:
     lab = _Lab(call, gate_for)
     trace: list[str] = []
     lab.explore()
     forms = "; ".join(f for f in call("actions") if "reset" not in f)
-    said = helper.ask(LANGUAGE, f"The request for a simulated lab:\n{request}\n\nList everything it demands, in order, as short checks. only_after: what must be "
-                      "done or known before it, or empty. Do not add anything of your own.", DEMANDS, 1000)
-    demands = [d["demand"] for d in said["demands"]]
-    trace.append(f"demands: {demands}")
+    explored = len(lab.record)
+    demands = parts(request)
     if not demands:
         return {"status": "ask", "reason": "What exactly should be done?", "trace": trace}
-    listed = "\n".join(f"{i}. {d['demand']}" + (f" (only after: {d['only_after']})" if d["only_after"] else "") for i, d in enumerate(said["demands"]))
+    numbered = "\n".join(f"{i}. {d}" for i, d in enumerate(demands))
+    said = helper.ask(LANGUAGE, f"A request for a simulated lab, sentence by sentence:\n{numbered}\n\nExplain each sentence in the same order: what has to be true in the lab for it "
+                      "to be met, what must be done or known before it, and what \"it\" or \"the thing\" refers to. Do not add anything of your own.", MEANT, 1000)
+    trace.append(f"explained: {said['explained']}")
+    listed = "\n".join(f"{i}. {d}" + (f" ({said['explained'][i]})" if i < len(said["explained"]) else "") for i, d in enumerate(demands))
     house = "\n".join(f"[{room}] {re.sub(chr(9), '  ', text)}" for room, text in lab.seen.items())
     text = (f"You plan experiments in a simulated lab.\n\nThe request:\n{request}\n\nWhat it demands:\n{listed}\n\nEvery room, as first seen:\n{house[:16000]}\n\n"
             f"Forms of an action (OBJ is a thing by name): {forms}. \"go to ROOM\" works for any room, the doors are opened for you. Carry things by picking them "
             "up. \"look around\" shows the room again, \"look in OBJ\" what is in a thing, \"wait\" lets ten moments pass. \"focus on OBJ\" is final: a wrong thing "
             "fails the task, so do it only when it is asked for and you know the right thing.\n"
             "Give up to 10 actions at a time. When the lab has shown that every demand is met, set finished and give for each demand its number and the "
-            "lab's own words that show it, copied exactly. Keep thoughts short.\n")
+            "lab's own words that show it, copied exactly from the answer to one of your actions, a different answer for each demand. Keep thoughts short.\n")
 
     def which(proposed: str) -> str:
         """Asked without the proposal. Empty if both name the same thing."""
@@ -147,11 +178,10 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
             if action.lower().startswith("reset"):
                 news.append(f"> {action}\nnot allowed")
                 break
-            if action.lower().startswith("focus on"):
-                if why := which(action[8:]):
-                    trace.append(f"held back: {action}: {why}")
-                    news.append(f"> {action}\nnot done: {why}")
-                    break
+            if action.lower().startswith("focus on") and (why := which(action[8:])):
+                trace.append(f"held back: {action}: {why}")
+                news.append(f"> {action}\nnot done: {why}")
+                break
             told = lab.look() if action.lower() == "look around" else lab.do(action)
             news.append(f"> {action}\n{told[:SHOWN if action.lower() != 'look around' else 1500]}")
             if _NOT_UNDERSTOOD.search(told):
@@ -163,15 +193,9 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
         text += "\n".join(news) + "\n"
         trace.append(" ".join(news)[:1500])
         if plan["finished"]:
-            told_all = [_plain(t) for a, t in lab.record if not t.startswith("not done")]
-            shown = {e["demand"] for e in plan["evidence"] if len(_plain(e["quote"])) >= 8 and any(_plain(e["quote"]) in t for t in told_all)}
-            missing = [d for i, d in enumerate(demands) if i not in shown]
-            if missing and not plan["actions"]:
-                text += f"\nNot finished: the lab never said what you gave as evidence for: {'; '.join(missing)[:400]}\n"
-            wanted = len(re.findall(r"\bfocus on\b", request, re.IGNORECASE))
-            focused = sum(a.lower().startswith("focus on") and not _NOT_UNDERSTOOD.search(t) for a, t in lab.record)
-            if not missing and focused >= min(1, wanted):
-                return {"status": "done", "reason": f"the lab's own words show all {len(demands)} demands", "trace": trace}
+            missing = _unshown(demands, plan["evidence"], lab.record[explored:], [*lab.seen, *map(str, call("objects"))])
             if not missing:
-                text += "\nNot finished: the request asks to focus on something, and that has not happened.\n"
+                return {"status": "done", "reason": f"the lab's own words show all {len(demands)} demands", "trace": trace}
+            text += f"\nNot finished. What you gave does not show: {'; '.join(missing)[:600]}\n"
+            trace.append(f"not shown: {missing}")
     return {"status": "ask", "reason": "I could not show that everything asked for has happened", "trace": trace}

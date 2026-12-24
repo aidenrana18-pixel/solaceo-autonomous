@@ -18,7 +18,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 TRACKS = HERE.parent / "three_tracks"
 sys.path.insert(0, str(TRACKS))
-import draw as base  # type: ignore[import-not-found]  # noqa: E402  (this folder's own draw.py is hidden by the line above)
+import draw as base  # type: ignore[import-not-found]
 
 SEED = 20261224
 SIZE = {"software": 25, "spreadsheet": 30, "research": 30}

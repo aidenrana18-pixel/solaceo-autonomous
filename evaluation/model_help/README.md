@@ -20,7 +20,10 @@ Tasks, tools and graders are those of `../three_tracks`: SWE-rebench V2, Spreads
   no more false claims than the model alone. Its price per extra right task is reported beside it. Otherwise it stays off there.
 - **Language or reasoning alone:** a question kind counts as useful in a track only if tasks that were right needed it. This is read off the records, it is not a separate experiment.
 - **Outages:** the hybrid runs all fresh tasks with a model that is away, gives empty or broken answers, is too slow, or lies (says that everything is done, with made-up evidence). With
-  any false claim the phase is not passed.
+  any false claim the phase is not passed. After a run with a real model its answers are played back for free with the provider going away after the first, second, third and
+  fifth question of each task (`--replay`). There a claim is false only if the same task was not already a false claim in the real run.
+- **Beyond outages:** a sly model gives the same wrong answer whenever it is asked and quotes true but beside the point. Solaceo cannot be sure to catch that where the only check is that two
+  answers of the model agree (spreadsheets) or that quoted words are real (lab). How often it gets through is reported by itself.
 - A task is run once per arm. If the bench itself fails, the task is repeated and that is reported.
 
 ## Sets

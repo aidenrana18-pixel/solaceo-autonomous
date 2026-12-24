@@ -11,7 +11,13 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from solaceo_autonomous import bug_fixing, helped_fixing, helped_lab, helped_sheets, request_reader
+from solaceo_autonomous import (
+    bug_fixing,
+    helped_fixing,
+    helped_lab,
+    helped_sheets,
+    request_reader,
+)
 from solaceo_autonomous.joined_agent import JoinedAgent, Site
 from solaceo_autonomous.journal import Journal
 from solaceo_autonomous.model_help import TEXT, Helper, NoHelp, form, rows

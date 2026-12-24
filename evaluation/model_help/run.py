@@ -16,6 +16,7 @@ import json
 import os
 import queue
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -25,7 +26,7 @@ from typing import Any
 HERE = Path(__file__).resolve().parent
 REPO, TRACKS = HERE.parents[1], HERE.parent / "three_tracks"
 sys.path[:0] = [str(HERE), str(TRACKS), str(REPO / "src")]
-import models  # noqa: E402
+import models
 
 three = importlib.util.spec_from_file_location("three_tracks_run", TRACKS / "run.py")
 base = importlib.util.module_from_spec(three)
@@ -44,6 +45,8 @@ def code() -> str:
 
 def attempt(arm: str, kind: str, task: dict[str, Any], label: dict[str, Any], model: Any, work: Path, progress: list[Any] | None = None) -> dict[str, Any]:
     module, limit = importlib.import_module(kind), RULES["limit"]
+    if isinstance(model, models.Faulty):
+        model.asked = 0
     env = module.Env(task, work)
     (work / "agent").mkdir()
     player = base.Player(ABOUT, HERE, SOURCE)
@@ -109,6 +112,8 @@ def main() -> None:
         parser.add_argument(name, type=Path, required=True)
     parser.add_argument("--model", default="none", choices=("none", "local", "claude"))
     parser.add_argument("--fault", default="", help="see models.Faulty")
+    parser.add_argument("--replay", type=Path, help="take the answers from the records of an earlier run instead of a model")
+    parser.add_argument("--seconds", type=int, help="another time limit, only to rehearse with a slow model")
     parser.add_argument("--kinds", nargs="+", default=list(RULES["kinds"]))
     parser.add_argument("--only", nargs="+", default=[])
     parser.add_argument("--approved", metavar="WHO AND WHERE", help="needed for a paid model")
@@ -121,6 +126,10 @@ def main() -> None:
     os.environ["TRACKS_DATA"] = str(a.data.resolve())
     a.out.mkdir(parents=True, exist_ok=True)
     model = models.Claude(os.environ["ANTHROPIC_API_KEY"], a.cap_usd) if a.model == "claude" else models.Local() if a.model == "local" else None
+    if a.replay:
+        model = models.Replay(a.replay)
+    if a.seconds:
+        RULES["limit"]["seconds"] = a.seconds
     if a.fault:
         model = models.Faulty(model, a.fault)
     file = a.out / f"{a.arm}{'-' + a.fault if a.fault else ''}.jsonl"
