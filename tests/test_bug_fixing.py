@@ -136,6 +136,19 @@ def test_it_asks_and_changes_nothing_when_it_cannot(project, report, why):
     assert project.git("status", "--porcelain") == "" and project.git("rev-list", "--count", "HEAD") == "1\n" and not project.told
 
 
+def test_a_fix_that_breaks_a_far_away_test_is_not_called_done(project):
+    """The three nearest files say nothing about it, so only the run of all tests can."""
+    for n in range(3):
+        (project.root / f"tests/test_shelf_{n}.py").write_text(TESTS + "    # shelf OpenBox __init__\n" * 5)
+    (project.root / "tests/test_other.py").write_text("from importlib import import_module\n\n\ndef test_other():\n"
+                                                      "    assert list(vars(import_module('she' + 'lf').OpenBox())) == ['lid']\n")
+    project.git("add", "-A")
+    project.git("commit", "-qm", "more tests")
+    out = project.run(MISSING)
+    assert out.status == "ask" and "1 other tests fail" in " ".join(out.trace), out
+    assert not project.told and project.git("log", "-1", "--format=%s") == "more tests\n"
+
+
 def test_somebody_elses_change_is_noticed(project):
     bug_fixing.set_up(project.shell, str(project.root), MISSING)
     (project.root / "shelf/__init__.py").write_text(SHELF + "\nX = 1\n")

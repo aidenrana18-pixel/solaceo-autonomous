@@ -24,11 +24,12 @@ import subprocess
 import sys
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
 HERE = Path(__file__).resolve().parent
-FIND_S, EXAMPLE_S, TESTS_S = 100.0, 15.0, 45.0
+FIND_S, EXAMPLE_S, TESTS_S, ALL_TESTS_S = 100.0, 15.0, 45.0, 85.0
 MAX_TEST_FILES = 3
 MIN_RETURNS = 3  # fewer say little about what a function usually gives back
 OWN_CLASS = "  # a class of this project\n"
@@ -187,12 +188,13 @@ class Lab:
                                cwd=self.root, env=env, capture_output=True, timeout=TESTS_S, check=False)
         return json.loads(out.read_text()) if out.exists() else {}
 
-    def tests(self, files: list[str]) -> dict[str, str]:
+    def tests(self, files: list[str], seconds: float = TESTS_S) -> dict[str, str]:
+        """How each test ended; empty if they did not finish. The folder "." means every test there is."""
         if not files:
             return {}
         try:
             log = subprocess.run([sys.executable, "-m", "pytest", "-rA", "-q", "--tb=no", "--color=no", "-p", "no:cacheprovider", *NO_COVERAGE, *files],
-                                 cwd=self.root, env=self.env, capture_output=True, text=True, timeout=TESTS_S, check=False).stdout
+                                 cwd=self.root, env=self.env, capture_output=True, text=True, timeout=seconds, check=False).stdout
         except subprocess.TimeoutExpired:
             return {}
         found: dict[str, str] = {}
@@ -352,19 +354,25 @@ def find(project: Path) -> dict[str, Any]:
 
 
 def check(project: Path) -> dict[str, Any]:
-    """Test the project as it now is, in a fresh copy, against the code as it was handed over."""
-    bug, fix, now = kept("reproduced.json"), kept("fix.json"), change(project)
-    with Lab(project) as lab:
-        end = lab.example(bug["program"])
-        after = lab.tests(fix["tests"])
-        git(lab.root, "stash")
-        failed_before = lab.example(bug["program"])["kind"] == bug["error"]["kind"]
-        before = lab.tests(fix["tests"])
+    """Test the project as it now is in a fresh copy, with all its tests, against the code as it was handed over.
+
+    ``find`` only had time for the nearest tests, and a wrong fix can break one that seemed to have nothing to do with it."""
+    bug, now = kept("reproduced.json"), change(project)
+    with Lab(project) as fixed, Lab(project) as old:
+        git(old.root, "checkout", "-q", "-f", start(), "--", ".")
+        with ThreadPoolExecutor(2) as pool:
+            runs = [pool.submit(lab.tests, ["."], ALL_TESTS_S) for lab in (fixed, old)]
+            after, before = (run.result() for run in runs)
+        end = fixed.example(bug["program"])
+        failed_before = old.example(bug["program"])["kind"] == bug["error"]["kind"]
     broken = [t for t, e in before.items() if e == "PASSED" and after.get(t) != "PASSED"]
-    ok = not end["kind"] and failed_before and not broken
-    keep("checked.json", json.dumps({"ok": ok, "change": digest(now), "example_failed_before": failed_before, "example_now": end["kind"] or "works",
-                                     "tests": len(after), "broken": broken}, indent=1))
-    return {"ok": ok} if ok else {"ok": False, "error": "the fix does not hold in a fresh copy"}
+    passed = sum(e == "PASSED" for e in before.values())
+    why = ("the bug is still there" if end["kind"] else "the bug did not show without the fix" if not failed_before else
+           "the project's tests did not all finish, so I cannot tell what else the fix changes" if not passed or not after else
+           f"with the fix, {len(broken)} other tests fail, such as {broken[0]}" if broken else "")
+    keep("checked.json", json.dumps({"ok": not why, "why": why, "change": digest(now), "example_failed_before": failed_before,
+                                     "example_now": end["kind"] or "works", "passed_before": passed, "broken": broken}, indent=1))
+    return {"ok": False, "error": f"The fix is in the project but is not confirmed: {why}"} if why else {"ok": True}
 
 
 # ------------------------------------------------------------------------------------ changing
