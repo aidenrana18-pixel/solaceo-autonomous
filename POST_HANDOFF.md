@@ -1013,3 +1013,11 @@ them. Details and limits: `docs/reports/world-learning-20261222/`.
   the rules to the joined agent, where every call still needs an approval.
 - Nine kept-back real tools: 268 of 270 goals (first run, before a one-line fix: 270), the existing planner 207 of 270 with the same calls, told the rules 90 of 90. Longer jobs: 174 of 180, 110 of 180, 90 of 90. Drill: 27 of 27 finished after a kill.
 - Small worlds, and each tool's connection is written by hand. The nine tools are now used. No paid runs, no models. Report: `docs/reports/tool-learning-20261224`.
+
+### 2026-12-24 — A free offline model that only rephrases requests, off by default (ten-phase plan, phase 2, Claude)
+
+- Added `request_rephraser.py`, a `rephrase=` option of the reader, and `scripts/request_model`. What the rules cannot read, a local model (Gemma 4 26B A4B, 10.5 GB, not in the
+  repository) puts into a fixed form twice. Fixed checks compare the forms with the request, and any doubt is a question. Nothing uses it unless a caller asks.
+- Fourth set of 120 request pairs, unseen, each setting run once: the reader alone kept or asked in 120 and handled 32 in full, not passed. With the model 120 and 73, passed.
+  Round 3, before the reader fix: 119 and 70, one pair broken by the rule reader, not passed. Claude wrote all sets; all four are now used.
+- No paid runs by hand. Report and limits: `docs/reports/request-rephraser-20261224`.
