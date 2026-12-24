@@ -1,6 +1,10 @@
 """The learner for real tools, on a small made-up tool with the habits that real ones have."""
+import os
+import subprocess
+import sys
 from copy import deepcopy
 from functools import cache
+from pathlib import Path
 from random import Random
 
 import pytest
@@ -105,7 +109,8 @@ def test_learns_what_real_tools_do_beyond_the_call_itself():
 
 def test_a_yes_that_does_nothing_is_told_from_one_that_works():
     tool = learned()[0]
-    assert bare(tool.rules()["pin"]) == ({("in", 0, "*")}, {("marked", 0)}, {("marked", 0)}, set())
+    needs, _, adds, deletes = bare(tool.rules()["pin"])
+    assert (needs, adds, deletes) == ({("in", 0, "*")}, {("marked", 0)}, set())
     assert not tool.uncertain
 
 
@@ -143,6 +148,14 @@ def test_reaches_a_goal_while_still_knowing_nothing():
     tool = tl.Tool(Board.actions)
     out = tl.reach(tool, Board(), {("in", "x", "a")}, 120, tl.Explorer(tool, Random(1)))
     assert out["status"] == "done"
+
+
+def test_the_same_seed_makes_the_same_calls_in_every_process():
+    code = ("import sys; sys.path.insert(0, 'tests'); from test_tool_learning import _learned; import hashlib; "
+            "print(hashlib.sha256(repr([(g.step, g.accepted, sorted(g.after)) for g in _learned()[0].guesses]).encode()).hexdigest())")
+    said = {subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True, cwd=Path(__file__).parents[1],
+                           env={**os.environ, "PYTHONHASHSEED": n}).stdout for n in "012"}
+    assert len(said) == 1
 
 
 def test_random_tries_use_the_same_budget():

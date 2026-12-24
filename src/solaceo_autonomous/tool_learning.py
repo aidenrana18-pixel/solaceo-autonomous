@@ -76,7 +76,7 @@ class Try:
 def _cover[T](todo: set[T], options: Mapping[Lifted, set[T]], weigh: Callable[[Lifted], float]) -> tuple[list[Lifted], set[T]]:
     """A short list of options that together explain everything in ``todo``, and what none of them explains."""
     todo, chosen = set(todo), list[Lifted]()
-    weights = {o: weigh(o) for o in options}
+    weights = {o: weigh(o) for o in sorted(options, key=repr)}  # sorted: the same choices in every process
     while todo:
         best = max(options, key=lambda o: (len(options[o] & todo) * weights[o], repr(o)), default=None)
         if best is None or not options[best] & todo:
