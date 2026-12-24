@@ -1,0 +1,70 @@
+{
+ "ok": true,
+ "program": "import tablib\nbook = tablib.Databook()\nbook.load(\n    tablib.Databook(sets=[tablib.Dataset((\"\",))]).export(\"ods\"),\n    format=\"ods\",\n)",
+ "error": {
+  "kind": "ValueError",
+  "message": "'value' is not in list",
+  "frames": [
+   [
+    "src/tablib/core.py",
+    903
+   ],
+   [
+    "src/tablib/formats/_ods.py",
+    195
+   ],
+   [
+    "src/tablib/formats/_ods.py",
+    121
+   ],
+   [
+    "src/tablib/formats/_ods.py",
+    121
+   ],
+   [
+    "src/tablib/formats/_ods.py",
+    168
+   ],
+   [
+    "src/tablib/formats/_ods.py",
+    158
+   ]
+  ],
+  "returns": {}
+ }
+}{
+ "words": "keeps the earlier value on ValueError; value counts unless it is None",
+ "diff": "diff --git a/src/tablib/formats/_ods.py b/src/tablib/formats/_ods.py\nindex adab7e1..1ce605e 100644\n--- a/src/tablib/formats/_ods.py\n+++ b/src/tablib/formats/_ods.py\n@@ -155,7 +155,10 @@ class ODSFormat:\n         if not cell.childNodes:\n             value = getattr(cell, 'data', None)\n             if value is None:\n-                value = cell.getAttribute('value')\n+                try:\n+                    value = cell.getAttribute('value')\n+                except ValueError:\n+                    pass\n             if value is None:\n                 return ''\n             if value_type == 'float':\n@@ -166,7 +169,7 @@ class ODSFormat:\n \n         for subnode in cell.childNodes:\n             value = cls.read_cell(subnode, value_type)\n-            if value:\n+            if value is not None:\n                 return value\n \n     @classmethod\n",
+ "tried": 2,
+ "worked": [
+  {
+   "words": "keeps the earlier value on ValueError",
+   "broken": [],
+   "gives_nothing": [
+    [
+     "src/tablib/formats/_ods.py",
+     170
+    ]
+   ]
+  },
+  {
+   "words": "keeps the earlier value on ValueError; value counts unless it is None",
+   "broken": [],
+   "gives_nothing": []
+  }
+ ],
+ "tests": [
+  "tests/test_tablib.py",
+  "tests/test_tablib_dbfpy_packages_fields.py",
+  "tests/test_tablib_dbfpy_packages_utils.py"
+ ],
+ "passed_before": 164
+}{
+ "ok": true,
+ "why": "",
+ "change": "0acff684c6632680",
+ "example_failed_before": true,
+ "example_now": "works",
+ "passed_before": 164,
+ "broken": []
+}

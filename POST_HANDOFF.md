@@ -963,3 +963,10 @@ them. Details and limits: `docs/reports/world-learning-20261222/`.
   it let 2 to 14 through, so expect rare new wordings to get past it. No permission history moved anything. It asks more: the 200 tasks fall from 198 to 183
   unless `Fact.wording` is given.
 - No paid runs, no models, not pushed. Report and limits: `docs/reports/checked-memory-20261223`. All nine held wording sets are now used.
+
+### 2026-12-24 — The bug-fixing workflow and picking up after a kill (ten-phase plan, phase 5, software, Claude)
+
+- Added `journal.py` (opt-in: `ToolRunner(..., journal=Journal(path))`): a new process takes over a killed one's request without doing anything twice.
+- Added `bug_fixing.py`, `repair_bench.py`, `repair_ideas.py` and `scripts/demo_bug_fix.py`: reproduces a reported bug in a container, writes a fix by rules, tests it
+  and commits it locally, unpublished. tablib 613: right in 18 of 18 runs, 17 of them killed on the way.
+- 40 unseen bugs: 0 solved, 1 false "done" (it had run too few tests; it now runs all). No models, no paid runs. Report: `docs/reports/bug-fix-workflow-20261224`.

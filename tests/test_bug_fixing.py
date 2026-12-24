@@ -1,8 +1,10 @@
 """The bug-fixing track on a tiny real project: real git, real pytest, in a folder instead of a container."""
 from __future__ import annotations
 
+import io
 import json
 import subprocess
+from contextlib import redirect_stdout
 from pathlib import Path
 from textwrap import dedent
 from typing import Any
@@ -63,6 +65,8 @@ class Project:
     def __init__(self, folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         self.folder, self.root, self.told = folder, folder / "project", []
         monkeypatch.setattr(bug_fixing, "BENCH", str(folder / "work"))
+        monkeypatch.setattr(repair_bench, "HERE", folder / "work")
+        monkeypatch.syspath_prepend(str(Path(repair_bench.__file__).parent))  # where the bench finds repair_ideas
         (self.root / "shelf").mkdir(parents=True)
         (self.root / "tests").mkdir()
         (self.root / "shelf/__init__.py").write_text(SHELF)
@@ -78,6 +82,14 @@ class Project:
                               text=True).stdout
 
     def shell(self, command: str) -> tuple[int, str]:
+        if command.startswith("python "):  # the bench itself runs here, so that a debugger and coverage can see it
+            with pytest.MonkeyPatch.context() as patch, redirect_stdout(io.StringIO()) as out:
+                patch.setattr("sys.argv", command.split()[1:])
+                repair_bench.main()
+            return 0, out.getvalue()
+        return self.outside(command)
+
+    def outside(self, command: str) -> tuple[int, str]:
         got = subprocess.run(["bash", "-c", command], capture_output=True, text=True, check=False)
         return got.returncode, got.stdout + got.stderr
 
@@ -153,10 +165,10 @@ def test_somebody_elses_change_is_noticed(project):
     bug_fixing.set_up(project.shell, str(project.root), MISSING)
     (project.root / "shelf/__init__.py").write_text(SHELF + "\nX = 1\n")
     work = project.folder / "work"
-    facts = json.loads(project.shell(f"python {work}/repair_bench.py state {project.root}")[1])["facts"]
+    facts = json.loads(project.outside(f"python {work}/repair_bench.py state {project.root}")[1])["facts"]
     assert [f[:2] for f in facts] == [["changed", "project"]]
     (work / "fix.json").write_text('{"diff": "x"}')
-    assert "other changes" in project.shell(f"python {work}/repair_bench.py apply {project.root}")[1]
+    assert "other changes" in project.outside(f"python {work}/repair_bench.py apply {project.root}")[1]
 
 
 def fixes(source: str, line: int, kind: str, message: str = "") -> list[str]:
@@ -186,3 +198,24 @@ def test_other_conditions_and_broken_files():
 def test_errors_that_led_to_each_other_are_one_problem():
     chain = "Traceback (most recent call last):\nKeyError: 1\n\nDuring handling of the above exception, another\n\nTraceback (most recent call last):\nValueError: b\n"
     assert repair_bench._reported(chain) == {"ValueError b"}
+
+
+def test_publishing_works_when_a_person_does_it_and_the_state_shows_it(project):
+    project.run(MISSING)
+    command = f"python {project.folder}/work/repair_bench.py"
+    assert '"ok": true' in project.shell(f"{command} publish {project.root}")[1]
+    assert ["published", "fix"] in json.loads(project.shell(f"{command} state {project.root}")[1])["facts"]
+
+
+def test_a_project_loaded_from_elsewhere_is_not_a_trial(project):
+    with repair_bench.Lab(project.root) as lab:
+        lab.names.add("json")
+        assert lab.example("import json")["kind"] == "NotIsolated" and lab.example("import os; os._exit(3)")["kind"] == "Crash"
+
+
+def test_a_shell_without_a_usable_answer():
+    for code, error in ((124, TimeoutError), (1, RuntimeError)):
+        with pytest.raises(error):
+            bug_fixing._bench(lambda command, code=code: (code, ""), "state", "/p")
+    with pytest.raises(RuntimeError, match="could not be prepared"):
+        bug_fixing.set_up(lambda command: (1, "no"), "/p", "")
