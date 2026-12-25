@@ -1,10 +1,12 @@
 """Can the proposer repair real faults from Solaceo's own history? The judge knows the later repair, the agent does not.
 
     PYTHONPATH=../../src python past_faults.py find REPO FAULTS.json
-    PYTHONPATH=../../src python past_faults.py run REPO FAULTS.json OUT.json
+    PYTHONPATH=../../src python past_faults.py run REPO FAULTS.json OUT.json [COMMIT ...]
 
 A fault is a commit since 10 December that changed at most 60 lines of src and brought a test that runs and fails on the older code. The agent gets
-the older code, the first such test as the recorded failure, and the tests of the same file that passed. A repair counts if all tests that came with the commit pass.
+the older code, the first such test as the recorded failure, and the tests of the same file that passed. A repair counts if all tests that came with the commit pass,
+and so do those that passed before, there and in every test file that names the changed module. (This last part was added after a first "repair" had only fooled
+the tests of the bug.)
 """
 from __future__ import annotations
 
@@ -125,13 +127,16 @@ def attempt(repo: Path, fault: dict[str, Any]) -> dict[str, Any]:
         rows = []
         for name, idea, source in found[:5]:  # the judge: all tests that came with the real repair, and those that passed before
             tree = trees[0]
+            (tree / name).write_text(source)
+            also = [str(t.relative_to(tree)) for t in sorted((tree / "tests").glob("test_*.py")) if Path(name).stem in t.read_text() and not any(s in t.name for s in SKIP)]
+            fine = [t for t, v in pytest(tree, also, 240).items() if v == "passed"]
             (tree / name).write_text(idea.source)
-            got = pytest(tree, fault["tests"], 240)
+            got = pytest(tree, sorted({*fault["tests"], *also}), 240)
             (tree / name).write_text(source)
             fix = fix_proposer.Fix(idea.words, idea.source, (), ())
             rows.append({"file": name, "words": idea.words, "diff": fix.diff(source, name), "new_tests_pass": all(got.get(t) == "passed" for t in fault["came_with_the_repair"]),
-                         "old_tests_pass": all(got.get(t) == "passed" for t in fault["passed_before"])})
-    return {**{k: fault[k] for k in ("commit", "words", "src", "shown")}, "hidden_tests": len(fault["came_with_the_repair"]) - 1, "tried": tried, "proposals": rows,
+                         "old_tests_pass": all(got.get(t) == "passed" for t in (*fault["passed_before"], *fine))})
+    return {**{k: fault[k] for k in ("commit", "words", "src", "shown")}, "hidden_tests": len(fault["came_with_the_repair"]) - 1, "reaches_the_faulty_file": any(lines.get(name, {}).get(fault["shown"]) for name in fault["src"]), "tried": tried, "proposals": rows,
             "repaired": bool(rows) and rows[0]["new_tests_pass"] and rows[0]["old_tests_pass"], "seconds": round(time.time() - began)}
 
 
@@ -144,6 +149,8 @@ def main() -> None:
         return
     rows = []
     for fault in json.loads(faults.read_text()):
+        if sys.argv[5:] and fault["commit"] not in sys.argv[5:]:
+            continue
         rows.append(attempt(repo, fault))
         print(rows[-1]["commit"], rows[-1]["tried"], len(rows[-1]["proposals"]), rows[-1]["repaired"], rows[-1]["seconds"], flush=True)
         Path(sys.argv[4]).write_text(json.dumps(rows, indent=1) + "\n")
