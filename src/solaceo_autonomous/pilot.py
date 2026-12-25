@@ -204,10 +204,12 @@ def correct(request: str, message: str) -> str:
         if place and not (said is None and len(new) != 1):
             return f"{request[:old.start(2)]}{place}."
         raise Unclear(f"You wrote \"{message[:200]}\". Which cells does the answer belong in?")
-    if _REPLACED.search(message):
-        parts = re.split(r":\s+|\n+", message, maxsplit=1)
-        if len(parts) == 2 and len(parts[1].split()) >= 4:
-            return parts[1].strip()
+    if cue := _REPLACED.search(message):
+        after = message[cue.end():]
+        for cut in (r":\s+|\n+", r"[.!;]\s+"):  # what follows the first colon, or else the next sentence
+            parts = re.split(cut, after, maxsplit=1)
+            if len(parts) == 2 and len(parts[1].split()) >= 4:
+                return parts[1].strip()
     if _NO_TESTS.search(message) and len(message.split()) < 40:
         return f"{request}\n\n{KEEP_TESTS}"
     raise Unclear(f"You wrote \"{message[:200]}\". What does that change in what I am doing?")

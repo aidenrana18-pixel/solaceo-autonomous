@@ -84,7 +84,11 @@ def spreadsheet(box: Toolbox, person: Person, helper: Helper) -> dict[str, Any]:
     while True:
         try:
             with tempfile.TemporaryDirectory() as tmp:
-                end = helped_sheets.carry_out(person.request, call, helper, Path(tmp))
+                try:
+                    end = helped_sheets.carry_out(person.request, call, helper, Path(tmp))
+                except (ValueError, RuntimeError):  # it may have failed because the request was wrong
+                    person.look()
+                    raise
             person.look()  # before saying anything, a question too: it may be answered already
             return end
         except Corrected:
