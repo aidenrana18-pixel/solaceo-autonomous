@@ -169,6 +169,10 @@ def admissible(task: dict[str, Any], label: dict[str, Any], work: Path) -> str:
             got = grade(task, label, str(copy), work / name)
             if got["right"] is not right:
                 return f"the {'checked answer does not pass' if right else 'untouched file passes'}: {got['why']}"
+        env = Env(task, work)  # added for phase 10: some workbooks change just by being saved with this bench's tools, whoever saves them
+        env.book.save(env.file)
+        if extra := _compare(recalculated(work / "start" / "workbook.xlsx"), _data(label["golden"]), recalculated(env.file), label)[2]:
+            return f"saving it without a change already changes {extra} other cells"
     except Exception as exc:  # noqa: BLE001 - a task that breaks the grader can't be used
         return f"grader error: {type(exc).__name__}: {str(exc)[:120]}"
     return ""
