@@ -30,8 +30,9 @@ class Solution:
     name = "the published solution"
 
     def __init__(self, kind: str, task: dict[str, Any], label: dict[str, Any], data: Path) -> None:
-        self.kind, self.n = kind, 0
+        self.kind, self.focus = kind, list[str]()
         if kind == "spreadsheet":
+            self.place = label["answer_position"].replace("'", "")
             self.book = openpyxl.load_workbook(data / label["golden"], data_only=True)
         elif kind == "research":
             env = __import__("research").Env({**task, "reference": True}, Path())
@@ -42,6 +43,11 @@ class Solution:
     def ask(self, prompt: str, schema: dict[str, Any], max_tokens: int, seconds: float) -> dict[str, Any]:
         return {"in": 0, "out": 0, "usd": 0.0, "text": json.dumps(self._answer(prompt, schema["properties"]))}
 
+    def wrong_place(self, prompt: str) -> bool:
+        """Before a correction the request names the wrong cells. Something has to be written there, or there is nothing to take back."""
+        self.at = str(re.search(r'in ([A-Z]+\d+)\S* may', prompt)[1])  # type: ignore[index]
+        return self.at not in self.place.split("!")[-1].split(":")
+
     def _answer(self, prompt: str, keys: dict[str, Any]) -> dict[str, Any]:
         if "explained" in keys:
             return {"explained": []}
@@ -51,9 +57,12 @@ class Solution:
             if self.right not in prompt:
                 return {"thought": "", "actions": ["wait1"], "finished": False, "evidence": []}
             todo, self.path = self.path[:10], self.path[10:]
+            self.focus += [t[9:] for t in todo if t.startswith("focus on ")]
             return {"thought": "", "actions": todo, "finished": not todo, "evidence": []}
         if "thing" in keys:
-            return {"thought": "", "thing": self.last, "known_well_enough": True}
+            return {"thought": "", "thing": self.focus.pop(0), "known_well_enough": True}
+        if self.wrong_place(prompt):
+            return {"plan": "", "program": f"def solve(sheets):\n    return {{{self.at!r}: 12345}}\n"} if "program" in keys else {"plan": "", "fills": [{"range": self.at, "content": "12345"}]}
         name, area = re.search(r'Only cells of sheet (".*?") in (\S+) may', prompt).groups()  # type: ignore[union-attr]
         left, top, right, bottom = range_boundaries(area)
         sheet = self.book[json.loads(name)]

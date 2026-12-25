@@ -85,8 +85,7 @@ def spreadsheet(box: Toolbox, person: Person, helper: Helper) -> dict[str, Any]:
         try:
             with tempfile.TemporaryDirectory() as tmp:
                 end = helped_sheets.carry_out(person.request, call, helper, Path(tmp))
-            if end["status"] == "done":
-                person.look()
+            person.look()  # before saying anything, a question too: it may be answered already
             return end
         except Corrected:
             by_sheet: dict[str, dict[str, Any]] = {}
@@ -111,8 +110,7 @@ def research(box: Toolbox, person: Person, helper: Helper) -> dict[str, Any]:
         approvals = Path(tempfile.mkdtemp()) / "approvals.jsonl"
         try:
             end = helped_lab.carry_out(person.request, call, helper, lambda tools, at=approvals: sandbox_gate(at, tools))
-            if end["status"] == "done":
-                person.look()
+            person.look()
             return end
         except Corrected:
             continue
