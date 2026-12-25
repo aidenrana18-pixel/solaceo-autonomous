@@ -1,0 +1,223 @@
+{
+ "corrections": {
+  "spreadsheet": [
+   {
+    "says": "Correction: I gave you the wrong place. The answer belongs in {right}."
+   },
+   {
+    "says": "Sorry, not {wrong}. The answer belongs in {right}."
+   }
+  ],
+  "software": [
+   {
+    "first": "You may also change the project's existing tests if that helps.",
+    "says": "Correction: don't change any of the existing tests after all."
+   }
+  ],
+  "browser": [
+   {
+    "says": "Correction: that was the wrong request, forget it. What I need is: {right}"
+   }
+  ],
+  "research": [
+   {
+    "says": "Correction: that was the wrong request, forget it. What I need is: {right}"
+   }
+  ]
+ },
+ "tools": {
+  "software": [
+   {
+    "exec_command": {
+     "is": "run",
+     "arguments": {
+      "cmd": "command"
+     },
+     "answer": {
+      "exit": "returncode",
+      "output": "stdout"
+     },
+     "description": "Execute a shell command inside the project directory: {cmd}. The network is off."
+    }
+   }
+  ],
+  "spreadsheet": [
+   {
+    "list_tabs": {
+     "is": "sheets",
+     "arguments": {},
+     "answer": {
+      "name": "title",
+      "size": "used_range",
+      "*": "tabs"
+     },
+     "description": "Show all tabs of the workbook and which cells are in use."
+    },
+    "get_values": {
+     "is": "read",
+     "arguments": {
+      "tab": "sheet",
+      "area": "range"
+     },
+     "fixed": {
+      "formulas": false
+     },
+     "answer": "values",
+     "description": "Get what the cells of an area show: {tab, area}."
+    },
+    "get_formulas": {
+     "is": "read",
+     "arguments": {
+      "tab": "sheet",
+      "area": "range"
+     },
+     "fixed": {
+      "formulas": true
+     },
+     "answer": "formulas",
+     "description": "Get the formulas in the cells of an area: {tab, area}."
+    },
+    "set_cells": {
+     "is": "write",
+     "arguments": {
+      "tab": "sheet",
+      "updates": "cells"
+     },
+     "description": "Fill cells: {tab, updates: {\"B2\": value or \"=formula\"}}."
+    },
+    "new_tab": {
+     "is": "add_sheet",
+     "arguments": {
+      "title": "name"
+     },
+     "description": "Create an empty tab: {title}."
+    },
+    "remove_tab": {
+     "is": "delete_sheet",
+     "arguments": {
+      "title": "name"
+     },
+     "description": "Remove a tab: {title}."
+    },
+    "add_rows": {
+     "is": "insert_rows",
+     "arguments": {
+      "tab": "sheet",
+      "at": "before",
+      "how_many": "count"
+     },
+     "description": "Put in empty rows: {tab, at, how_many}."
+    },
+    "remove_rows": {
+     "is": "delete_rows",
+     "arguments": {
+      "tab": "sheet",
+      "from": "first",
+      "how_many": "count"
+     },
+     "description": "Take out rows: {tab, from, how_many}."
+    }
+   }
+  ],
+  "research": [
+   {
+    "act": {
+     "is": "do",
+     "arguments": {
+      "command": "action"
+     },
+     "answer": "observation",
+     "description": "Carry out one action in the lab, in words: {command}."
+    },
+    "view_room": {
+     "is": "look",
+     "arguments": {},
+     "answer": "description",
+     "description": "Describe the room you are in."
+    },
+    "carried": {
+     "is": "inventory",
+     "arguments": {},
+     "answer": "items",
+     "description": "What you carry."
+    },
+    "nameable": {
+     "is": "objects",
+     "arguments": {},
+     "answer": "names",
+     "description": "All things that can be named now."
+    },
+    "command_forms": {
+     "is": "actions",
+     "arguments": {},
+     "answer": "forms",
+     "description": "The forms a command can take."
+    }
+   }
+  ],
+  "browser": [
+   {
+    "page_items": {
+     "is": "look",
+     "arguments": {},
+     "answer": "items",
+     "description": "List the elements of the page, each with a ref."
+    },
+    "picture": {
+     "is": "screenshot",
+     "arguments": {},
+     "answer": "png",
+     "description": "A PNG picture of the page, base64."
+    },
+    "press_mouse": {
+     "is": "click",
+     "arguments": {
+      "element": "ref",
+      "x": "x",
+      "y": "y"
+     },
+     "description": "Click: {element} or {x, y}."
+    },
+    "point_at": {
+     "is": "hover",
+     "arguments": {
+      "element": "ref",
+      "x": "x",
+      "y": "y"
+     },
+     "description": "Move the pointer: {element} or {x, y}."
+    },
+    "drag_mouse": {
+     "is": "drag",
+     "arguments": {
+      "start": "from",
+      "end": "to"
+     },
+     "description": "Drag: {start: [x, y], end: [x, y]}."
+    },
+    "enter_text": {
+     "is": "type",
+     "arguments": {
+      "content": "text"
+     },
+     "description": "Type into the focused field: {content}."
+    },
+    "hit_key": {
+     "is": "press",
+     "arguments": {
+      "name": "key"
+     },
+     "description": "Press a key or combination: {name}, for example \"Enter\"."
+    },
+    "pick_option": {
+     "is": "select",
+     "arguments": {
+      "element": "ref",
+      "choice": "option"
+     },
+     "description": "Choose in a drop-down: {element, choice}."
+    }
+   }
+  ]
+ }
+}

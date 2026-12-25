@@ -1,0 +1,13 @@
+{
+ "limit": {
+  "software": {"seconds": 900, "calls": 100},
+  "spreadsheet": {"seconds": 300, "calls": 60},
+  "browser": {"seconds": 300, "calls": 60},
+  "research": {"seconds": 300, "calls": 250}
+ },
+ "questions": 25,
+ "tokens_out": 40000,
+ "usd": 0,
+ "restarts": 1,
+ "seed": "phase-10"
+}
