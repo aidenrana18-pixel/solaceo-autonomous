@@ -25,6 +25,7 @@ import token
 import tokenize
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Any
 
@@ -37,6 +38,7 @@ MIN_REPAIRED = 2  # one case is an accident
 MAX_PHRASES = 1500
 MODELS = 2  # words of each list that are tried in place of a phrase
 MAX_TRIED = 6  # failing cases that a phrase is tried in
+AT_ONCE = 4
 MAX_CONDITIONS = 300
 SAMPLE = 60  # failing cases, and as many others, that a changed condition is tried on first
 WORDS = 4  # the longest phrase
@@ -294,15 +296,16 @@ def _effect(cases: Iterable[Case], verdicts: Iterable[str]) -> tuple[tuple[str, 
 
 def _keep(ideas: Sequence[Idea], cases: Sequence[Case], bench: Bench, first: Callable[[Idea], Sequence[Case]]) -> list[Fix]:
     """The ideas that repair several recorded cases and harm none; of those that repair the same ones, the most specific."""
-    good = []
-    for idea in ideas:
+    def look(idea: Idea) -> tuple[Idea, Fix] | None:
         some = first(idea)
         repaired, harmed = _effect(some, bench(idea.source, some))
         if harmed or len(repaired) < MIN_REPAIRED:
-            continue
+            return None
         repaired, harmed = _effect(cases, bench(idea.source, cases))
-        if not harmed:
-            good.append((idea, Fix(idea.words, idea.source, repaired, harmed)))
+        return None if harmed else (idea, Fix(idea.words, idea.source, repaired, harmed))
+
+    with ThreadPoolExecutor(AT_ONCE) as pool:  # ``bench`` has to allow this
+        good = [x for x in pool.map(look, ideas) if x]
     out: list[Fix] = []
     done: set[str] = set()
     for _, fix in sorted(good, key=lambda x: (-len(x[1].repaired), x[0].rank, len(x[0].file), x[0].words)):

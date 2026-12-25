@@ -24,32 +24,34 @@ def main() -> None:
     cases = [json.loads(line) for line in (folder / "cases.jsonl").read_text().splitlines()]
     began = time.time()
     with tempfile.TemporaryDirectory() as tmp:
-        copy = Path(shutil.copytree(tree / "src", Path(tmp) / "src", ignore=shutil.ignore_patterns("datasets", "runs", "__pycache__"))).parent
-        with Bench(copy, folder, domain) as now:
+        copies = [Path(shutil.copytree(tree / "src", Path(tmp) / str(i) / "src", ignore=shutil.ignore_patterns("datasets", "runs", "__pycache__"))).parent
+                  for i in range(fix_proposer.AT_ONCE + 1)]
+        tried = []
+        with Bench(copies.pop(), folder, domain) as now:
             path = f"src/solaceo_autonomous/{now.adapter.MODULE}.py"
-            source = (copy / path).read_text()
-            tried = 0
+            source = (tree / path).read_text()
 
             def bench(changed: str | None, some: Sequence[dict]) -> list[str]:
-                nonlocal tried
                 if changed is None:
                     return now.verdicts(some)
-                tried += 1
+                copy = copies.pop()
                 (copy / path).write_text(changed)
-                with Bench(copy, folder, domain, processes=min(4, len(some) // 40 + 1)) as other:
+                with Bench(copy, folder, domain, processes=1) as other:
                     got = other.verdicts(some)
-                (copy / path).write_text(source)
+                copies.append(copy)
+                tried.append(1)
                 return got
 
             def ran(some: Sequence[dict]) -> list[set[int]]:
-                with Bench(copy, folder, domain, watch=str(copy / path)) as watched:
+                (copies[0] / path).write_text(source)
+                with Bench(copies[0], folder, domain, watch=str(copies[0] / path)) as watched:
                     return watched.lines(some)
 
             fixes = fix_proposer.propose(source, cases, bench, ran)
     for i, fix in enumerate(fixes):
         (out / f"{domain}-{i:02}.diff").write_text(fix.diff(source, path))
     (out / "proposals.json").write_text(json.dumps({
-        "domain": domain, "cases": len(cases), "sources_tried": tried, "seconds": round(time.time() - began),
+        "domain": domain, "cases": len(cases), "sources_tried": len(tried), "seconds": round(time.time() - began),
         "proposals": [{"id": f"{domain}-{i:02}", "words": f.words, "repaired": f.repaired} for i, f in enumerate(fixes)]}, indent=1) + "\n")
 
 
