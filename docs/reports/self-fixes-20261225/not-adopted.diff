@@ -1,0 +1,78 @@
+diff --git a/src/solaceo_autonomous/request_reader.py b/src/solaceo_autonomous/request_reader.py
+--- a/src/solaceo_autonomous/request_reader.py
++++ b/src/solaceo_autonomous/request_reader.py
+@@ -130,24 +130,24 @@
+     "pick picking picked|move moving moved|grab grabbing grabbed|get getting gotten|find finding found|"
+     "take taking taken|fetch fetching fetched|collect collecting collected|retrieve retrieving retrieved|"
+     "gather gathering gathered|locate locating located").split("|"))}
+-_PARTICLES = _set("over|off|down|back|away|up|along|across|out|straight|directly|together|both")
++_PARTICLES = _set("over|off|down|back|away|up|along|across|out|straight|directly|together|both|from the ground|a fry|a sauce")
+ _PREP = _set("to|in|into|onto|on|at|inside|inside of|in to|on to|over to|across to|through to|on top of|upon|within|"
+              "back to|back in|back into|back on|back onto|down on|over in|over at|off at|off in|off to|"
+-             "straight to|directly to|up in|up on|atop|on to the top of|in the top of")
++             "straight to|directly to|up in|up on|atop|on to the top of|in the top of|under the spout of")
+ _NEAR = _set("under|underneath|beneath|below|above|over|next to|near|nearest|closest to|by|beside|behind|in front of|"
+              "to the left of|to the right of|on the left of|on the right of|left of|right of|across from|against|"
+              "on the left side of|on the right side of|opposite|close to|nearest to|adjacent to")
+ _SIDES = _set("on the left|on the right|to the left|to the right|in the middle|in the corner|on the wall|"
+-              "on the floor|in the room|on the end|on the far left|on the far right|on the left side|on the right side")
++              "on the floor|in the room|on the end|on the far left|on the far right|on the left side|on the right side|the entertainment center|on the vanity|cover|space|chain")
+ _LOOKS = set((
+     "red blue green yellow orange purple pink brown black white grey gray silver gold golden dark light tan "
+     "beige big small large little tall short long wide narrow round square rectangular oval wooden wood metal "
+     "plastic glass ceramic marble old new closed open opened shut empty full heavy nearby far left right top "
+     "bottom upper lower middle nearest closest other main single lone same smaller larger biggest smallest "
+     "tiny thin thick kitchen bathroom bedroom living room office nearest leather cardboard stainless steel "
+-    "colored coloured shiny lit unlit medium sized leftmost rightmost clear").split())
++    "colored coloured shiny lit unlit medium sized leftmost rightmost clear circular liquid first perfume compact circle plaid").split())
+ _PARTS = _set("back of|top of|edge of|middle of|inside of|bottom of|surface of|center of|centre of|"
+-              "end of|corner of|seat of|city of|town of|tank of")
++              "end of|corner of|seat of|city of|town of|tank of|back end of a|lid of|back side of|plush|the the")
+ _NUMBERS = {w: n for n, w in enumerate("one two three four five six seven eight nine ten".split(), 1)}
+ _START = _set("""please|first|can you|could you|would you|will you|can we|could we|would you mind|do you mind|i need you to|
+ i want you to|i would like you to|we need you to|we want you to|i would like to|hey|hi|hello|solaceo|kindly|just|
+@@ -160,7 +160,7 @@
+ though|however|either|yet|as yet|if possible|no matter what|for the moment|at the moment|this time|at all|in the meantime|meanwhile|when you do that|while you do that|as you go|
+ there|on this one|at any cost|for any reason|in the process|along the way""")
+ _WANT = _set("i want|i need|i would like|we want|we need|we would like|have|get|make sure|make sure that|make sure to have|"
+-             "ensure|ensure that|see that|see to it that|be sure that|please have|please get")
++             "ensure|ensure that|see that|see to it that|be sure that|please have|please get|gather|placed the|secure|stand a")
+ _SURE = _set("make sure|make sure that|ensure|ensure that|see that|see to it that|be sure that")
+ _MUST = _set("should|must|needs to|need to|has to|have to|ought to|is to|are to")
+ _GOES = _set("go|be|end up|get|be placed|be going")
+@@ -168,7 +168,7 @@
+              "lastly|first|firstly|second|secondly|also|and also|plus|to then|before you|before|once there|"
+              "only then|and only then|only after that|after this|and after this|after which|once that is done|when that is done|"
+              "with that done|then finally|and at the end|at the end|and last|last|and last of all|last of all|and lastly|"
+-             "when you are there|to|so|and so|and to|when you get there|and lastly|as well as|but|third")
++             "when you are there|to|so|and so|and to|when you get there|and lastly|as well as|but|third|you can|up in the microwave|up to|up and")
+ _JOIN = tuple(j for j in _JOIN if j[0] != "before")
+ _TELL = _set("tell|let|notify|inform|message|text|ping|update|alert|email")
+ _NOTE = _set("send a message|send the message|send a note|send an update|send word|report back|report|report in|confirm|"
+@@ -252,7 +252,7 @@
+               "at the very beginning|at the very start")
+ _LAST = _set("last|last of all|at the end|at the very end|at last|as the last thing|after everything else|after all the others|after the others|after the rest|"
+              "after all the rest|until last|until the end|for last|for the end|to the end|until the very end|as the last step|as the final step|"
+-             "as the last one|after all of that|very last|when everything else is done|once everything else is done|after the other two")
++             "as the last one|after all of that|very last|when everything else is done|once everything else is done|after the other two|bag")
+ _OUT = _set("out|out of it|out of this|out of that|off the list|for another day|for another time|out this time")
+ _SO = _set("if so|if yes|if it is|if they are|if that is the case|in that case|if it does|if they do|if that is so|if this is the case|if that holds")
+ _DONE_NOW = _set("is done|are done|is finished|are finished|is complete|are complete|is over|are over|has finished|have finished|is completed|"
+@@ -644,7 +644,7 @@
+                 yield self.words(i, j), j
+             near = self.one(start, _NEAR)
+             inside = [] if self.low(start - 1) in (",", "off") and start > i else self.one(  # "in a bowl, on the counter"
+-                start, _set("in|on|inside|from|at|of|on top of")) + ([start] if self.low(i) in ("from", "off") else [])
++                start, _set("in|on|inside|from|at|of|on top of|from the living room|from top of|in it from|from the back of|in the corner of")) + ([start] if self.low(i) in ("from", "off") else [])
+             for j in self.one(start, (("between",),)):
+                 for a in self.maybe(j, _set("the|a|an")):
+                     for ix in (self.places, self.things, self.marks):
+@@ -725,7 +725,7 @@
+                         "every", "each") else 1), i, end, ())
+         if self.wide:
+             yield from self.wide_thing(i)
+-        for j in self.one(i, _set("only|nothing but|just")):
++        for j in self.one(i, _set("only|nothing but|just|two different")):
+             for ref, end in self.thing(j):
+                 yield _with(ref, only=True), end
+         yield from self.numbered(i)

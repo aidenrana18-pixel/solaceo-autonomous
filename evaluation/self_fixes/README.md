@@ -58,6 +58,8 @@ Round 2, written down before the agent was run again and before fresh 2 was open
   a fix does not hang on one thing or place, not how often the phrase occurs. That is what fresh 2 shows.
 * **Together: fresh 2, once,** other people's requests that nobody has seen. Same rules, and p < 0.05.
 
+**Result of round 2: not passed** (13 repaired, 3 harmed; more than 1 in 10). See `docs/reports/self-fixes-20261225`. Fresh 1 and fresh 2 are used now.
+
 ## Run
 
     PYTHONPATH=../../src:../../scripts python draw.py ALFRED CLUTRR DATA
