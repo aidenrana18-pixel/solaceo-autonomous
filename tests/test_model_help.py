@@ -114,6 +114,31 @@ def test_without_agreement_it_asks_and_puts_everything_back(helper: Helper, tmp_
     assert {k: v for k, v in book.cells.items() if v is not None} == before
 
 
+def test_an_outage_halfway_puts_an_array_formula_back(tmp_path: Path) -> None:
+    book = Book()
+    book.cells["B1"] = "{=SUM(A1:A3*2)}"
+    before, helper = dict(book.cells), answers("=A1*2", GOOD)
+
+    def away(kind: str, prompt: str, schema: Any, tokens: int) -> dict[str, str]:
+        return {"error": "503"} if "program" in schema["properties"] else helper._door(kind, prompt, schema, tokens)
+    with pytest.raises(NoHelp):
+        helped_sheets.carry_out(REQUEST, book, Helper(away), tmp_path)
+    assert book.writes and {k: v for k, v in book.cells.items() if v is not None} == before
+
+
+def test_a_cell_that_could_not_be_put_back_is_never_overwritten(tmp_path: Path) -> None:
+    book = Book()
+    read = book.__call__
+
+    def tools(tool: str, **a: Any) -> Any:  # shows the name of a thing instead of the formula in B3
+        table = read(tool, **a)
+        if tool == "read" and a["formulas"]:
+            table[2][1] = "<ArrayFormula object at 0x7f>"
+        return table
+    end = helped_sheets.carry_out(REQUEST, tools, answers("=A1*2", GOOD), tmp_path)
+    assert end["status"] == "ask" and "B3" in end["reason"] and not book.writes
+
+
 def test_an_outage_halfway_puts_everything_back(tmp_path: Path) -> None:
     book, before = Book(), dict(Book().cells)
     inner = answers("=A1*2", GOOD)

@@ -7,6 +7,7 @@ from pathlib import Path
 
 import openpyxl
 import pytest
+from openpyxl.worksheet.formula import ArrayFormula
 
 HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE))
@@ -98,6 +99,23 @@ def test_the_call_limit_ends_the_task(book, tmp_path):
 def test_a_bad_call_is_the_agents_problem_not_a_crash(book, tmp_path):
     got = sheet_run(book, tmp_path, {"call": "read", "args": {"sheet": "nope", "range": "A1"}}, {"end": {"status": "ask"}})
     assert got["calls"][0]["ok"] is False
+
+
+def test_an_array_formula_reads_as_one_and_can_be_written_back(book, tmp_path):
+    task, _ = book
+    file = tmp_path / task["file"]
+    filled = openpyxl.load_workbook(file)
+    sheet = filled.active
+    sheet["F1"] = ArrayFormula("F1:F2", "=A1:A2*2")
+    filled.save(file)
+    (tmp_path / "again").mkdir()
+    env = spreadsheet.Env(task, tmp_path / "again")
+    where = {"sheet": sheet.title}
+    assert env.call("read", {**where, "range": "F1", "formulas": True}) == [["{=A1:A2*2}"]]
+    env.call("write", {**where, "cells": {"F1": 5}})
+    env.call("write", {**where, "cells": {"F1": "{=A1:A2*2}"}})
+    back = openpyxl.load_workbook(env.file)[sheet.title]["F1"].value
+    assert (back.text, back.ref) == ("=A1:A2*2", "F1:F2")
 
 
 def test_answer_ranges():

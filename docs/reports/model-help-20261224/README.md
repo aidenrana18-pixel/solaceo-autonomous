@@ -116,7 +116,33 @@ at its cap: 26 of 30 tasks were done by Solaceo with the model, 25 of them also 
 - **The 2 false claims** (33157, 44017) are also false for the model alone. In 33157 the asked-for cells are right. The test bench itself changes four date cells whenever the
   workbook is saved, so no agent that writes could have passed.
 - **Outages, real answers played back:** going away after question 1, 2, 3 or 5 gave no false claim that the real run did not have (120 runs).
-- **Fault found:** in one task (37554) an outage left cells changed, because array formulas are not put back as they were. Not fixed yet.
+- **Fault found:** in one task (37554) an outage left cells changed, because array formulas are not put back as they were. Fixed afterwards, see below.
 - **Bugs and lab: not measured on fresh tasks**, so by the rule the model stays off there. The free runs were repeated on all 81 fresh tasks with the frozen code: no false claims except
   the sly model on spreadsheets (30 of 30), as before.
 - All paid runs of phase 8 together: $0.4885.
+
+## After the paid runs: array formulas are put back (25 December 2026, free)
+
+- **Cause:** the workbook tool of the test bench showed an array formula as the name of a program object instead of the formula. Solaceo wrote that text back.
+  3 of the 40 fresh and practice workbooks were affected (37554, 55468, 43657), not one as first reported. In the paid runs both arms with a model read the same unclear text there.
+- **Fix in the bench** (`evaluation/three_tracks/spreadsheet.py`): such a formula reads as `{=...}`, the way spreadsheet programs show it, and can be written back like that. The graders are
+  unchanged. This changes a tool of the phase 1 evaluator after its baseline. The baseline is not affected: the agent stopped before it used any tool.
+- **Fix in Solaceo:** if a tool does not really show what an asked-for cell holds, Solaceo asks and writes nothing.
+- **Check:** in each of the 40 workbooks a formula was written over every asked-for cell, then the model went away. Before the fix 3 workbooks were not as before, after it none, and all 24 array
+  formulas were identical. With the old bench tool the safeguard alone stopped exactly those 3 and left the other 37 alone.
+- The free runs on the 30 fresh spreadsheets were repeated with the new code (240 runs): the same outcome on every task as before, no false claims in any outage, 30 of 30 for the sly model as before.
+- The paid results above are from the code before this fix. They were not repeated. A date that is put back becomes a formula that gives the same date.
+
+## Is phase 8 finished by the plan's own words?
+
+The plan sets no pass mark between phases 8 and 9. It says what phase 8 has to do:
+
+| The plan asks | State |
+|---|---|
+| "Compare Solaceo alone, a model alone and the hybrid system on the same fresh tasks" | Spreadsheets: yes, on 25 of 30. Bugs and lab: only Solaceo alone; the two arms with a real model have not run |
+| "Break out language interpretation and hard reasoning calls" | Counted per call in the records, spreadsheets only |
+| "Measure verified success, time, cost and errors per track" | One track of three |
+| "Keep model assistance where it improves outcomes within budget" | On for spreadsheets, off for bugs and lab, because nothing shows that it helps there |
+| "Test provider outages and confirm that missing evidence never becomes a success claim" | Outages: no false claim caused by one, in all three tracks. But 1 real false claim (44017) came from two ways that agreed on a wrong answer |
+
+So phase 8 is **not complete**: "per track" is met for one track of three. Going on to phase 9 now would be a departure from the plan that is Aiden's to decide.

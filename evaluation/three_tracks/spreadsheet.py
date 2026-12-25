@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import datetime as dt
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -15,6 +16,7 @@ from typing import Any, ClassVar
 
 import openpyxl
 from openpyxl.utils import range_boundaries
+from openpyxl.worksheet.formula import ArrayFormula
 
 BIG = 20_000
 
@@ -40,6 +42,8 @@ class Env:
         shutil.copy(_data(task["file"]), self.file)
         self.book = openpyxl.load_workbook(self.file)
         self.values = openpyxl.load_workbook(self.file, data_only=True)
+        self.arrays = {(s.title, c.coordinate, _text(c.value)): c.value.ref  # the cells an array formula fills, for writing it back
+                       for s in self.book.worksheets for row in s.iter_rows() for c in row if isinstance(c.value, ArrayFormula)}
 
     def call(self, tool: str, args: dict[str, Any]) -> Any:
         if tool == "sheets":
@@ -56,9 +60,11 @@ class Env:
                 if (right - left + 1) * (bottom - top + 1) > BIG:
                     raise ValueError("ask for a smaller range")
                 rows = source.iter_rows(top, bottom, left, right, values_only=True)
-                return [[v if v is None or isinstance(v, (int, float, str, bool)) else str(v) for v in r] for r in rows]
+                return [[v if v is None or isinstance(v, (int, float, str, bool)) else _text(v) for v in r] for r in rows]
             if tool == "write":
                 for cell, value in args["cells"].items():
+                    if isinstance(value, str) and re.fullmatch(r"\{=.+\}", value, re.DOTALL):
+                        value = ArrayFormula(self.arrays.get((sheet.title, cell, value), cell), value[1:-1])
                     sheet[cell] = value
             elif tool == "insert_rows":
                 sheet.insert_rows(args["before"], args.get("count", 1))
@@ -73,6 +79,11 @@ class Env:
 
     def close(self) -> None:
         pass
+
+
+def _text(value: Any) -> str:
+    """An array formula reads as {=...}, the way spreadsheet programs show it, and can be written back like that."""
+    return f"{{{value.text}}}" if isinstance(value, ArrayFormula) else str(value)
 
 
 def recalculated(file: Path) -> Path:

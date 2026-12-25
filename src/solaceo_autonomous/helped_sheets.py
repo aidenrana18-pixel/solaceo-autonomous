@@ -84,7 +84,7 @@ def filled(fills: list[Mapping[str, Any]]) -> Cells:
         content = f["content"]
         area = cells_of(f["range"])
         for cell in area:
-            out[cell] = moved(content, area[0], cell) if content.startswith("=") else plain(content)
+            out[cell] = moved(content, area[0], cell) if content.startswith(("=", "{=")) else plain(content)
     return out
 
 
@@ -155,7 +155,7 @@ def preview(book: Mapping[str, Mapping[str, Cells]]) -> str:
             m = re.fullmatch(r"([A-Z]+)(\d+)", cell)
             assert m
             formula = str(sheet["formulas"].get(cell, ""))
-            shown = f"{cell}={json.dumps(value, ensure_ascii=False)[:60]}" + (f" (formula {formula[:80]})" if formula[:1] == "=" else "")
+            shown = f"{cell}={json.dumps(value, ensure_ascii=False)[:60]}" + (f" (formula {formula[:80]})" if formula.startswith(("=", "{=")) else "")
             lines.setdefault(int(m[2]), []).append(f"{number(m[1]):05d}{shown}")
         text = ""
         for r in sorted(lines):
@@ -201,6 +201,11 @@ class _Work:
         write = Tool("write", self._write, "Write cells.", {"properties": {"sheet": {"type": "string"}, "cells": {"type": "object"}},
                                                             "required": ["sheet", "cells"]}, idempotent=True)
         self.runner = ToolRunner([write], gate=Gate(approvals.path, "sandbox"))
+
+    def unclear(self) -> str | None:
+        """A cell whose content the tools do not really show: it reads as text that is neither a formula nor what the cell displays. It could not be put back."""
+        values = self.book[self.sheet]["values"]
+        return next((c for c, v in self.before.items() if isinstance(v, str) and not v.startswith(("=", "{=")) and not same(v, values.get(c))), None)
 
     def _write(self, sheet: str, cells: Cells) -> Any:
         if outside := sorted(set(cells) - set(self.cells)):
@@ -263,6 +268,8 @@ def carry_out(request: str, call: Call, helper: Helper, folder: Path) -> dict[st
     w = _Work(request, call, helper, folder)
     if len(w.may) != 1:
         return {"status": "ask", "reason": "Which cells of which sheet may I change?", "trace": []}
+    if cell := w.unclear():
+        return {"status": "ask", "reason": f"I cannot see what {cell} really holds, so I could not put it back. May I overwrite it?", "trace": []}
     start = {c: w.book[w.sheet]["values"].get(c) for c in w.cells}
     ways: dict[str, Cells] = {}
     kept_formulas: Cells = {}
