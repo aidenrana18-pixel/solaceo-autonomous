@@ -2,8 +2,8 @@
 
 * Solaceo itself: looks through the building first, finds the way to a room, notices when an action was not understood.
 * The model says what the request demands (language) and proposes the next actions (reasoning).
-* Focusing on a thing is final: a wrong one cannot be taken back. It is only done if a second, separate question, which does not
-  show the proposal, names the same thing.
+* Focusing on a thing is final: a wrong one cannot be taken back. If the request itself says which thing is next, by the very name, that decides and no model is asked. Otherwise a
+  second, separate question, which does not show the proposal, has to name the same thing. Where the request says "if", it also has to say that enough is known.
 * "Done" needs, for every sentence of the request, words that the lab really said in answer to an action of its own. Solaceo splits the request itself and
   looks the words up in its own record, so a model that forgets a demand or makes up evidence does not get through. Of several sentences with "if", one has to be
   carried out in full; for the others any words of the lab do. Whether true words really show what the sentence asks for is only checked by the names in it. That
@@ -21,12 +21,16 @@ from .permissions import Gate
 from .tool_reliability import Tool, ToolRunner
 
 Call = Callable[..., Any]
-STEPS, EXPLORE, ROUNDS, SHOWN = 145, 60, 14, 500
+STEPS, EXPLORE, ROUNDS, SHOWN = 145, 60, 20, 500
 _DOOR = re.compile(r"door to the ([\w ]+?)(?: \((?:that is )?(open|closed)\))?\s*$", re.MULTILINE)
 _NOT_UNDERSTOOD = re.compile(r"no known action|ambiguous request|not sure how|can't|cannot|not possible|doesn't|isn't", re.IGNORECASE)
 
 _STATEMENT = re.compile(r"(?:the|an?|this|these|those|there|for|it)\b.*\b(?:is|are|can|may|might|will)\b|\w+ (?:is|are|can|may|might|will)\b", re.IGNORECASE)
 
+ABOUT = ("About this lab: it shows things by their own name and never says what kind of thing they are (a tree is a plant, a frog is an animal). If several things fit the request and it "
+         "does not tell them apart, any one of them will do: take one. Meet the demands in the order given, and focus on a thing the request names as soon as you have found it. Things have "
+         "to be connected point by point, for example \"connect red wire terminal 1 to battery anode\". Batteries and bulbs have an anode and a cathode; wires, and any solid thing to be tested, "
+         "have a terminal 1 and a terminal 2, even if the lab does not show them. A bulb only shows itself to be on after a \"wait\". Some devices are broken: then use another.")
 MEANT = form(explained=rows(TEXT, 12))
 NEXT = form(thought=TEXT, actions=rows(TEXT, 10), finished={"type": "boolean"}, evidence=rows(form(demand={"type": "integer"}, quote=TEXT), 12))
 WHICH = form(thought=TEXT, thing=TEXT, known_well_enough={"type": "boolean"})
@@ -40,6 +44,16 @@ def parts(request: str) -> list[str]:
 
 def _plain(text: str) -> str:
     return re.sub(r"[^a-z0-9.-]+", " ", text.lower()).strip()
+
+
+def _words(thing: str) -> str:
+    return re.sub(r"^(?:the|an?) | in inventory$", "", _plain(thing))
+
+
+def named_next(demands: list[str], focused: list[str]) -> str:
+    """The thing that the request tells to focus on next, by its own words. Empty if it does not say so without an "if"."""
+    told = [m[1] for d in demands if (m := re.match(r"focus on (.+?)[.!]?$", d, re.IGNORECASE))]
+    return _words(told[len(focused)]) if len(focused) < len(told) else ""
 
 
 class _Lab:
@@ -119,26 +133,37 @@ class _Lab:
 def _unshown(demands: list[str], evidence: list[dict[str, Any]], record: list[tuple[str, str, str]], names: list[str]) -> list[str]:
     """The demands without evidence of their own, each with the reason."""
     out: dict[int, str] = {}
-    used: set[int] = set()
+    owner: dict[int, tuple[int, int]] = {}  # answer of the lab -> the demand and quote it stands for
+    fitting: dict[tuple[int, int], list[int]] = {}
     said = {i: [_plain(e["quote"]) for e in evidence if e["demand"] == i] for i in range(len(demands))}
 
     def found(quote: str) -> list[int]:
         return [n for n, (_, told, _) in enumerate(record) if len(quote) >= 8 and quote in _plain(told) and not _NOT_UNDERSTOOD.search(told)]
+
+    def place(who: tuple[int, int], tried: set[int]) -> bool:
+        """Give this quote an answer of its own. If another quote has it, that one moves to a different answer it fits as well."""
+        for n in reversed(fitting[who]):
+            if n not in tried:
+                tried.add(n)
+                if n not in owner or place(owner[n], tried):
+                    owner[n] = who
+                    return True
+        return False
 
     for i, demand in enumerate(demands):
         asked = demand.partition(", ")[2] if demand.lower().startswith("if ") else re.sub(r", which .*", "", demand)
         named = [n for n in {_plain(n) for n in names} if len(n) > 2 and re.search(rf"\b{re.escape(n)}\b", _plain(asked))]
         many = re.search(r"\b(?:the|all) ([2-9])\b", asked)
         missing, why = int(many[1]) if many else 1, "no words of the lab were given"
-        for quote in said[i]:
-            at = [n for n in found(quote) if n not in used]
+        for q, quote in enumerate(said[i]):
+            at = found(quote)
             kind = [n for n in at if record[n][0].lower().startswith("focus on") == ("focus on" in asked.lower())]
             fits = [n for n in kind if all(x in _plain(" ".join(record[n])) for x in named)]
-            if fits:
-                used.add(fits[-1])
+            fitting[i, q] = fits
+            if fits and place((i, q), set()):
                 missing -= 1
             else:
-                why = ("the lab did not say that, or it is used twice" if not at else "that is not the answer to the action asked for" if not kind else
+                why = ("the lab did not say that" if not at else "these words are used twice" if fits else "that is not the answer to the action asked for" if not kind else
                        f"that answer does not speak of {' and '.join(sorted(named))}")
         if missing > 0:
             out[i] = why if missing == 1 else f"{missing} more are needed"
@@ -167,16 +192,22 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
             f"Forms of an action (OBJ is a thing by name): {forms}. \"go to ROOM\" works for any room, the doors are opened for you. Carry things by picking them "
             "up. \"look around\" shows the room again, \"look in OBJ\" what is in a thing, \"wait\" lets ten moments pass. \"focus on OBJ\" is final: a wrong thing "
             "fails the task, so do it only when it is asked for and you know the right thing.\n"
+            f"{ABOUT}\n"
             "Give up to 10 actions at a time. When the lab has shown that every demand is met, set finished and give for each demand its number and the "
             "lab's own words that show it, copied exactly from the answer to one of your actions, a different answer for each demand. For an \"if\" that did not come true "
             "give the words that show so. Keep thoughts short.\n")
 
+    focused: list[str] = []
+    unsure = any(re.match(r"if\b.*\bfocus on\b", d, re.IGNORECASE) for d in demands)
+
     def which(proposed: str) -> str:
-        """Asked without the proposal. Empty if both name the same thing."""
+        """Empty if the request names this thing, or if a question without the proposal does."""
+        if _words(proposed) == named_next(demands, focused):
+            return ""
         got = helper.ask(REASONING, text + f"\nYou are in the {lab.room}. The next thing to focus on, as the request demands: which thing exactly, by the name the lab uses? "
                          "known_well_enough: has the lab shown enough to be sure?", WHICH, 500)
         mine, other = set(_plain(proposed).split()), set(_plain(got["thing"]).split())
-        if not got["known_well_enough"]:
+        if unsure and not got["known_well_enough"]:
             return "not enough is known yet"
         return "" if mine and other and (mine <= other or other <= mine) else f"a second look names another thing ({got['thing'][:60]})"
 
@@ -195,10 +226,12 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
                 break
             if action.lower().startswith("focus on") and (why := which(action[8:])):
                 trace.append(f"held back: {action}: {why}")
-                news.append(f"> {action}\nnot done: {why}")
+                news.append(f"> {action}\nheld back by the planner's own check, the lab was not asked: {why}")
                 break
             told = lab.look() if action.lower() == "look around" else lab.do(action)
             news.append(f"> {action}\n{told[:SHOWN if action.lower() != 'look around' else 1500]}")
+            if told.lower().startswith("you focus on"):
+                focused.append(action[8:])
             if _NOT_UNDERSTOOD.search(told):
                 if told.lower().startswith("ambiguous"):
                     lab.do("0")  # leave the question; the model names the thing more exactly

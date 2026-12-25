@@ -61,7 +61,7 @@ MANUAL = {
                    "into the others as a spreadsheet does. insert_rows and delete_rows use range for the first row number and count. add_sheet and delete_sheet use "
                    "sheet. Leave what a tool does not use empty or 0. LibreOffice works the formulas out. Change only what is asked for.",
     "research": "Tools: do carries out one action in words, look describes the room, inventory lists what you carry, objects lists what can be named, actions lists "
-                "the forms an action can take. \"focus on\" is final: a wrong thing fails the task."}
+                "the forms an action can take. \"focus on\" is final: a wrong thing fails the task. " + helped_lab.ABOUT}
 
 
 def carry(kind: str, c: dict[str, Any]) -> Any:

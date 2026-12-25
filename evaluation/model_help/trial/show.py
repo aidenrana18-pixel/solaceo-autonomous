@@ -4,7 +4,8 @@ import sys
 from pathlib import Path
 
 for arm in ("hybrid", "model"):
-    for row in map(json.loads, (Path(sys.argv[1]) / f"{arm}.jsonl").read_text().splitlines()):
+    file = Path(sys.argv[1]) / f"{arm}.jsonl"
+    for row in map(json.loads, file.read_text().splitlines() if file.exists() else ()):
         if row["kind"] == "spreadsheet" or not row["asked"]:
             continue
         last = row["asked"][-1]

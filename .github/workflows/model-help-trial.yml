@@ -77,6 +77,16 @@ jobs:
       - name: Show the records of practice tasks
         if: steps.stage.outputs.name == 'records'
         run: python3 "$TRIAL/show.py" paid
+      - name: Paid lab check, at most $0.14 (Aiden, card, 25 Dec 2026, $0.25 for all lab checks together)
+        if: steps.stage.outputs.name == 'lab' && github.run_attempt == 1
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          python3 evaluation/model_help/run.py --arm hybrid --model claude --approved "Aiden, card, 25 Dec 2026: fix the lab part first, up to \$0.25" \
+            --cap-usd 0.14 --kinds research --split "$TRIAL/practice" --data "$TRIAL/data" --out out
+      - name: Show the lab records
+        if: always() && steps.stage.outputs.name == 'lab'
+        run: python3 "$TRIAL/show.py" out
       - name: Totals
         if: always()
         run: |

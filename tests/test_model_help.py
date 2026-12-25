@@ -146,7 +146,7 @@ class House:
         return {"focus": f"You focus on the {action[9:]}."}.get(action.split()[0], "The door is now open." if "open" in action else "You move.")
 
 
-def lab(steps: list[dict[str, Any]], thing: str = "red cup") -> tuple[House, dict[str, Any]]:
+def lab(steps: list[dict[str, Any]], thing: str = "red cup", request: str = "Focus on the red cup.") -> tuple[House, dict[str, Any]]:
     house, left = House(), list(steps)
 
     def door(kind: str, prompt: str, schema: Any, tokens: int) -> dict[str, str]:
@@ -159,7 +159,7 @@ def lab(steps: list[dict[str, Any]], thing: str = "red cup") -> tuple[House, dic
 
     import tempfile
     with tempfile.TemporaryDirectory() as tmp:
-        return house, helped_lab.carry_out("Focus on the red cup.", house, Helper(door), lambda tools: sandbox_gate(Path(tmp) / "a.jsonl", tools))
+        return house, helped_lab.carry_out(request, house, Helper(door), lambda tools: sandbox_gate(Path(tmp) / "a.jsonl", tools))
 
 
 PROOF = {"evidence": [{"demand": 0, "quote": "You focus on the red cup"}]}
@@ -213,8 +213,8 @@ def test_a_number_of_things_needs_as_many_answers() -> None:
     assert helped_lab._unshown(["focus on the 3 life stages of the wolf."], evidence, record, []) == []
 
 
-def test_a_final_step_needs_a_second_opinion() -> None:
-    house, end = lab([{"actions": ["focus on red cup"], "finished": False}, PROOF], thing="blue plate")
+def test_a_final_step_that_the_request_does_not_name_needs_a_second_opinion() -> None:
+    house, end = lab([{"actions": ["focus on red cup"], "finished": False}, PROOF], thing="blue plate", request="Focus on the thing to drink from.")
     assert end["status"] == "ask"
     assert not any(a.startswith("focus") for a in house.done)
 
@@ -259,3 +259,25 @@ def test_the_cap_holds_over_several_runs_and_stops_the_run(tmp_path, monkeypatch
         for _ in range(5):
             again.ask("a", form(), 1000, 100)
     assert float(again.provider.spent_usd) <= 0.02
+
+
+def test_the_request_itself_decides_which_named_thing_is_next() -> None:
+    demands = helped_lab.parts("Measure the heat of the tin. First, focus on the thermometer. Next, focus on the tin. If it is hot, focus on the red box.")
+    assert helped_lab.named_next(demands, []) == "thermometer" == helped_lab._words("the thermometer in inventory")
+    assert helped_lab.named_next(demands, ["thermometer"]) == "tin"
+    assert helped_lab.named_next(demands, ["thermometer", "tin"]) == ""  # behind an "if": a second question decides
+
+
+def test_a_thing_named_in_the_request_needs_no_second_opinion() -> None:
+    _, end = lab([{"actions": ["go to the kitchen", "focus on red cup"], "finished": False}, PROOF], thing="blue plate")
+    assert end["status"] == "done"
+
+
+def test_a_quote_that_fits_several_answers_leaves_the_only_one_to_another() -> None:
+    record = [("look in pot no 8", "a pot no 8 (containing a tree)", "hall"), ("move pot no 8 to box", "You move the pot no 8 to the box.", "hall")]
+
+    def left(*quotes: str) -> int:
+        return len(helped_lab._unshown(["find a tree.", "move it to the box."], [{"demand": i, "quote": q} for i, q in enumerate(quotes)], record, ["box"]))
+
+    assert left("pot no 8", "You move the pot no 8 to the box") == 0
+    assert left("You move the pot no 8", "You move the pot no 8 to the box") == 1  # one answer can't stand for two demands
