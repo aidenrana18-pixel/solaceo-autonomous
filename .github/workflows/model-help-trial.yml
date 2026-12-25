@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  actions: read  # the replay takes the records of the paid run
 
 concurrency:
   group: model-help-trial
@@ -58,6 +59,19 @@ jobs:
         run: |
           [ -n "$ANTHROPIC_API_KEY" ] || { echo "The secret ANTHROPIC_API_KEY is missing. Nothing was spent."; exit 1; }
           bash "$TRIAL/paid-run.sh" "Aiden, card, 25 Dec 2026: only the trial, up to \$0.50, on GitHub" 0.50 "$TRIAL/practice" "$TRIAL/data" out
+      - uses: actions/download-artifact@v4
+        if: steps.stage.outputs.name == 'replay'
+        with:
+          name: model-help-trial-paid
+          run-id: 51720566499
+          github-token: ${{ github.token }}
+          path: paid
+      - name: Play the paid answers back with the model going away, for free
+        if: steps.stage.outputs.name == 'replay'
+        run: |
+          for n in 1 2 3 5; do
+            python3 evaluation/model_help/run.py --arm hybrid --replay paid/hybrid.jsonl --fault away-after-$n --split "$TRIAL/practice" --data "$TRIAL/data" --out out
+          done
       - name: Totals
         if: always()
         run: |
