@@ -1,0 +1,16 @@
+[
+ {
+  "track": "software",
+  "env": "flask",
+  "folder": "flask",
+  "old": [
+   "3.1.2",
+   "https://files.pythonhosted.org/packages/dc/6d/cfe3c0fcc5e477df242b98bfe186a4c34357b4847e87ecaef04507332dab/flask-3.1.2.tar.gz"
+  ],
+  "new": [
+   "3.1.3",
+   "https://files.pythonhosted.org/packages/26/00/35d85dcce6c57fdc871f3867d465d780f302a175ea360f62533f12b27e2b/flask-3.1.3.tar.gz"
+  ],
+  "test": "tests/test_basic.py::test_session"
+ }
+]

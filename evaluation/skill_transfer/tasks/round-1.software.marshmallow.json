@@ -1,0 +1,16 @@
+[
+ {
+  "track": "software",
+  "env": "marshmallow",
+  "folder": "marshmallow",
+  "old": [
+   "4.3.1",
+   "https://files.pythonhosted.org/packages/4e/d7/611e68d57e6a903c29cb33b5afec0f93b4baecacc6c6c62e33cde9eb9dcb/marshmallow-4.3.1.tar.gz"
+  ],
+  "new": [
+   "4.4.0",
+   "https://files.pythonhosted.org/packages/0d/3e/2b75ae631789fc13191ab82bc08957af381c00fffc5fefc6248b719bc9d2/marshmallow-4.4.0.tar.gz"
+  ],
+  "test": "tests/test_utils.py::test_get_value"
+ }
+]

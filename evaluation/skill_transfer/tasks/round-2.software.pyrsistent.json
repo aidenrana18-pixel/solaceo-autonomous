@@ -1,0 +1,16 @@
+[
+ {
+  "track": "software",
+  "env": "pyrsistent",
+  "folder": "pyrsistent",
+  "old": [
+   "0.18.1",
+   "https://files.pythonhosted.org/packages/42/ac/455fdc7294acc4d4154b904e80d964cc9aae75b087bbf486be04df9f2abd/pyrsistent-0.18.1.tar.gz"
+  ],
+  "new": [
+   "0.19.1",
+   "https://files.pythonhosted.org/packages/19/fb/845ff3b943ede86c69e62c9b47c0e796838552de38fc93d2048fc65ba161/pyrsistent-0.19.1.tar.gz"
+  ],
+  "test": "tests/map_test.py::test_various_iterations"
+ }
+]

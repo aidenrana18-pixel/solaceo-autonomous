@@ -1,0 +1,30 @@
+[
+ {
+  "track": "software",
+  "env": "pathspec",
+  "folder": "pathspec",
+  "old": [
+   "1.0.4",
+   "https://files.pythonhosted.org/packages/fa/36/e27608899f9b8d4dff0617b2d9ab17ca5608956ca44461ac14ac48b44015/pathspec-1.0.4.tar.gz"
+  ],
+  "new": [
+   "1.1.0",
+   "https://files.pythonhosted.org/packages/2e/17/9c3094b822982b9f1ea666d8580ce59000f61f87c1663556fb72031ad9ec/pathspec-1.1.0.tar.gz"
+  ],
+  "test": "tests/test_03_gitignore_spec.py::GitIgnoreSpecPatternTest::test_15_issue_93_c_2"
+ },
+ {
+  "track": "software",
+  "env": "pathspec",
+  "folder": "pathspec",
+  "old": [
+   "1.0.4",
+   "https://files.pythonhosted.org/packages/fa/36/e27608899f9b8d4dff0617b2d9ab17ca5608956ca44461ac14ac48b44015/pathspec-1.0.4.tar.gz"
+  ],
+  "new": [
+   "1.1.0",
+   "https://files.pythonhosted.org/packages/2e/17/9c3094b822982b9f1ea666d8580ce59000f61f87c1663556fb72031ad9ec/pathspec-1.1.0.tar.gz"
+  ],
+  "test": "tests/test_03_gitignore_spec.py::GitIgnoreSpecPatternTest::test_15_issue_93_c_1"
+ }
+]

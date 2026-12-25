@@ -1,0 +1,58 @@
+[
+ {
+  "track": "software",
+  "env": "itsdangerous",
+  "folder": "itsdangerous",
+  "old": [
+   "2.1.2",
+   "https://files.pythonhosted.org/packages/7f/a1/d3fb83e7a61fa0c0d3d08ad0a94ddbeff3731c05212617dff3a94e097f08/itsdangerous-2.1.2.tar.gz"
+  ],
+  "new": [
+   "2.2.0",
+   "https://files.pythonhosted.org/packages/9c/cb/8ac0172223afbccb63986cc25049b154ecfb5e85932587206f42317be31d/itsdangerous-2.2.0.tar.gz"
+  ],
+  "test": "tests/test_itsdangerous/test_url_safe.py::TestURLSafeSerializer::test_iter_unsigners"
+ },
+ {
+  "track": "software",
+  "env": "itsdangerous",
+  "folder": "itsdangerous",
+  "old": [
+   "2.1.2",
+   "https://files.pythonhosted.org/packages/7f/a1/d3fb83e7a61fa0c0d3d08ad0a94ddbeff3731c05212617dff3a94e097f08/itsdangerous-2.1.2.tar.gz"
+  ],
+  "new": [
+   "2.2.0",
+   "https://files.pythonhosted.org/packages/9c/cb/8ac0172223afbccb63986cc25049b154ecfb5e85932587206f42317be31d/itsdangerous-2.2.0.tar.gz"
+  ],
+  "test": "tests/test_itsdangerous/test_url_safe.py::TestTimedSerializer::test_iter_unsigners"
+ },
+ {
+  "track": "software",
+  "env": "itsdangerous",
+  "folder": "itsdangerous",
+  "old": [
+   "2.1.2",
+   "https://files.pythonhosted.org/packages/7f/a1/d3fb83e7a61fa0c0d3d08ad0a94ddbeff3731c05212617dff3a94e097f08/itsdangerous-2.1.2.tar.gz"
+  ],
+  "new": [
+   "2.2.0",
+   "https://files.pythonhosted.org/packages/9c/cb/8ac0172223afbccb63986cc25049b154ecfb5e85932587206f42317be31d/itsdangerous-2.2.0.tar.gz"
+  ],
+  "test": "tests/test_itsdangerous/test_url_safe.py::TestURLSafeTimedSerializer::test_iter_unsigners"
+ },
+ {
+  "track": "software",
+  "env": "itsdangerous",
+  "folder": "itsdangerous",
+  "old": [
+   "2.1.2",
+   "https://files.pythonhosted.org/packages/7f/a1/d3fb83e7a61fa0c0d3d08ad0a94ddbeff3731c05212617dff3a94e097f08/itsdangerous-2.1.2.tar.gz"
+  ],
+  "new": [
+   "2.2.0",
+   "https://files.pythonhosted.org/packages/9c/cb/8ac0172223afbccb63986cc25049b154ecfb5e85932587206f42317be31d/itsdangerous-2.2.0.tar.gz"
+  ],
+  "test": "tests/test_itsdangerous/test_serializer.py::TestSerializer::test_iter_unsigners[serializer_factory1]"
+ }
+]

@@ -1,0 +1,58 @@
+[
+ {
+  "track": "software",
+  "env": "w3lib",
+  "folder": "w3lib",
+  "old": [
+   "2.4.1",
+   "https://files.pythonhosted.org/packages/c0/91/b2eb59c2cf243de5de1e91c963655df78c015509f51297685a8c86a27b8c/w3lib-2.4.1.tar.gz"
+  ],
+  "new": [
+   "2.5.0",
+   "https://files.pythonhosted.org/packages/be/77/5138921cc21adf763e941671b4cc6bbf00813663c983aa3fb8dac273f081/w3lib-2.5.0.tar.gz"
+  ],
+  "test": "tests/test_url.py::test_safe_url_string_url[https://example.com?abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.!~*():@&=+$,/;?-https://example.com?abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.!~*():@&=+$,/;?]"
+ },
+ {
+  "track": "software",
+  "env": "w3lib",
+  "folder": "w3lib",
+  "old": [
+   "2.4.1",
+   "https://files.pythonhosted.org/packages/c0/91/b2eb59c2cf243de5de1e91c963655df78c015509f51297685a8c86a27b8c/w3lib-2.4.1.tar.gz"
+  ],
+  "new": [
+   "2.5.0",
+   "https://files.pythonhosted.org/packages/be/77/5138921cc21adf763e941671b4cc6bbf00813663c983aa3fb8dac273f081/w3lib-2.5.0.tar.gz"
+  ],
+  "test": "tests/test_encoding.py::TestRequestEncoding::test_html_body_declared_encoding_unicode"
+ },
+ {
+  "track": "software",
+  "env": "w3lib",
+  "folder": "w3lib",
+  "old": [
+   "2.4.1",
+   "https://files.pythonhosted.org/packages/c0/91/b2eb59c2cf243de5de1e91c963655df78c015509f51297685a8c86a27b8c/w3lib-2.4.1.tar.gz"
+  ],
+  "new": [
+   "2.5.0",
+   "https://files.pythonhosted.org/packages/be/77/5138921cc21adf763e941671b4cc6bbf00813663c983aa3fb8dac273f081/w3lib-2.5.0.tar.gz"
+  ],
+  "test": "tests/test_encoding.py::TestRequestEncoding::test_html_body_declared_encoding"
+ },
+ {
+  "track": "software",
+  "env": "w3lib",
+  "folder": "w3lib",
+  "old": [
+   "2.4.1",
+   "https://files.pythonhosted.org/packages/c0/91/b2eb59c2cf243de5de1e91c963655df78c015509f51297685a8c86a27b8c/w3lib-2.4.1.tar.gz"
+  ],
+  "new": [
+   "2.5.0",
+   "https://files.pythonhosted.org/packages/be/77/5138921cc21adf763e941671b4cc6bbf00813663c983aa3fb8dac273f081/w3lib-2.5.0.tar.gz"
+  ],
+  "test": "tests/test_url.py::test_safe_url_string_encoding[iso-8859-1-http://example.com?\\xa9-http://example.com?%A9]"
+ }
+]
