@@ -1,0 +1,122 @@
+{
+ "120-24": {
+  "file": "spreadsheetbench/spreadsheet/120-24/1_120-24_init.xlsx",
+  "instruction": "I need a VBA code or other solution implemented to validate data and replace values in Excel based on multiple conditions.  Specifically, the criteria for data replacement are: First, check if the value in column BL equals 'LAG'.       Second, look for one of two specific text strings in column BG: 'OCOGS - Spares - Transfer Price Overhead' or 'OFSS - ORCL Consulting Prod Cost I/C'.       Third, check if column AY contains either 'BOA_033E' or 'BOA_011G'.       Based on these conditions, if the first and second criteria are met, and column AY is 'BOA_033E' or 'BOA_011G', then the value in the BN column s should be 'OCOGS - Spares - Transfer Price Overhead';       otherwise, if only the first two conditions are met,  change it to 'OFSS - ORCL Consulting Prod Cost I/C' to column BN.  Finally make sure any cell in BL has a fill color hex value of #0070C0, when BL is \u2018LAG\u2019 and BN is populated. The answer belongs in 'Sheet1'!BN2:BN45."
+ },
+ "157-4": {
+  "file": "spreadsheetbench/spreadsheet/157-4/1_157-4_init.xlsx",
+  "instruction": "I need to create a macro that will delete entire rows within the range of F14 to M83 on my worksheet if all the cells in each row from F to M are empty. I have an issue with the macro I have devised; for example, my attempt included 'Sheets(\"Sheet4\").Range(\"F & i:L & j\").Value = \"\" Then rng.EntireRow.Delete' which does not work. Additionally, it's necessary to address the problem where, if all cells are empty within the specified range, running the macro causes an error on the 'Clear Contents' part of the code. IMPORTANT: delete any row where columns F - L are blank, keeping only rows that have content in at least one cell. The answer belongs in 'Sheet1'!E9:M83."
+ },
+ "262-17": {
+  "file": "spreadsheetbench/spreadsheet/262-17/1_262-17_init.xlsx",
+  "instruction": "How can I create ranges for header values 'Task' and 'Responsibility' without hard coding the range definitions, and then apply a multiple column sort using VBA in Excel? The macro should identify the positions of these headers dynamically and perform the sorting based on the data provided in the first worksheet, with the expected outcome detailed in the second worksheet attached to the thread. The first level sorts the \"Tasks\" column from small to large, and the second level sorts the \"Responsibilities\" column from small to large The answer belongs in Sheet1'!A1:F14."
+ },
+ "263-1": {
+  "file": "spreadsheetbench/spreadsheet/263-1/1_263-1_init.xlsx",
+  "instruction": "I have a worksheet with a list that contains columns of material types, widths, and heights, and this list can vary in the number of rows and material types. I'm seeking a macro that can calculate and compile the total areas for each material type and display the results in a specific manner, as shown in my attached example. How can I integrate Power Query code with a VBA module, considering the solution might be part of a larger macro? Part of the answer examples have been given in the attachment, please help me complete the answer in the remaining corresponding positions, pay attention to the position correspondence. In addition, please make this sheet dynamic. The answer belongs in H2:H4."
+ },
+ "325-44": {
+  "file": "spreadsheetbench/spreadsheet/325-44/1_325-44_init.xlsx",
+  "instruction": "I am working with data at a wtype_id, name, and status level, and I need to split the filter data from a column into specific columns of data. I've attached the input data tab and the output data tab for reference. Leave the cell which does not have any data defined blank and leading zeros can be omitted. Retain the 'Input' data tab and update the 'Output' data tab with the result. The answer belongs in 'Output'!A1:G10."
+ },
+ "32789": {
+  "file": "spreadsheetbench/spreadsheet/32789/initial.xlsx",
+  "instruction": "I need a formula for cells D4:D7 that gets the correct value in columns BD:BR, by matching the corresponding date value in column A with the primary header in row 2, and the correct secondary headers in row 3. And then formats it as a whole number. My current formula is =IFERROR(INDEX($BE$3:$BV$81,MATCH($A4,$BD$3:$BD$81,0),MATCH(CONCAT(B$2),$BE$2:$BV$2,0)),\"-\"), but it only contains the data for matching with the first header.  Clear any values below row 7 on columns C:D The answer belongs in C4:D14."
+ },
+ "33157": {
+  "file": "spreadsheetbench/spreadsheet/33157/1_33157_init.xlsx",
+  "instruction": "I need to know how I can populate column K with the earliest activity number for each individual based on the dates listed in column J of my Excel sheet. Is there a way to use the date in column J as a reference to search through the adjacent cells in columns B, D, F, and H to find and return this earliest date? \nFor example, if a match is found in Col B, populate col K with that header (Activity 1 is the header for Col B) The answer belongs in 'Sheet1'!K2:K6."
+ },
+ "37554": {
+  "file": "spreadsheetbench/spreadsheet/37554/1_37554_init.xlsx",
+  "instruction": "I'm using a SUMPRODUCT(ISNUMBER(SEARCH formula in cell F2 of my Excel spreadsheet, but it's not functioning correctly. My problem is that it counts the number 'Online Travel Agency' and incorrectly adds it to the 'Travel Agency' count. How do I modify the formula so that it only returns a value for an exact match? The answer belongs in F2:F17."
+ },
+ "382-29": {
+  "file": "spreadsheetbench/spreadsheet/382-29/1_382-29_init.xlsx",
+  "instruction": "I have an Excel file with four sheets; three contain data and the fourth is a Totals sheet. I need a macro that can sum the quantities from a specific cell on each of the data sheets and then display the total on the Totals sheet. The process should be done for cells B2 through B26. In the attached workbook, I've manually calculated the total for cell B2 as an example, but my actual workbook will have around 100 sheets, and therefore I'm looking for an automated solution to perform this calculation instead of doing it by hand. The answer belongs in 'Totals'!B2:B26."
+ },
+ "388-47": {
+  "file": "spreadsheetbench/spreadsheet/388-47/1_388-47_init.xlsx",
+  "instruction": "I am attempting to write VBA code or other viable solution to delete all rows in a worksheet where the items beginning with 'Z1' or 'X1' appear in column E. The code I tried is as follows: 'With Sheets(1) .Range(\"A1\").AutoFilter 5, Array(\"Z1*\", \"\", \"X1*\"), xlFilterValues .AutoFilter.Range.Offset(1).EntireRow.Delete .AutoFilterMode = False End With'. Can someone assist me in correcting or improving my code so that it functions as intended? The answer belongs in 'Sheet1'!A2:E8."
+ },
+ "38823": {
+  "file": "spreadsheetbench/spreadsheet/38823/1_38823_init.xlsx",
+  "instruction": "I need a formula to sum values in a range between two dates where a cell contains a specific search term. \n\nThe values to sum are based on whether the corresponding date falls within the given date range and if the associated cell includes the search term.\n An example of the expected output is provided in the attached file. Apply to all search terms in column H. The answer belongs in I4:I7."
+ },
+ "41410": {
+  "file": "spreadsheetbench/spreadsheet/41410/1_41410_init.xlsx",
+  "instruction": "I have a table in Excel with data across various arrays that includes information on heating, cooling, lighting, and other categories, located in the range B3:D22. I need to extract only the lighting data into a separate table that I have set up in the range F3:H6. How can I use Excel formulas to automate this process of extracting and populating the 'lighting' data into the new table? The answer belongs in F4:H6."
+ },
+ "42198": {
+  "file": "spreadsheetbench/spreadsheet/42198/1_42198_init.xlsx",
+  "instruction": "Apply formula for cells C2:C7 that evaluates each row cumulatively by looking at all the data from row 2 down to the current row, so that C2 only checks row 2, C3 checks rows 2 through 3, C4 checks rows 2 through 4, and so on. The formula should use COUNTIFS to check in this priority order: first, if there's any \"Potato\" in column A with a corresponding FALSE in column B within that expanding range, return \"Worst\"; otherwise if there's any \"Tomato\" with FALSE, return \"Ignore\"; otherwise if there's any \"Pickle\" with FALSE, return \"Bad\"; and if none of those conditions are met, return \"Good\". What would the appropriate Excel formula be to achieve this cumulative row-by-row evaluation? The answer belongs in C2:C7."
+ },
+ "42902": {
+  "file": "spreadsheetbench/spreadsheet/42902/1_42902_init.xlsx",
+  "instruction": "I want to transpose a list of over 21 rows into columns, where each group of 3 rows becomes a separate record. The first row of each group should go in column D, the second row in column E, and the third row in column F, with each record occupying its own row. The answer belongs in D1:F7."
+ },
+ "42930": {
+  "file": "spreadsheetbench/spreadsheet/42930/1_42930_init.xlsx",
+  "instruction": "How can I assign a unique number to each subdivision based on the earliest house built within it, to sort a longer list of houses by this number, ensuring that the subdivisions are clustered together in the order of the earliest built houses, without manually 'Find and Replace' in an Excel sheet containing several thousand houses and hundreds of subdivisions? The answer belongs in C2:C22."
+ },
+ "43213": {
+  "file": "spreadsheetbench/spreadsheet/43213/1_43213_init.xlsx",
+  "instruction": "How can I calculate the average of a changing range in Excel, where the range increases as new data is added, and have this average automatically update as the range expands?B12 should contain the average of B11:B12,B13 should contain the average of B11:B13, output should be in 3 decimal places. The answer belongs in B12:B15."
+ },
+ "44017": {
+  "file": "spreadsheetbench/spreadsheet/44017/1_44017_init.xlsx",
+  "instruction": "I need to calculate updated rates for each customer based on price increases that roll out over time. Each customer has baseline rates in a 12-month historical range, an effective start date when increases begin applying, and a frequency value (representing months between waves) that determines when each increase takes effect. There are up to four sequential price increase percentages defined in separate columns.Create formulas in columns AD through AO starting at row 14 that calculate new rates by applying cumulative price increases to the base rate in column W. The increases should phase in based on the effective date in column L, the frequency in column J, and the increase percentages in columns M through P. Each column represents a different month with dates in row 9. Only show values when the column date is on or after the effective date. There should be no yellow fill in the cells you complete. The answer belongs in AD14:AO42."
+ },
+ "44913": {
+  "file": "spreadsheetbench/spreadsheet/44913/1_44913_init.xlsx",
+  "instruction": "I have an Excel table with different IDs in column A and their corresponding turnover amounts in column B across different months in column C. In column D, I want to display the maximum turnover for each ID, but only show the value in the row where that maximum occurs. All other rows for that ID should be blank/empty (\"\"). Have no header for column D and no formatting. Please do this without the MAXIFS formula. Use the MAX formula. The answer belongs in D2:D13."
+ },
+ "45707": {
+  "file": "spreadsheetbench/spreadsheet/45707/1_45707_init.xlsx",
+  "instruction": "Create formulas in column D (D2:D69) that check if the next day in column A is the 1st of a new month. If it is, count how many times the value 1 appears in column C for all dates in that same month and year. Apply this formula to all rows from D2:D69. If the next day is not the 1st of a month, leave the cell completely empty. Retain all the 3 column headers of the file as it is in row A1, C1 and E1. The answer belongs in D2:D69."
+ },
+ "46121": {
+  "file": "spreadsheetbench/spreadsheet/46121/1_46121_init.xlsx",
+  "instruction": "How do I configure Excel to read a date (month) on column A of the 'Transactions' sheet and then place the total amount spent in that month under the corresponding month and category on the '2022' sheet? Specifically, I have set up an income and expense tracker for my farm business where I input transactions on one sheet and categorize them. While I can tally the transactions based on selected categories, I'm struggling to get Excel to correctly allocate these tallied sums into the appropriate monthly column on a second sheet. As an example, a payment made in April is incorrectly being included in the March column on the second sheet.\n   \nMy current formula is:\nIF(Transactions!D3=Transactions!D2,\"\",SUMIF(Transactions!D:D,Transactions!D3,Transactions!C:C))\n\nWrite a formula in the income section of the '2022' sheet. Apply Currency formatting. The answer belongs in '2022'!B5:M8."
+ },
+ "47933": {
+  "file": "spreadsheetbench/spreadsheet/47933/1_47933_init.xlsx",
+  "instruction": "How do I correct my IF formula in Excel so that in cell E2 it looks up the value in the hours column (B2), and multiplies the rate column (D2) by 2 if the number of hours is less than 37.5, or by 1.5 if the hours are 37.5 or more? My current formula is :\nIf =IF(B2<37.5,\"*D2,\"2\",)if(B2<37.5,\"*D2,\"1.5\",) The answer belongs in 'master'!E2:E154."
+ },
+ "50811": {
+  "file": "spreadsheetbench/spreadsheet/50811/1_50811_init.xlsx",
+  "instruction": "How do I use the indexmatch formula to look up a percentage that is tied to a specific sales representative and their client from a database that includes the client's name, the representative's name, and the corresponding percentage? The answer should help populate the formula in the yellow-highlighted cells D21, D22, and D23 of an attached Excel workbook containing 3 records to be completed.\n   Lookup % using indexmatch from the list above based on Rep Name and Client, then and insert the reps corresponding % in column D below highlighted in yellow The answer belongs in D21:D23."
+ },
+ "50916": {
+  "file": "spreadsheetbench/spreadsheet/50916/1_50916_init.xlsx",
+  "instruction": "How can I create an Excel school calendar where typing a cycle day number into a column automatically populates the classes for that day across each row? My children's school operates on a seven-day cycle, and there's a double period that could complicate matters. I want to avoid manual copy/paste because of irregular 'off days' that require adjusting the cycle day and associated classes. I managed a formula that works in one cell but am struggling to copy it across other cells as shown by the problems in cells C12, E12:H12, and D13:D14.   IF(A$12=A$2,C$2,IF(A$12=A$3,C$3,IF(A$12=A$4,C$4,IF(A$12=A$5,C$5,IF(A$12=A$6,C$6,IF(A$12=A$7,C$7,IF(A$12=A$8,C$8))))))) The answer belongs in C12:H14."
+ },
+ "52807": {
+  "file": "spreadsheetbench/spreadsheet/52807/1_52807_init.xlsx",
+  "instruction": "In my Excel workbook, I am currently using a SUMIFS formula on the 'Summary' tab to total my 'actuals' from the 'Data' tab, within the range E6 to G9 on the 'Summary' tab. I need to calculate forecast values from H6 to P9 on the 'Summary' tab, which should be calculated as the sum of 'Actuals' (E through G) divided by (12 minus D3) where D3 is the number of months completed. Can I combine these two formulas so that if the SUMIFS returns a total, that total is used, but if not, the forecast calculation is performed instead? Can you achieve this using a standard Excel formula? I tried SUMIFS(Data!$C$2:$C$13,Data!$A$2:$A$13,Summary!$C6,Data!$D$2:$D$13,Summary!E$5). The answer belongs in 'Summary'!E6:P9."
+ },
+ "55468": {
+  "file": "spreadsheetbench/spreadsheet/55468/1_55468_init.xlsx",
+  "instruction": "How can I modify my existing INDEX/MATCH formula to incorporate four matching criteria (two vertical and two horizontal), as my attempt to adapt it from three criteria (one vertical and two horizontal) is resulting in either #ref or #value errors? My data is arranged in a table with two headings on the X axis and two on the Y axis, and the current formula I'm trying to work with is '=INDEX(C5:Z10,MATCH(AE4,A5:A10,0),MATCH(AD4,B5:B10,0),MATCH(1,INDEX(((AC4=C4:Z4)*(AB4=C3:Z3)),0),0))', which is giving me incorrect results, as shown in the sample data provided.\u00a0 \nMy current formula is:\nINDEX(C$5:Z10,MATCH(1,(AC4=C4:Z4)*(AB4=C3:Z3),0),MATCH(AE4,A5:A10,0),MATCH(AD4,B5:B10,0)) The answer belongs in AE5."
+ },
+ "58687": {
+  "file": "spreadsheetbench/spreadsheet/58687/1_58687_init.xlsx",
+  "instruction": "I have a horizontal table that shows the number of apples sold each month with a total of 92 apples, and a vertical table where each apple sold is given an index number from 1 to 92. I need a formula that will automatically assign these index numbers to the apples. I have filled in the first few cells B9:B13 with index numbers as an example to illustrate what I'm looking for. Could someone please help me automate this process for the complete column of Month No. in Excel? I've attached a sample workbook for reference. Please just place the appropriate month value into column B based on the table B4:V6. In addition, if the apple index number for the row is not present in apples accum row, add 1 to the cell. The answer belongs in B9:B100."
+ },
+ "59358": {
+  "file": "spreadsheetbench/spreadsheet/59358/1_59358_init.xlsx",
+  "instruction": "How can I search through two ranges in Excel (B2:B23 and D2:D23), identify the first occurrence where a value in range B matches a value in range D, and then return the text from the adjacent cell in range F (F2:F23) that corresponds to the first successful match? I have provided an example and values I am interested in are located in L7, L8 & L9. The answer belongs in L7:L9."
+ },
+ "59511": {
+  "file": "spreadsheetbench/spreadsheet/59511/1_59511_init.xlsx",
+  "instruction": "I need to know the formula for incrementing a value by 1 for every 1,000, without using the XLOOKUP formula. This is because I have to use the formula in Google Sheets. The example of the expected result is shown in column F which is included in the attachment. The answer belongs in F2:F6."
+ },
+ "59794": {
+  "file": "spreadsheetbench/spreadsheet/59794/1_59794_init.xlsx",
+  "instruction": "How can I correctly split the information from one column (column A labeled 'INITIAL INFORMATION Column1') into multiple new columns (column C-K labeled 'FINAL INFORMATION') in Excel, given the complexity that the delimiters (specifically '/', '-') are not consistently placed and could differ in number from row to row? I have tried using different formulas and the Text to Columns feature without satisfactory results, resulting in much manual correction. Additionally, while I've received suggestions using formulas and Power Query, they don't seem to handle the inconsistency in the pattern and delimiters across rows in my file.   So to be clear, what I need for you to do is split the data by forward slash delimiter and preserve all segments exactly as they appear, including any standalone dash characters, distributing them across the target columns.  And if any new columns need to be made, create them accordingly and format them the same as the adjacent columns to the left.  Then once all values are output, shade the cells with the formula in #E2EFDA The answer belongs in C3:M5."
+ },
+ "7902": {
+  "file": "spreadsheetbench/spreadsheet/7902/1_7902_init.xlsx",
+  "instruction": "I need assistance with constructing a formula in my worksheet. I want to compare two values in a row, and based on that comparison, the formula should either return the equivalent value from the same row if it is present or perform a regular VLOOKUP. The specific use case and data structure are outlined in the attached worksheet.\nVLOOKUP(C3,Grouping!$A$2:$I$7,3,FALSE) The answer belongs in 'Formula Required'!D3:J6."
+ }
+}
