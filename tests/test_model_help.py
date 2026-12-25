@@ -281,3 +281,35 @@ def test_a_quote_that_fits_several_answers_leaves_the_only_one_to_another() -> N
 
     assert left("pot no 8", "You move the pot no 8 to the box") == 0
     assert left("You move the pot no 8", "You move the pot no 8 to the box") == 1  # one answer can't stand for two demands
+
+
+def test_nothing_is_changed_before_a_first_focus() -> None:
+    steps = [{"actions": ["wait"], "finished": False}, {"actions": ["go to the kitchen", "focus on red cup", "wait"], "finished": False}, PROOF]
+    house, end = lab(steps, request="First, focus on the red cup.")
+    assert end["status"] == "done"
+    assert house.done.count("wait") == 1
+    assert house.done.index("focus on red cup") < house.done.index("wait")
+
+
+class Unclear(House):
+    """Asks which cup is meant and takes the next words for the answer, as the real lab does."""
+
+    asking = ""
+
+    def __call__(self, tool: str, action: str = "") -> Any:
+        if tool == "do" and self.asking:
+            asked, self.asking = self.asking, ""
+            self.done.append(action)
+            return "You focus on the wrong cup." if action.isdigit() and "focus" in asked else "You move the cup." if action.isdigit() else "Unknown action."
+        if tool == "do" and action in ("focus on red cup", "pick up red cup"):
+            self.asking = action
+            return "Ambiguous request: Please enter the number for the action you intended (or blank to cancel):\n0: one\n1: other"
+        return super().__call__(tool, action)
+
+
+def test_an_unclear_focus_is_never_guessed(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys.modules[__name__], "House", Unclear)
+    house, _ = lab([{"actions": ["focus on red cup"], "finished": False}])
+    assert not any(a.isdigit() for a in house.done)
+    house, _ = lab([{"actions": ["pick up red cup"], "finished": False}, {"actions": ["1", "wait"], "finished": False}])
+    assert house.done[-2:] == ["1", "wait"]  # the model answers, and nothing else is sent in between

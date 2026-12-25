@@ -4,6 +4,8 @@
 * The model says what the request demands (language) and proposes the next actions (reasoning).
 * Focusing on a thing is final: a wrong one cannot be taken back. If the request itself says which thing is next, by the very name, that decides and no model is asked. Otherwise a
   second, separate question, which does not show the proposal, has to name the same thing. Where the request says "if", it also has to say that enough is known.
+* If the request says "First, focus on", nothing that changes the lab is done before that: a thing changed too early is no longer the thing asked for.
+* When the lab asks which of several things is meant, the model chooses. For a focus the question is dropped and an exact name is needed.
 * "Done" needs, for every sentence of the request, words that the lab really said in answer to an action of its own. Solaceo splits the request itself and
   looks the words up in its own record, so a model that forgets a demand or makes up evidence does not get through. Of several sentences with "if", one has to be
   carried out in full; for the others any words of the lab do. Whether true words really show what the sentence asks for is only checked by the names in it. That
@@ -23,14 +25,16 @@ from .tool_reliability import Tool, ToolRunner
 Call = Callable[..., Any]
 STEPS, EXPLORE, ROUNDS, SHOWN = 145, 60, 20, 500
 _DOOR = re.compile(r"door to the ([\w ]+?)(?: \((?:that is )?(open|closed)\))?\s*$", re.MULTILINE)
-_NOT_UNDERSTOOD = re.compile(r"no known action|ambiguous request|not sure how|can't|cannot|not possible|doesn't|isn't", re.IGNORECASE)
+_NOT_UNDERSTOOD = re.compile(r"no known action|unknown action|ambiguous request|not sure how|can't|cannot|not possible|doesn't|isn't", re.IGNORECASE)
 
+_HARMLESS = re.compile(r"(?:open|close|look|inventory|pick up|put down|drop|read|examine|focus)\b|\d+$", re.IGNORECASE)
 _STATEMENT = re.compile(r"(?:the|an?|this|these|those|there|for|it)\b.*\b(?:is|are|can|may|might|will)\b|\w+ (?:is|are|can|may|might|will)\b", re.IGNORECASE)
 
 ABOUT = ("About this lab: it shows things by their own name and never says what kind of thing they are (a tree is a plant, a frog is an animal). If several things fit the request and it "
          "does not tell them apart, any one of them will do: take one. Meet the demands in the order given, and focus on a thing the request names as soon as you have found it. Things have "
          "to be connected point by point, for example \"connect red wire terminal 1 to battery anode\". Batteries and bulbs have an anode and a cathode; wires, and any solid thing to be tested, "
-         "have a terminal 1 and a terminal 2, even if the lab does not show them. A bulb only shows itself to be on after a \"wait\". Some devices are broken: then use another.")
+         "have a terminal 1 and a terminal 2, even if the lab does not show them. A bulb lights in one direction only: if it stays off after a \"wait\", swap its anode and "
+         "cathode before you conclude anything. If the lab asks which of several things you mean, answer with the number alone. Some devices are broken: then use another.")
 MEANT = form(explained=rows(TEXT, 12))
 NEXT = form(thought=TEXT, actions=rows(TEXT, 10), finished={"type": "boolean"}, evidence=rows(form(demand={"type": "integer"}, quote=TEXT), 12))
 WHICH = form(thought=TEXT, thing=TEXT, known_well_enough={"type": "boolean"})
@@ -64,7 +68,7 @@ class _Lab:
         self.seen: dict[str, str] = {}
         do = Tool("do", self._do, "Do one thing in the lab.", {"properties": {"action": {"type": "string"}}, "required": ["action"]})
         self.runner = ToolRunner([do], gate=gate_for([do]), max_attempts=1)
-        self.room = ""
+        self.room, self.open_question = "", False
         self.look()
 
     def _do(self, action: str) -> Any:
@@ -73,9 +77,12 @@ class _Lab:
     def do(self, action: str) -> str:
         if self.steps >= STEPS:
             raise TimeoutError("no steps are left")
+        if self.open_question and not action.isdigit():
+            self._do(" ")  # drop the question, or the lab takes the action for an answer to it
         self.steps += 1
         done = self.runner.run("do", {"action": action})
         told = str(done.value["told"]) if done.value else f"not done: {done.reason}"
+        self.open_question = told.lower().startswith("ambiguous")
         self.record.append((action, told, self.room))
         return told
 
@@ -198,6 +205,7 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
             "give the words that show so. Keep thoughts short.\n")
 
     focused: list[str] = []
+    focus_first = bool(re.search(r"\bfirst,? focus on\b", request, re.IGNORECASE))
     unsure = any(re.match(r"if\b.*\bfocus on\b", d, re.IGNORECASE) for d in demands)
 
     def which(proposed: str) -> str:
@@ -224,6 +232,10 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
             if action.lower().startswith("reset"):
                 news.append(f"> {action}\nnot allowed")
                 break
+            if focus_first and not focused and not _HARMLESS.match(action):
+                news.append(f"> {action}\nheld back by the planner's own check, the lab was not asked: the request says to focus first, so find that thing and focus on it before "
+                            "anything is changed")
+                break
             if action.lower().startswith("focus on") and (why := which(action[8:])):
                 trace.append(f"held back: {action}: {why}")
                 news.append(f"> {action}\nheld back by the planner's own check, the lab was not asked: {why}")
@@ -233,8 +245,13 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
             if told.lower().startswith("you focus on"):
                 focused.append(action[8:])
             if _NOT_UNDERSTOOD.search(told):
-                if told.lower().startswith("ambiguous"):
-                    lab.do("0")  # leave the question; the model names the thing more exactly
+                if lab.open_question:
+                    if action.lower().startswith("focus on"):
+                        lab.do(" ")
+                        news.append("(the question was dropped, because a focus is final: name the thing exactly, with where it is, for example \"focus on apple in bowl\")")
+                    else:
+                        news.append("(answer with the number alone as your next action)")
+                    break
                 names = ", ".join(map(str, call("objects")))
                 news.append(f"(stopped there; things that can be named here: {names[:900]})")
                 break
