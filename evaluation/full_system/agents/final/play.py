@@ -13,7 +13,14 @@ from solaceo_autonomous.joined_agent import JoinedAgent
 from solaceo_autonomous.journal import Journal
 from solaceo_autonomous.model_help import Helper, NoHelp
 from solaceo_autonomous.permissions import sandbox_gate
-from solaceo_autonomous.pilot import KEEP_TESTS, Corrected, Record, Toolbox, Unclear, correct
+from solaceo_autonomous.pilot import (
+    KEEP_TESTS,
+    Corrected,
+    Record,
+    Toolbox,
+    Unclear,
+    correct,
+)
 from solaceo_autonomous.repair_bench import _is_test
 from solaceo_autonomous.tool_reliability import ToolRunner
 

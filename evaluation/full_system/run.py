@@ -26,8 +26,9 @@ from typing import Any
 HERE = Path(__file__).resolve().parent
 TRACKS, HELP = HERE.parent / "three_tracks", HERE.parent / "model_help"
 sys.path[:0] = [str(HERE), str(TRACKS), str(HELP)]
-import models
 import world as worlds
+
+import models
 
 _spec = importlib.util.spec_from_file_location("three_tracks_run", TRACKS / "run.py")
 base = importlib.util.module_from_spec(_spec)

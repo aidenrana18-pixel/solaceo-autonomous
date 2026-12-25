@@ -1,0 +1,45 @@
+# Phase 10: the full system on unfamiliar work (25 December 2026, preparation)
+
+**State.** The rules and the test setup are done. The sealed tests are **closed and unread**. A trial on 8 practice tasks says that Solaceo with its free offline model would not pass now.
+Recommendation: keep them closed until there is a faster and stronger model for the work, and look at the weak points below first.
+
+## The trial on practice tasks
+
+Solaceo on the branch claude/project-thread-lxn1e8 with Gemma 4 26B A4B on 4 processor cores, $0. The tasks are open practice tasks that earlier phases were built on, so they flatter
+the result. The time limit was raised to 40 minutes per task to see what the model can do at all. The saved phase 1 agent got 0 of the same 8.
+
+| Track | Tasks | Right | False "done" | Right within phase 1's time | Minutes per task |
+|---|---:|---:|---:|---:|---|
+| Software engineering | 3 | 0 | 0 | 0 (limit 15) | 18, 24, 31 |
+| Computer operation (spreadsheets) | 2 | 1 | **1** | 0 (limit 5) | 24, 30 |
+| Scientific research | 3 | 2 | 0 | 0 (limit 5) | 5, 30, 32 |
+
+- **The pass mark is out of reach.** It needs more right than the saved agent in every track, at least 7 per round, and no false "done".
+- **Bugs:** in two of three the model could not write a program that shows the bug. In the third the fix was right, but Solaceo could not confirm it and asked.
+- **The false "done":** 17 of 20 cells were right. Two programs by the model agreed on the wrong answer, while its formulas gave something else. The 2 false claims of the paid phase 8 run came the
+  same way. In that run's log and here, this way (two programs) was used 6 times: 3 right, 3 wrong.
+- **Time:** 24 minutes per task on average, against 5 to 15 allowed. A whole sealed round without the web pages would take about 55 hours on one machine like this one, and a
+  time limit that long is no longer phase 1's budget.
+- **Web pages:** Solaceo has no part for them, so 24 of the 60 computer tasks would fail in any case.
+
+Eight tasks are few. They can't give a success rate, only show that the pass mark is not near.
+
+## What was built
+
+- `evaluation/full_system`: the fixed rules, the four conditions (plain, killed midway, corrected request, renamed tools), the runner, the verdict. 23 tests.
+- `src/solaceo_autonomous/pilot.py`: finds its tools by their descriptions, takes in a person's corrections, and picks work up after a kill.
+- A drill with the published solutions instead of a model, on practice tasks: killed midway 9 of 10 spreadsheets right, the same as undisturbed; corrected 8 of 10; renamed tools 6 of 6 tried; one bug right in all four conditions;
+  three lab tasks ended with the same score in all four. It shows that the bench and the picking up work, not how good Solaceo is. The same author wrote the conditions and the code that
+  handles them. In the drill one corrected spreadsheet ended in an error (merged cells in the wrong place it was first told); that was changed afterwards and not rerun.
+- `three_tracks/spreadsheet.py`: workbooks that change just by being saved with the bench's tools are set aside before a run. One of the paid run's false claims came from that.
+
+## Conflicts with the plan's wording
+
+- "Within the same budget": the free model needs several times phase 1's time per task. With phase 1's limits it finished none of the 8.
+- Phase 8 is not measured for bugs and lab tasks, because Aiden decided to skip what needs an API key. By phase 8's own rule the model would stay off there.
+- "Transfer gains" are not measured again yet. Phase 7's result stands: 4 of 6 directions, none into software.
+- "Fresh workflows with changed tools": the wordings and tool names for the sealed sets still have to be written by somebody who has not seen `pilot.py`.
+
+## Not done
+
+The sealed rounds, new transfer tasks, the complete test suite of the repository (only the new tests were run), a pull request.

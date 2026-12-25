@@ -13,6 +13,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "src"), str(HERE / "agents/fina
 import play
 import score
 import world
+
 from solaceo_autonomous.pilot import KEEP_TESTS, Record, Toolbox, Unclear, correct
 
 VARIANTS = json.loads((HERE / "variants/practice.json").read_text())
