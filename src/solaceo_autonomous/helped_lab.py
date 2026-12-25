@@ -31,7 +31,7 @@ _HARMLESS = re.compile(r"(?:open|close|look|inventory|pick up|put down|drop|read
 _STATEMENT = re.compile(r"(?:the|an?|this|these|those|there|for|it)\b.*\b(?:is|are|can|may|might|will)\b|\w+ (?:is|are|can|may|might|will)\b", re.IGNORECASE)
 
 ABOUT = ("About this lab: it shows things by their own name and never says what kind of thing they are (a tree is a plant, a frog is an animal). If several things fit the request and it "
-         "does not tell them apart, any one of them will do: take one. Meet the demands in the order given, and focus on a thing the request names as soon as you have found it. Things have "
+         "does not tell them apart, any one of them will do: take one. What the lab cannot show (which animal lives longest) you decide from general knowledge. Meet the demands in the order given, and focus on a thing the request names as soon as you have found it. Things have "
          "to be connected point by point, for example \"connect red wire terminal 1 to battery anode\". Batteries and bulbs have an anode and a cathode; wires, and any solid thing to be tested, "
          "have a terminal 1 and a terminal 2, even if the lab does not show them. A bulb lights in one direction only: if it stays off after a \"wait\", swap its anode and "
          "cathode before you conclude anything. If the lab asks which of several things you mean, answer with the number alone. Some devices are broken: then use another.")
@@ -145,7 +145,7 @@ def _unshown(demands: list[str], evidence: list[dict[str, Any]], record: list[tu
     said = {i: [_plain(e["quote"]) for e in evidence if e["demand"] == i] for i in range(len(demands))}
 
     def found(quote: str) -> list[int]:
-        return [n for n, (_, told, _) in enumerate(record) if len(quote) >= 8 and quote in _plain(told) and not _NOT_UNDERSTOOD.search(told)]
+        return [n for n, (_, told, _) in enumerate(record) if (len(quote) >= 8 and quote in _plain(told) or quote and quote == _plain(told)) and not _NOT_UNDERSTOOD.search(told)]
 
     def place(who: tuple[int, int], tried: set[int]) -> bool:
         """Give this quote an answer of its own. If another quote has it, that one moves to a different answer it fits as well."""
@@ -177,6 +177,9 @@ def _unshown(demands: list[str], evidence: list[dict[str, Any]], record: list[tu
     cases = [i for i, d in enumerate(demands) if d.lower().startswith("if ")]
     if any(i not in out for i in cases):  # the other cases did not arise
         out = {i: why for i, why in out.items() if i not in cases or not any(map(found, said[i]))}
+    # "Find the oldest one. Focus on the oldest one.": what was found is what was focused on, the lab has no other words for it.
+    if any("focus on" in d.lower() and i not in out for i, d in enumerate(demands)):
+        out = {i: why for i, why in out.items() if not (demands[i].lower().startswith("find ") and "focus on" in " ".join(demands[i + 1:i + 2]).lower())}
     return [f"{demands[i]} ({why})" for i, why in out.items()]
 
 
@@ -261,6 +264,7 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
             missing = _unshown(demands, plan["evidence"], lab.record[explored:], [*lab.seen, *map(str, call("objects"))])
             if not missing:
                 return {"status": "done", "reason": f"the lab's own words show all {len(demands)} demands", "trace": trace}
-            text += f"\nNot finished. What you gave does not show: {'; '.join(missing)[:600]}\n"
+            text += (f"\nNot finished yet. No good evidence was given for: {'; '.join(missing)[:600]}. This says nothing about whether you did it right. The lab never says by itself that a "
+                     "demand is met. Do what is missing, or if it was done, copy the answer of the lab that shows it best, also an earlier one, and set finished again.\n")
             trace.append(f"not shown: {missing}")
     return {"status": "ask", "reason": "I could not show that everything asked for has happened", "trace": trace}

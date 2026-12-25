@@ -313,3 +313,17 @@ def test_an_unclear_focus_is_never_guessed(monkeypatch: pytest.MonkeyPatch) -> N
     assert not any(a.isdigit() for a in house.done)
     house, _ = lab([{"actions": ["pick up red cup"], "finished": False}, {"actions": ["1", "wait"], "finished": False}])
     assert house.done[-2:] == ["1", "wait"]  # the model answers, and nothing else is sent in between
+
+
+def test_a_whole_short_answer_counts_and_a_find_is_shown_by_its_focus() -> None:
+    record = [("look at axe", "an axe", "yard"), ("focus on axe", "You focus on the axe.", "yard"), ("move axe to box", "You move the axe to the box.", "hall")]
+
+    def left(demands: list[str], *quotes: tuple[int, str]) -> int:
+        return len(helped_lab._unshown(demands, [{"demand": i, "quote": q} for i, q in quotes], record, []))
+
+    three = ["find a thing.", "focus on the thing.", "move it to the box."]
+    assert left(three, (0, "an axe"), (1, "You focus on the axe"), (2, "You move the axe to the box")) == 0
+    assert left(three, (0, "an ax"), (1, "You focus on the axe")) == 1  # the move is not shown
+    assert left(["find the oldest animal.", "Focus on the oldest animal."], (0, "You focus on the axe"), (1, "You focus on the axe")) == 0
+    assert left(["find the oldest animal.", "Focus on the oldest animal."], (0, "an axe")) == 1
+    assert left(["determine if the axe conducts.", "focus on the axe."], (0, "You focus on the axe"), (1, "You focus on the axe")) == 1  # a measurement is still needed
