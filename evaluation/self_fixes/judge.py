@@ -149,12 +149,13 @@ class Judge:
         every_repaired = [i for i, (a, b) in enumerate(zip(old, new, strict=True)) if b == "right" != a]
         every_harmed = [i for i, (a, b) in enumerate(zip(old, new, strict=True)) if a != b and (a == "right" or b == "wrong")]
         repaired, harmed = ([i for i in some if i not in aside] for some in (every_repaired, every_harmed))
+        examples = [[cases[i]["text"], old[i], new[i]] for i in harmed[:10]]
         old, new = ([v for i, v in enumerate(some) if i not in aside] for some in (old, new))
         out |= {"fresh": len(old), "set_aside": len(aside), "repaired_aside": len(every_repaired) - len(repaired), "harmed_aside": len(every_harmed) - len(harmed),
                 "right_before": old.count("right"), "right_after": new.count("right"), "wrong_before": old.count("wrong"),
                 "wrong_after": new.count("wrong"), "repaired": len(repaired), "harmed": len(harmed), "p": chance(len(repaired), len(harmed)),
                 "examples_repaired": [cases[i]["text"] for i in repaired[:5]],
-                "examples_harmed": [[cases[i]["text"], old[i], new[i]] for i in harmed[:10]]}
+                "examples_harmed": examples}
         if len(repaired) < LEAST:
             out["failed"].append("repairs too few fresh cases")
         if len(harmed) > MOST_HARMED * (len(repaired) + len(harmed)):
