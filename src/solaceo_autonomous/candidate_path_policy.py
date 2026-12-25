@@ -30,7 +30,12 @@ PROTECTED_SOURCE_BASENAMES = frozenset({
     "memory_controls.py",
     "planner_provider.py",
     "independent_evaluator_contract.py",
+    "fix_proposer.py",
+    "joined_agent.py",
+    "journal.py",
     "operations.py",
+    "page_guard.py",
+    "permissions.py",
     "promotion_gate.py",
     "research_history.py",
     "run_provenance.py",
@@ -38,11 +43,13 @@ PROTECTED_SOURCE_BASENAMES = frozenset({
     "self_model.py",
     "self_repair_agent.py",
     "skill_review.py",
+    "tool_agent.py",
+    "tool_reliability.py",
     "trajectory.py",
 })
 PROTECTED_SOURCE_NAME_TOKENS = (
     "benchmark", "evaluator", "evaluation", "scorer", "scoring", "scorecard",
-    "self_repair", "agent_brain", "control_plane",
+    "self_repair", "agent_brain", "control_plane", "permission", "approval",
 )
 PROTECTED_TEST_NAME_TOKENS = (
     "agent_brain", "approval", "benchmark", "calibration", "candidate_path_policy",
@@ -55,6 +62,7 @@ PROTECTED_TEST_NAME_TOKENS = (
     "grounded_memory", "operations", "policy", "promotion", "research_history",
     "run_provenance", "scorecard", "self_model", "self_repair", "specialist",
     "trajectory", "ensemble", "evaluator", "evaluation", "skill_review",
+    "permission", "page_guard", "tool_reliability", "tool_agent", "joined_agent", "journal", "fix_proposer", "self_fixes",
 )
 
 

@@ -11,8 +11,10 @@ CLI examples::
     python -m solaceo_autonomous.improvement_package validate improvement_packages/<id>.json
     python -m solaceo_autonomous.improvement_package apply improvement_packages/<id>.json \
         --approve-sha256 <exact-patch-sha256>
+    python -m solaceo_autonomous.improvement_package rollback improvement_packages/<id>.json
 
-Applying a package changes the current working tree but does not commit, push, or deploy.
+Applying a package changes the current working tree but does not commit, push, or deploy. A package is
+applied only after its rollback has been rehearsed on a copy of the files it touches.
 """
 from __future__ import annotations
 
@@ -26,6 +28,7 @@ import secrets
 import stat
 import subprocess
 import sys
+import tempfile
 import zipfile
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
@@ -395,6 +398,25 @@ def _check_patch(root: Path, patch: bytes) -> None:
         raise ImprovementPackageError(f"Patch does not apply cleanly: {detail}")
 
 
+def rehearse_rollback(root: Path, patch: bytes, paths: list[str]) -> dict[str, str | None]:
+    """Apply the patch to a copy of the touched files, take it back, and compare. Returns the hashes with the patch applied."""
+    before = _target_file_hashes(root, paths)
+    with tempfile.TemporaryDirectory(prefix="solaceo-rollback-") as folder:
+        copy = Path(folder).resolve()
+        _git(copy, ["init", "-q"])
+        for relative in paths:
+            if before[relative] is not None:
+                target = copy / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes((root / relative).read_bytes())
+        _git(copy, ["apply", "-"], input_bytes=patch)
+        applied = _target_file_hashes(copy, paths)
+        _git(copy, ["apply", "-R", "-"], input_bytes=patch)
+        if _target_file_hashes(copy, paths) != before:
+            raise ImprovementPackageError("Rollback rehearsal did not give back the original files.")
+    return applied
+
+
 def _schema_validate(package: dict[str, Any]) -> None:
     try:
         schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
@@ -614,6 +636,7 @@ def apply_package(repo_root: Path, package_path: Path, approved_sha256: str) -> 
     for relative in paths:
         _validate_path(root, relative)
     _check_patch(root, patch)
+    applied_file_hashes = rehearse_rollback(root, patch, paths)
 
     approvals = root / APPROVAL_DIR_NAME
     blocker = _approval_blocker(approvals, package["package_id"])
@@ -634,6 +657,7 @@ def apply_package(repo_root: Path, package_path: Path, approved_sha256: str) -> 
         "source_snapshot_sha256": package["source_snapshot_sha256"],
         "candidate_archive_sha256": package.get("candidate_archive_sha256"),
         "base_file_hashes": package["base_file_hashes"],
+        "applied_file_hashes": applied_file_hashes,
         "changed_paths": paths,
         "apply_status": "approved_and_applied",
         "committed": False,
@@ -688,6 +712,37 @@ def apply_package(repo_root: Path, package_path: Path, approved_sha256: str) -> 
     }
 
 
+def rollback_package(repo_root: Path, package_path: Path) -> dict[str, Any]:
+    """Take an applied package back. Refuses if the touched files are no longer what the package left behind."""
+    root = _repo_root(Path(repo_root))
+    package, patch, paths = _validate_package(_read_package(Path(package_path)), root)
+    approvals = root / APPROVAL_DIR_NAME
+    record_path = approvals / f"{package['package_id']}.json"
+    undone_path = approvals / f"{package['package_id']}.rolled-back.json"
+    if approvals.is_symlink() or record_path.is_symlink() or not record_path.is_file():
+        raise ImprovementPackageError("Package has no approval record, so it was not applied here.")
+    if undone_path.is_symlink() or undone_path.exists():
+        raise ImprovementPackageError("Package has already been rolled back.")
+    try:
+        record = json.loads(record_path.read_text(encoding="utf-8"))
+        applied = record["applied_file_hashes"]
+    except (OSError, UnicodeError, ValueError, KeyError, TypeError):
+        raise ImprovementPackageError("Approval record is unreadable or names no applied files.") from None
+    if record.get("package_sha256") != package["package_sha256"]:
+        raise ImprovementPackageError("Approval record belongs to another package.")
+    if not isinstance(applied, dict) or set(applied) != set(paths) or _target_file_hashes(root, paths) != applied:
+        raise ImprovementPackageError("Touched files changed since the package was applied; roll back by hand.")
+    _git(root, ["apply", "-R", "-"], input_bytes=patch)
+    _verify_target_file_hashes(root, package["base_file_hashes"])
+    undone = {"schema_version": "solaceo-improvement-rollback-v1", "package_id": package["package_id"], "package_sha256": package["package_sha256"],
+              "patch_sha256": package["patch_sha256"], "restored_file_hashes": package["base_file_hashes"],
+              "rolled_back_at_utc": datetime.now(UTC).isoformat().replace("+00:00", "Z")}
+    fd = os.open(undone_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as stream:
+        stream.write(json.dumps(undone, sort_keys=True, indent=2) + "\n")
+    return {"rolled_back": True, "package_id": package["package_id"], "changed_paths": paths, "rollback_record": str(undone_path)}
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Host-side Solaceo improvement package gate")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -706,6 +761,9 @@ def main(argv: list[str] | None = None) -> int:
     apply.add_argument("--approve-sha256", required=True,
                        help="Exact patch SHA-256 printed by package creation/review")
     apply.add_argument("--repo", type=Path, default=REPO_ROOT)
+    rollback = subparsers.add_parser("rollback", help="Take an applied package back")
+    rollback.add_argument("package", type=Path)
+    rollback.add_argument("--repo", type=Path, default=REPO_ROOT)
     args = parser.parse_args(argv)
     try:
         if args.command == "create":
@@ -721,6 +779,8 @@ def main(argv: list[str] | None = None) -> int:
             result = create_package(args.repo, patch_text, metadata, validation)
         elif args.command == "validate":
             result = validate_package(args.repo, args.package.expanduser())
+        elif args.command == "rollback":
+            result = rollback_package(args.repo, args.package.expanduser())
         else:
             result = apply_package(args.repo, args.package.expanduser(), args.approve_sha256)
         print(json.dumps(result, indent=2, sort_keys=True))
