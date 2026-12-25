@@ -98,3 +98,25 @@ rehearsal: the lab task was not solved, and Solaceo asked instead of claiming.
 - Claude wrote the hybrid, the faults and the rules. The tasks and the graders come from others.
 
 Rules, limits and how to repeat it: `evaluation/model_help/README.md`.
+
+## Paid comparison on the fresh spreadsheet tasks (25 December 2026)
+
+Approved by Aiden on a card, within $0.50 for everything. GitHub run 51729182184, Claude Haiku 5.5, code frozen at 8d0b381. It spent $0.1849 and stopped itself
+at its cap: 26 of 30 tasks were done by Solaceo with the model, 25 of them also by the model alone. The order was fixed before. The last 4 are not measured.
+
+| Spreadsheets | Tasks | Right | False "done" | Right but not claimed | Cost |
+|---|---|---|---|---|---|
+| Solaceo alone (free run) | 30 | 0 | 0 | 0 | $0 |
+| Model alone | 25 | 17 | 4 | 3 | $0.0861 |
+| Solaceo with the model | 26 | 21 | 2 | 0 | $0.0983 |
+
+- **By the rule fixed before the runs the model stays on for spreadsheets:** 21 won and 0 lost against Solaceo alone (p < 0.00001 after correction for three tracks), and no more
+  false claims than the model alone (2 and 4). Price: about half a cent per extra right task.
+- **Not shown:** that Solaceo with the model is better than the model alone. On the 25 shared tasks it is 20 right against 17 (6 won, 3 lost, p = 0.51).
+- **The 2 false claims** (33157, 44017) are also false for the model alone. In 33157 the asked-for cells are right. The test bench itself changes four date cells whenever the
+  workbook is saved, so no agent that writes could have passed.
+- **Outages, real answers played back:** going away after question 1, 2, 3 or 5 gave no false claim that the real run did not have (120 runs).
+- **Fault found:** in one task (37554) an outage left cells changed, because array formulas are not put back as they were. Not fixed yet.
+- **Bugs and lab: not measured on fresh tasks**, so by the rule the model stays off there. The free runs were repeated on all 81 fresh tasks with the frozen code: no false claims except
+  the sly model on spreadsheets (30 of 30), as before.
+- All paid runs of phase 8 together: $0.4885.
