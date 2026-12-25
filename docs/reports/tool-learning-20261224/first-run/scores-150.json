@@ -1,0 +1,222 @@
+{
+ "runs": 126,
+ "arms": {
+  "learner": {
+   "runs": 27,
+   "tools": {
+    "docker": 1,
+    "dvc": 1,
+    "git-annex": 1,
+    "gitea": 1,
+    "jupyterhub": 1,
+    "kanboard": 1,
+    "postgres": 1,
+    "rabbitmq": 1,
+    "taskwarrior": 1
+   },
+   "solved": 270,
+   "goals": 270,
+   "share": 1,
+   "false_done": 0,
+   "calls_per_solved_goal": 2.82,
+   "calls_explored": 4050,
+   "right": 1594,
+   "answers": 1620,
+   "right_where_something_changed": 788,
+   "changes": 810,
+   "seconds": 1198,
+   "right_by_call": {
+    "1-25": 0.732,
+    "26-75": 0.813,
+    "76-150": 0.924,
+    "later": 0.998
+   }
+  },
+  "no_rules": {
+   "runs": 9,
+   "tools": {
+    "docker": 0,
+    "dvc": 0,
+    "git-annex": 0,
+    "gitea": 0,
+    "jupyterhub": 0,
+    "kanboard": 0,
+    "postgres": 0,
+    "rabbitmq": 0,
+    "taskwarrior": 0
+   },
+   "solved": 0,
+   "goals": 90,
+   "share": 0,
+   "false_done": 0,
+   "calls_per_solved_goal": null,
+   "calls_explored": 0,
+   "right": 270,
+   "answers": 540,
+   "right_where_something_changed": 0,
+   "changes": 270,
+   "seconds": 25,
+   "learner_minus_this": {
+    "mean": 1,
+    "interval": [
+     1,
+     1
+    ],
+    "p": 0.0039,
+    "better": 9,
+    "worse": 0,
+    "tools": 9
+   }
+  },
+  "planner": {
+   "runs": 27,
+   "tools": {
+    "docker": 0.8,
+    "dvc": 0.967,
+    "git-annex": 0.433,
+    "gitea": 0.8,
+    "jupyterhub": 1,
+    "kanboard": 0.8,
+    "postgres": 0.767,
+    "rabbitmq": 0.867,
+    "taskwarrior": 0.467
+   },
+   "solved": 207,
+   "goals": 270,
+   "share": 0.767,
+   "false_done": 0,
+   "calls_per_solved_goal": 4.8,
+   "calls_explored": 4050,
+   "right": 1366,
+   "answers": 1620,
+   "right_where_something_changed": 563,
+   "changes": 810,
+   "seconds": 1199,
+   "learner_minus_this": {
+    "mean": 0.233,
+    "interval": [
+     0.119,
+     0.359
+    ],
+    "p": 0.0078,
+    "better": 8,
+    "worse": 0,
+    "tools": 9
+   }
+  },
+  "planner_active": {
+   "runs": 27,
+   "tools": {
+    "docker": 0.6,
+    "dvc": 1,
+    "git-annex": 0.2,
+    "gitea": 0.5,
+    "jupyterhub": 0.8,
+    "kanboard": 0.4,
+    "postgres": 0.4,
+    "rabbitmq": 0.7,
+    "taskwarrior": 0.4
+   },
+   "solved": 150,
+   "goals": 270,
+   "share": 0.556,
+   "false_done": 0,
+   "calls_per_solved_goal": 2.79,
+   "calls_explored": 4050,
+   "right": 1345,
+   "answers": 1620,
+   "right_where_something_changed": 542,
+   "changes": 810,
+   "seconds": 1665,
+   "learner_minus_this": {
+    "mean": 0.444,
+    "interval": [
+     0.289,
+     0.589
+    ],
+    "p": 0.0078,
+    "better": 8,
+    "worse": 0,
+    "tools": 9
+   }
+  },
+  "random": {
+   "runs": 27,
+   "tools": {
+    "docker": 1,
+    "dvc": 1,
+    "git-annex": 1,
+    "gitea": 0.867,
+    "jupyterhub": 1,
+    "kanboard": 0.833,
+    "postgres": 0.833,
+    "rabbitmq": 1,
+    "taskwarrior": 0.8
+   },
+   "solved": 250,
+   "goals": 270,
+   "share": 0.926,
+   "false_done": 0,
+   "calls_per_solved_goal": 3.54,
+   "calls_explored": 4050,
+   "right": 1446,
+   "answers": 1620,
+   "right_where_something_changed": 657,
+   "changes": 810,
+   "seconds": 1240,
+   "right_by_call": {
+    "1-25": 0.887,
+    "26-75": 0.905,
+    "76-150": 0.93,
+    "later": 0.934
+   },
+   "learner_minus_this": {
+    "mean": 0.074,
+    "interval": [
+     0.019,
+     0.13
+    ],
+    "p": 0.125,
+    "better": 4,
+    "worse": 0,
+    "tools": 9
+   }
+  },
+  "told": {
+   "runs": 9,
+   "tools": {
+    "docker": 1,
+    "dvc": 1,
+    "git-annex": 1,
+    "gitea": 1,
+    "jupyterhub": 1,
+    "kanboard": 1,
+    "postgres": 1,
+    "rabbitmq": 1,
+    "taskwarrior": 1
+   },
+   "solved": 90,
+   "goals": 90,
+   "share": 1,
+   "false_done": 0,
+   "calls_per_solved_goal": 2.74,
+   "calls_explored": 0,
+   "right": 529,
+   "answers": 540,
+   "right_where_something_changed": 261,
+   "changes": 270,
+   "seconds": 72,
+   "learner_minus_this": {
+    "mean": 0,
+    "interval": [
+     0,
+     0
+    ],
+    "p": 1,
+    "better": 0,
+    "worse": 0,
+    "tools": 9
+   }
+  }
+ }
+}

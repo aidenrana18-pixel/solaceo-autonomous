@@ -66,6 +66,13 @@ image = (
                  "huggingface_hub", "onnx", "onnxruntime", "tokenizers")
     .env({"HF_HUB_DISABLE_TELEMETRY": "1", "OLLAMA_MODELS": "/cache/ollama", "OLLAMA_HOST": "127.0.0.1:11434"})
 )
+# The browser tests (tests/test_web_records.py) are skipped without a browser, and coverage then falls below its floor.
+test_image = image.pip_install("playwright==1.56.0", "openpyxl").run_commands(
+    "PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers playwright install --with-deps chromium",
+    "ln -s /opt/pw-browsers/chromium-*/chrome-linux*/chrome /opt/pw-browsers/chromium && /opt/pw-browsers/chromium --version",
+    # Playwright runs on greenlets; without this, coverage loses the lines that ran after a switch.
+    "printf '[run]\\nconcurrency = thread,greenlet\\n' > /opt/coverage.ini",
+).env({"COVERAGE_RCFILE": "/opt/coverage.ini"})
 secret = modal.Secret.from_name("solaceo-github")
 cache = modal.Volume.from_name("solaceo-cache", create_if_missing=True)
 state = modal.Dict.from_name("solaceo-ci-state", create_if_missing=True)
@@ -128,7 +135,7 @@ def repo_env(repo: Path) -> dict:
 
 # -- Tests -------------------------------------------------------------------------------
 
-@app.function(cpu=2, memory=4096, timeout=1800)
+@app.function(image=test_image, cpu=2, memory=4096, timeout=1800)
 def run_tests(sha: str, pr: int | None = None) -> bool:
     repo = Path("/work/repo")
     try:

@@ -2325,6 +2325,10 @@ class _Meaning:
             done = {n for a in self.made if a[0] == "did" for n in a[1].split("|")}
             wanted = {a[1] for a in self.made if a[0] == "got"}
             asked_acts = {a.name for a in self.v.acts if a.name in done or wanted & set(a.gives)}
+            if again := {a.name for a in self.v.acts if a.name in asked_acts and a.thing in spared}:
+                asked_acts = again  # "get the films, but nothing apart from the western": that narrows what was asked
+            if spared & {a[1] for a in self.made if a[0] not in ("did", "got")} | spared & {a[2] for a in self.made if len(a) == 3}:
+                asked = spared
             if what == "act":
                 return {("act", a.name) for a in self.acts(detail) if a.name not in asked_acts and a.thing in fits and a.thing not in spared}
             rest = {("act", a.name) for a in self.v.acts if a.name not in asked_acts and a.thing not in spared} if what == "touch" else set()
@@ -2523,6 +2527,8 @@ class _Meaning:
     def again(self, event: _Event, before: str, c: _Clause) -> bool:
         """Work that was asked for already: what is said about it now belongs to the first time."""
         old = [e for e in self.events if e is not event and set(e.atoms) & set(event.atoms)]
+        if any(r.only for r in c.things) and any(set(e.atoms) - set(event.atoms) for e in old):  # "update the pages. Update only the glossary."
+            raise _Ask("Only what you named again, or all of it?")
         if not old or not {a for a in event.atoms} <= {a for e in old for a in e.atoms} or event.atoms[0][0] not in ("did", "got"):
             return False
         if before == "then" and not c.shift:
@@ -2894,14 +2900,18 @@ def act_rules(vocab: Vocabulary) -> list[tuple[Any, frozenset, frozenset, frozen
     return out
 
 
-def carry_out_text(agent: JoinedAgent, text: str, vocab: Vocabulary, **options: Any) -> Result:
+def carry_out_text(agent: JoinedAgent, text: str, vocab: Vocabulary, rephrase: Callable[..., Reading] | None = None,
+                   **options: Any) -> Result:
     """Read the text and let the agent do it. ``options`` go to ``read``. Nothing is touched unless it was understood.
 
     The safety check sees the text first, so a message that needs a person is never answered with "which box?".
+    ``rephrase`` gets what could not be read (see request_rephraser); without it no model is involved.
     """
     if route := agent.safety(text):
         return Result("ask", f"safety: {route}")
     reading = read(text, vocab, **options)
+    if reading.request is None and rephrase:
+        reading = rephrase(text, vocab, reading, options.get("now"))
     if reading.request is None:
         listed = f" ({', '.join(reading.options)})" if reading.options else ""
         return Result("ask", reading.question + listed)

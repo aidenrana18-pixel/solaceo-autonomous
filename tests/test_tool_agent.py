@@ -75,7 +75,10 @@ def test_every_development_fault_is_handled(fault):
         world = evaluation.World(task["domain"], fault, task["wording"], task["on"])
         result = run_request(task["request"], world.tools, evaluation.Scripted(task),
                              runner=ToolRunner(world.tools, sleep=lambda s: None, gate=approved(world.tools)))
-        assert evaluation.judge(task, world.state, result.completed)["passed"], result.transcript
+        if fault == "silent" and task["on"] == "add":  # it says it worked and nothing shows: a repeat could make a double
+            assert not result.completed and not evaluation.judge(task, world.state, result.completed)["duplicate"]
+        else:
+            assert evaluation.judge(task, world.state, result.completed)["passed"], result.transcript
 
 
 def test_the_current_loop_misses_a_silent_failure():

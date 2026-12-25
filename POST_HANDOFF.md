@@ -978,3 +978,46 @@ them. Details and limits: `docs/reports/world-learning-20261222/`.
 - Trial, run once on 40 new studies, each killed twice where it got that far: 26 finished and confirmed (25 predictions held, 1 wrong), 4 finished but not
   confirmed within 1%, 10 "cannot predict", nothing done twice. Phase 1 agent: 0. English is not used: the reader understands none of the questions.
 - No paid runs, no models, not pushed. Report and limits: `docs/reports/physics-workflow-20261224`. The 40 trial studies are now used.
+
+### 2026-12-24 — Moving a spreadsheet into an unfamiliar application (ten-phase plan, phase 5, computer operation, Claude)
+
+- Added `web_app.py`, `web_records.py`, `evaluation/spreadsheet_move` and `tests/test_web_records.py`, on top of the shared `journal.py`. In a browser, Solaceo finds an application's
+  form and list, adds each row once and finds out after a lost reply, a kill or a restart what had arrived.
+- First runs on four applications it had not opened: none finished, nothing wrong or double added. After fixes, on the same applications, it works in Snipe-IT, Dolibarr, GLPI and
+  Kimai; in Mautic the rows go in once but editing locks stay behind. While looking around in Kimai it once opened links that changed the sandbox copy; now such links are avoided by a word list only.
+- The browser tests need Playwright 1.56 and Chromium; without them coverage falls below the floor. No paid runs, no models. Report: `docs/reports/spreadsheet-move-20261224`.
+
+### 2026-12-24 — No change without an approval, also not by opening a page (ten-phase plan, follow-up to phases 3 and 5, Claude)
+
+- Added `page_guard.py` and `tests/test_page_guard.py`: the only door between Solaceo's browser and an application. A request passes only if it was tried on a disposable copy without changing stored data and is
+  approved now. `web_records.py` no longer explores an application that has not been tried on a copy. Mautic's editing locks had the same cause and are gone.
+- Not a guarantee: the real application can act differently from its copy, and the comparison sees the database only. First run on InvoicePlane: it asked and touched nothing; the third run moved all 40 rows.
+- A door needs its own user, a closed network and a copy per application. No paid runs, no models. Report: `docs/reports/page-guard-20261224`.
+
+### 2026-12-24 — Reader fault: a later sentence that narrows the work (Claude)
+
+- "Download the films. Don't download anything else apart from the western and the comedy." downloaded all of them, and "Update the pages. Update only
+  the glossary." updated all pages. The first is now kept, the second is a question. Fixed in `request_reader.py`, tests in `tests/test_request_limits.py`.
+- Found by the third set of request pairs (120, unseen until then, now used). The fix has not been scored on unseen pairs. No paid runs by hand.
+
+### 2026-12-24 — A write that says it worked but does not show is not repeated (Claude)
+
+- Found by the spreadsheet workflow: in GLPI, a list that broke off hid a new record, and `ToolRunner` sent the write again, which made a real double.
+- Now such a call is `disputed`: not sent again, in this run or a resumed one, unless the tool is `idempotent`. The agent asks. If the answer holds a buried
+  "busy" error, it is still retried. Price: a tool that says "ok" and silently did nothing now leads to a question (2 of 28 development tool tasks; before, 0).
+- To go on after a person has looked, start with a new journal; if the state shows the change by then, the old one works too.
+
+### 2026-12-24 — Learning how unfamiliar tools behave (ten-phase plan, phase 6, Claude)
+
+- Added `tool_learning.py`, `tests/test_tool_learning.py` and `evaluation/unfamiliar_tools`. On a disposable copy Solaceo predicts each call, compares, and learns what the tool's calls need and change; `for_agent` hands
+  the rules to the joined agent, where every call still needs an approval.
+- Nine kept-back real tools: 268 of 270 goals (first run, before a one-line fix: 270), the existing planner 207 of 270 with the same calls, told the rules 90 of 90. Longer jobs: 174 of 180, 110 of 180, 90 of 90. Drill: 27 of 27 finished after a kill.
+- Small worlds, and each tool's connection is written by hand. The nine tools are now used. No paid runs, no models. Report: `docs/reports/tool-learning-20261224`.
+
+### 2026-12-24 — A free offline model that only rephrases requests, off by default (ten-phase plan, phase 2, Claude)
+
+- Added `request_rephraser.py`, a `rephrase=` option of the reader, and `scripts/request_model`. What the rules cannot read, a local model (Gemma 4 26B A4B, 10.5 GB, not in the
+  repository) puts into a fixed form twice. Fixed checks compare the forms with the request, and any doubt is a question. Nothing uses it unless a caller asks.
+- Fourth set of 120 request pairs, unseen, each setting run once: the reader alone kept or asked in 120 and handled 32 in full, not passed. With the model 120 and 73, passed.
+  Round 3, before the reader fix: 119 and 70, one pair broken by the rule reader, not passed. Claude wrote all sets; all four are now used.
+- No paid runs by hand. Report and limits: `docs/reports/request-rephraser-20261224`.
