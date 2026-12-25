@@ -243,7 +243,8 @@ def missing_words(source: str, cases: Sequence[Case], bench: Bench) -> list[Fix]
                 continue
             fixes.append(Idea(len(words.words), f'"{phrase}" is taken as "{model}" is ({words.name}, line {words.line})', phrase, new))
     has = {c["id"]: _phrases(c["text"]) for c in cases}
-    return _keep(fixes, cases, bench, lambda idea: _some([c for c in cases if idea.file in has[c["id"]]]))
+    # A word more in a list can only matter to a case that has the word, so the others are not run again.
+    return _keep(fixes, lambda idea: [c for c in cases if has[c["id"]] & {idea.file, *_forms(idea.file)}], bench)
 
 
 # ------------------------------------------------------------------------------------ wrong conditions
@@ -268,7 +269,7 @@ def condition_ideas(source: str, cases: Sequence[Case], ran: Sequence[set[int]],
 def wrong_conditions(source: str, cases: Sequence[Case], bench: Bench, ran: Callable[[Sequence[Case]], list[set[int]]]) -> list[Fix]:
     """``ran`` says which lines of the source each case runs."""
     some = _some(cases)
-    return _keep(condition_ideas(source, some, ran(some)), cases, bench, lambda idea: some)
+    return _keep(condition_ideas(source, some, ran(some)), lambda idea: cases, bench)
 
 
 def _changed(old: str, new: str) -> int:
@@ -299,10 +300,12 @@ def _some(cases: Sequence[Case]) -> list[Case]:
     return [c for right in (False, True) for c in [c for c in cases if (c["verdict"] == "right") == right][:SAMPLE]]
 
 
-def _keep(ideas: Sequence[Idea], cases: Sequence[Case], bench: Bench, first: Callable[[Idea], Sequence[Case]]) -> list[Fix]:
-    """The ideas that repair several recorded cases and harm next to none; of those that repair the same ones, the most specific."""
+def _keep(ideas: Sequence[Idea], concerned: Callable[[Idea], Sequence[Case]], bench: Bench) -> list[Fix]:
+    """The ideas that repair several recorded cases and harm next to none; of those that repair the same ones, the most specific.
+    ``concerned``: the cases that an idea can make a difference to. A few of them are tried first."""
     def look(idea: Idea) -> tuple[Idea, Fix] | None:
-        some = first(idea)
+        cases = concerned(idea)
+        some = _some(cases)
         repaired, harmed = _effect(some, bench(idea.source, some))
         if len(harmed) > MOST_HARMED * len(repaired) or len(repaired) < MIN_REPAIRED:
             return None
