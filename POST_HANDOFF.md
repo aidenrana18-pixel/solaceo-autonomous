@@ -1037,3 +1037,11 @@ them. Details and limits: `docs/reports/world-learning-20261222/`.
   adopted. Of 42 past bugs it repaired 1. All ALFRED requests are now used.
 - `improvement_package.py` now rehearses the rollback before an adoption and has a `rollback` command; `candidate_path_policy.py` protects more files. No gate was loosened.
 - No paid runs, no models. Report: `docs/reports/self-fixes-20261225`.
+
+### 2026-12-25 — Solaceo's own fixes, round 3: passed by a rule that decides it (ten-phase plan, phase 9, Claude)
+
+- New requests by other people (ReALFRED), rules frozen beforehand. 42 fixes proposed, 7 accepted alone; together on 3,296 unseen requests 67 repaired and 5 harmed (p < 0.001), so the test is passed.
+- It would not be passed without the rule that sets aside records that want something the sentence leaves out (67 repaired, 17 harmed of 5,934). The gain is small: 32.8% to 34.9% right.
+- A review found that two of the seven can misread a sentence. The other five (50 repaired, 2 harmed on the same, by then used, requests) wait for Aiden's approval as `round-3-five.diff`, SHA-256 `1a99de4f...33b09`.
+  Nothing is adopted.
+- `fix_proposer.py` skips runs that cannot matter; the evaluator also refuses fixes that pass over a word that orders, counts, negates or limits. ReALFRED is used now. No paid runs, no models.

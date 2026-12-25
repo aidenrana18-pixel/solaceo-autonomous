@@ -88,6 +88,9 @@ In doubt the case counts. The other way round, a sentence that says more than it
 The proposer is the same. It only skips runs that cannot matter: a word more in a list is tried on the requests that have the word. The judge still runs everything. A fix that already fails on fresh 1 is not
 put through the unrelated checks. A process that needs more than 5 seconds for three requests is ended.
 
+**Result: passed**, 67 repaired and 5 harmed of 3,296 with seven fixes. Without the set-aside rule it would not have passed (67 and 17 of 5,934). Two of the seven were left out after a review. All of
+ReALFRED is used now. See `docs/reports/self-fixes-20261225`.
+
 ## Run
 
     PYTHONPATH=../../src:../../scripts python draw.py ALFRED CLUTRR DATA
@@ -97,5 +100,6 @@ put through the unrelated checks. A process that needs more than 5 seconds for t
 
 Round 2: `second_round.py recorded DATA DATA2`, `propose.py` with DATA2/recorded, `second_round.py variants DATA2 PROPOSALS2`, then the judge with DATA2.
 Round 3: `third_round.py REALFRED DATA2 DATA3`, `propose.py` with DATA3/recorded, then the judge with DATA3.
+After a review: `second_look.py`, the accepted fixes without some, on fresh 2, which is used by then. It checks the smaller change and proves nothing new.
 
 ALFRED: json_2.1.0, unpacked. CLUTRR: the train and test files of kendrivp/CLUTRR_v1_extracted. PAIRS: project files, patches/request-pairs-20261223. It must run as root, to be able to give rights up.
