@@ -35,10 +35,12 @@ jobs:
         id: stage
         run: echo "name=$(tr -cd a-z < "$TRIAL/stage")" >> "$GITHUB_OUTPUT"
       - name: Install
+        if: steps.stage.outputs.name != 'records'
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q libreoffice-calc > /dev/null
           pip install -q -r evaluation/three_tracks/requirements.txt jsonschema
       - name: Fetch the container images
+        if: steps.stage.outputs.name != 'records'
         run: |
           for image in $(python3 - <<'PY'
           import json
@@ -60,7 +62,7 @@ jobs:
           [ -n "$ANTHROPIC_API_KEY" ] || { echo "The secret ANTHROPIC_API_KEY is missing. Nothing was spent."; exit 1; }
           bash "$TRIAL/paid-run.sh" "Aiden, card, 25 Dec 2026: only the trial, up to \$0.50, on GitHub" 0.50 "$TRIAL/practice" "$TRIAL/data" out
       - uses: actions/download-artifact@v4
-        if: steps.stage.outputs.name == 'replay'
+        if: steps.stage.outputs.name == 'replay' || steps.stage.outputs.name == 'records'
         with:
           name: model-help-trial-paid
           run-id: 51720566499
@@ -72,6 +74,9 @@ jobs:
           for n in 1 2 3 5; do
             python3 evaluation/model_help/run.py --arm hybrid --replay paid/hybrid.jsonl --fault away-after-$n --split "$TRIAL/practice" --data "$TRIAL/data" --out out
           done
+      - name: Show the records of practice tasks
+        if: steps.stage.outputs.name == 'records'
+        run: python3 "$TRIAL/show.py" paid
       - name: Totals
         if: always()
         run: |
