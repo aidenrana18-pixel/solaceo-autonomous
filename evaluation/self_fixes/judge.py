@@ -73,11 +73,14 @@ def article(name: str) -> str:
 
 
 def new_words(diff: str) -> list[str]:
-    """What a diff adds to its lines."""
-    old, new = ("\n".join(x[1:] for x in diff.splitlines() if x.startswith(sign) and not x.startswith(sign * 3)) for sign in "-+")
-    head = len(os.path.commonprefix([old, new]))
-    tail = len(os.path.commonprefix([old[head:][::-1], new[head:][::-1]]))
-    return re.findall(r"[a-z][a-z' -]*[a-z]", new[head: len(new) - tail])
+    """What a diff adds to its lines, line by line: words that were there before are not new."""
+    old, new = ([x[1:] for x in diff.splitlines() if x.startswith(sign) and not x.startswith(sign * 3)] for sign in "-+")
+    out = []
+    for before, after in zip(old, new, strict=True) if len(old) == len(new) else [("\n".join(old), "\n".join(new))]:
+        head = len(os.path.commonprefix([before, after]))
+        tail = len(os.path.commonprefix([before[head:][::-1], after[head:][::-1]]))
+        out += re.findall(r"[a-z][a-z' -]*[a-z]", after[head: len(after) - tail])
+    return out
 
 
 def pairs(folder: Path) -> list[dict[str, Any]]:
