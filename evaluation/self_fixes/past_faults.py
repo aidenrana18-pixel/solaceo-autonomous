@@ -3,7 +3,7 @@
     PYTHONPATH=../../src python past_faults.py find REPO FAULTS.json
     PYTHONPATH=../../src python past_faults.py run REPO FAULTS.json OUT.json
 
-A fault is a commit since 10 December that changed at most 60 lines of src and brought a test that fails on the older code by an assertion. The agent gets
+A fault is a commit since 10 December that changed at most 60 lines of src and brought a test that runs and fails on the older code. The agent gets
 the older code, the first such test as the recorded failure, and the tests of the same file that passed. A repair counts if all tests that came with the commit pass.
 """
 from __future__ import annotations
@@ -56,7 +56,7 @@ def checkout(repo: Path, commit: str, folder: str, old: Sequence[str] = ()) -> P
 
 
 def pytest(tree: Path, tests: Sequence[str], seconds: int = 60, **env: str) -> dict[str, str]:
-    """Test -> "passed", "assertion" or "other"."""
+    """Test -> "passed", "failed" or "missing" (it needs a name that the older code does not have)."""
     command = [sys.executable, "-m", "pytest", "-q", "--no-header", "-p", "no:cacheprovider", "--tb=line", "-rA", *(("-p", "seen_lines") if env else ()), *tests]
     try:
         text = subprocess.run(command, cwd=tree, capture_output=True, text=True, timeout=seconds,
@@ -65,7 +65,7 @@ def pytest(tree: Path, tests: Sequence[str], seconds: int = 60, **env: str) -> d
         return {}
     out = {m[1]: "passed" for m in re.finditer(r"(?m)^PASSED (\S+::\w+)", text)}
     for m in re.finditer(r"(?m)^(?:FAILED|ERROR) (\S+::\w+)\S*(.*)$", text):
-        out[m[1]] = "assertion" if re.search(r" - (assert|Assert|Failed|Exception)", m[0]) or " - " not in m[0] else "other"
+        out[m[1]] = "missing" if re.search(r" - (Attr|Import|Module|Name)", m[0]) else "failed"
     return out
 
 
@@ -79,7 +79,7 @@ def find(repo: Path) -> list[dict[str, Any]]:
         with tempfile.TemporaryDirectory() as tmp:
             after, before = pytest(checkout(repo, commit, tmp), tests), pytest(checkout(repo, commit, tmp, src), tests)
         came = [t for t, v in after.items() if v == "passed" and before.get(t) != "passed"]
-        shown = next((t for t in came if before.get(t) == "assertion"), None)
+        shown = next((t for t in came if before.get(t) == "failed"), None)
         return shown and {"commit": commit, "words": git(repo, "log", "-1", "--format=%s", commit).decode().strip(), "src": src, "tests": tests, "shown": shown,
                           "came_with_the_repair": came, "passed_before": [t for t, v in before.items() if v == "passed" and after.get(t) == "passed"]}
     commits = git(repo, "log", "--no-merges", "--since=2026-12-10", "--format=%h", "d915d0f", "--", "src").decode().split()

@@ -62,7 +62,7 @@ def main() -> None:
         if key not in known:
             unique.setdefault(key, case)
     a = list(unique.values())
-    sets = {"practice/reader": requests(names[:480], "practice"), "recorded/reader": recorded, "practice/stories": told[:1000], "recorded/stories": b}
+    sets = {"practice/reader": requests(names[:1400], "practice"), "recorded/reader": recorded + requests(names[1400:], "log"), "practice/stories": told[:1000], "recorded/stories": b}
     for name, cases in sets.items():
         folder = out / name
         folder.mkdir(parents=True)

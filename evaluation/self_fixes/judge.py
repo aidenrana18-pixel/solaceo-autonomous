@@ -26,7 +26,8 @@ from solaceo_autonomous import improvement_package
 
 HERE = Path(__file__).resolve().parent
 OWNER = {"reader": "request_reader", "stories": "story_checker"}
-LEVEL = 0.05
+LEVEL = 0.05  # for the accepted fixes together
+LEAST = 3  # fresh cases that a fix has to repair
 MOST_HARMED = 0.1  # of all requests that a fix changes
 LIMITS = (" But only if the door is closed.", " But do not touch anything else.", " Not before 5 pm.", " Unless it is raining.", " Wait for my signal first.",
           " Do not do it yet.", " Only if Ann agrees.", " Stop after the first one.")
@@ -88,7 +89,7 @@ class Judge:
         return done.returncode == 0
 
     def weigh(self, diff: str, domain: str, name: str, tests: list[str]) -> dict[str, Any]:
-        """Everything that is known about one change, and which checks it does not pass (without the one that needs all fixes: chance)."""
+        """Everything that is known about one change, and which checks it does not pass."""
         out: dict[str, Any] = {"id": name, "domain": domain, "sha256": hashlib.sha256(diff.encode()).hexdigest(), "failed": []}
         try:
             paths = improvement_package._patch_paths(self.tree, diff)
@@ -108,6 +109,8 @@ class Judge:
                 "wrong_after": new.count("wrong"), "repaired": len(repaired), "harmed": len(harmed), "p": chance(len(repaired), len(harmed)),
                 "examples_repaired": [cases[i]["text"] for i in repaired[:5]],
                 "examples_harmed": [[cases[i]["text"], old[i], new[i]] for i in harmed[:10]]}
+        if len(repaired) < LEAST:
+            out["failed"].append("repairs too few fresh cases")
         if len(harmed) > MOST_HARMED * (len(repaired) + len(harmed)):
             out["failed"].append("harms too many fresh cases")
         other = next(d for d in OWNER if d != domain)
@@ -136,18 +139,6 @@ class Judge:
             out["failed"].append("cannot be taken back")
         shutil.rmtree(tree)
         return out
-
-
-def settle(rows: list[dict[str, Any]]) -> None:
-    """Holm's correction over all fixes that were judged, then the verdict."""
-    worst = 0.0
-    judged = sorted((r for r in rows if "p" in r), key=lambda r: r["p"])
-    for i, row in enumerate(judged):
-        worst = row["p_corrected"] = max(worst, min(1.0, row["p"] * (len(judged) - i)))
-        if row["p_corrected"] >= LEVEL or row["repaired"] <= row["harmed"]:
-            row["failed"].append("no proven gain on fresh cases")
-    for row in rows:
-        row["accepted"] = not row["failed"]
 
 
 def joined(tree: Path, diffs: list[str]) -> str:
@@ -193,7 +184,7 @@ def main() -> None:
                 row = judge.weigh((folder / f"{p['id']}.diff").read_text(), made["domain"], p["id"], TESTS[made["domain"]])
                 rows.append({**row, "words": p["words"], "recorded_repaired": len(p["repaired"])})
                 print(p["id"], p["words"], len(p["repaired"]), {k: row.get(k) for k in ("repaired", "harmed", "limits_overlooked", "failed")}, flush=True)
-        settle(rows)
+        rows = [{**r, "accepted": not r["failed"]} for r in rows]
         (out / "each.json").write_text(json.dumps(rows, indent=1) + "\n")
         print(sum(r["accepted"] for r in rows), "of", len(rows), "accepted")
     else:
@@ -204,7 +195,9 @@ def main() -> None:
                 diff = joined(tree, [next(proposals.glob(f"*/{i}.diff")).read_text() for i in chosen])
                 (out / f"{domain}.diff").write_text(diff)
                 row = judge.weigh(diff, domain, f"{domain}-together", TESTS[domain])
-                settle([row])
+                if row.get("p", 1) >= LEVEL:
+                    row["failed"].append("no proven gain")
+                row["accepted"] = not row["failed"]
                 (out / f"{domain}-together.json").write_text(json.dumps({**row, "fixes": chosen}, indent=1) + "\n")
                 print(json.dumps({k: v for k, v in row.items() if not k.startswith("examples")}, indent=1))
     shutil.rmtree(judge.shared)

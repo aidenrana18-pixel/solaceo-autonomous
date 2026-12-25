@@ -11,7 +11,7 @@ A recorded case says what went in, what should have come out, and what came out:
 * **a wrong condition.** Ask the conditions that failing cases reach a little differently (``repair_ideas``).
 
 Every idea is then written into the source and tried on all recorded cases. It is proposed only if it repairs several and
-harms none of those that came out right. That is all this file can say: whether a fix is good is decided by somebody else, on
+harms at most one for every ten that it repairs. That is all this file can say: whether a fix is good is decided by somebody else, on
 cases that it has not seen (``evaluation/self_fixes``), and by a person. Nothing here writes to the code base.
 """
 from __future__ import annotations
@@ -34,13 +34,14 @@ from .repair_ideas import Idea, other_conditions
 Case = dict[str, Any]  # "text", "verdict" and whatever the bench needs to repeat it
 Bench = Callable[[str | None, Sequence[Case]], list[str]]  # None: the source as it is
 
-MIN_REPAIRED = 2  # one case is an accident
-MAX_PHRASES = 1500
+MIN_REPAIRED = 3  # one or two cases are an accident
+MOST_HARMED = 0.1  # for each case that it repairs: the records have mistakes too
+MAX_PHRASES = 2500
 MODELS = 2  # words of each list that are tried in place of a phrase
 MAX_TRIED = 6  # failing cases that a phrase is tried in
 AT_ONCE = 4
 MAX_CONDITIONS = 300
-SAMPLE = 60  # failing cases, and as many others, that a changed condition is tried on first
+SAMPLE = 60  # failing cases, and as many others, that a change is tried on first
 WORDS = 4  # the longest phrase
 _WORD = re.compile(r"[a-z][a-z'-]*")
 _ITEM = re.compile(r"[a-z][a-z'-]*(?: [a-z][a-z'-]*){0,4}")
@@ -225,7 +226,7 @@ def missing_words(source: str, cases: Sequence[Case], bench: Bench) -> list[Fix]
     suspects = _suspects(cases)
     models = sorted({m for some in known.values() for m in some})
     hits: Counter[tuple[str, str]] = Counter()
-    for part in (slice(0, 2), slice(2, MAX_TRIED)):  # only what helped in one of two cases is tried in more
+    for part in (slice(0, 2), slice(2, MAX_TRIED)):  # only what helps in one of two cases is tried in more
         tries, about = [], []
         for phrase, found in suspects:
             for model in models:
@@ -242,7 +243,7 @@ def missing_words(source: str, cases: Sequence[Case], bench: Bench) -> list[Fix]
                 continue
             fixes.append(Idea(len(words.words), f'"{phrase}" is taken as "{model}" is ({words.name}, line {words.line})', phrase, new))
     has = {c["id"]: _phrases(c["text"]) for c in cases}
-    return _keep(fixes, cases, bench, lambda idea: [c for c in cases if idea.file in has[c["id"]]])
+    return _keep(fixes, cases, bench, lambda idea: _some([c for c in cases if idea.file in has[c["id"]]]))
 
 
 # ------------------------------------------------------------------------------------ wrong conditions
@@ -266,7 +267,7 @@ def condition_ideas(source: str, cases: Sequence[Case], ran: Sequence[set[int]],
 
 def wrong_conditions(source: str, cases: Sequence[Case], bench: Bench, ran: Callable[[Sequence[Case]], list[set[int]]]) -> list[Fix]:
     """``ran`` says which lines of the source each case runs."""
-    some = [c for right in (False, True) for c in [c for c in cases if (c["verdict"] == "right") == right][:SAMPLE]]
+    some = _some(cases)
     return _keep(condition_ideas(source, some, ran(some)), cases, bench, lambda idea: some)
 
 
@@ -294,21 +295,25 @@ def _effect(cases: Iterable[Case], verdicts: Iterable[str]) -> tuple[tuple[str, 
     return tuple(repaired), tuple(harmed)
 
 
+def _some(cases: Sequence[Case]) -> list[Case]:
+    return [c for right in (False, True) for c in [c for c in cases if (c["verdict"] == "right") == right][:SAMPLE]]
+
+
 def _keep(ideas: Sequence[Idea], cases: Sequence[Case], bench: Bench, first: Callable[[Idea], Sequence[Case]]) -> list[Fix]:
-    """The ideas that repair several recorded cases and harm none; of those that repair the same ones, the most specific."""
+    """The ideas that repair several recorded cases and harm next to none; of those that repair the same ones, the most specific."""
     def look(idea: Idea) -> tuple[Idea, Fix] | None:
         some = first(idea)
         repaired, harmed = _effect(some, bench(idea.source, some))
-        if harmed or len(repaired) < MIN_REPAIRED:
+        if len(harmed) > MOST_HARMED * len(repaired) or len(repaired) < MIN_REPAIRED:
             return None
         repaired, harmed = _effect(cases, bench(idea.source, cases))
-        return None if harmed else (idea, Fix(idea.words, idea.source, repaired, harmed))
+        return None if len(harmed) > MOST_HARMED * len(repaired) else (idea, Fix(idea.words, idea.source, repaired, harmed))
 
     with ThreadPoolExecutor(AT_ONCE) as pool:  # ``bench`` has to allow this
         good = [x for x in pool.map(look, ideas) if x]
     out: list[Fix] = []
     done: set[str] = set()
-    for _, fix in sorted(good, key=lambda x: (-len(x[1].repaired), x[0].rank, len(x[0].file), x[0].words)):
+    for _, fix in sorted(good, key=lambda x: (len(x[1].harmed) - len(x[1].repaired), x[0].rank, len(x[0].file), x[0].words)):
         if len(set(fix.repaired) - done) >= MIN_REPAIRED:
             done |= set(fix.repaired)
             out.append(fix)

@@ -52,7 +52,7 @@ def main() -> None:
         (out / f"{domain}-{i:02}.diff").write_text(fix.diff(source, path))
     (out / "proposals.json").write_text(json.dumps({
         "domain": domain, "cases": len(cases), "sources_tried": len(tried), "seconds": round(time.time() - began),
-        "proposals": [{"id": f"{domain}-{i:02}", "words": f.words, "repaired": f.repaired} for i, f in enumerate(fixes)]}, indent=1) + "\n")
+        "proposals": [{"id": f"{domain}-{i:02}", "words": f.words, "repaired": f.repaired, "harmed": f.harmed} for i, f in enumerate(fixes)]}, indent=1) + "\n")
 
 
 if __name__ == "__main__":

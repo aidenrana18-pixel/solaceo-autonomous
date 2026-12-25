@@ -65,6 +65,7 @@ def main() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         copy = Path(tmp).resolve() / "copy"
         subprocess.run(["git", "clone", "-q", "--no-hardlinks", str(tree), str(copy)], check=True)
+        (copy / "improvement_packages").chmod(0o700)  # as the package gate wants it
         start = digests(copy)
         digest = ip._current_candidate_archive_sha256(copy)
         about = {"summary": "Drill: adopt a change and take it back.", "rationale": "Only in a throwaway copy, to try the steps.", "evidence": [], "risks": ["None, a copy."],

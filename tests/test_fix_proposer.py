@@ -66,25 +66,25 @@ def test_forms(verb: str, forms: tuple[str, str, str]) -> None:
 
 def test_proposes_the_word_in_the_list_that_lacks_it() -> None:
     recorded = cases(*FINE, ("plonk cup here", "cup here"), ("plonk lamp there", "lamp there"), ("plonk book", "book"),
-                     ("put purple cup", "cup"), ("take purple book now", "book"))
+                     ("put purple cup", "cup"), ("take purple book now", "book"), ("move purple box", "box"))
     fixes = fp.propose(SOURCE, recorded, bench)
-    assert [f.repaired for f in fixes] == [("5", "6", "7"), ("8", "9")] and not any(f.harmed for f in fixes)
-    assert "plonk plonking plonked" in fixes[0].source and '"plonk" is taken as "put"' in fixes[0].words
-    diff = fixes[0].diff(SOURCE, "src/x.py")
+    assert [f.repaired for f in fixes] == [("8", "9", "10"), ("5", "6", "7")] and not any(f.harmed for f in fixes)
+    assert "plonk plonking plonked" in fixes[1].source and '"plonk" is taken as "put"' in fixes[1].words
+    diff = fixes[1].diff(SOURCE, "src/x.py")
     assert diff.startswith("diff --git a/src/x.py b/src/x.py\n--- a/src/x.py\n+++ b/src/x.py\n") and diff.count("\n+") == 2
 
 
 def test_one_failure_is_an_accident_and_harm_stops_a_fix() -> None:
     assert not fp.propose(SOURCE, cases(*FINE, ("plonk cup here", "cup here")), bench)
     # "here" could be left out like a colour, but then a request that is read rightly would lose it
-    assert not fp.propose(SOURCE, cases(*FINE, ("put box here", "box"), ("move lamp here", "lamp")), bench)
+    assert not fp.propose(SOURCE, cases(*FINE, ("put box here", "box"), ("move lamp here", "lamp"), ("take book here", "book")), bench)
 
 
 def test_a_wrong_comparison_is_turned_round() -> None:
     broken = SOURCE.replace("count > 4", "count >= 4")
-    rows = [("put a b", "a b"), ("move a", "a"), ("put a b c", "a b c"), ("move d e f", "d e f"), ("put a b c d e", "long")]
+    rows = [("put a b", "a b"), ("move a", "a"), ("put a b c", "a b c"), ("move d e f", "d e f"), ("set g h i", "g h i"), ("put a b c d e", "long")]
     made = [{"id": str(i), "text": t, "wanted": w} for i, (t, w) in enumerate(rows)]
     recorded = [{**c, "verdict": v} for c, v in zip(made, bench(broken, made), strict=True)]
     line = next(i for i, x in enumerate(broken.splitlines(), 1) if "count >= 4" in x)
     fixes = fp.propose(broken, recorded, lambda s, c: bench(s or broken, c), lambda some: [{line} for _ in some])
-    assert [(f.words, f.repaired) for f in fixes] == [(f"line {line}: count > 4", ("2", "3"))]
+    assert [(f.words, f.repaired) for f in fixes] == [(f"line {line}: count > 4", ("2", "3", "4"))]
