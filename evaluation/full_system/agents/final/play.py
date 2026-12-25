@@ -99,10 +99,12 @@ def spreadsheet(box: Toolbox, person: Person, helper: Helper) -> dict[str, Any]:
             person.look()  # before saying anything, a question too: it may be answered already
             return end
         except Corrected:
-            by_sheet: dict[str, dict[str, Any]] = {}
-            for sheet, cell in sorted(touched):
-                by_sheet.setdefault(sheet, {})[cell] = helped_sheets._date(first.get((sheet, cell)))
-            for sheet, cells in by_sheet.items():  # what was written for the withdrawn request is taken back
+            now = helped_sheets.read_all(box.call)
+            back: dict[str, dict[str, Any]] = {}
+            for sheet, cell in sorted(touched):  # what was written for the withdrawn request is taken back
+                if now[sheet]["formulas"].get(cell) != first.get((sheet, cell)):
+                    back.setdefault(sheet, {})[cell] = helped_sheets._date(first.get((sheet, cell)))
+            for sheet, cells in back.items():
                 box.call("write", sheet=sheet, cells=cells)
             touched.clear()
 

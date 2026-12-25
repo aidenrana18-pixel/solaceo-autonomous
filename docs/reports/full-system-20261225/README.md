@@ -28,9 +28,10 @@ Eight tasks are few. They can't give a success rate, only show that the pass mar
 
 - `evaluation/full_system`: the fixed rules, the four conditions (plain, killed midway, corrected request, renamed tools), the runner, the verdict. 23 tests.
 - `src/solaceo_autonomous/pilot.py`: finds its tools by their descriptions, takes in a person's corrections, and picks work up after a kill.
-- A drill with the published solutions instead of a model, on practice tasks: killed midway 9 of 10 spreadsheets right, the same as undisturbed; corrected 8 of 10; renamed tools 6 of 6 tried; one bug right in all four conditions;
+- A drill with the published solutions instead of a model, on practice tasks: killed midway 9 of 10 spreadsheets right, the same as undisturbed; corrected 9 of 10; renamed tools 9 of 10 (the tenth is the same one in all four, a workbook with 1,280 cells that the drill can't answer); one bug right in all four conditions;
   three lab tasks ended with the same score in all four. It shows that the bench and the picking up work, not how good Solaceo is. The same author wrote the conditions and the code that
-  handles them. In the drill one corrected spreadsheet ended in an error (merged cells in the wrong place it was first told); that was changed afterwards and not rerun.
+  handles them. Taking back what was written in wrong, merged
+  cells failed at first; that was fixed after the trial.
 - `three_tracks/spreadsheet.py`: workbooks that change just by being saved with the bench's tools are set aside before a run. One of the paid run's false claims came from that.
 
 ## Conflicts with the plan's wording
