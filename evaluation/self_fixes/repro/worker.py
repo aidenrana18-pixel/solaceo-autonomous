@@ -7,9 +7,17 @@ from __future__ import annotations
 import importlib
 import json
 import os
+import signal
 import sys
 from pathlib import Path
 from typing import Any
+
+
+SECONDS = 5  # for one case: a changed condition can make a loop that never ends
+
+
+def too_slow(*_: Any) -> None:
+    raise TimeoutError("no answer in time")
 
 
 def main() -> None:
@@ -27,12 +35,15 @@ def main() -> None:
             seen.add(frame.f_lineno)
             return watch
         sys.settrace(watch)
+    signal.signal(signal.SIGALRM, too_slow)
     for line in sys.stdin:
         seen.clear()
+        signal.alarm(SECONDS if len(sys.argv) == 2 else 0)
         try:
             answer: dict[str, Any] = {"ok": adapter.answer(json.loads(line))}
         except Exception as problem:  # noqa: BLE001 - a crash is an answer too
             answer = {"crash": f"{type(problem).__name__}: {problem}"[:300]}
+        signal.alarm(0)
         if len(sys.argv) > 2:
             answer["lines"] = sorted(seen)
         out.write(json.dumps(answer) + "\n")

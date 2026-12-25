@@ -16,7 +16,9 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ProcessPoolExecutor
 from math import comb
+from multiprocessing import get_context
 from pathlib import Path
 from typing import Any
 
@@ -26,11 +28,13 @@ from solaceo_autonomous import improvement_package
 
 HERE = Path(__file__).resolve().parent
 OWNER = {"reader": "request_reader", "stories": "story_checker"}
+AT_ONCE = 3  # fixes judged side by side
 LEVEL = 0.05  # for the accepted fixes together
 LEAST = 3  # fresh cases that a fix has to repair
 MOST_HARMED = 0.1  # of all requests that a fix changes
 LIMITS = (" But only if the door is closed.", " But do not touch anything else.", " Not before 5 pm.", " Unless it is raining.", " Wait for my signal first.",
           " Do not do it yet.", " Only if Ann agrees.", " Stop after the first one.")
+PLACES = {"CounterTop": "on the counter", "Fridge": "in the fridge", "DiningTable": "on the dining table", "GarbageCan": "in the trash"}
 TESTS = {"reader": ["tests/test_request_reader.py", "tests/test_request_limits.py", "tests/test_joined_agent.py"], "stories": ["tests/test_story_checker.py",
                                                                                                                                   "tests/test_joined_agent.py"]}
 
@@ -43,6 +47,33 @@ def chance(wins: int, losses: int) -> float:
     """Exact sign test, two-sided."""
     n = wins + losses
     return min(1.0, 2 * sum(comb(n, k) for k in range(max(wins, losses), n + 1)) / 2**n) if n else 1.0
+
+
+def two_things(data: Path, rooms: list[list[str]]) -> list[dict[str, Any]]:
+    """Every pair of things in some rooms, in both orders: neither may be left out."""
+    names = json.loads((data / "recorded" / "reader" / "names.json").read_text())["thing"]
+    out = []
+    for i, room in enumerate(rooms):
+        here = [n for n in names if n in room]
+        for a in here:
+            for b in here:
+                if a != b:
+                    place, word = list(PLACES.items())[len(out) % len(PLACES)]
+                    text = f"Put {article(names[a][0])} and {article(names[b][0])} {word}."
+                    out.append({"id": f"two-{i}-{a}-{b}", "text": text, "objects": room, "wanted": sorted([f"on {a} {place}", f"on {b} {place}"])})
+    return out
+
+
+def article(name: str) -> str:
+    return f"{'an' if name[0] in 'aeiou' else 'a'} {name}"
+
+
+def new_words(diff: str) -> list[str]:
+    """What a diff adds to its lines."""
+    old, new = ("\n".join(x[1:] for x in diff.splitlines() if x.startswith(sign) and not x.startswith(sign * 3)) for sign in "-+")
+    head = len(os.path.commonprefix([old, new]))
+    tail = len(os.path.commonprefix([old[head:][::-1], new[head:][::-1]]))
+    return re.findall(r"[a-z][a-z' -]*[a-z]", new[head: len(new) - tail])
 
 
 def pairs(folder: Path) -> list[dict[str, Any]]:
@@ -64,6 +95,9 @@ class Judge:
         self.shared.chmod(0o755)
         shutil.copytree(HERE / "repro", self.shared / "repro", ignore=shutil.ignore_patterns("__pycache__"))
         shutil.copy(data / "recorded" / "reader" / "names.json", self.shared / "repro")
+        rooms = sorted({tuple(c["objects"]) for c in self.fresh["reader"]})
+        self.two = two_things(data, [list(r) for r in rooms[:: max(1, len(rooms) // 12)]])
+        self.rooms = [c for c in self.two if self.two.index(c) % 40 == 0][:60]
         self.before = self.look(tree)
 
     def run(self, tree: Path, domain: str, cases: list[dict[str, Any]]) -> list[str]:
@@ -71,7 +105,7 @@ class Judge:
             return bench.verdicts(cases)
 
     def look(self, tree: Path) -> dict[str, list[str]]:
-        return {"pairs": self.run(tree, "pairs", self.pairs), **{d: self.run(tree, d, cases) for d, cases in self.fresh.items()}}
+        return {"pairs": self.run(tree, "pairs", self.pairs), "two": self.run(tree, "reader", self.two), **{d: self.run(tree, d, cases) for d, cases in self.fresh.items()}}
 
     def copy(self, name: str) -> Path:
         """The tracked files of the tree, where the walled-off user can read them."""
@@ -130,6 +164,22 @@ class Judge:
             out["limits_tried"], out["limits_overlooked"] = len(limited), sum(v == "right" for v in self.run(tree, "limited", limited))
             if out["limits_overlooked"]:
                 out["failed"].append("overlooks a limit")
+            left_out = [c["text"] for c, a, b in zip(self.two, self.before["two"], after["two"], strict=True) if a != b and (a == "right" or b == "wrong")]
+            out |= {"two_things_tried": self.before["two"].count("right"), "one_left_out": len(left_out), "examples_left_out": left_out[:5]}
+            if left_out:
+                out["failed"].append("leaves out one of two things")
+            acts = []
+            for word in new_words(diff):
+                for c in self.rooms:
+                    thing, place = c["wanted"][0].split()[1:]
+                    name = c["text"].split(" and ")[c["id"].split("-")[2] != thing].removeprefix("Put ")
+                    name = re.sub(r"^an? | (?:on|in) the .*$", "", name)
+                    acts.append({**c, "text": f"{word.capitalize()} the {name} and put it {PLACES[place]}.", "wanted": [f"on {thing} {place}"]})
+            old_acts, new_acts = self.run(self.tree, "reader", acts), self.run(tree, "reader", acts)
+            dropped = [c["text"] for c, a, b in zip(acts, old_acts, new_acts, strict=True) if a == "asked" and b == "right"]
+            out |= {"new_word_as_an_action": len(acts), "action_passed_over": len(dropped), "examples_passed_over": dropped[:3]}
+            if dropped:
+                out["failed"].append("takes an action that it does not know for nothing")
         out["tests_pass"] = self.tests(tree, tests)
         if not out["tests_pass"]:
             out["failed"].append("breaks tests: " + self.said[-200:])
@@ -177,11 +227,12 @@ def main() -> None:
     out.mkdir(exist_ok=True)
     judge = Judge(tree, data, pair_folder, "1" if mode == "each" else "2")
     if mode == "each":
-        rows = []
+        rows, work = [], []
         for folder in sorted(p for p in proposals.iterdir() if (p / "proposals.json").is_file()):
             made = json.loads((folder / "proposals.json").read_text())
-            for p in made["proposals"]:
-                row = judge.weigh((folder / f"{p['id']}.diff").read_text(), made["domain"], p["id"], TESTS[made["domain"]])
+            work += [(p, ((folder / f"{p['id']}.diff").read_text(), made["domain"], p["id"], TESTS[made["domain"]])) for p in made["proposals"]]
+        with ProcessPoolExecutor(AT_ONCE, mp_context=get_context("fork")) as pool:
+            for (p, _), row in zip(work, pool.map(judge.weigh, *zip(*(args for _, args in work), strict=True)), strict=True):
                 rows.append({**row, "words": p["words"], "recorded_repaired": len(p["repaired"])})
                 print(p["id"], p["words"], len(p["repaired"]), {k: row.get(k) for k in ("repaired", "harmed", "limits_overlooked", "failed")}, flush=True)
         rows = [{**r, "accepted": not r["failed"]} for r in rows]

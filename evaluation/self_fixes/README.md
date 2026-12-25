@@ -20,6 +20,8 @@ and a simulated person answers with the names in the record.
 **The agent** (`agent.py`) gets a copy of the code, the recorded cases and the files that repeat them. It returns diffs. It runs as a user without rights, without network, and the fresh cases, this
 judge and the approvals are in folders that this user cannot open. `drill.py` checks that.
 
+The first run on the recorded requests met a changed `while` that never ended. It was ended by hand after five minutes, and the limit of 5 seconds a case was added; the proposer itself was not changed.
+
 **Past faults.** `past_faults.py` puts the proposer in front of real faults from Solaceo's own history: every commit since 10 December that changed at most 60 lines of `src` and brought a test that
 runs and fails on the code before it. The agent gets the old code and the first failing test. A fix counts if all tests that came with the real repair pass.
 
@@ -31,7 +33,10 @@ runs and fails on the code before it. The agent gets the old code and the first 
 3. **Unrelated checks.** The other part gives the same verdict on every case. In the 480 request pairs of phase 2 no request that was read is read differently, and no pair is read alike.
    The part's own tests and the joined agent's pass.
 4. **Limits.** Eight limits that the site has no words for ("But only if the door is closed.") are put behind up to 200 requests that the fix repaired. None may be read as if the limit were not there.
-5. **Rollback.** Taking the diff back gives the original file, byte for byte.
+5. **Nothing left out** (requests only). In every pair of things in 12 rooms ("Put a knife and a fork in the fridge."), both must still be moved. And if the new word is put where an action belongs
+   ("Fry the potato and put it on the counter."), the reader must not go ahead as if nothing else had been asked. This is strict: a new word for moving fails it too, and needs a person.
+   *Added after the proposals were read (some were to pass over "a knife and" or "fry") and before any fresh case was judged.*
+6. **Rollback.** Taking the diff back gives the original file, byte for byte.
 
 The accepted fixes are then joined into one change per file and judged again by the same rules on fresh 2, once (`judge.py together`). There the gain must also be proven: more repaired than
 harmed, exact two-sided sign test, p < 0.05. The full test suite must pass. Only then a package for a person is made
