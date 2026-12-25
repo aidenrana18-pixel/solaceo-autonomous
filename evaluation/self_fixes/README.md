@@ -44,11 +44,27 @@ harmed, exact two-sided sign test, p < 0.05. The full test suite must pass. Only
 
 If something is changed after a fresh case was seen, later runs are labelled as such.
 
+## Round 1, and why there is a round 2
+
+Round 1 accepted 1 of 21 fixes ("key chain": 3 of 4,892 repaired, none harmed). With so small a gain the proof asked of the accepted fixes together, at least 6 repaired and none harmed on a set
+half as large, was out of reach. Round 1 is therefore **not passed**, and fresh 2 was left unopened instead of being spent on it.
+
+Round 2, written down before the agent was run again and before fresh 2 was opened. The proposer and the judge are the same code; what changes is what they are given (`second_round.py`):
+
+* **More recorded failures.** Fresh 1 is used now, so it becomes a record like the others, and so do the practice requests: 15,669 requests, 6,247 not right. Requests only: the one story fix repaired
+  nothing on 5,211 fresh stories.
+* **Each fix alone: fresh variants.** ALFRED has no more unseen requests than fresh 2. So the recorded requests get other things and another place of the same room, in the words and in the goal: up to
+  20 variants of each request that a fix repaired, and one of each of 2,500 that were already read right. The rules are the same. These variants keep the sentence of the record, so they show that
+  a fix does not hang on one thing or place, not how often the phrase occurs. That is what fresh 2 shows.
+* **Together: fresh 2, once,** other people's requests that nobody has seen. Same rules, and p < 0.05.
+
 ## Run
 
     PYTHONPATH=../../src:../../scripts python draw.py ALFRED CLUTRR DATA
     PYTHONPATH=../../src python propose.py ../.. DATA/recorded PROPOSALS       # agent.py behind the wall
     PYTHONPATH=../../src python judge.py each ../.. DATA PAIRS PROPOSALS OUT
     PYTHONPATH=../../src python judge.py together ../.. DATA PAIRS PROPOSALS OUT
+
+Round 2: `second_round.py recorded DATA DATA2`, `propose.py` with DATA2/recorded, `second_round.py variants DATA2 PROPOSALS2`, then the judge with DATA2.
 
 ALFRED: json_2.1.0, unpacked. CLUTRR: the train and test files of kendrivp/CLUTRR_v1_extracted. PAIRS: project files, patches/request-pairs-20261223. It must run as root, to be able to give rights up.

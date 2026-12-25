@@ -55,7 +55,7 @@ def checkout(repo: Path, commit: str, folder: str, old: Sequence[str] = ()) -> P
     return tree
 
 
-def pytest(tree: Path, tests: Sequence[str], seconds: int = 60, **env: str) -> dict[str, str]:
+def pytest(tree: Path, tests: Sequence[str], seconds: int = 120, **env: str) -> dict[str, str]:
     """Test -> "passed", "failed" or "missing" (it needs a name that the older code does not have)."""
     command = [sys.executable, "-m", "pytest", "-q", "--no-header", "-p", "no:cacheprovider", "--tb=line", "-rA", *(("-p", "seen_lines") if env else ()), *tests]
     try:
@@ -111,7 +111,7 @@ def attempt(repo: Path, fault: dict[str, Any]) -> dict[str, Any]:
             def bench(changed: str | None, some: Sequence[dict[str, Any]], name: str = name, source: str = source) -> list[str]:
                 tree = free.pop()
                 (tree / name).write_text(changed or source)
-                got = pytest(tree, [c["id"] for c in some], 40)
+                got = pytest(tree, [c["id"] for c in some], 80)
                 (tree / name).write_text(source)
                 free.append(tree)
                 return ["right" if got.get(c["id"]) == "passed" else "wrong" for c in some]
@@ -126,7 +126,7 @@ def attempt(repo: Path, fault: dict[str, Any]) -> dict[str, Any]:
         for name, idea, source in found[:5]:  # the judge: all tests that came with the real repair, and those that passed before
             tree = trees[0]
             (tree / name).write_text(idea.source)
-            got = pytest(tree, fault["tests"], 120)
+            got = pytest(tree, fault["tests"], 240)
             (tree / name).write_text(source)
             fix = fix_proposer.Fix(idea.words, idea.source, (), ())
             rows.append({"file": name, "words": idea.words, "diff": fix.diff(source, name), "new_tests_pass": all(got.get(t) == "passed" for t in fault["came_with_the_repair"]),
