@@ -1,0 +1,18 @@
+{
+ "find-plant:77": {
+  "kind": "find-plant",
+  "variation": 77
+ },
+ "melt:9": {
+  "kind": "melt",
+  "variation": 9
+ },
+ "test-conductivity:332": {
+  "kind": "test-conductivity",
+  "variation": 332
+ },
+ "use-thermometer:89": {
+  "kind": "use-thermometer",
+  "variation": 89
+ }
+}
