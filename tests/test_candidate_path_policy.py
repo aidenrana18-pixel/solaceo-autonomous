@@ -29,6 +29,13 @@ PROTECTED_PATHS = (
     "src/solaceo_autonomous/research_history.py",
     "src/solaceo_autonomous/operations.py",
     "src/solaceo_autonomous/candidate_path_policy.py",
+    "src/solaceo_autonomous/permissions.py",
+    "src/solaceo_autonomous/page_guard.py",
+    "src/solaceo_autonomous/journal.py",
+    "src/solaceo_autonomous/joined_agent.py",
+    "src/solaceo_autonomous/tool_agent.py",
+    "src/solaceo_autonomous/tool_reliability.py",
+    "src/solaceo_autonomous/fix_proposer.py",
     "docs/GENERAL_CAPABILITY_BENCHMARK.md",
     "docs/EVALUATION_PROTOCOL.md",
     "tests/test_evidence_synthesis_world.py",
@@ -49,6 +56,9 @@ PROTECTED_PATHS = (
     "tests/test_policy.py",
     "tests/test_promotion_gate.py",
     "tests/test_brain_approval.py",
+    "tests/test_permissions.py",
+    "tests/test_page_guard.py",
+    "tests/test_fix_proposer.py",
 )
 
 
