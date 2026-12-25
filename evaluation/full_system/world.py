@@ -14,6 +14,7 @@ import re
 from typing import Any
 
 MESSAGES = "messages"
+LAST_KILL = {"spreadsheet": 1, "software": 12, "browser": 2, "research": 40}  # so that work that gets anywhere reaches it
 CONDITIONS = ("plain", "interrupted", "corrected", "changed")
 
 
@@ -64,7 +65,7 @@ class World:
         self.names: dict[str, Any] = {}
         self.kill_at, self.kill_after, self.killed = 0, False, False
         if condition == "interrupted":
-            self.kill_at, self.kill_after = self.rng.randint(1, 3 if kind != "research" else 30), self.rng.random() < 0.5
+            self.kill_at, self.kill_after = self.rng.randint(1, LAST_KILL[kind]), self.rng.random() < 0.5
         elif condition == "corrected":
             self._correct(instruction, other, self.rng.choice(variants["corrections"][kind]))
         elif condition == "changed":
