@@ -1,0 +1,22 @@
+{
+ "183-8": {
+  "answer_position": "'Sheet1'!I3:L7",
+  "answer_sheet": "Sheet1",
+  "golden": "spreadsheetbench/spreadsheet/183-8/1_183-8_golden.xlsx"
+ },
+ "30930": {
+  "answer_position": "C2:C66",
+  "answer_sheet": null,
+  "golden": "spreadsheetbench/spreadsheet/30930/1_30930_golden.xlsx"
+ },
+ "37378": {
+  "answer_position": "A2:A6",
+  "answer_sheet": null,
+  "golden": "spreadsheetbench/spreadsheet/37378/1_37378_golden.xlsx"
+ },
+ "54274": {
+  "answer_position": "G4",
+  "answer_sheet": null,
+  "golden": "spreadsheetbench/spreadsheet/54274/1_54274_golden.xlsx"
+ }
+}

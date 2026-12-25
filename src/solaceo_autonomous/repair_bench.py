@@ -1,6 +1,7 @@
 """The bench for one bug, inside the project's own isolated environment. ``bug_fixing`` copies it there and calls it.
 
     python repair_bench.py state|reproduce|find|apply|check|save|publish PROJECT
+    python repair_bench.py context|try_program|try_edits|second PROJECT      (a model's proposals, see helped_fixing)
 
 Trying things happens in throwaway copies of the project. Only ``apply`` and ``save`` change the project itself, and
 ``publish`` its remote. What was found is kept beside the project, each file written in one go, so that a killed run
@@ -375,6 +376,139 @@ def check(project: Path) -> dict[str, Any]:
     return {"ok": False, "error": f"The fix is in the project but is not confirmed: {why}"} if why else {"ok": True}
 
 
+# ------------------------------------------------------------------- trying what a model proposes
+CONTEXT, TREE = 24_000, 3000
+
+
+def context(project: Path) -> dict[str, Any]:
+    """The parts of the code that the report most likely speaks of: whole functions that share its rarer names. Kept in a file, as an answer can be cut off."""
+    report, bug = kept("job.json")["report"], kept("reproduced.json")
+    words = set(re.findall(r"[A-Za-z_]\w{2,}", report))
+    frames = [(f, line) for f, line in bug.get("error", {}).get("frames", [])]
+    sources = {n: s for n, s in _sources(project).items() if not _is_test(n) and "/_vendor/" not in n}
+    pieces, common = [], dict.fromkeys(words, 0)
+    for name, source in sources.items():
+        try:
+            tree = ast.parse(source)
+        except (SyntaxError, ValueError):
+            continue
+        lines = source.splitlines()
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                first = min([node.lineno, *(d.lineno for d in node.decorator_list)])
+                last = node.end_lineno or node.lineno
+                if isinstance(node, ast.ClassDef):  # its head: the methods come by themselves
+                    last = min([last, *(n.lineno - 1 for n in node.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)))])
+                text = "\n".join(lines[first - 1:last])
+                has = set(re.findall(r"[A-Za-z_]\w{2,}", text)) & words
+                for w in has:
+                    common[w] += 1
+                pieces.append((name, first, last, node.name, text, has))
+    stems = {w.lower() for w in words}
+
+    def score(piece: tuple[str, int, int, str, str, set[str]]) -> float:
+        name, first, last, own, text, has = piece
+        near = max([20.0 + i for i, (f, line) in enumerate(frames) if f == name and first <= line <= last], default=0.0)
+        return near + sum(1 / common[w] ** 0.5 for w in has) + 3 * (own in words) + (Path(name).stem.lower() in stems) - len(text) / 6000
+
+    out, room, used = [], CONTEXT, set()
+    for name, first, last, _, text, _ in sorted(pieces, key=score, reverse=True):
+        if any(name == n and first >= a and last <= b for n, a, b in used):
+            continue
+        if len(text) <= room:
+            out.append({"file": name, "first_line": first, "code": text})
+            used.add((name, first, last))
+            room -= len(text)
+        if room < 300 or len(out) >= 30:
+            break
+    found = json.dumps({"pieces": out, "files": " ".join(sorted(sources, key=lambda n: (n.count("/"), n)))[:TREE]})
+    keep("context.json", found)
+    return {"ok": True, "characters": len(found)}
+
+
+def _shows_a_bug(end: dict[str, Any], program: str) -> str:
+    """Why this end of a program says nothing about the project; empty if it may."""
+    if not end["kind"]:
+        return "it ends without an error, so it does not show the bug"
+    if end["kind"] in ("NotIsolated", "TimeoutExpired", "SyntaxError", "IndentationError", "Crash", "NameError"):
+        return f"the program itself does not work: {end['kind']}: {end['message']}"
+    if not end["frames"] and end["kind"] != "AssertionError":
+        return f"the program fails before it reaches the project: {end['kind']}: {end['message']}"
+    if "assert" not in program:
+        return "it has no assert that says what is right"
+    return ""
+
+
+def try_program(project: Path) -> dict[str, Any]:
+    program = kept("proposal.json")["program"]
+    with Lab(project) as lab:
+        end = lab.example(program)
+    if why := _shows_a_bug(end, program):
+        return {"ok": False, "error": why}
+    keep("reproduced.json", json.dumps({"ok": True, "program": program, "error": end, "by": "model"}, indent=1))
+    return {"ok": True, "saw": f"{end['kind']}: {end['message']}"}
+
+
+def _edit(root: Path, edits: list[dict[str, str]]) -> str:
+    """Put the edits into a copy. Returns why not, or nothing."""
+    for e in edits:
+        path = (root / e["file"]).resolve()
+        if not path.is_relative_to(root.resolve()) or not path.is_file():
+            return f"there is no file {e['file']}"
+        if _is_test(e["file"]):
+            return "tests may not be changed"
+        source = path.read_text(encoding="utf-8")
+        if source.count(e["old"]) != 1 or not e["old"].strip():
+            return f"the old text stands {source.count(e['old'])} times in {e['file']}, it must stand there exactly once"
+        path.write_text(source.replace(e["old"], e["new"]), encoding="utf-8")
+        try:
+            if path.suffix == ".py":
+                ast.parse(path.read_text(encoding="utf-8"))
+        except SyntaxError as exc:
+            return f"{e['file']} is not valid Python any more: {exc}"
+    return ""
+
+
+def try_edits(project: Path) -> dict[str, Any]:
+    """A proposed change holds if the program works with it and no near test that passed before fails."""
+    edits, bug = kept("proposal.json")["edits"], kept("reproduced.json")
+    with Lab(project) as lab, Lab(project) as old:
+        if why := _edit(lab.root, edits):
+            return {"ok": False, "error": why}
+        diff = git(lab.root, "diff")
+        if not diff.strip():
+            return {"ok": False, "error": "this changes nothing"}
+        end = lab.example(bug["program"])
+        if end["kind"]:
+            where = "; ".join(f"{f} line {n}" for f, n in end["frames"][-3:])
+            return {"ok": False, "error": f"the program still fails: {end['kind']}: {end['message']} {where}"}
+        files = [e["file"] for e in edits]
+        names = {n for f in files for n in re.findall(r"def (\w+)", diff)} | {Path(f).stem for f in files}
+        near = _near(old.root, files, names)
+        with ThreadPoolExecutor(2) as pool:
+            before, after = pool.map(lambda x: x.tests(near), (old, lab))
+        if broken := sorted(t for t, e in before.items() if e == "PASSED" and after.get(t) != "PASSED"):
+            return {"ok": False, "error": f"{len(broken)} tests that passed now fail, such as {broken[0]}"}
+    with locked():
+        if not kept("fix.json"):
+            keep("fix.json", json.dumps({"words": kept("proposal.json").get("words", "a proposed change")[:100], "diff": diff, "by": "model",
+                                         "tests": near, "passed_before": sum(e == "PASSED" for e in before.values())}, indent=1))
+    return {"ok": True}
+
+
+def second(project: Path) -> dict[str, Any]:
+    """Another program for the same report, written without seeing the first one or the fix: it must fail before and work now."""
+    program = kept("proposal.json")["program"]
+    with Lab(project) as fixed, Lab(project) as old:
+        git(old.root, "checkout", "-q", "-f", start(), "--", ".")
+        before, now = old.example(program), fixed.example(program)
+    if why := _shows_a_bug(before, program):
+        return {"ok": False, "usable": False, "error": why}
+    if now["kind"]:
+        return {"ok": False, "usable": True, "error": f"a second program for the report still fails: {now['kind']}: {now['message']}"}
+    return {"ok": True}
+
+
 # ------------------------------------------------------------------------------------ changing
 class locked:
     def __enter__(self) -> None:
@@ -411,8 +545,10 @@ def publish(project: Path) -> dict[str, Any]:
 def main() -> None:
     what, project = sys.argv[1], Path(sys.argv[2]).resolve()
     try:
-        if what in ("reproduce", "find", "check"):
-            out = {"reproduce": reproduce, "find": find, "check": check}[what](project)
+        trying = {"reproduce": reproduce, "find": find, "check": check, "context": context, "try_program": try_program, "try_edits": try_edits,
+                  "second": second}
+        if what in trying:
+            out = trying[what](project)
         else:
             with locked():
                 out = {"state": state, "apply": apply, "save": save, "publish": publish}[what](project)

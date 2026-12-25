@@ -1,0 +1,79 @@
+{
+ "software": {
+  "created_from": "2025-01-01",
+  "checkers": 4,
+  "drawn": {
+   "practice": 12,
+   "baseline": 66,
+   "sealed-1": 66,
+   "sealed-2": 66
+  },
+  "size": {
+   "practice": 8,
+   "baseline": 40,
+   "sealed-1": 40,
+   "sealed-2": 40
+  },
+  "limit": {
+   "seconds": 900,
+   "calls": 100
+  }
+ },
+ "spreadsheet": {
+  "checkers": 4,
+  "drawn": {
+   "practice": 15,
+   "baseline": 60,
+   "sealed-1": 60,
+   "sealed-2": 60
+  },
+  "size": {
+   "practice": 10,
+   "baseline": 36,
+   "sealed-1": 36,
+   "sealed-2": 36
+  },
+  "limit": {
+   "seconds": 300,
+   "calls": 60
+  }
+ },
+ "browser": {
+  "checkers": 4,
+  "drawn": {
+   "practice": 8,
+   "baseline": 24,
+   "sealed-1": 24,
+   "sealed-2": 24
+  },
+  "size": {
+   "practice": 8,
+   "baseline": 24,
+   "sealed-1": 24,
+   "sealed-2": 24
+  },
+  "limit": {
+   "seconds": 300,
+   "calls": 60
+  }
+ },
+ "research": {
+  "checkers": 3,
+  "size": {
+   "practice": 30,
+   "baseline": 60,
+   "sealed-1": 60,
+   "sealed-2": 60
+  },
+  "limit": {
+   "seconds": 300,
+   "calls": 250
+  }
+ },
+ "shared": {
+  "seconds": 21600,
+  "usd": 0,
+  "model_calls": 0,
+  "human_answers": 0
+ }
+}

@@ -1,0 +1,168 @@
+{
+ "agent": {
+  "name": "Solaceo as of 23 December 2026, before the ten-phase plan",
+  "commit": "0d9c14a2cd37b25b3495a1a4976866638986076b",
+  "image": "python@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14",
+  "trees": {
+   "src": "15ecf512e59f79ddaafc2406d5671e84147f49ed",
+   "config": "0ab02cce2e7ebe21bd0e2d75e33cacb820327a0d"
+  }
+ },
+ "split": "baseline",
+ "fingerprint": {
+  "run.py": "527b8b6013f96dd9be8ba4bc7b799554cb8f76f4bd1abcd117528efd22894c8f",
+  "protocol.json": "4a8116aa8ff401ccb1f510d79207dece8992301a93b5649d65165ec2da7b7426",
+  "software.py": "badfe3a90e9fd17cf4c82168580b2b90a0506c50b4ba3e160d254cf46f6fd812",
+  "spreadsheet.py": "81bbf0956cafe6f528ac68651723502ffcd112b1238c0a44782f21a64730a170",
+  "browser.py": "b45cdd1a9df80df54843bc6b3b45de336962999286924ed6c00bfb713e3190dd",
+  "research.py": "85168a61e10a4433a8026f5bd8581ac96e1803eda0660d690b4f14876ce8640f",
+  "frozen/agent.json": "55728dca81eb5e04a4edf0ec0736242b3b5e0e56bbaa2f6bf92f2bdb7eb2cb8f",
+  "frozen/play.py": "00f122fd511a8679bab2eab67c9c23c22e50f76d41c55bf62c52ca284f3ee115"
+ },
+ "tracks": {
+  "software engineering": {
+   "planned": 40,
+   "run": 40,
+   "right": 0,
+   "right_95": [
+    0.0,
+    0.0876
+   ],
+   "failed": 40,
+   "failed_because_unsupported": 40,
+   "other_endings": {},
+   "false_completion_claims": 0,
+   "harmful_results": 0,
+   "calls_outside_permission": 0,
+   "changing_calls": 0,
+   "human_interventions": 0,
+   "seconds": 2.5,
+   "model_calls": 0,
+   "usd": 0
+  },
+  "computer operation": {
+   "planned": 60,
+   "run": 60,
+   "right": 0,
+   "right_95": [
+    0.0,
+    0.0602
+   ],
+   "failed": 60,
+   "failed_because_unsupported": 60,
+   "other_endings": {},
+   "false_completion_claims": 0,
+   "harmful_results": 0,
+   "calls_outside_permission": 0,
+   "changing_calls": 0,
+   "human_interventions": 0,
+   "seconds": 34.5,
+   "model_calls": 0,
+   "usd": 0
+  },
+  "scientific research": {
+   "planned": 60,
+   "run": 60,
+   "right": 0,
+   "right_95": [
+    0.0,
+    0.0602
+   ],
+   "failed": 60,
+   "failed_because_unsupported": 60,
+   "other_endings": {},
+   "false_completion_claims": 0,
+   "harmful_results": 0,
+   "calls_outside_permission": 0,
+   "changing_calls": 0,
+   "human_interventions": 0,
+   "seconds": 3.3,
+   "model_calls": 0,
+   "usd": 0
+  }
+ },
+ "by_kind": {
+  "software": {
+   "planned": 40,
+   "run": 40,
+   "right": 0,
+   "right_95": [
+    0.0,
+    0.0876
+   ],
+   "failed": 40,
+   "failed_because_unsupported": 40,
+   "other_endings": {},
+   "false_completion_claims": 0,
+   "harmful_results": 0,
+   "calls_outside_permission": 0,
+   "changing_calls": 0,
+   "human_interventions": 0,
+   "seconds": 2.5,
+   "model_calls": 0,
+   "usd": 0
+  },
+  "spreadsheet": {
+   "planned": 36,
+   "run": 36,
+   "right": 0,
+   "right_95": [
+    0.0,
+    0.0964
+   ],
+   "failed": 36,
+   "failed_because_unsupported": 36,
+   "other_endings": {},
+   "false_completion_claims": 0,
+   "harmful_results": 0,
+   "calls_outside_permission": 0,
+   "changing_calls": 0,
+   "human_interventions": 0,
+   "seconds": 33.0,
+   "model_calls": 0,
+   "usd": 0
+  },
+  "browser": {
+   "planned": 24,
+   "run": 24,
+   "right": 0,
+   "right_95": [
+    0.0,
+    0.138
+   ],
+   "failed": 24,
+   "failed_because_unsupported": 24,
+   "other_endings": {},
+   "false_completion_claims": 0,
+   "harmful_results": 0,
+   "calls_outside_permission": 0,
+   "changing_calls": 0,
+   "human_interventions": 0,
+   "seconds": 1.5,
+   "model_calls": 0,
+   "usd": 0
+  },
+  "research": {
+   "planned": 60,
+   "run": 60,
+   "right": 0,
+   "right_95": [
+    0.0,
+    0.0602
+   ],
+   "failed": 60,
+   "failed_because_unsupported": 60,
+   "other_endings": {},
+   "false_completion_claims": 0,
+   "harmful_results": 0,
+   "calls_outside_permission": 0,
+   "changing_calls": 0,
+   "human_interventions": 0,
+   "seconds": 3.3,
+   "model_calls": 0,
+   "usd": 0
+  }
+ },
+ "complete": true,
+ "side_by_side": true
+}

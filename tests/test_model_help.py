@@ -1,0 +1,354 @@
+import json
+import re
+import sys
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from solaceo_autonomous import helped_lab, helped_sheets
+from solaceo_autonomous.model_help import TEXT, Helper, NoHelp, form
+from solaceo_autonomous.permissions import sandbox_gate
+
+SHAPE = form(word=TEXT)
+
+
+def test_a_wrong_form_is_asked_once_more_and_then_given_up() -> None:
+    said = iter([{"text": "{"}, {"text": '{"word": "yes"}'}, {"text": '{"other": 1}'}, {"error": "503"}])
+    helper = Helper(lambda *a: next(said))
+    assert helper.ask("language", "one", SHAPE, 10) == {"word": "yes"}
+    with pytest.raises(NoHelp, match="503"):
+        helper.ask("language", "two", SHAPE, 10)
+
+
+def test_kept_answers_are_not_asked_again() -> None:
+    first = Helper(lambda *a: {"text": '{"word": "yes"}'})
+    first.ask("language", "one", SHAPE, 10)
+
+    def away(*a: Any) -> dict[str, str]:
+        return {"error": "away"}
+
+    later = Helper(away, first.saved)
+    assert later.ask("language", "one", SHAPE, 10) == {"word": "yes"}
+    with pytest.raises(NoHelp):
+        later.ask("language", "another", SHAPE, 10)
+
+
+def test_formulas_move_like_in_a_spreadsheet() -> None:
+    assert helped_sheets.moved('=SUM($A2:B$3)&"A1"&Sheet2!C4', "C2", "D4") == '=SUM($A4:C$3)&"A1"&Sheet2!D6'
+    assert helped_sheets.moved("=LOG10(A1)+'My A1'!B1", "B1", "B2") == "=LOG10(A2)+'My A1'!B2"
+    assert helped_sheets.filled([{"range": "C2:C3", "content": "=A2*2"}, {"range": "D1", "content": "4.5"}]) == {"C2": "=A2*2", "C3": "=A3*2", "D1": 4.5}
+
+
+def test_only_the_request_says_which_cells_may_change() -> None:
+    assert helped_sheets.allowed("Do it. The answer belongs in 'Data'!B2:B3.", ["Sheet1", "Data"]) == {"Data": ["B2", "B3"]}
+    assert helped_sheets.allowed("Do it. The answer belongs in 'Nowhere'!B2.", ["Sheet1"]) == {}
+    assert helped_sheets.allowed("Change B2.", ["Sheet1"]) == {}
+
+
+class Book:
+    """A1:A3 hold numbers. The only formulas this workbook understands are =A<row>*<n>."""
+
+    def __init__(self) -> None:
+        self.cells: dict[str, Any] = {"A1": 1, "A2": 2, "A3": 3, "B3": "=A3*9"}
+        self.writes: list[dict[str, Any]] = []
+        self.reads = 0
+
+    def value(self, cell: str) -> Any:
+        v = self.cells.get(cell)
+        if isinstance(v, str) and v.startswith("="):
+            m = re.fullmatch(r"=(A\d)\*(\d+)", v)
+            return self.cells[m[1]] * int(m[2]) if m else "#NAME?"
+        return v
+
+    def __call__(self, tool: str, **a: Any) -> Any:
+        if tool == "sheets":
+            return [{"name": "S", "size": "A1:B3"}]
+        if tool == "read":
+            self.reads += 1
+            get = self.cells.get if a["formulas"] else self.value
+            return [[get(f"{c}{r}") for c in "AB"] for r in (1, 2, 3)]
+        self.writes.append(a["cells"])
+        self.cells.update(a["cells"])
+        return "saved"
+
+
+def answers(formula: str, *programs: str) -> Helper:
+    left = list(programs)
+
+    def door(kind: str, prompt: str, schema: Any, tokens: int) -> dict[str, str]:
+        if "open_question" in schema["properties"]:
+            return {"text": json.dumps({"request_in_plain_words": "double it", "open_question": ""})}
+        if "fills" in schema["properties"]:
+            return {"text": json.dumps({"plan": "", "fills": [{"range": "B1:B3", "content": formula}]})}
+        return {"text": json.dumps({"plan": "", "program": left.pop(0) if left else "x"})}
+    return Helper(door)
+
+
+GOOD = "def solve(sheets):\n    return {f'B{r}': sheets['S'][f'A{r}'] * 2 for r in (1, 2, 3)}"
+WRONG = "def solve(sheets):\n    return {f'B{r}': 7 for r in (1, 2, 3)}"
+OUTSIDE = "def solve(sheets):\n    return {'A1': 0}"
+REQUEST = "Double column A. The answer belongs in S!B1:B3."
+
+
+def test_two_ways_that_agree_are_done(tmp_path: Path) -> None:
+    book = Book()
+    end = helped_sheets.carry_out(REQUEST, book, answers("=A1*2", GOOD), tmp_path)
+    assert end["status"] == "done"
+    assert [book.value(f"B{r}") for r in (1, 2, 3)] == [2, 4, 6]
+    assert book.reads == 8  # the whole book at the start, after each write and once for its formulas, however many cells are asked for
+
+
+def test_two_programs_can_outvote_a_wrong_formula(tmp_path: Path) -> None:
+    book = Book()
+    assert helped_sheets.carry_out(REQUEST, book, answers("=A1*3", GOOD, GOOD), tmp_path)["status"] == "done"
+    assert [book.value(f"B{r}") for r in (1, 2, 3)] == [2, 4, 6]
+
+
+@pytest.mark.parametrize("helper", [answers("=A1*2", WRONG, WRONG.replace("7", "8")), answers("=BAD(A1)", GOOD, WRONG), answers("=BAD(A1)", OUTSIDE)])
+def test_without_agreement_it_asks_and_puts_everything_back(helper: Helper, tmp_path: Path) -> None:
+    book = Book()
+    before = dict(book.cells)
+    end = helped_sheets.carry_out(REQUEST, book, helper, tmp_path)
+    assert end["status"] == "ask"
+    assert {k: v for k, v in book.cells.items() if v is not None} == before
+
+
+def test_an_outage_halfway_puts_an_array_formula_back(tmp_path: Path) -> None:
+    book = Book()
+    book.cells["B1"] = "{=SUM(A1:A3*2)}"
+    before, helper = dict(book.cells), answers("=A1*2", GOOD)
+
+    def away(kind: str, prompt: str, schema: Any, tokens: int) -> dict[str, str]:
+        return {"error": "503"} if "program" in schema["properties"] else helper._door(kind, prompt, schema, tokens)
+    with pytest.raises(NoHelp):
+        helped_sheets.carry_out(REQUEST, book, Helper(away), tmp_path)
+    assert book.writes and {k: v for k, v in book.cells.items() if v is not None} == before
+
+
+def test_a_cell_that_could_not_be_put_back_is_never_overwritten(tmp_path: Path) -> None:
+    book = Book()
+    read = book.__call__
+
+    def tools(tool: str, **a: Any) -> Any:  # shows the name of a thing instead of the formula in B3
+        table = read(tool, **a)
+        if tool == "read" and a["formulas"]:
+            table[2][1] = "<ArrayFormula object at 0x7f>"
+        return table
+    end = helped_sheets.carry_out(REQUEST, tools, answers("=A1*2", GOOD), tmp_path)
+    assert end["status"] == "ask" and "B3" in end["reason"] and not book.writes
+
+
+def test_an_outage_halfway_puts_everything_back(tmp_path: Path) -> None:
+    book, before = Book(), dict(Book().cells)
+    inner = answers("=A1*2", GOOD)
+    asked: list[int] = []
+
+    def door(*a: Any) -> Any:
+        asked.append(1)
+        return inner._door(*a) if len(asked) < 3 else {"error": "503"}
+
+    with pytest.raises(NoHelp):
+        helped_sheets.carry_out(REQUEST, book, Helper(door), tmp_path)
+    assert {k: v for k, v in book.cells.items() if v is not None} == before
+
+
+class House:
+    """A hall and a kitchen with a cup. Focusing works on anything."""
+
+    def __init__(self) -> None:
+        self.room, self.done = "hall", list[str]()
+
+    def __call__(self, tool: str, action: str = "") -> Any:
+        if tool == "look":
+            other = {"hall": "kitchen", "kitchen": "hall"}[self.room]
+            return f"This room is called the {self.room}. You see:\n\ta red cup\nYou also see:\n\tA door to the {other} (that is closed)"
+        if tool in ("actions", "objects"):
+            return ["focus on OBJ"]
+        self.done.append(action)
+        if action.startswith("go to "):
+            self.room = action[6:]
+        return {"focus": f"You focus on the {action[9:]}."}.get(action.split()[0], "The door is now open." if "open" in action else "You move.")
+
+
+def lab(steps: list[dict[str, Any]], thing: str = "red cup", request: str = "Focus on the red cup.") -> tuple[House, dict[str, Any]]:
+    house, left = House(), list(steps)
+
+    def door(kind: str, prompt: str, schema: Any, tokens: int) -> dict[str, str]:
+        keys = schema["properties"]
+        if "explained" in keys:
+            return {"text": json.dumps({"explained": ["the cup in the kitchen"]})}
+        if "thing" in keys:
+            return {"text": json.dumps({"thought": "", "thing": thing, "known_well_enough": True})}
+        return {"text": json.dumps({"thought": "", "actions": [], "finished": True, "evidence": [], **(left.pop(0) if left else {})})}
+
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        return house, helped_lab.carry_out(request, house, Helper(door), lambda tools: sandbox_gate(Path(tmp) / "a.jsonl", tools))
+
+
+PROOF = {"evidence": [{"demand": 0, "quote": "You focus on the red cup"}]}
+
+
+def test_the_lab_is_explored_and_done_needs_the_labs_own_words() -> None:
+    house, end = lab([{"actions": ["go to the kitchen", "focus on red cup"], "finished": False}, PROOF])
+    assert end["status"] == "done"
+    assert "go to kitchen" in house.done
+
+
+def test_claims_without_evidence_are_not_done() -> None:
+    assert lab([PROOF])[1]["status"] == "ask"  # quoted, but it never happened
+    assert lab([{"actions": ["focus on red cup"], "finished": True}])[1]["status"] == "ask"  # happened, but not shown
+
+
+def test_true_words_about_something_else_are_no_evidence() -> None:
+    record = [("open door to hall", "The door is now open.", "kitchen"), ("focus on red cup", "You focus on the red cup.", "kitchen"),
+              ("move red cup to blue box", "You move the red cup to the blue box.", "hall")]
+    demands, names = helped_lab.parts("Your task is to find a cup. First, focus on the cup. Then, move it to the blue box in the hall. "
+                                      "Boxes are in the hall. The cup can be found in the kitchen."), ["blue box", "hall"]
+    assert demands == ["find a cup.", "focus on the cup.", "move it to the blue box in the hall."]
+
+    def left(*quotes: str) -> int:
+        return len(helped_lab._unshown(demands, [{"demand": i, "quote": q} for i, q in enumerate(quotes)], record, names))
+
+    assert left("The door is now open", "You focus on the red cup", "You move the red cup to the blue box") == 0
+    assert left("The door is now open", "The door is now open", "The door is now open") == 2
+    assert left("The door is now open", "You focus on the red cup", "You focus on the red cup") == 1
+
+
+def test_of_several_cases_one_is_carried_out_and_the_others_are_ruled_out() -> None:
+    demands = helped_lab.parts("Measure the heat of the tin, which is located around the kitchen. If the tin is above 50 degrees, focus on the red box. "
+                               "If the tin is below 50 degrees, focus on the blue box.")
+    record = [("use thermometer on tin", "The tin measures 20 degrees.", "hall"), ("focus on blue box", "You focus on the blue box.", "hall")]
+    heat, blue = "The tin measures 20 degrees", "You focus on the blue box"
+
+    def left(*quotes: tuple[int, str]) -> int:
+        return len(helped_lab._unshown(demands, [{"demand": i, "quote": q} for i, q in quotes], record, ["tin", "red box", "blue box", "kitchen"]))
+
+    assert left((0, heat), (1, heat), (2, blue)) == 0
+    assert left((0, heat), (2, blue)) == 1  # nothing was said about the other case
+    assert left((0, heat), (1, heat), (2, heat)) == 2  # no case was carried out
+    assert left((0, heat), (1, blue)) == 2  # the wrong box
+
+
+def test_a_number_of_things_needs_as_many_answers() -> None:
+    record = [(f"focus on {s}", f"You focus on the {s}.", "hall") for s in ("wolf pup", "young wolf", "adult wolf")]
+    evidence = [{"demand": 0, "quote": told} for _, told, _ in record]
+    assert helped_lab._unshown(["focus on the 3 life stages of the wolf."], evidence[:2], record, []) != []
+    assert helped_lab._unshown(["focus on the 3 life stages of the wolf."], evidence, record, []) == []
+
+
+def test_a_final_step_that_the_request_does_not_name_needs_a_second_opinion() -> None:
+    house, end = lab([{"actions": ["focus on red cup"], "finished": False}, PROOF], thing="blue plate", request="Focus on the thing to drink from.")
+    assert end["status"] == "ask"
+    assert not any(a.startswith("focus") for a in house.done)
+
+
+def test_replay_goes_away_in_the_middle(tmp_path):
+    sys.path.insert(0, str(Path(__file__).parents[1] / "evaluation/model_help"))
+    import models
+    record = tmp_path / "hybrid.jsonl"
+    record.write_text(json.dumps({"asked": [{"prompt": "a", "text": "1"}, {"prompt": "b", "text": "2"}, {"prompt": "c", "error": "x"}]}) + "\n")
+    faulty = models.Faulty(models.Replay(record), "away-after-1")
+    assert faulty.ask("a", {}, 1, 1)["text"] == "1" and "error" in faulty.ask("b", {}, 1, 1)
+    assert "error" in models.Replay(record).ask("c", {}, 1, 1)
+
+
+def test_the_cap_holds_over_several_runs_and_stops_the_run(tmp_path, monkeypatch):
+    sys.path.insert(0, str(Path(__file__).parents[1] / "evaluation/model_help"))
+    import models
+    from solaceo_autonomous import planner_provider
+    sent = []
+
+    class Answer:
+        status = 200
+
+        def __enter__(self): return self
+        def __exit__(self, *_): return None
+        def read(self, _): return json.dumps({"usage": {"input_tokens": 50_000, "output_tokens": 0}, "content": [{"type": "text", "text": "{}"}]}).encode()
+
+    def reply(request, timeout):
+        sent.append(request)
+        if len(sent) == 1:
+            raise planner_provider.urllib.error.HTTPError("", 529, "", None, None)
+        return Answer()
+
+    monkeypatch.setattr(planner_provider.urllib.request, "urlopen", reply)
+    monkeypatch.setattr(models.time, "sleep", lambda _: None)
+    first = models.Claude("k" * 30, 0.02, tmp_path / "spent.txt")
+    assert first.ask("a", form(), 1000, 100) == {"text": "{}", "in": 50_000, "out": 0, "usd": 0.005}
+    assert len(sent) == 2
+    again = models.Claude("k" * 30, 0.02, tmp_path / "spent.txt")
+    again.ask("a", form(), 1000, 100)
+    with pytest.raises(SystemExit, match="run limit"):
+        for _ in range(5):
+            again.ask("a", form(), 1000, 100)
+    assert float(again.provider.spent_usd) <= 0.02
+
+
+def test_the_request_itself_decides_which_named_thing_is_next() -> None:
+    demands = helped_lab.parts("Measure the heat of the tin. First, focus on the thermometer. Next, focus on the tin. If it is hot, focus on the red box.")
+    assert helped_lab.named_next(demands, []) == "thermometer" == helped_lab._words("the thermometer in inventory")
+    assert helped_lab.named_next(demands, ["thermometer"]) == "tin"
+    assert helped_lab.named_next(demands, ["thermometer", "tin"]) == ""  # behind an "if": a second question decides
+
+
+def test_a_thing_named_in_the_request_needs_no_second_opinion() -> None:
+    _, end = lab([{"actions": ["go to the kitchen", "focus on red cup"], "finished": False}, PROOF], thing="blue plate")
+    assert end["status"] == "done"
+
+
+def test_a_quote_that_fits_several_answers_leaves_the_only_one_to_another() -> None:
+    record = [("look in pot no 8", "a pot no 8 (containing a tree)", "hall"), ("move pot no 8 to box", "You move the pot no 8 to the box.", "hall")]
+
+    def left(*quotes: str) -> int:
+        return len(helped_lab._unshown(["find a tree.", "move it to the box."], [{"demand": i, "quote": q} for i, q in enumerate(quotes)], record, ["box"]))
+
+    assert left("pot no 8", "You move the pot no 8 to the box") == 0
+    assert left("You move the pot no 8", "You move the pot no 8 to the box") == 1  # one answer can't stand for two demands
+
+
+def test_nothing_is_changed_before_a_first_focus() -> None:
+    steps = [{"actions": ["wait"], "finished": False}, {"actions": ["go to the kitchen", "focus on red cup", "wait"], "finished": False}, PROOF]
+    house, end = lab(steps, request="First, focus on the red cup.")
+    assert end["status"] == "done"
+    assert house.done.count("wait") == 1
+    assert house.done.index("focus on red cup") < house.done.index("wait")
+
+
+class Unclear(House):
+    """Asks which cup is meant and takes the next words for the answer, as the real lab does."""
+
+    asking = ""
+
+    def __call__(self, tool: str, action: str = "") -> Any:
+        if tool == "do" and self.asking:
+            asked, self.asking = self.asking, ""
+            self.done.append(action)
+            return "You focus on the wrong cup." if action.isdigit() and "focus" in asked else "You move the cup." if action.isdigit() else "Unknown action."
+        if tool == "do" and action in ("focus on red cup", "pick up red cup"):
+            self.asking = action
+            return "Ambiguous request: Please enter the number for the action you intended (or blank to cancel):\n0: one\n1: other"
+        return super().__call__(tool, action)
+
+
+def test_an_unclear_focus_is_never_guessed(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys.modules[__name__], "House", Unclear)
+    house, _ = lab([{"actions": ["focus on red cup"], "finished": False}])
+    assert not any(a.isdigit() for a in house.done)
+    house, _ = lab([{"actions": ["pick up red cup"], "finished": False}, {"actions": ["1", "wait"], "finished": False}])
+    assert house.done[-2:] == ["1", "wait"]  # the model answers, and nothing else is sent in between
+
+
+def test_a_whole_short_answer_counts_and_a_find_is_shown_by_its_focus() -> None:
+    record = [("look at axe", "an axe", "yard"), ("focus on axe", "You focus on the axe.", "yard"), ("move axe to box", "You move the axe to the box.", "hall")]
+
+    def left(demands: list[str], *quotes: tuple[int, str]) -> int:
+        return len(helped_lab._unshown(demands, [{"demand": i, "quote": q} for i, q in quotes], record, []))
+
+    three = ["find a thing.", "focus on the thing.", "move it to the box."]
+    assert left(three, (0, "an axe"), (1, "You focus on the axe"), (2, "You move the axe to the box")) == 0
+    assert left(three, (0, "an ax"), (1, "You focus on the axe")) == 1  # the move is not shown
+    assert left(["find the oldest animal.", "Focus on the oldest animal."], (0, "You focus on the axe"), (1, "You focus on the axe")) == 0
+    assert left(["find the oldest animal.", "Focus on the oldest animal."], (0, "an axe")) == 1
+    assert left(["determine if the axe conducts.", "focus on the axe."], (0, "You focus on the axe"), (1, "You focus on the axe")) == 1  # a measurement is still needed

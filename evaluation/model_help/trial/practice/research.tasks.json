@@ -1,0 +1,34 @@
+{
+ "find-non-living-thing:83": {
+  "kind": "find-non-living-thing",
+  "variation": 83
+ },
+ "chemistry-mix:15": {
+  "kind": "chemistry-mix",
+  "variation": 15
+ },
+ "lifespan-shortest-lived:30": {
+  "kind": "lifespan-shortest-lived",
+  "variation": 30
+ },
+ "inclined-plane-friction-named-surfaces:675": {
+  "kind": "inclined-plane-friction-named-surfaces",
+  "variation": 675
+ },
+ "lifespan-longest-lived:33": {
+  "kind": "lifespan-longest-lived",
+  "variation": 33
+ },
+ "melt:9": {
+  "kind": "melt",
+  "variation": 9
+ },
+ "test-conductivity:332": {
+  "kind": "test-conductivity",
+  "variation": 332
+ },
+ "power-component-renewable-vs-nonrenewable-energy:4": {
+  "kind": "power-component-renewable-vs-nonrenewable-energy",
+  "variation": 4
+ }
+}

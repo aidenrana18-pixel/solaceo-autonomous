@@ -1,0 +1,76 @@
+{
+ "browser": [
+  "bisect-angle:977911",
+  "click-pie:895025",
+  "draw-line:772684",
+  "email-inbox-forward:62961",
+  "enter-password:645974",
+  "form-sequence:975957",
+  "grid-coordinate:31233",
+  "highlight-text-2:419964"
+ ],
+ "research": [
+  "boil:5",
+  "change-the-state-of-matter-of:1",
+  "chemistry-mix-paint-secondary-color:17",
+  "chemistry-mix-paint-tertiary-color:8",
+  "chemistry-mix:15",
+  "find-animal:137",
+  "find-living-thing:10",
+  "find-non-living-thing:83",
+  "find-plant:77",
+  "freeze:6",
+  "grow-fruit:15",
+  "grow-plant:27",
+  "identify-life-stages-1:1",
+  "identify-life-stages-2:3",
+  "inclined-plane-determine-angle:15",
+  "inclined-plane-friction-named-surfaces:675",
+  "inclined-plane-friction-unnamed-surfaces:44",
+  "lifespan-longest-lived-then-shortest-lived:15",
+  "lifespan-longest-lived:33",
+  "lifespan-shortest-lived:30",
+  "measure-melting-point-known-substance:97",
+  "measure-melting-point-unknown-substance:31",
+  "melt:9",
+  "mendelian-genetics-known-plant:21",
+  "mendelian-genetics-unknown-plant:20",
+  "power-component-renewable-vs-nonrenewable-energy:4",
+  "power-component:4",
+  "test-conductivity-of-unknown-substances:171",
+  "test-conductivity:332",
+  "use-thermometer:89"
+ ],
+ "set_aside": {
+  "browser": {},
+  "research": {
+   "inclined-plane-friction-unnamed-surfaces:15": "the published solution needs 173 steps"
+  },
+  "software": {
+   "borgbackup__borg-8755": "the project's own fix does not pass here: 0 of 1 target tests pass, 433 of 433 others broken"
+  },
+  "spreadsheet": {}
+ },
+ "software": [
+  "aio-libs__aiohttp-10389",
+  "banesullivan__localtileserver-236",
+  "geofileops__geofileops-649",
+  "jazzband__tablib-613",
+  "jlowin__fastmcp-129",
+  "openmdao__openmdao-3514",
+  "qutip__qutip-2694",
+  "stac-utils__pystac-1512"
+ ],
+ "spreadsheet": [
+  "147-48",
+  "183-8",
+  "30930",
+  "37378",
+  "414-20",
+  "43657",
+  "48620",
+  "49237",
+  "54274",
+  "9569"
+ ]
+}

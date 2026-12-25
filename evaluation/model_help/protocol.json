@@ -1,0 +1,4 @@
+{
+ "kinds": ["software", "spreadsheet", "research"],
+ "limit": {"seconds": 900, "calls": 250, "questions": 25, "tokens_out": 40000}
+}

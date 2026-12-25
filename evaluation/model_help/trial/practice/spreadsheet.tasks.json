@@ -1,0 +1,18 @@
+{
+ "183-8": {
+  "file": "spreadsheetbench/spreadsheet/183-8/1_183-8_init.xlsx",
+  "instruction": "How can I calculate the weighted average for columns J, K, and L based on the data? I have provided a sample file for reference. Only write formulas in J3:L6. The answer belongs in 'Sheet1'!I3:L7."
+ },
+ "30930": {
+  "file": "spreadsheetbench/spreadsheet/30930/1_30930_init.xlsx",
+  "instruction": "On Sheet1, how can I calculate the number of values greater than zero in Column A between occurrences of the number 1 in Column B, and display the result in Column C on each row where Column B contains 1? Leave other rows in Column C blank. The answer belongs in C2:C66."
+ },
+ "37378": {
+  "file": "spreadsheetbench/spreadsheet/37378/1_37378_init.xlsx",
+  "instruction": "How can I create an Excel formula to place a number in column A, starting at cell A2, that increments by 1 each time a new entry is made in the corresponding cell of column B, starting at B2? For example, cell A2 should display '1' if B2 is not empty, and A3 should show '2' if B3 contains any text. The answer belongs in A2:A6."
+ },
+ "54274": {
+  "file": "spreadsheetbench/spreadsheet/54274/1_54274_init.xlsx",
+  "instruction": "I'm new to Excel and need assistance with creating a nested IF formula for a problem I'm working on. Although I've attached the file with the details for reference, I'm not sure if what I'm trying to achieve is overly complicated for a nested IF formula or even possible. Can someone please guide me on how to go about this?\u00a0\u00a0 What I want the points cell to reflect\n   If total is less or equal to target, then total divided by target\n   If total is greater than target but less than stretch, then total divided by target to a maximum of 1.09\n   If total is equal to stretch, then total divided by target to a maximum of 1.1\n   If total is greater than stretch but less than overstretch, then total divided by target to a maximum of 1.19\n   If total is greater than or equal to overstretch, then total divided by target to a maximum of 1.2 The answer belongs in G4."
+ }
+}
