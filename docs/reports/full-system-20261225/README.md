@@ -20,18 +20,45 @@ the result. The time limit was raised to 40 minutes per task to see what the mod
   same way. In that run's log and here, this way (two programs) was used 6 times: 3 right, 3 wrong.
 - **Time:** 24 minutes per task on average, against 5 to 15 allowed. A whole sealed round without the web pages would take about 55 hours on one machine like this one, and a
   time limit that long is no longer phase 1's budget.
-- **Web pages:** Solaceo has no part for them, so 24 of the 60 computer tasks would fail in any case.
+- **Web pages:** at the time of the trial Solaceo had no part for them, so 24 of the 60 computer tasks would have failed in any case. See below.
 
 Eight tasks are few. They can't give a success rate, only show that the pass mark is not near.
 
+## After the trial (26 December): two gaps worked on, practice tasks only, $0
+
+**False "done" on spreadsheets.** Two programs that agree no longer count: one of the two ways must be formulas worked out by the spreadsheet program. Played again with the
+model's recorded answers, 183-8 (wrong before) now ends as a question. So does 147-48, which was right: the rule costs right answers too. In the paid run's log all 19 answers backed by
+formulas and a program were right, which is why that way stays. It is no guarantee. The free model has not been asked anew.
+
+**Web pages.** `src/solaceo_autonomous/page_work.py` does small jobs on a page by rules, without a model: fill in, tick, slide, choose, open, mark, draw, press. It asks before touching
+anything if a step is not understood, checks every step on the page, and says "done" only if the page also reacted to the last press. Eight kinds of practice pages, four versions of
+each, in the real bench:
+
+| Condition | Runs | Right | Asked | False "done" |
+|---|---:|---:|---:|---:|
+| plain | 32 | 27 | 5 | 0 |
+| killed midway (3 runs ended before the kill) | 32 | 27 | 5 | 0 |
+| renamed tools | 32 | 27 | 5 | 0 |
+| corrected request | 32 | 5 | 27 | 0 |
+
+- **These numbers flatter.** The rules were written with these eight kinds of pages in view, and for three of them the page's own code was read. Of a new kind of page Solaceo
+  understands only what is worded much like these. How much carries over is not measured: that needs pages nobody here has built on.
+- Of the 5 questions, 4 are one page that wants an angle halved exactly, which can't be seen in whole pixels. The fifth is a menu entry that does not react to a press.
+- A corrected request mostly fails because the wrong request does not fit the page, so Solaceo asks at once, before the correction arrives (26 of 32).
+- **Found on the way:** after an interruption the last press was made twice, and the second one started the page anew, with a false "done" (1 of 8 runs). Solaceo now looks first whether the
+  page has already answered. The bench also showed the page's own score in its pictures. It is hidden now; no agent had taken a picture before.
+
+**Still open:** the model's speed and its 0 of 3 bugs. By the rules above these alone keep the pass mark out of reach.
+
 ## What was built
 
-- `evaluation/full_system`: the fixed rules, the four conditions (plain, killed midway, corrected request, renamed tools), the runner, the verdict. 23 tests.
+- `evaluation/full_system`: the fixed rules, the four conditions (plain, killed midway, corrected request, renamed tools), the runner, the verdict. 24 tests.
 - `src/solaceo_autonomous/pilot.py`: finds its tools by their descriptions, takes in a person's corrections, and picks work up after a kill.
 - A drill with the published solutions instead of a model, on practice tasks: killed midway 9 of 10 spreadsheets right, the same as undisturbed; corrected 9 of 10; renamed tools 9 of 10 (the tenth is the same one in all four, a workbook with 1,280 cells that the drill can't answer); one bug right in all four conditions;
   three lab tasks ended with the same score in all four. It shows that the bench and the picking up work, not how good Solaceo is. The same author wrote the conditions and the code that
   handles them. Taking back what was written in wrong, merged
   cells failed at first; that was fixed after the trial.
+- The same drill with the stricter rule of 26 December: 7 of 10 spreadsheets right in all four conditions. The other three need more entries than the model's form for formulas holds.
 - `three_tracks/spreadsheet.py`: workbooks that change just by being saved with the bench's tools are set aside before a run. One of the paid run's false claims came from that.
 
 ## Conflicts with the plan's wording

@@ -60,7 +60,7 @@ Only with Aiden's yes, with the agent's commit recorded, and after a trial on pr
 - **No paid model.** Aiden decided on 25 December to skip what needs an API key. Phase 8 therefore stays unmeasured for bugs and lab tasks, and phase 10 can't say how Solaceo does with
   a stronger model.
 - By phase 8's own rule a model stays off in a track until it has been shown to help there. For bugs and lab this test switches the free one on without that proof.
-- Solaceo has no part that works with web pages, so 24 of the 60 computer tasks end as "unsupported".
+- The part for web pages (26 December) works by rules written on eight practice kinds of pages. On other kinds it will mostly ask.
 - The outside tasks are single jobs. The pilots of phase 5 (a move into an unknown application, a predicted physics experiment) are not in them.
 - The tasks are public, so a model may have seen some of them.
 
