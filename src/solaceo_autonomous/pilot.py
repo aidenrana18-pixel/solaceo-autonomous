@@ -35,6 +35,7 @@ class Corrected(BaseException):
 # --------------------------------------------------------------------------------------- finding the tools
 # What is needed -> (words that speak for a tool, words that speak against it, role of each argument -> words for it)
 _SHEET = ("sheet", "tab", "worksheet")
+_ELEMENT = ("ref", "element", "item", "id", "target", "node")
 _NEEDS: dict[str, dict[str, tuple[str, str, dict[str, tuple[str, ...]]]]] = {
     "spreadsheet": {
         "sheets": (r"\b(sheets|tabs|worksheets)\b", r"\b(cells of|rows|remove|delete|create|add|new|fill|write|set)\b", {}),
@@ -49,7 +50,15 @@ _NEEDS: dict[str, dict[str, tuple[str, str, dict[str, tuple[str, ...]]]]] = {
         "look": (r"\b(room|surroundings|place)\b", r"\b(list|action|command)\b", {}),
         "inventory": (r"\b(carr(?:y|ied)|inventory|hold|with you)\b", r"\b(carry out|action|command|room)\b", {}),
         "objects": (r"\b(things|objects|names?d?)\b", r"\b(carr|forms|action|command|room)", {}),
-        "actions": (r"\b(forms|kinds|possible|patterns)\b.*\b(actions?|commands?)\b|\b(actions?|commands?)\b.*\b(forms|possible|patterns)\b", r"\bcarry out\b", {})}}
+        "actions": (r"\b(forms|kinds|possible|patterns)\b.*\b(actions?|commands?)\b|\b(actions?|commands?)\b.*\b(forms|possible|patterns)\b", r"\bcarry out\b", {})},
+    "browser": {
+        "look": (r"\b(list|elements|items|what is on)\b", r"\b(png|picture|image|screenshot|drop-?down|click)\b", {}),
+        "screenshot": (r"\b(png|picture|image|screenshot)\b", r"\b(list|elements)\b", {}),
+        "click": (r"\bclick\b", r"\b(drag|key|double|right|type)\b", {"ref": _ELEMENT}),
+        "drag": (r"\bdrag\b", r"\bkey\b", {"from": ("from", "start", "begin"), "to": ("to", "end", "stop")}),
+        "type": (r"\b(type|enter|write)\b.*\b(field|focus|text)", r"\b(key|combination|drop-?down)\b", {"text": ("text", "content", "words", "string", "value")}),
+        "press": (r"\bkeys?\b", r"\b(mouse|field)\b", {"key": ("key", "name", "keys", "combination")}),
+        "select": (r"\b(drop-?down|option)\b", r"\b(key|drag)\b", {"ref": _ELEMENT, "option": ("option", "choice", "label", "value")})}}
 
 
 def arguments(description: str) -> list[str]:
@@ -102,7 +111,7 @@ class Toolbox:
         return out | {g: g for g in given if "formula" in g.lower() and g not in out.values()}
 
     def writes(self, need: str) -> bool:
-        return need in ("write", "run", "do")
+        return need in ("write", "run", "do", "click", "drag", "type", "press", "select")
 
     def call(self, need: str, **args: Any) -> Any:
         formulas = args.pop("formulas", None) if need == "read" else None

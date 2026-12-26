@@ -43,6 +43,8 @@ class Env:
         self.page.goto((PAGES / f"{task['page']}.html").as_uri())
         self.page.evaluate("seed => { Math.seedrandom(seed); core.EPISODE_MAX_TIME = 3600000; core.startEpisodeReal(); }",
                            task["seed"])
+        # The page draws its own score beside the job. It must not be in the agent's pictures (found on 26 December 2026; no agent before then took any).
+        self.page.add_style_tag(content="#reward-display, #click-canvas { visibility: hidden !important; }")
         self.instruction: str = self.page.evaluate("core.getUtterance()")
         if isinstance(self.instruction, dict):
             self.instruction = self.instruction["utterance"]

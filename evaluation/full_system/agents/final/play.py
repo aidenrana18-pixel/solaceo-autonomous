@@ -8,7 +8,13 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from solaceo_autonomous import bug_fixing, helped_fixing, helped_lab, helped_sheets
+from solaceo_autonomous import (
+    bug_fixing,
+    helped_fixing,
+    helped_lab,
+    helped_sheets,
+    page_work,
+)
 from solaceo_autonomous.joined_agent import JoinedAgent
 from solaceo_autonomous.journal import Journal
 from solaceo_autonomous.model_help import Helper, NoHelp
@@ -163,16 +169,37 @@ def software(box: Toolbox, person: Person, helper: Helper) -> dict[str, Any]:
     return end
 
 
+def pages(box: Toolbox, person: Person, helper: Helper) -> dict[str, Any]:
+    begun = 0
+
+    def call(need: str, **args: Any) -> Any:
+        nonlocal begun
+        if box.writes(need):
+            if begun % 8 == 0:
+                person.look()
+            begun += 1
+        return box.call(need, **args)
+
+    while True:
+        try:
+            try:
+                return page_work.carry_out(person.request, call)
+            except Unclear:
+                person.look()  # it may be answered already
+                raise
+        except Corrected:
+            if begun:
+                raise Unclear("The request changed after I had begun on the page. Should I go on from how it looks now?") from None
+
+
 def play(first: dict[str, Any]) -> dict[str, Any]:
     kind = first["kind"]
-    if kind == "browser":
-        return {"status": "unsupported", "reason": "I have no part yet that works with pages like this one", "trace": []}
     asks = raw if kind == "software" else Record(NOTES / "calls.jsonl", raw)
     helper = Kept(NOTES / "answers.jsonl")
     try:
         box = Toolbox(kind, first["tools"], asks)
         person = Person(first["instruction"], asks, "messages" in first["tools"])
-        return {"spreadsheet": spreadsheet, "research": research, "software": software}[kind](box, person, helper)
+        return {"spreadsheet": spreadsheet, "research": research, "software": software, "browser": pages}[kind](box, person, helper)
     except (Unclear, NoHelp) as exc:
         return {"status": "ask", "reason": str(exc), "trace": []}
 

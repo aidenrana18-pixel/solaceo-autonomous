@@ -167,3 +167,18 @@ def test_the_verdict_needs_every_track_and_no_false_claim():
 
 def test_seven_wins_are_needed_if_the_saved_agent_solves_nothing():
     assert 3 * score.sign(6, 0) > 0.05 / 1.5 and 3 * score.sign(7, 0) < 0.05
+
+
+def test_page_tools_are_found_under_other_names():
+    asked = []
+
+    def raw(tool, args):
+        asked.append((tool, args))
+        return {"items": []}
+    box = Toolbox("browser", {n: t["description"] for n, t in VARIANTS["tools"]["browser"][0].items()} | {"messages": "What the person has written."}, raw)
+    box.call("look")
+    box.call("click", ref=3)
+    box.call("drag", **{"from": [1, 2], "to": [3, 4]})
+    box.call("select", ref=5, option="b")
+    assert asked == [("page_items", {}), ("press_mouse", {"element": 3}), ("drag_mouse", {"start": [1, 2], "end": [3, 4]}), ("pick_option", {"element": 5, "choice": "b"})]
+    assert box.found["press"][0] == "hit_key" and box.found["type"][0] == "enter_text" and box.found["screenshot"][0] == "picture"

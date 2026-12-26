@@ -99,10 +99,12 @@ def test_two_ways_that_agree_are_done(tmp_path: Path) -> None:
     assert book.reads == 8  # the whole book at the start, after each write and once for its formulas, however many cells are asked for
 
 
-def test_two_programs_can_outvote_a_wrong_formula(tmp_path: Path) -> None:
+def test_two_programs_that_agree_with_each_other_but_with_no_formula_are_not_enough(tmp_path: Path) -> None:
+    """They are the same way twice. In real runs half of such answers were wrong."""
     book = Book()
-    assert helped_sheets.carry_out(REQUEST, book, answers("=A1*3", GOOD, GOOD), tmp_path)["status"] == "done"
-    assert [book.value(f"B{r}") for r in (1, 2, 3)] == [2, 4, 6]
+    before = dict(book.cells)
+    assert helped_sheets.carry_out(REQUEST, book, answers("=A1*3", GOOD, GOOD), tmp_path)["status"] == "ask"
+    assert [book.cells.get(f"B{r}") for r in (1, 2, 3)] == [before.get(f"B{r}") for r in (1, 2, 3)]
 
 
 @pytest.mark.parametrize("helper", [answers("=A1*2", WRONG, WRONG.replace("7", "8")), answers("=BAD(A1)", GOOD, WRONG), answers("=BAD(A1)", OUTSIDE)])

@@ -1,9 +1,10 @@
 """Spreadsheet requests with a model's help: two solutions made in different ways must agree before anything counts as done.
 
     what may be changed (read from the request by rule) -> what is meant (model) -> formulas (model), worked out by the
-    spreadsheet program -> a program for the same cells (model), run here -> compare -> if they differ, a third way decides
+    spreadsheet program -> a program for the same cells (model), run here -> compare -> if they differ, each is tried once more from other words
 
-The model never sees another way's result, only that a cell is in dispute. If no two agree, the cells are put back and a
+The model never sees another way's result, only that a cell is in dispute. Only formulas and a program
+that agree count, never two programs. Otherwise the cells are put back and a
 person is asked. Writing goes through the permission gate, for the asked-for cells only.
 """
 from __future__ import annotations
@@ -296,10 +297,10 @@ def carry_out(request: str, call: Call, helper: Helper, folder: Path) -> dict[st
                     stands = read_all(call)[w.sheet]["formulas"]
                     kept_formulas = {c: stands.get(c) for c in w.cells}
                 for other, result in ways.items():
-                    if "formulas" in name and "formulas" in other:
-                        continue  # the same way twice: a misreading would show up in both
+                    if ("formulas" in name) == ("formulas" in other):
+                        continue  # the same way twice: a misreading would show up in both. Two programs that agreed were wrong in 3 of 6 real cases
                     if not (off := _differ(got, result)):
-                        w.put(kept_formulas if "formulas" in (name + other) else {**w.before, **{c: got[c] for c in _differ(got, start)}})
+                        w.put(kept_formulas)
                         if left := _differ(w.now(), got):
                             w.trace.append(f"the workbook does not show the result in {left[0]}")
                             continue

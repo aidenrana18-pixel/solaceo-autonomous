@@ -68,7 +68,7 @@ class Solution:
         cells = {c.coordinate: c.value if isinstance(c.value, (int, float, str, bool, type(None))) else str(c.value)
                  for row in sheet.iter_rows(top, bottom, left, right) for c in row}
         if "fills" in keys:
-            return {"plan": "", "fills": [{"range": "A1", "content": ""}]}  # refused, so that both ways are programs
+            return {"plan": "", "fills": [{"range": c, "content": "" if v is None else str(v)} for c, v in cells.items()]}
         return {"plan": "", "program": f"def solve(sheets):\n    return {cells!r}\n"}
 
 
