@@ -496,8 +496,30 @@ def _asked_for(end: dict[str, Any], names: set[str]) -> bool:
         named = [q for q in quoted if q.split(".")[0] in names and ("." in q or len(quoted) > 1)]
         wanted = quoted[0].split(".")[-1] if named else ""
     else:
-        wanted = quoted[-1] if quoted and end["kind"] in ("AttributeError", "TypeError") else ""
+        wanted = quoted[-1] if len(quoted) > 1 and end["kind"] == "AttributeError" else ""
     return bool(wanted) and bool(re.search(rf"\b{re.escape(wanted)}\b", kept("job.json").get("report", "")))
+
+
+def _with_empty(program: str, end: dict[str, Any], names: set[str]) -> str:
+    """The program with something of the missing name that always gives back nothing. If it runs like that, it says nothing about what the name should do."""
+    quoted = re.findall(r"['\"]([\w.]+)['\"]", end["message"])
+    imports = "\n".join(ast.unparse(n) for n in ast.parse(program).body if isinstance(n, (ast.Import, ast.ImportFrom)))
+    if end["kind"] == "ModuleNotFoundError":
+        put = f"_new = type(sys)({quoted[0]!r}); _new.__path__ = []; _new.__getattr__ = lambda name: _nothing; sys.modules[{quoted[0]!r}] = _new"
+    elif end["kind"] == "ImportError":
+        put = f"import importlib; setattr(importlib.import_module({quoted[1]!r}), {quoted[0]!r}, _nothing)"
+    else:
+        put = (f"{imports}\nfor _name, _module in list(sys.modules.items()):\n    if _name.split('.')[0] in {sorted(names)!r}:\n"
+               f"        for _at in (_module if _name == {quoted[0]!r} else None, vars(_module).get({quoted[0]!r})):\n"
+               f"            if _at is not None: setattr(_at, {quoted[-1]!r}, _nothing)")
+    return f"import sys\ndef _nothing(*a, **k): return None\n{put}\n{program}"
+
+
+def _says_something(lab: Lab, program: str, end: dict[str, Any]) -> str:
+    """Why a program that only fails because a name is missing is too weak; empty if it is not, or fails in another way."""
+    if end["kind"] in ("", "AssertionError") or end["frames"] or not _asked_for(end, lab.names) or lab.example(_with_empty(program, end, lab.names))["kind"]:
+        return ""
+    return "it would run with any function of that name, even one that gives nothing back: assert what it has to give back"
 
 
 def _shows_a_bug(end: dict[str, Any], program: str, names: set[str]) -> str:
@@ -513,15 +535,35 @@ def _shows_a_bug(end: dict[str, Any], program: str, names: set[str]) -> str:
     return ""
 
 
+def _doubtful(end: dict[str, Any], names: set[str]) -> str:
+    """The error itself if it is not a failed assert and nothing like it is in the report: then the program may well be what is wrong."""
+    if end["kind"] in ("", "AssertionError") or _asked_for(end, names) or re.search(rf"\b{re.escape(end['kind'])}\b", kept("job.json").get("report", "")):
+        return ""
+    return f"{end['kind']}: {end['message']}"[:300]
+
+
 def try_program(project: Path) -> dict[str, Any]:
-    program = kept("proposal.json")["program"]
+    """``doubted``: errors that earlier programs ended with. One that comes again is believed."""
+    program, doubted = kept("proposal.json")["program"], kept("proposal.json").get("doubted", [])
     with Lab(project) as lab:
         program, end = _first_end(lab, program)
-        names = lab.names
-    if why := _shows_a_bug(end, program, names):
+        why, doubt = _shows_a_bug(end, program, lab.names) or _says_something(lab, program, end), _doubtful(end, lab.names)
+    if not why and doubt and doubt not in doubted:
+        return {"ok": False, "doubt": doubt, "error": f"it ends with {doubt}. The report says nothing of such an error, so the program itself may be wrong. "
+                                                     "Correct it so that a failed assert shows the bug, or show the same error again if it is the bug"}
+    if why:
         return {"ok": False, "error": why}
     keep("reproduced.json", json.dumps({"ok": True, "program": program, "error": end, "by": "model"}, indent=1))
     return {"ok": True, "saw": f"{end['kind']}: {end['message']}"}
+
+
+def _but_for_blank_lines(source: str, old: str) -> str:
+    """The one place in the source with the same lines, if only empty lines and spaces at line ends differ. Empty if there is none or more than one."""
+    lines = source.splitlines(keepends=True)
+    full = [(n, line.rstrip()) for n, line in enumerate(lines) if line.strip()]
+    want = [line.rstrip() for line in old.splitlines() if line.strip()]
+    found = [n for n in range(len(full) - len(want) + 1) if [line for _, line in full[n:n + len(want)]] == want] if want else []
+    return "".join(lines[full[found[0]][0]:full[found[0] + len(want) - 1][0] + 1]) if len(found) == 1 else ""
 
 
 def _edit(root: Path, edits: list[dict[str, str]]) -> str:
@@ -533,9 +575,10 @@ def _edit(root: Path, edits: list[dict[str, str]]) -> str:
         if _is_test(e["file"]):
             return "tests may not be changed"
         source = path.read_text(encoding="utf-8")
-        if source.count(e["old"]) != 1 or not e["old"].strip():
-            return f"the old text stands {source.count(e['old'])} times in {e['file']}, it must stand there exactly once"
-        path.write_text(source.replace(e["old"], e["new"]), encoding="utf-8")
+        old = e["old"] if source.count(e["old"]) else _but_for_blank_lines(source, e["old"])
+        if source.count(old) != 1 or not old.strip():
+            return f"the old text stands {source.count(old) if old.strip() else 0} times in {e['file']}, it must stand there exactly once"
+        path.write_text(source.replace(old, e["new"] + "\n" * (old.endswith("\n") and not e["new"].endswith("\n"))), encoding="utf-8")
         try:
             if path.suffix == ".py":
                 ast.parse(path.read_text(encoding="utf-8"))
@@ -577,10 +620,13 @@ def second(project: Path) -> dict[str, Any]:
     with Lab(project) as fixed, Lab(project) as old:
         git(old.root, "checkout", "-q", "-f", start(), "--", ".")
         program, before = _first_end(old, program)
-        now, names = fixed.example(program), old.names
-    if why := _shows_a_bug(before, program, names):
+        now = fixed.example(program)
+        why = _shows_a_bug(before, program, old.names) or _says_something(old, program, before)
+    if why:
         return {"ok": False, "usable": False, "error": why}
     if now["kind"]:
+        if _doubtful(before, old.names) and (now["kind"], now["message"]) == (before["kind"], before["message"]):
+            return {"ok": False, "usable": False, "error": f"it ends with {now['kind']}: {now['message']} with and without the fix, so the program itself may be wrong"}
         return {"ok": False, "usable": True, "error": f"a second program for the report still fails: {now['kind']}: {now['message']}"}
     return {"ok": True}
 

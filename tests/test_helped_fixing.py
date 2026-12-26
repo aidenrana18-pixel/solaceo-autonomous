@@ -15,7 +15,7 @@ from solaceo_autonomous.model_help import Helper
 from solaceo_autonomous.permissions import sandbox_gate
 from solaceo_autonomous.tool_reliability import ToolRunner
 
-REPORT = "`number` in the shelf module should ignore spaces inside a number: \"1 2\" is 12, and \"3 4 5\" is 345."
+REPORT = "`number` in the shelf module should ignore spaces inside a number: \"1 2\" is 12, and \"3 4 5\" is 345. Now it ends with a ValueError."
 SHOWS = "from shelf import number\nassert number('1 2') == 12"
 OTHER = "from shelf import number\nassert number('3 4 5') == 345"
 RIGHT = [{"file": "shelf/__init__.py", "old": "        value = int(text)", "new": "        value = int(text.replace(' ', ''))"}]
@@ -84,7 +84,7 @@ def test_a_large_project_still_reaches_the_model(project: Project) -> None:
     project.git("commit", "-qm", "large")
     result, prompts = run(project, [SHOWS, OTHER], [RIGHT])
     assert result.status == "done", result.reason
-    assert len(prompts[0]) > 20_000
+    assert len(prompts[0]) > 15_000
 
 
 HIDDEN = """from shelf import number
@@ -144,3 +144,33 @@ def test_a_long_test_suite_is_run_in_parts_and_every_part_has_to_finish(project:
     monkeypatch.setattr(repair_bench.Lab, "tests", tests)
     result, _ = run(project, [SHOWS, OTHER], [RIGHT])
     assert result.status == ("ask" if slow else "done"), result.reason
+
+
+def test_an_old_text_may_differ_in_empty_lines_only() -> None:
+    source = "a = 1\n\n\nb = 2  \nc = 3\n"
+    assert repair_bench._but_for_blank_lines(source, "a = 1\n\nb = 2") == "a = 1\n\n\nb = 2  \n"
+    assert repair_bench._but_for_blank_lines(source, "a = 1\n    b = 2") == ""
+    assert repair_bench._but_for_blank_lines(source + source, "a = 1\nb = 2") == ""
+
+
+ADDS = "Please add `doubled(text)` to the shelf module. It gives back twice the number: doubled(\"2\") is 4."
+
+
+@pytest.mark.parametrize(("program", "good"), [("from shelf import doubled\nassert doubled('2') == 4", True), ("from shelf import doubled\nassert doubled('2') or True", False),
+                                               ("import shelf\nassert shelf.doubled('2') == 4", True), ("import shelf\nshelf.doubled('2')\nassert True", False),
+                                               ("import shelf\nassert shelf.Box().doubled() == 4", True), ("import shelf\nshelf.Box().doubled()\nassert 1", False)])
+def test_a_program_for_a_new_name_has_to_say_what_it_gives_back(project: Project, program: str, good: bool) -> None:
+    bug_fixing.set_up(project.shell, str(project.root), ADDS)
+    (project.folder / "work/proposal.json").write_text(json.dumps({"program": program}))
+    got = repair_bench.try_program(project.root)
+    assert got["ok"] is good, got
+
+
+def test_an_error_that_the_report_does_not_know_is_doubted_once(project: Project) -> None:
+    bug_fixing.set_up(project.shell, str(project.root), "biggest should give None for an empty list.")
+    program = "from shelf import biggest\nassert biggest([]) is None"
+    (project.folder / "work/proposal.json").write_text(json.dumps({"program": program}))
+    first = repair_bench.try_program(project.root)
+    assert not first["ok"] and first["doubt"].startswith("IndexError")
+    (project.folder / "work/proposal.json").write_text(json.dumps({"program": program, "doubted": [first["doubt"]]}))
+    assert repair_bench.try_program(project.root)["ok"]

@@ -60,10 +60,11 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
 
     def reproduce(project: str) -> dict[str, Any]:
         got = bench("reproduce")
-        note, why = "", got.get("error", "")
+        note, why, doubted = "", got.get("error", ""), list[str]()
         for _ in range(0 if got["ok"] else PROGRAMS):
             said = helper.ask(LANGUAGE, head() + ask_program + note, PROGRAM, 2000)
-            got = bench("try_program", program=said["program"])
+            got = bench("try_program", program=said["program"], doubted=doubted)
+            doubted += [got["doubt"]] if "doubt" in got else []
             if got["ok"]:
                 return got
             note += f"\n\nAn earlier try:\n{said['program'][:1500]}\nIt was no use: {got['error'][:400]}"
@@ -75,12 +76,15 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
         if got["ok"]:
             return got
         shown = json.loads(shell(f"cat {bug_fixing.BENCH}/reproduced.json")[1])
-        note = ""
+        note, tried = "", list[Any]()
         for _ in range(FIXES):
             said = helper.ask(REASONING, head() + f"This program shows the bug:\n{shown['program']}\nIt ends with {shown['error']['kind']}: {shown['error']['message']}\n\n"
                               "Fix the cause in the project, for every case the report describes and not only for this program. Give each edit as file, old text and "
                               "new text. The old text is copied exactly from the code above, with its indentation, and long enough to stand there only once. "
                               "Change as little as possible, and no tests." + note, EDITS, 4000)
+            if said["edits"] in tried:
+                break  # it has nothing new to say
+            tried.append(said["edits"])
             got = bench("try_edits", edits=said["edits"], words=said["cause"])
             if got["ok"]:
                 return got
