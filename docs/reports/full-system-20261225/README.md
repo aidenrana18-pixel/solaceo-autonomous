@@ -76,7 +76,7 @@ ends as a question: its answer was right, but the model had copied the examples 
 
 In localtileserver the second look failed because the model's second program demanded something the report does not say. Solaceo then asks. In pystac that program was no valid Python only because a
 backslash at a line end gets lost in the model's answer (2 of its 39 programs); it is now put back. That check stays as strict as it is: it is
-what keeps a false "done" out. 
+what keeps a false "done" out.
 **Count on the 8 practice bugs:** 3 right and "done" (aiohttp and tablib live and without the model, pystac only in the playback), 1 right but not claimed, 4 not repaired. Before this round it was 1 (tablib).
 Only the two without the model fit into phase 1's 15 minutes. **No success rate follows from this:** phase 5's rules were built on these 8 bugs, and this round changed code between tries with them in view. Still 0 false "done" on bugs.
 
@@ -104,4 +104,4 @@ Only the two without the model fit into phase 1's 15 minutes. **No success rate 
 
 ## Not done
 
-The sealed rounds, new transfer tasks, the complete test suite of the repository (only the new tests were run), a pull request.
+The sealed rounds, new transfer tasks, a pull request. The repository's complete tests ran on 26 December and passed, except `test_leap.py`, which needs PyTorch and could not run here.
