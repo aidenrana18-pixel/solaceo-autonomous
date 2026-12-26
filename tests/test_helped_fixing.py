@@ -183,3 +183,10 @@ def test_a_program_whose_error_no_change_moves_is_replaced_and_the_changes_are_t
     assert result.status == "done", result.trace
     assert "nothing to do with the report" in prompts[4]
     assert "replace(' ', '')" in (project.root / "shelf/__init__.py").read_text()
+
+
+def test_a_program_that_tests_its_own_copy_of_a_class_is_no_use() -> None:
+    names = {"VersionRange", "Item"}
+    for program, good in (("class BuggyVersionRange:\n    pass\nassert not BuggyVersionRange()", False), ("class Mine(VersionRange):\n    pass\nassert not Mine()", True),
+                          ("class MyVersionRange(lib.VersionRange):\n    pass\nassert not MyVersionRange()", True), ("class ItemThing:\n    pass\nassert not ItemThing()", True)):
+        assert (repair_bench._imitates(program, names) == "") is good, program

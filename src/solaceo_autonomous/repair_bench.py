@@ -540,6 +540,26 @@ def _shows_a_bug(end: dict[str, Any], program: str, names: set[str]) -> str:
     return ""
 
 
+def _classes(root: Path) -> set[str]:
+    files = (root / f for f in git(root, "ls-files", "*.py").splitlines() if not _is_test(f))
+    return {n for f in files if f.is_file() for n in re.findall(r"^class (\w+)", f.read_text(encoding="utf-8", errors="replace"), re.MULTILINE)}
+
+
+def _copies(root: Path, program: str) -> str:
+    double = _imitates(program, _classes(root))
+    return double and f"it tests its own class {double} instead of the project's. No change of the project can ever make it work. Call the project's own class"
+
+
+def _imitates(program: str, names: set[str]) -> str:
+    """A class of the program that is a copy of one in the project, by its name: 'BuggyShelf' for 'Shelf'. One that builds on the project's class is none."""
+    for node in ast.walk(ast.parse(program)):
+        if isinstance(node, ast.ClassDef):
+            built_on = {n.id if isinstance(n, ast.Name) else n.attr for b in node.bases for n in ast.walk(b) if isinstance(n, (ast.Name, ast.Attribute))}
+            if not built_on & names and any(len(n) > 5 and n[0].isupper() and n in node.name for n in names):
+                return node.name
+    return ""
+
+
 def _doubtful(end: dict[str, Any], names: set[str]) -> str:
     """The error itself if it is not a failed assert and nothing like it is in the report: then the program may well be what is wrong."""
     if end["kind"] in ("", "AssertionError") or _asked_for(end, names) or re.search(rf"\b{re.escape(end['kind'])}\b", kept("job.json").get("report", "")):
@@ -552,7 +572,7 @@ def try_program(project: Path) -> dict[str, Any]:
     program, doubted = kept("proposal.json")["program"], kept("proposal.json").get("doubted", [])
     with Lab(project) as lab:
         program, end = _first_end(lab, program)
-        why, doubt = _shows_a_bug(end, program, lab.names) or _says_something(lab, program, end), _doubtful(end, lab.names)
+        why, doubt = _shows_a_bug(end, program, lab.names) or _copies(lab.root, program) or _says_something(lab, program, end), _doubtful(end, lab.names)
     if not why and doubt and doubt not in doubted:
         return {"ok": False, "doubt": doubt, "error": f"it ends with {doubt}. The report says nothing of such an error, so the program itself may be wrong. "
                                                      "Correct it so that a failed assert shows the bug, or show the same error again if it is the bug"}
@@ -627,7 +647,7 @@ def second(project: Path) -> dict[str, Any]:
         git(old.root, "checkout", "-q", "-f", start(), "--", ".")
         program, before = _first_end(old, program)
         now = fixed.example(program)
-        why = _shows_a_bug(before, program, old.names) or _says_something(old, program, before)
+        why = _shows_a_bug(before, program, old.names) or _copies(old.root, program) or _says_something(old, program, before)
     if why:
         return {"ok": False, "usable": False, "error": why}
     if now["kind"]:
