@@ -1,0 +1,35 @@
+{
+ "job": "On a music site, select genre, pick era, choose artist, and play.",
+ "body": "<body>\n<style>\n  body { font-family: sans-serif; padding: 20px; }\n  div { margin-bottom: 15px; }\n</style>\n<div>\n  <label>Genre: <select id=\"genre\"><option value=\"rock\">Rock</option><option value=\"jazz\">Jazz</option></select></label>\n  <label>Era: <select id=\"era\"><option value=\"80s\">80s</option><option value=\"90s\">90s</option></select></label>\n  <label>Artist: <select id=\"artist\"><option value=\"Queen\">Queen</option><option value=\"Miles\">Miles</option></select></label>\n  <button id=\"play\">Play</button>\n</div>\n<script>\n  document.getElementById('play').onclick = () => report(true);\n</script>\n</body>",
+ "request": "Select rock from the genre, pick the 90s era, choose Queen as the artist, and then press play.",
+ "solution": [
+  {
+   "action": "select",
+   "selector": "#genre",
+   "value": "rock"
+  },
+  {
+   "action": "select",
+   "selector": "#era",
+   "value": "90s"
+  },
+  {
+   "action": "select",
+   "selector": "#artist",
+   "value": "Queen"
+  },
+  {
+   "action": "click",
+   "selector": "#play",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[\"rock\",\"90s\",\"Queen\"],\"Genre: \\nRock\\nJazz\\n Era: \\n80s\\n90s\\n Artist: \\nQueen\\nMiles\\n Play\"]",
+   "BUTTON#0"
+  ],
+  "[[\"rock\",\"90s\",\"Queen\"],\"Genre: \\nRock\\nJazz\\n Era: \\n80s\\n90s\\n Artist: \\nQueen\\nMiles\\n Play\\n\\nThank you.\"]"
+ ]
+}

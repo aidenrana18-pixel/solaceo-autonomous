@@ -1,0 +1,28 @@
+{
+ "job": "On a forum, select tag, pick user, select topic, and read.",
+ "body": "<style>body{font-family:sans-serif;padding:20px}section{margin-bottom:15px}label{display:block}</style><body><section><h1>Forum Browser</h1><label>Tag: <select id=\"tag\"><option value=\"news\">News</option><option value=\"tech\">Tech</option></select></label><label>User: <select id=\"user\"><option value=\"alice\">Alice</option><option value=\"bob\">Bob</option></select></label><label>Topic: <select id=\"topic\"><option value=\"ai\">AI Trends</option><option value=\"web\">Web Dev</option></select></label></section><div id=\"content\" style=\"display:none\"><h3>AI Trends</h3><p>The future is here...</p></div><script>document.getElementById('tag').onchange=()=>document.getElementById('user').focus();document.getElementById('user').onchange=()=>document.getElementById('topic').focus();document.getElementById('topic').onchange=()=>{document.getElementById('content').style.display='block';report(true)};</script></body>",
+ "request": "Select the 'tech' tag, pick 'bob' as the user, choose the 'web' topic, and read the content.",
+ "solution": [
+  {
+   "action": "select",
+   "selector": "#tag",
+   "value": "tech"
+  },
+  {
+   "action": "select",
+   "selector": "#user",
+   "value": "bob"
+  },
+  {
+   "action": "select",
+   "selector": "#topic",
+   "value": "web"
+  },
+  {
+   "action": "check",
+   "selector": "#content",
+   "value": ""
+  }
+ ],
+ "dropped": "its own solution can't be carried out: Error"
+}

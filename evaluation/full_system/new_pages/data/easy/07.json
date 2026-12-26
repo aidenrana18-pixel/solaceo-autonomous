@@ -1,0 +1,25 @@
+{
+ "job": "On a search engine, type a word into the search bar.",
+ "body": "<style>body { font-family: sans-serif; padding: 20px; } .search-box { width: 100%; max-width: 500px; padding: 10px; border: 1px solid #ccc; border-radius: 4px; } .btn { margin-top: 10px; padding: 10px 20px; cursor: pointer; }</style><div><input type='text' id='search-bar' class='search-box' placeholder='Search...'><br><button id='search-btn' class='btn'>Search</button></div><script>document.getElementById('search-btn').onclick = () => { report(true); };</script>",
+ "request": "Type 'weather' into the search bar and press the search button.",
+ "solution": [
+  {
+   "action": "fill",
+   "selector": "#search-bar",
+   "value": "weather"
+  },
+  {
+   "action": "click",
+   "selector": "#search-btn",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[\"weather\"],\"Search\"]",
+   "BUTTON#0"
+  ],
+  "[[\"weather\"],\"Search\\n\\nThank you.\"]"
+ ]
+}

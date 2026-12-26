@@ -1,0 +1,20 @@
+{
+ "job": "On a map site, click a pin to see location details.",
+ "body": "<style>body{font-family:sans-serif;display:flex;justify-content:center}#map{width:400px;height:300px;background:#e0e0e0;position:relative;border:2px solid #ccc} .pin{width:20px;height:20px;background:red;border-radius:50%;position:absolute;cursor:pointer}#details{margin-top:20px;padding:10px;border:1px solid #ddd;width:380px;display:none}#details h3{margin:0}</style><div id='map'><div class='pin' style='top:40%;left:30%' data-loc='Central Park, NY'></div><div class='pin' style='top:60%;left:70%' data-loc='Golden Gate, CA'></div></div><div id='details'><h3>Location Details</h3><p id='loc-text'></p></div><script>document.querySelectorAll('.pin').forEach(p=>{p.onclick=()=>{document.getElementById('details').style.display='block';document.getElementById('loc-text').innerText=p.getAttribute('data-loc');}}});</script>",
+ "request": "Click on the pin located in Central Park to see its details.",
+ "solution": [
+  {
+   "action": "click",
+   "selector": ".pin[data-loc='Central Park, NY']",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[],\"\"]",
+   "DIV#2"
+  ],
+  "[[],\"\"]"
+ ]
+}

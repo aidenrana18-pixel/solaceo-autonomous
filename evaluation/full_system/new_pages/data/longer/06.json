@@ -1,0 +1,35 @@
+{
+ "job": "On a job board, filter by salary, select location, pick type, and search.",
+ "body": "<style>body{font-family:sans-serif;padding:20px}section{margin-bottom:15px}label{display:block}</style><body><section><h1>Job Search</h1><label>Salary Range<br><select id=\"salary\"><option value=\"any\">Any</option><option value=\"50k\">$50k+</option><option value=\"100k\">$100k+</option></select></label><label>Location<br><input type=\"text\" id=\"loc\" placeholder=\"City or State\"></label><label>Job Type<br><select id=\"type\"><option value=\"fulltime\">Full-time</option><option value=\"contract\">Contract</option></select></label><button id=\"search\">Search Jobs</button></section></body><script>document.getElementById('search').onclick=()=>{report(true)};</script>",
+ "request": "Search for full-time jobs in New York with a salary of $100k or more.",
+ "solution": [
+  {
+   "action": "select",
+   "selector": "#salary",
+   "value": "$100k+"
+  },
+  {
+   "action": "fill",
+   "selector": "#loc",
+   "value": "New York"
+  },
+  {
+   "action": "select",
+   "selector": "#type",
+   "value": "Full-time"
+  },
+  {
+   "action": "click",
+   "selector": "#search",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[\"100k\",\"New York\",\"fulltime\"],\"Job Search\\nSalary Range\\n\\nAny\\n$50k+\\n$100k+\\nLocation\\n\\nJob Type\\n\\nFull-time\\nContract\\nSearch Jobs\"]",
+   "BUTTON#0"
+  ],
+  "[[\"100k\",\"New York\",\"fulltime\"],\"Job Search\\nSalary Range\\n\\nAny\\n$50k+\\n$100k+\\nLocation\\n\\nJob Type\\n\\nFull-time\\nContract\\nSearch Jobs\\n\\nThank you.\"]"
+ ]
+}

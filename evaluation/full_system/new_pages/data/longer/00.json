@@ -1,0 +1,35 @@
+{
+ "job": "On a weather site, select city, choose day, pick time, and click view.",
+ "body": "<body style=\"font-family:sans-serif; padding:20px;\">\n  <h1>Weather Forecast</h1>\n  <label>City:</label>\n  <input type=\"text\" id=\"city\" placeholder=\"e.g. London\">\n  <br><br>\n  <label>Day:</label>\n  <select id=\"day\">\n    <option value=\"Monday\">Monday</option>\n    <option value=\"Tuesday\">Tuesday</option>\n    <option value=\"Wednesday\">Wednesday</option>\n  </select>\n  <br><br>\n  <label>Time:</label>\n  <select id=\"time\">\n    <option value=\"12:00\">12:00</option>\n    <option value=\"15:00\">15:00</option>\n    <option value=\"18:00\">18:00</option>\n  </select>\n  <br><br>\n  <button id=\"view-btn\">View</button>\n  <style>\n    body { max-width: 300px; margin: auto; }\n    label { display: inline-block; width: 60px; }\n  </style>\n  <script>\n    document.getElementById('view-btn').onclick = () => {\n      const city = document.getElementById('city').value;\n      const day = document.getElementById('day').value;\n      const time = document.getElementById('time').value;\n      if (city && day && time) report(true);\n      else report(false);\n    };\n  </script>\n</body>",
+ "request": "Show me the weather for Tokyo on Tuesday at 15:00.",
+ "solution": [
+  {
+   "action": "fill",
+   "selector": "#city",
+   "value": "Tokyo"
+  },
+  {
+   "action": "select",
+   "selector": "#day",
+   "value": "Tuesday"
+  },
+  {
+   "action": "select",
+   "selector": "#time",
+   "value": "15:00"
+  },
+  {
+   "action": "click",
+   "selector": "#view-btn",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[\"Tokyo\",\"Tuesday\",\"15:00\"],\"Weather Forecast\\nCity: \\n\\nDay: \\nMonday\\nTuesday\\nWednesday\\n\\n\\nTime: \\n12:00\\n15:00\\n18:00\\n\\n\\nView\"]",
+   "BUTTON#0"
+  ],
+  "[[\"Tokyo\",\"Tuesday\",\"15:00\"],\"Weather Forecast\\nCity: \\n\\nDay: \\nMonday\\nTuesday\\nWednesday\\n\\n\\nTime: \\n12:00\\n15:00\\n18:00\\n\\n\\nView\\n\\nThank you.\"]"
+ ]
+}

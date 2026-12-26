@@ -1,0 +1,40 @@
+{
+ "job": "On a pizza site, select crust, pick toppings, set size, and order.",
+ "body": "<style>body{font-family:sans-serif;padding:20px}section{margin-bottom:15px}label{display:block}</style><h1>Pizza Order</h1><form id='f'><section>Size:<select id='s'><option>Small</option><option>Medium</option><option>Large</option></select></section><section>Crust:<select id='c'><option>Thin</option><option>Pan</option></select></section><section>Toppings:<label><input type='checkbox' name='t' value='Cheese'> Cheese</label><label><input type='checkbox' name='t' value='Pepperoni'> Pepperoni</label><label><input type='checkbox' name='t' value='Mushrooms'> Mushrooms</label></section><button type='button' onclick='report(true)'>Order Now</button></form>",
+ "request": "Order a large pan pizza with cheese and pepperoni.",
+ "solution": [
+  {
+   "action": "select",
+   "selector": "#s",
+   "value": "Large"
+  },
+  {
+   "action": "select",
+   "selector": "#c",
+   "value": "Pan"
+  },
+  {
+   "action": "check",
+   "selector": "input[value='Cheese']",
+   "value": ""
+  },
+  {
+   "action": "check",
+   "selector": "input[value='Pepperoni']",
+   "value": ""
+  },
+  {
+   "action": "click",
+   "selector": "button",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[\"Large\",\"Pan\",true,true,false],\"Pizza Order\\nSize:\\nSmall\\nMedium\\nLarge\\nCrust:\\nThin\\nPan\\nToppings:\\n Cheese\\n Pepperoni\\n Mushrooms\\nOrder Now\"]",
+   "BUTTON#0"
+  ],
+  "[[\"Large\",\"Pan\",true,true,false],\"Pizza Order\\nSize:\\nSmall\\nMedium\\nLarge\\nCrust:\\nThin\\nPan\\nToppings:\\n Cheese\\n Pepperoni\\n Mushrooms\\nOrder Now\\n\\nThank you.\"]"
+ ]
+}

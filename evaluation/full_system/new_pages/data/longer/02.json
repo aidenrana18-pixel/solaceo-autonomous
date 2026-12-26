@@ -1,0 +1,35 @@
+{
+ "job": "On a flight search page, pick origin, pick destination, select date, and search.",
+ "body": "<style>body{font-family:sans-serif;padding:20px}section{display:flex;gap:10px;align-items:center}input,select{padding:5px}</style><body><h1>Flight Search</h1><form id='f'> <section>Origin: <input type='text' id='org' placeholder='City'></section> <section>Destination: <input type='text' id='dest' placeholder='City'></section> <section>Date: <input type='date' id='date'></section> <button type='submit'>Search</button></form><script>document.getElementById('f').onsubmit=(e)=>{e.preventDefault();report(true)}</script></body>",
+ "request": "Find a flight from London to Paris on October 15th, 2025.",
+ "solution": [
+  {
+   "action": "fill",
+   "selector": "#org",
+   "value": "London"
+  },
+  {
+   "action": "fill",
+   "selector": "#dest",
+   "value": "Paris"
+  },
+  {
+   "action": "select",
+   "selector": "#date",
+   "value": "2025-10-15"
+  },
+  {
+   "action": "click",
+   "selector": "button",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[\"London\",\"Paris\",\"2025-10-15\"],\"Flight Search\\nOrigin:\\nDestination:\\nDate:\\nSearch\"]",
+   "BUTTON#0"
+  ],
+  "[[\"London\",\"Paris\",\"2025-10-15\"],\"Flight Search\\nOrigin:\\nDestination:\\nDate:\\nSearch\\n\\nThank you.\"]"
+ ]
+}

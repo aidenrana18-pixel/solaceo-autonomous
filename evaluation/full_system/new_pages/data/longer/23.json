@@ -1,0 +1,23 @@
+{
+ "job": "On a news site, select region, filter by topic, pick story, and read.",
+ "body": "<style>body{font-family:sans-serif;max-width:600px;margin:20px auto;line-height:1.5}section{border:1px solid #ccc;padding:10px;margin-bottom:10px}ul{list-style:none;padding:0}li{padding:5px;cursor:pointer;border-bottom:1px solid #eee}li:hover{background:#f0f0f0}</style><body><h1>Daily News</h1><section><h3>Region</h3><select id='region'><option value='US'>United States</option><option value='UK'>United Kingdom</option><option value='JP'>Japan</option></select></section><section><h3>Topics</h3><select id='topic'><option value='tech'>Technology</option><option value='world'>World</option><option value='sports'>Sports</option></select></section><div id='stories'><i>Select a region and topic to see news...</i></div><script>const r=document.getElementById('region');const t=document.getElementById('topic');const s=document.getElementById('stories');r.onchange=()=>t.onchange=()=>s.innerHTML=`<ul><li onclick=\"s.innerHTML='<h1>Article</h1><p>Content here...</p>';report(true)\">Tech Trends in ${r.value}</li><li onclick=\"s.innerHTML='<h1>Article</h1><p>Content here...</p>';report(true)\">Global Shifts</li></ul>`;</script></body>",
+ "request": "On the news site, select Japan as the region, filter by Technology, and click on the 'Tech Trends in JP' story to read it.",
+ "solution": [
+  {
+   "action": "select",
+   "selector": "#region",
+   "value": "JP"
+  },
+  {
+   "action": "select",
+   "selector": "#topic",
+   "value": "tech"
+  },
+  {
+   "action": "click",
+   "selector": "li",
+   "value": "Tech Trends in JP"
+  }
+ ],
+ "dropped": "its own solution can't be carried out: Error"
+}

@@ -1,0 +1,35 @@
+{
+ "job": "On a car site, select fuel type, pick transmission, select model, and view.",
+ "body": "<style>body{font-family:sans-serif;padding:20px}div{margin-bottom:15px}label{display:block}</style><body><form id='f'><label>Fuel Type<select id='fuel'><option value='diesel'>Diesel</option><option value='gas'>Gasoline</option></select></label><label>Transmission<select id='trans'><option value='auto'>Automatic</option><option value='manual'>Manual</option></select></label><label>Model<select id='model'><option value='sedan'>Sedan</option><option value='suv'>SUV</option></select></label><button type='button' onclick='report(true)'>View</button></form></body>",
+ "request": "Select gasoline fuel and a manual transmission, then pick the SUV model and click view.",
+ "solution": [
+  {
+   "action": "select",
+   "selector": "#fuel",
+   "value": "gas"
+  },
+  {
+   "action": "select",
+   "selector": "#trans",
+   "value": "manual"
+  },
+  {
+   "action": "select",
+   "selector": "#model",
+   "value": "suv"
+  },
+  {
+   "action": "click",
+   "selector": "button",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[\"gas\",\"manual\",\"suv\"],\"Fuel Type\\nDiesel\\nGasoline\\nTransmission\\nAutomatic\\nManual\\nModel\\nSedan\\nSUV\\nView\"]",
+   "BUTTON#0"
+  ],
+  "[[\"gas\",\"manual\",\"suv\"],\"Fuel Type\\nDiesel\\nGasoline\\nTransmission\\nAutomatic\\nManual\\nModel\\nSedan\\nSUV\\nView\\n\\nThank you.\"]"
+ ]
+}

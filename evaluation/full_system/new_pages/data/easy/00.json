@@ -1,0 +1,20 @@
+{
+ "job": "On a news site, click the headline to read the full story.",
+ "body": "<style>body{font-family:sans-serif;line-height:1.5;max-width:600px;margin:20px auto;padding:0 15px}h1{color:#222}a{color:#0056b3;text-decoration:none;font-size:1.2em}#content{display:none;margin-top:20px;padding:15px;background:#f9f9f9;border-left:4px solid #ccc}</style><body><header><h1>Daily News</h1></header><main><a id=\"headline\" href=\"#\">Local Park Opens New Community Garden</a><div id=\"content\"><h2>Full Story</h2><p>The new garden features organic vegetables, a seating area, and a small pond. It is open to the public every day from dawn until dusk.</p></div></main><script>document.getElementById('headline').onclick = function() { document.getElementById('content').style.display = 'block'; report(true); };</script></body>",
+ "request": "Go to the news site and click on the headline to read the full story.",
+ "solution": [
+  {
+   "action": "click",
+   "selector": "#headline",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[],\"Daily News\\nLocal Park Opens New Community Garden\"]",
+   "A#0"
+  ],
+  "[[],\"Daily News\\nLocal Park Opens New Community Garden\\nFull Story\\n\\nThe new garden features organic vegetables, a seating area, and a small pond. It is open to the public every day from dawn until dusk.\\n\\nThank you.\"]"
+ ]
+}

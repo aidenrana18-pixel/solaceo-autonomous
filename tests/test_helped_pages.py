@@ -70,6 +70,7 @@ def test_a_request_in_free_words_is_done_and_checked() -> None:
     ((plan(("fill", 2, "3"), ("press", 4, "")),) * 2, "does not say '3'"),  # a value nobody asked for
     ((plan(("press", 0, "")),) * 2, "nothing numbered 0"),
     ((plan(("tick", 4, "")),) * 2, "is for: press"),
+    ((plan(("tick", 3, "Express")),) * 2, "is called 'Gift wrap'"),
     ((plan(not_offered="express delivery"),), "express delivery"),
     ((plan(unclear="Which size?"),), "Which size"),
     ((plan(),) * 2, "nothing about")])
@@ -107,7 +108,21 @@ def test_the_same_press_is_never_made_twice() -> None:
     again = plan(("press", 4, ""), finished=False)
     shop.dead = False
     shop.items[4]["name"] = "Add to cart"  # its name stays, only what it shows changes
-    assert run("Add the shirt to the cart, please", shop, again, again, again)["status"] == "done"
+    assert run("Add the shirt to the cart, please", shop, again, again, plan(("press", 4, "")), plan())["status"] == "done"
+    assert len(shop.pressed) == 1
+
+
+@pytest.mark.parametrize("later", [
+    (plan(("press", 4, ""), finished=False, not_offered="copy the first meaning"),),  # it knows that something is open
+    (plan(("press", 4, ""), finished=False),) * 2,  # it says that it is not through
+    (plan(), plan(finished=False)),  # the second reading says so
+])
+def test_half_a_job_is_not_called_done(later: tuple[dict[str, Any], ...]) -> None:
+    shop = Shop()
+    shop.items[4]["name"] = "Add to cart"
+    first = plan(("press", 4, ""), finished=False)
+    with pytest.raises(Unclear):
+        run("Add the shirt to the cart, please", shop, first, first, *later)
     assert len(shop.pressed) == 1
 
 
@@ -134,3 +149,10 @@ def test_what_appears_only_after_a_press_is_done_in_a_second_look() -> None:
     opens = (plan(("press", 9, ""), finished=False), plan(("press", 9, ""), ("choose", 1, "Red"), ("fill", 2, "2"), ("press", 4, "")))
     assert run("Open the options and get me two red shirts.", shop, *opens, RIGHT, RIGHT)["status"] == "done"
     assert shop.pressed == [("Red", "2", False)]
+
+
+def test_a_wish_that_the_page_never_mentions_is_told_to_the_person() -> None:
+    end = run("Add two red silk shirts to the cart, please", Shop(), RIGHT, RIGHT)
+    assert end["status"] == "done"
+    assert '"silk"' in end["reason"]
+    assert "said nothing" not in run(TWO.replace("get me", "add"), Shop(), RIGHT, RIGHT)["reason"]

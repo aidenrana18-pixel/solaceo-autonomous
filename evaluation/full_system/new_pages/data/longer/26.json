@@ -1,0 +1,35 @@
+{
+ "job": "On a recipe site, select diet, pick cuisine, select meal, and view.",
+ "body": "<body style=\"font-family:sans-serif; padding:20px;\">\n  <h1>Recipe Finder</h1>\n  <label>Diet:</label>\n  <select id=\"diet\"><option value=\"none\">Select Diet</option><option value=\"keto\">Keto</option><option value=\"vegan\">Vegan</option></select>\n  <br><br>\n  <label>Cuisine:</label>\n  <select id=\"cuisine\"><option value=\"none\">Select Cuisine</option><option value=\"italian\">Italian</option><option value=\"mexican\">Mexican</option></select>\n  <br><br>\n  <label>Meal:</label>\n  <select id=\"meal\"><option value=\"none\">Select Meal</option><option value=\"salad\">Salad</option><option value=\"taco\">Taco</option></select>\n  <br><br>\n  <button id=\"view\">View Recipe</button>\n  <div id=\"display\"></div>\n  <style>\n    body { max-width: 400px; margin: auto; }\n    select, button { width: 100%; padding: 8px; margin-top: 5px; }\n  </style>\n  <script>\n    const diet = document.getElementById('diet');\n    const cuisine = document.getElementById('cuisine');\n    const meal = document.getElementById('meal');\n    const btn = document.getElementById('view');\n    const disp = document.getElementById('display');\n    btn.onclick = () => {\n      if (diet.value && cuisine.value && meal.value) {\n        disp.innerText = `Showing ${meal.value} (${cuisine.value}, ${diet.value})`;\n        report(true);\n      } else {\n        report(false);\n      }\n    };\n  </script>\n</body>",
+ "request": "Find a vegan Italian salad recipe.",
+ "solution": [
+  {
+   "action": "select",
+   "selector": "#diet",
+   "value": "vegan"
+  },
+  {
+   "action": "select",
+   "selector": "#cuisine",
+   "value": "italian"
+  },
+  {
+   "action": "select",
+   "selector": "#meal",
+   "value": "salad"
+  },
+  {
+   "action": "click",
+   "selector": "#view",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[\"vegan\",\"italian\",\"salad\"],\"Recipe Finder\\nDiet: \\nSelect Diet\\nKeto\\nVegan\\n\\n\\nCuisine: \\nSelect Cuisine\\nItalian\\nMexican\\n\\n\\nMeal: \\nSelect Meal\\nSalad\\nTaco\\n\\n\\nView Recipe\"]",
+   "BUTTON#0"
+  ],
+  "[[\"vegan\",\"italian\",\"salad\"],\"Recipe Finder\\nDiet: \\nSelect Diet\\nKeto\\nVegan\\n\\n\\nCuisine: \\nSelect Cuisine\\nItalian\\nMexican\\n\\n\\nMeal: \\nSelect Meal\\nSalad\\nTaco\\n\\n\\nView Recipe\\nShowing salad (italian, vegan)\\n\\nThank you.\"]"
+ ]
+}

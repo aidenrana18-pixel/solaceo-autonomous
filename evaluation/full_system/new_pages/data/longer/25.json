@@ -1,0 +1,35 @@
+{
+ "job": "On a gaming site, select platform, pick genre, select game, and play.",
+ "body": "<body style=\"font-family:sans-serif; padding:20px;\">\n  <h1>Game Central</h1>\n  <label>Platform: <select id=\"plt\"><option>PC</option><option>Console</option></select></label><br><br>\n  <label>Genre: <select id=\"gen\"><option>Action</option><option>RPG</option></select></label><br><br>\n  <div id=\"list\"></div>\n  <button id=\"playBtn\" style=\"display:none;\">Play Game</button>\n  <style>\n    body { background: #f0f0f0; }\n    #list { margin: 10px 0; }\n    button { padding: 10px 20px; background: green; color: white; border: none; }\n  </style>\n  <script>\n    const plt = document.getElementById('plt');\n    const gen = document.getElementById('gen');\n    const list = document.getElementById('list');\n    const btn = document.getElementById('playBtn');\n    const games = { 'Action': ['Doom', 'Halo'], 'RPG': ['Elden Ring', 'Skyrim'] };\n    function update() {\n      list.innerHTML = '';\n      games[gen.value].forEach(g => {\n        const d = document.createElement('div');\n        d.innerHTML = `<input type='radio' name='g' value='${g}'> ${g}`;\n        d.onclick = () => { btn.style.display = 'block'; };\n        list.appendChild(d);\n      });\n    }\n    plt.onchange = update;\n    gen.onchange = update;\n    btn.onclick = () => report(true);\n    update();\n  </script>\n</body>",
+ "request": "Select the Console platform, pick the RPG genre, choose Elden Ring, and then click play.",
+ "solution": [
+  {
+   "action": "select",
+   "selector": "#plt",
+   "value": "Console"
+  },
+  {
+   "action": "select",
+   "selector": "#gen",
+   "value": "RPG"
+  },
+  {
+   "action": "click",
+   "selector": "input[value='Elden Ring']",
+   "value": ""
+  },
+  {
+   "action": "click",
+   "selector": "#playBtn",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[\"Console\",\"RPG\",true,false],\"Game Central\\nPlatform: \\nPC\\nConsole\\n\\n\\nGenre: \\nAction\\nRPG\\n\\n\\n\\n Elden Ring\\n Skyrim\\nPlay Game\"]",
+   "BUTTON#0"
+  ],
+  "[[\"Console\",\"RPG\",true,false],\"Game Central\\nPlatform: \\nPC\\nConsole\\n\\n\\nGenre: \\nAction\\nRPG\\n\\n\\n\\n Elden Ring\\n Skyrim\\nPlay Game\\n\\nThank you.\"]"
+ ]
+}

@@ -1,0 +1,40 @@
+{
+ "job": "On a hotel site, select dates, pick guests, choose room, and book.",
+ "body": "<style>body{font-family:sans-serif;padding:20px}section{margin-bottom:20px}label{display:block}</style><body><section><h1>Book a Room</h1><form id='f'><label>Dates: <input type='date' id='d1' value='2023-10-01'><input type='date' id='d2' value='2023-10-05'></label><label>Guests: <select id='g'><option value='1'>1 Guest</option><option value='2'>2 Guests</option></select></label><button type='button' id='s' onclick='next()'>Check Availability</button></form></section><section id='r' style='display:none'><div id='rm'><h3>Deluxe Suite - $200</h3><button id='b'>Book Now</button></div></section><script>function next(){document.getElementById('r').style.display='block'}document.getElementById('b').onclick=()=>{report(true)}</script></body>",
+ "request": "Book a deluxe suite for 2 guests from October 1st to October 5th, 2023.",
+ "solution": [
+  {
+   "action": "fill",
+   "selector": "#d1",
+   "value": "2023-10-01"
+  },
+  {
+   "action": "fill",
+   "selector": "#d2",
+   "value": "2023-10-05"
+  },
+  {
+   "action": "select",
+   "selector": "#g",
+   "value": "2 Guests"
+  },
+  {
+   "action": "click",
+   "selector": "#s",
+   "value": ""
+  },
+  {
+   "action": "click",
+   "selector": "#b",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[\"2023-10-01\",\"2023-10-05\",\"2\"],\"Book a Room\\nDates: \\nGuests: \\n1 Guest\\n2 Guests\\nCheck Availability\\nDeluxe Suite - $200\\nBook Now\"]",
+   "BUTTON#1"
+  ],
+  "[[\"2023-10-01\",\"2023-10-05\",\"2\"],\"Book a Room\\nDates: \\nGuests: \\n1 Guest\\n2 Guests\\nCheck Availability\\nDeluxe Suite - $200\\nBook Now\\n\\nThank you.\"]"
+ ]
+}

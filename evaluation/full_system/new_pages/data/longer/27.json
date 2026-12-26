@@ -1,0 +1,35 @@
+{
+ "job": "On a stock site, select index, pick stock, choose period, and view.",
+ "body": "<body style=\"font-family:sans-serif; padding:20px;\">\n  <h2>Stock Viewer</h2>\n  <label>Index: <select id=\"idx\"><option>S&P 500</option><option>NASDAQ</option></select></label><br><br>\n  <label>Stock: <select id=\"stk\"><option>AAPL</option><option>TSLA</option></select></label><br><br>\n  <label>Period: <select id=\"prd\"><option>1D</option><option>1W</option><option>1M</option></select></label><br><br>\n  <button id=\"btn\">View Chart</button>\n  <div id=\"res\" style=\"margin-top:20px; color:gray;\"></div>\n  <style>\n    label { display: block; margin-bottom: 10px; }\n    button { padding: 5px 15px; cursor: pointer; }\n  </style>\n  <script>\n    document.getElementById('btn').onclick = () => {\n      const val = `${document.getElementById('idx').value} | ${document.getElementById('stk').value} | ${document.getElementById('prd').value}`;\n      document.getElementById('res').innerText = 'Showing ' + val;\n      report(true);\n    };\n  </script>\n</body>",
+ "request": "On the stock site, select the NASDAQ index, pick TSLA, choose the 1M period, and view the chart.",
+ "solution": [
+  {
+   "action": "select",
+   "selector": "#idx",
+   "value": "NASDAQ"
+  },
+  {
+   "action": "select",
+   "selector": "#stk",
+   "value": "TSLA"
+  },
+  {
+   "action": "select",
+   "selector": "#prd",
+   "value": "1M"
+  },
+  {
+   "action": "click",
+   "selector": "#btn",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[\"NASDAQ\",\"TSLA\",\"1M\"],\"Stock Viewer\\nIndex: \\nS&P 500\\nNASDAQ\\n\\n\\n\\nStock: \\nAAPL\\nTSLA\\n\\n\\n\\nPeriod: \\n1D\\n1W\\n1M\\n\\n\\nView Chart\"]",
+   "BUTTON#0"
+  ],
+  "[[\"NASDAQ\",\"TSLA\",\"1M\"],\"Stock Viewer\\nIndex: \\nS&P 500\\nNASDAQ\\n\\n\\n\\nStock: \\nAAPL\\nTSLA\\n\\n\\n\\nPeriod: \\n1D\\n1W\\n1M\\n\\n\\nView Chart\\nShowing NASDAQ | TSLA | 1M\\n\\nThank you.\"]"
+ ]
+}

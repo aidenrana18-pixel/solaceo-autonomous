@@ -1,0 +1,23 @@
+{
+ "job": "On a forum, select tag, filter by user, pick thread, and read.",
+ "body": "<style>body{font-family:sans-serif;padding:20px}section{margin-bottom:15px}ul{list-style:none;padding:0}</style><body><section><h3>Tags</h3><select id=\"tag-select\"><option value=\"news\">News</option><option value=\"tech\">Tech</option></select></section><section><h3>Filter by User</h3><input type=\"text\" id=\"user-filter\" placeholder=\"Username\"></section><section><h3>Threads</h3><ul id=\"thread-list\"><li><a href=\"#\" class=\"thread\" data-user=\"alice\">Alice: New Update</a></li><li><a href=\"#\" class=\"thread\" data-user=\"bob\">Bob: Help Me</a></li></ul></section><div id=\"content\" style=\"display:none\"><h4>New Update</h4><p>The system is live.</p></div><script>document.querySelectorAll('.thread').forEach(el => el.onclick = () => {document.getElementById('content').style.display='block'; report(true);});document.getElementById('user-filter').oninput = (e) => {const val = e.target.value.toLowerCase();document.querySelectorAll('.thread').forEach(el => el.style.display = el.dataset.user.includes(val) ? 'block' : 'none');};document.getElementById('tag-select').onchange = () => report(true);</script></body>",
+ "request": "Select the 'Tech' tag, filter the threads for 'alice', and then read the thread.",
+ "solution": [
+  {
+   "action": "select",
+   "selector": "#tag-select",
+   "value": "tech"
+  },
+  {
+   "action": "fill",
+   "selector": "#user-filter",
+   "value": "alice"
+  },
+  {
+   "action": "click",
+   "selector": ".thread",
+   "value": "Alice: New Update"
+  }
+ ],
+ "dropped": "its own solution can't be carried out: Error"
+}

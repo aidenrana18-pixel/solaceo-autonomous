@@ -1,0 +1,35 @@
+{
+ "job": "On a survey site, select scale, tick boxes, pick option, and submit.",
+ "body": "<style>body{font-family:sans-serif;padding:20px;line-height:1.5}section{margin-bottom:15px}label{display:block}</style><body><form id='f'><section>Rating: <select id='s'><option value='1'>1</option><option value='2'>2</option><option value='3'>3</option></select></section><section>Features: <label><input type='checkbox' name='f' value='a'> Fast</label><label><input type='checkbox' name='f' value='b'> Cheap</label></section><section>Type: <input type='radio' name='t' value='x'> Option A <input type='radio' name='t' value='y'> Option B</section><button type='submit'>Submit</button></form><script>document.getElementById('f').onsubmit=(e)=>{e.preventDefault();report(true)}</script></body>",
+ "request": "Rate it a 3, check the Fast box, select Option B, and submit the form.",
+ "solution": [
+  {
+   "action": "select",
+   "selector": "#s",
+   "value": "3"
+  },
+  {
+   "action": "check",
+   "selector": "input[value='a']",
+   "value": ""
+  },
+  {
+   "action": "click",
+   "selector": "input[value='y']",
+   "value": ""
+  },
+  {
+   "action": "click",
+   "selector": "button",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[\"3\",true,false,false,true],\"Rating: \\n1\\n2\\n3\\nFeatures:\\n Fast\\n Cheap\\nType:  Option A  Option B\\nSubmit\"]",
+   "BUTTON#0"
+  ],
+  "[[\"3\",true,false,false,true],\"Rating: \\n1\\n2\\n3\\nFeatures:\\n Fast\\n Cheap\\nType:  Option A  Option B\\nSubmit\\n\\nThank you.\"]"
+ ]
+}

@@ -1,0 +1,18 @@
+{
+ "job": "On a shopping site, select sort, pick price low, select category, and view.",
+ "body": "<body>\n  <style>\n    body { font-family: sans-serif; padding: 20px; }\n    .item { border: 1px solid #ccc; padding: 10px; margin: 10px 0; }\n  </style>\n  <h1>Shop Items</h1>\n  <label>Sort by:</label>\n  <select id=\"sort-menu\">\n    <option value=\"relevance\">Relevance</option>\n    <option value=\"price-low\">Price: Low to High</option>\n    <option value=\"price-high\">Price: High to Low</option>\n  </select>\n  <br><br>\n  <label>Category:</label>\n  <select id=\"category-select\">\n    <option value=\"all\">All</option>\n    <option value=\"electronics\">Electronics</option>\n    <option value=\"books\">Books</option>\n  </select>\n  <br><br>\n  <div id=\"results\">\n    <div class=\"item\">$50.00 - Gadget</div>\n    <div class=\"item\">$10.00 - Pen</div>\n    <div class=\"item\">$100.00 - Laptop</div>\n  </div>\n  <script>\n    document.getElementById('sort-menu').addEventListener('change', (e) => {\n      if (e.target.value === 'price-low') {\n        const items = Array.from(document.querySelectorAll('.item'));\n        const div = document.getElementById('results');\n        // Logic to simulate sorting for the task\n        div.innerHTML = '<div class=\"item\">$10.00 - Pen</div><div class=\"item\">$50.00 - Gadget</div><div class=\"item\">$100.00 - Laptop</div>';\n      }\n    });\n    document.getElementById('category-select').addEventListener('change', (e) => {\n      if (e.target.value !== 'all') {\n        document.getElementById('results').innerHTML = '<div class=\"item\">Filtered Item</div>';\n      }\n    });\n  </script>\n</body>",
+ "request": "Sort the items by price low to high and then select the electronics category.",
+ "solution": [
+  {
+   "action": "select",
+   "selector": "#sort-menu",
+   "value": "price-low"
+  },
+  {
+   "action": "select",
+   "selector": "#category-select",
+   "value": "electronics"
+  }
+ ],
+ "dropped": "its solution does not end the same way twice, or presses nothing"
+}

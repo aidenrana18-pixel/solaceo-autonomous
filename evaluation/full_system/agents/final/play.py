@@ -13,8 +13,8 @@ from solaceo_autonomous import (
     bug_fixing,
     helped_fixing,
     helped_lab,
+    helped_pages,
     helped_sheets,
-    page_work,
 )
 from solaceo_autonomous.joined_agent import JoinedAgent
 from solaceo_autonomous.journal import Journal
@@ -195,8 +195,8 @@ def pages(box: Toolbox, person: Person, helper: Helper) -> dict[str, Any]:
     while True:
         try:
             try:
-                return page_work.carry_out(person.request, call)
-            except Unclear:
+                return helped_pages.work(person.request, call, helper)
+            except (Unclear, NoHelp):
                 person.wait()
                 raise
         except Corrected:

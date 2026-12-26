@@ -1,0 +1,35 @@
+{
+ "job": "On a dictionary, type word, select definition, pick pronunciation, and listen.",
+ "body": "<body style='font-family:sans-serif; padding:20px;'>\n  <h1>Dictionary</h1>\n  <input type='text' id='word' placeholder='Type a word...'>\n  <div id='results' style='margin-top:20px;'>\n    <select id='def' style='display:none;'></select>\n    <select id='pron' style='display:none;'></select>\n    <button id='listen' style='display:none;'>Listen</button>\n  </div>\n  <script>\n    const wordIn = document.getElementById('word');\n    const defSel = document.getElementById('def');\n    const pronSel = document.getElementById('pron');\n    const btn = document.getElementById('listen');\n    \n    wordIn.oninput = () => {\n      if (wordIn.value === 'apple') {\n        defSel.innerHTML = '<option value=\"fruit\">A round fruit</option>';\n        pronSel.innerHTML = '<option value=\"/\u02c8\u00e6p.\u0259l/\">/\u02c8\u00e6p.\u0259l/</option>';\n        defSel.style.display = pronSel.style.display = btn.style.display = 'block';\n      } else {\n        defSel.style.display = pronSel.style.display = btn.style.display = 'none';\n      }\n    };\n\n    defSel.onchange = () => {\n      pronSel.innerHTML = '<option value=\"/\u02c8\u00e6p.\u0259l/\">/\u02c8\u00e6p.\u0259l/</option>';\n      pronSel.style.display = 'block';\n    };\n\n    pronSel.onchange = () => {\n      btn.style.display = 'block';\n    };\n\n    btn.onclick = () => {\n      report(true);\n    };\n  </script>\n</body>",
+ "request": "Type 'apple', select the definition 'A round fruit', pick the pronunciation '/\u02c8\u00e6p.\u0259l/', and click the listen button.",
+ "solution": [
+  {
+   "action": "fill",
+   "selector": "#word",
+   "value": "apple"
+  },
+  {
+   "action": "select",
+   "selector": "#def",
+   "value": "fruit"
+  },
+  {
+   "action": "select",
+   "selector": "#pron",
+   "value": "/\u02c8\u00e6p.\u0259l/"
+  },
+  {
+   "action": "click",
+   "selector": "#listen",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[\"apple\",\"fruit\",\"/\u02c8\u00e6p.\u0259l/\"],\"Dictionary\\nA round fruit\\n/\u02c8\u00e6p.\u0259l/\\nListen\"]",
+   "BUTTON#0"
+  ],
+  "[[\"apple\",\"fruit\",\"/\u02c8\u00e6p.\u0259l/\"],\"Dictionary\\nA round fruit\\n/\u02c8\u00e6p.\u0259l/\\nListen\\n\\nThank you.\"]"
+ ]
+}

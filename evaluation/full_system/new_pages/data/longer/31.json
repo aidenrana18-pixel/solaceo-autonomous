@@ -1,0 +1,35 @@
+{
+ "job": "On a movie site, select rating, pick decade, select genre, and view.",
+ "body": "<body style='font-family:sans-serif; padding:20px;'>\n  <h1>Movie Search</h1>\n  <label>Rating:\n    <select id='rating'><option value='G'>G</option><option value='PG'>PG</option><option value='R'>R</option></select>\n  </label><br><br>\n  <label>Decade:\n    <select id='decade'><option value='1990s'>1990s</option><option value='2000s'>2000s</option><option value='2010s'>2010s</option></select>\n  </label><br><br>\n  <label>Genre:\n    <select id='genre'><option value='Action'>Action</option><option value='Comedy'>Comedy</option><option value='Drama'>Drama</option></select>\n  </label><br><br>\n  <button id='view'>View Movies</button>\n  <style>\n    body { max-width: 300px; margin: auto; }\n    label { display: block; margin-bottom: 10px; }\n  </style>\n  <script>\n    document.getElementById('view').onclick = () => {\n      const r = document.getElementById('rating').value;\n      const d = document.getElementById('decade').value;\n      const g = document.getElementById('genre').value;\n      report(r === 'PG' && d === '2000s' && g === 'Comedy');\n    };\n  </script>\n</body>",
+ "request": "Find me some PG rated comedy movies from the 2000s.",
+ "solution": [
+  {
+   "action": "select",
+   "selector": "#rating",
+   "value": "PG"
+  },
+  {
+   "action": "select",
+   "selector": "#decade",
+   "value": "2000s"
+  },
+  {
+   "action": "select",
+   "selector": "#genre",
+   "value": "Comedy"
+  },
+  {
+   "action": "click",
+   "selector": "#view",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[\"PG\",\"2000s\",\"Comedy\"],\"Movie Search\\nRating: \\nG\\nPG\\nR\\n\\n\\n\\nDecade: \\n1990s\\n2000s\\n2010s\\n\\n\\n\\nGenre: \\nAction\\nComedy\\nDrama\\n\\n\\nView Movies\"]",
+   "BUTTON#0"
+  ],
+  "[[\"PG\",\"2000s\",\"Comedy\"],\"Movie Search\\nRating: \\nG\\nPG\\nR\\n\\n\\n\\nDecade: \\n1990s\\n2000s\\n2010s\\n\\n\\n\\nGenre: \\nAction\\nComedy\\nDrama\\n\\n\\nView Movies\\n\\nThank you.\"]"
+ ]
+}

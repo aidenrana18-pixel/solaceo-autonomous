@@ -1,0 +1,20 @@
+{
+ "job": "On a photo site, click the arrow to view the next image.",
+ "body": "<style>body { font-family: sans-serif; text-align: center; padding: 20px; } .gallery { display: flex; gap: 10px; justify-content: center; } img { width: 150px; height: 150px; object-fit: cover; border: 2px solid #ccc; } .nav-btn { margin-top: 20px; padding: 10px 20px; cursor: pointer; }</style><div class='gallery'><img id='p1' src='https://picsum.photos/id/10/150/150'><img id='p2' src='https://picsum.photos/id/20/150/150'><img id='p3' src='https://picsum.photos/id/30/150/150'></div><br><button id='next-arrow' class='nav-btn'>&#10245;</button><script>let idx = 0; const imgs = ['p1', 'p2', 'p3']; document.getElementById('next-arrow').onclick = () => { idx = (idx + 1) % imgs.length; document.querySelectorAll('img').forEach(i => i.style.opacity = '0.3'); document.getElementById(imgs[idx]).style.opacity = '1'; };</script>",
+ "request": "Click the arrow button to view the next image in the gallery.",
+ "solution": [
+  {
+   "action": "click",
+   "selector": "#next-arrow",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[],\"\u2805\"]",
+   "BUTTON#0"
+  ],
+  "[[],\"\u2805\"]"
+ ]
+}

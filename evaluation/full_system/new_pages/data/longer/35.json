@@ -1,0 +1,40 @@
+{
+ "job": "On a dictionary, select language, type word, pick meaning, and copy.",
+ "body": "<style>body{font-family:sans-serif;padding:20px;line-height:1.5}select,input,button{display:block;margin:10px 0;width:100%;max-width:300px}</style><div><h1>Quick Dict</h1><label>Language:</label><select id='lang'><option value='en'>English</option><option value='es'>Spanish</option></select><label>Word:</label><input type='text' id='word'><button id='search'>Search</button><div id='results' style='display:none'><h3>Results:</h3><ul id='list'></ul></div><div id='copy-area' style='display:none'><input type='text' id='final' readonly><button id='copy'>Copy</button></div></div><script>const searchBtn=document.getElementById('search');const resDiv=document.getElementById('results');const list=document.getElementById('list');const copyArea=document.getElementById('copy-area');searchBtn.onclick=()=>{resDiv.style.display='block';list.innerHTML='<li class=\"def\">Example meaning</li>';};document.addEventListener('click',e=>{if(e.target.tagName==='LI'){const val=e.target.innerText;copyArea.style.display='block';document.getElementById('final').value=val;}});document.getElementById('copy').onclick=()=>{report(true);};</script>",
+ "request": "Select Spanish, type 'hola', pick the first meaning from the results, and copy it.",
+ "solution": [
+  {
+   "action": "select",
+   "selector": "#lang",
+   "value": "es"
+  },
+  {
+   "action": "fill",
+   "selector": "#word",
+   "value": "hola"
+  },
+  {
+   "action": "click",
+   "selector": "#search",
+   "value": ""
+  },
+  {
+   "action": "click",
+   "selector": "#list li",
+   "value": ""
+  },
+  {
+   "action": "click",
+   "selector": "#copy",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[\"es\",\"hola\",\"Example meaning\"],\"Quick Dict\\nLanguage:\\nEnglish\\nSpanish\\nWord:\\nSearch\\nResults:\\nExample meaning\\nCopy\"]",
+   "BUTTON#1"
+  ],
+  "[[\"es\",\"hola\",\"Example meaning\"],\"Quick Dict\\nLanguage:\\nEnglish\\nSpanish\\nWord:\\nSearch\\nResults:\\nExample meaning\\nCopy\\n\\nThank you.\"]"
+ ]
+}

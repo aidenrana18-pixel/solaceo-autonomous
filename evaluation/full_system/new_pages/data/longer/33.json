@@ -1,0 +1,35 @@
+{
+ "job": "On a map site, select layer, pick distance, select point, and view.",
+ "body": "<body style=\"font-family:sans-serif; padding:20px;\">\n  <h2>Map Distance Tool</h2>\n  <label>Layer: <select id=\"layer\"><option>Satellite</option><option>Terrain</option></select></label><br><br>\n  <label>Distance (km): <input type=\"number\" id=\"dist\" value=\"5\"></label><br><br>\n  <label>Point: <input type=\"text\" id=\"point\" placeholder=\"City name\"></label><br><br>\n  <button id=\"view\">View Result</button>\n  <style>\n    body { max-width: 400px; margin: auto; }\n    label { display: block; margin-bottom: 10px; }\n  </style>\n  <script>\n    document.getElementById('view').onclick = () => {\n      const l = document.getElementById('layer').value;\n      const d = document.getElementById('dist').value;\n      const p = document.getElementById('point').value;\n      if (l && d && p) report(true);\n      else report(false);\n    };\n  </script>\n</body>",
+ "request": "On the map site, select the Terrain layer, set the distance to 10, type 'London' as the point, and click view.",
+ "solution": [
+  {
+   "action": "select",
+   "selector": "#layer",
+   "value": "Terrain"
+  },
+  {
+   "action": "fill",
+   "selector": "#dist",
+   "value": "10"
+  },
+  {
+   "action": "fill",
+   "selector": "#point",
+   "value": "London"
+  },
+  {
+   "action": "click",
+   "selector": "#view",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[\"Terrain\",\"10\",\"London\"],\"Map Distance Tool\\nLayer: \\nSatellite\\nTerrain\\n\\n\\n\\nDistance (km): \\n\\n\\n\\nPoint: \\n\\n\\nView Result\"]",
+   "BUTTON#0"
+  ],
+  "[[\"Terrain\",\"10\",\"London\"],\"Map Distance Tool\\nLayer: \\nSatellite\\nTerrain\\n\\n\\n\\nDistance (km): \\n\\n\\n\\nPoint: \\n\\n\\nView Result\\n\\nThank you.\"]"
+ ]
+}

@@ -1,0 +1,38 @@
+{
+ "job": "On a calculator site, enter numbers, select operator, press equals, and copy.",
+ "body": "<style>body{font-family:sans-serif;text-align:center}#calc{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;width:150px;margin:20px auto;padding:10px;border:1px solid #ccc}button,input{width:100%;padding:10px;box-sizing:border-box}#display{grid-column:span 4;height:40px;text-align:right;border:1px solid #000;margin-bottom:10px}</style><div id='calc'><div id='display'>0</div><button onclick='v(\"1\")'>1</button><button onclick='v(\"2\")'>2</button><button onclick='v(\"3\")'>3</button><button onclick='v(\"+\")'>+</button><button onclick='v(\"4\")'>4</button><button onclick='v(\"5\")'>5</button><button onclick='v(\"6\")'>6</button><button onclick='v(\"-\")'>-</button><button onclick='v(\"7\")'>7</button><button onclick='v(\"8\")'>8</button><button onclick='v(\"9\")'>9</button><button onclick='v(\"*\")'>*</button><button onclick='v(\"0\")'>0</button><button onclick='v(\"=\")'>=</button><button onclick='v(\"/\")'>/</button><button onclick='c()'>C</button></div><p>Result: <input id='res' readonly></p><script>let d='0';const v=(i)=>{if(i==='='){try{d=eval(d)}catch(e){d='Error'}}else if(i==='C'){d='0'}else{d=d==='0'?i:d+i};document.getElementById('display').innerText=d;document.getElementById('res').value=d};const c=()=>{d='0';document.getElementById('display').innerText=d;document.getElementById('res').value=''};document.querySelectorAll('button').forEach(b=>{b.onclick=()=>{v(b.innerText);if(b.innerText==='='){document.getElementById('res').select();report(true)}}})</script>",
+ "request": "Enter 12, select multiplication, enter 5, press equals, and copy the result.",
+ "solution": [
+  {
+   "action": "click",
+   "selector": "button:contains('1')",
+   "value": ""
+  },
+  {
+   "action": "click",
+   "selector": "button:contains('2')",
+   "value": ""
+  },
+  {
+   "action": "click",
+   "selector": "button:contains('*')",
+   "value": ""
+  },
+  {
+   "action": "click",
+   "selector": "button:contains('5')",
+   "value": ""
+  },
+  {
+   "action": "click",
+   "selector": "button:contains('=')",
+   "value": ""
+  },
+  {
+   "action": "check",
+   "selector": "#res",
+   "value": "60"
+  }
+ ],
+ "dropped": "its own solution can't be carried out: Error"
+}

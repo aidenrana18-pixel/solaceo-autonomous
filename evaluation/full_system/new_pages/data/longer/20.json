@@ -1,0 +1,35 @@
+{
+ "job": "On a product page, select variant, set amount, tick warranty, and buy.",
+ "body": "<style>body{font-family:sans-serif;padding:20px}div{margin-bottom:15px}label{display:block}</style><body><div id='product'><h1>Wireless Headphones</h1><label>Model:<select id='variant'><option value='black'>Black</option><option value='silver'>Silver</option></select></label><label>Quantity:<input type='number' id='qty' value='1'></label><label><input type='checkbox' id='warranty'> Add 2-year warranty</label><button id='buy'>Buy Now</button></div><script>document.getElementById('buy').onclick=()=>{if(document.getElementById('variant').value==='silver'&&document.getElementById('qty').value==='2'&&document.getElementById('warranty').checked){report(true)}else{report(false)}}</script></body>",
+ "request": "Select the silver model, set the quantity to 2, tick the warranty box, and buy it.",
+ "solution": [
+  {
+   "action": "select",
+   "selector": "#variant",
+   "value": "Silver"
+  },
+  {
+   "action": "fill",
+   "selector": "#qty",
+   "value": "2"
+  },
+  {
+   "action": "check",
+   "selector": "#warranty",
+   "value": ""
+  },
+  {
+   "action": "click",
+   "selector": "#buy",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[\"silver\",\"2\",true],\"Wireless Headphones\\nModel:\\nBlack\\nSilver\\nQuantity:\\n Add 2-year warranty\\nBuy Now\"]",
+   "BUTTON#0"
+  ],
+  "[[\"silver\",\"2\",true],\"Wireless Headphones\\nModel:\\nBlack\\nSilver\\nQuantity:\\n Add 2-year warranty\\nBuy Now\\n\\nThank you.\"]"
+ ]
+}

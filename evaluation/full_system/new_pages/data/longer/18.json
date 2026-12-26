@@ -1,0 +1,35 @@
+{
+ "job": "On a converter, select unit, type value, pick target, and convert.",
+ "body": "<body style=\"font-family:sans-serif; padding:20px;\"><h2>Unit Converter</h2><div style=\"display:grid; gap:10px; max-width:200px;\"><label>From: <select id=\"from\"><option value=\"m\">Meters</option><option value=\"ft\">Feet</option></select></label><label>Value: <input type=\"number\" id=\"val\" value=\"1\"></label><label>To: <select id=\"to\"><option value=\"ft\">Feet</option><option value=\"m\">Meters</option></select></label><button id=\"btn\">Convert</button><div id=\"res\" style=\"margin-top:10px; font-weight:bold;\"></div></div><style>label{display:block}input{width:100%}</style><script>const rates={m:1,ft:3.28084};document.getElementById('btn').onclick=()=>{const f=document.getElementById('from').value;const t=document.getElementById('to').value;const v=document.getElementById('val').value;const res=(v/rates[f])*rates[t];document.getElementById('res').innerText=res.toFixed(2);report(true);};</script></body>",
+ "request": "Convert 5 meters to feet.",
+ "solution": [
+  {
+   "action": "select",
+   "selector": "#from",
+   "value": "m"
+  },
+  {
+   "action": "fill",
+   "selector": "#val",
+   "value": "5"
+  },
+  {
+   "action": "select",
+   "selector": "#to",
+   "value": "ft"
+  },
+  {
+   "action": "click",
+   "selector": "#btn",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[\"m\",\"5\",\"ft\"],\"Unit Converter\\nFrom: \\nMeters\\nFeet\\nValue: \\nTo: \\nFeet\\nMeters\\nConvert\"]",
+   "BUTTON#0"
+  ],
+  "[[\"m\",\"5\",\"ft\"],\"Unit Converter\\nFrom: \\nMeters\\nFeet\\nValue: \\nTo: \\nFeet\\nMeters\\nConvert\\n16.40\\n\\nThank you.\"]"
+ ]
+}

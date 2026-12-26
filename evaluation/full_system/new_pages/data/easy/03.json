@@ -1,0 +1,20 @@
+{
+ "job": "On a video site, click the play button to start the video.",
+ "body": "<style>body { font-family: sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; background: #000; } .player { width: 640px; height: 360px; background: #222; position: relative; display: flex; align-items: center; justify-content: center; border: 2px solid #444; } .play-btn { width: 80px; height: 80px; background: rgba(255,255,255,0.2); border-radius: 50%; border: none; cursor: pointer; transition: transform 0.2s; } .play-btn:hover { transform: scale(1.1); } .play-btn::after { content: ''; display: block; width: 0; height: 0; border-top: 20px solid transparent; border-bottom: 20px solid transparent; border-left: 30px solid white; margin-left: 5px; }</style><div class=\"player\"><button class=\"play-btn\" id=\"play-button\"></button></div><script>const btn = document.getElementById('play-button'); btn.onclick = () => { btn.style.display = 'none'; report(true); };</script>",
+ "request": "Go to the video player and click the play button to start the video.",
+ "solution": [
+  {
+   "action": "click",
+   "selector": "#play-button",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[],\"\"]",
+   "BUTTON#0"
+  ],
+  "[[],\"Thank you.\"]"
+ ]
+}

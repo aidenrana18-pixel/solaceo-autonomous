@@ -19,6 +19,8 @@ PLAN = form(steps=rows(form(do={"type": "string", "enum": ["fill", "choose", "ti
             finished={"type": "boolean"}, not_offered=TEXT, unclear=TEXT)
 _NUMBERS = {w: str(n) for n, w in enumerate(["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"])}
 _PLACED = re.compile(r"\b(first|second|third|fourth|fifth|last|next|previous|top|bottom|above|below|under|\d+(st|nd|rd|th))\b", re.IGNORECASE)
+_PLAIN = {"click", "press", "button", "icon", "link", "image", "page", "site", "form", "field", "list", "menu", "option", "enable", "disable", "select", "choose", "pick", "check", "tick", "mark", "find", "show", "look", "open", "close", "view", "display", "order", "book", "make", "want", "need", "like", "please", "could", "would", "then", "from", "with", "using", "into", "onto", "that", "this", "them", "some", "more", "have", "give", "take", "turn", "sort", "filter", "filters", "results", "search", "enter", "type", "fill", "submit", "first", "second", "third", "last", "next", "play", "start", "stop", "apply", "done", "finish", "read", "rated", "only", "also", "just", "both", "each", "every", "than", "over", "under", "about"}
+_PLAIN |= {"january", "february", "march", "april", "june", "july", "august", "september", "october", "november", "december"}  # a page may show a date in figures
 _SMALL = {"i", "i'd", "i'm", "i'll", "i've"}
 
 
@@ -112,6 +114,8 @@ def wrong_with(plan: dict[str, Any], request: str, items: list[Item], before: st
         kind, name = _kind(item), _name(item, items)
         if {"untick": "tick"}.get(s["do"], s["do"]) != kind:
             return f"{s['thing']} is for: {kind}"
+        if kind in ("press", "tick") and _words(s["value"]) - _words(f"{name} {_row(item, items)} {request if kind == 'press' else ''}") - {"yes", "true", "on", "x"}:
+            return f"{s['thing']} is called {name!r}, not {s['value']!r}"
         if kind == "choose" and s["value"] not in item["options"]:
             return f"{s['thing']} has no option {s['value']!r}"
         if kind == "fill" and not s["value"].strip():
@@ -132,6 +136,13 @@ def wrong_with(plan: dict[str, Any], request: str, items: list[Item], before: st
     return ""
 
 
+def unmet(request: str, seen: str) -> list[str]:
+    """Words of the request that neither the page nor the steps ever showed. They may be the person's name for something, or a wish that was not met: only the person can tell."""
+    plain = re.sub(r"\bto (?:see|show|start|open|view|load|expand|copy|read|hear|get|find|play)\b[^.,]*|\b(?:go to|on) (?:the|a|my|this) [\w ]+?(?=[,.]| and | to |$)", " ", request.lower())
+    have = _words(seen)
+    return [w for w in dict.fromkeys(re.findall(r"[a-z]{4,}", plain)) if w not in _PLAIN and not any(h.startswith(w[:4]) or len(h) == 1 and h == w[0] for h in have)]
+
+
 def _needed(plan: dict[str, Any], items: list[Item]) -> dict[str, Any]:
     """The plan without what is already so, and only up to a thing that is not there yet."""
     by_ref, steps = {i["ref"]: i for i in items}, list[dict[str, Any]]()
@@ -147,18 +158,15 @@ def _needed(plan: dict[str, Any], items: list[Item]) -> dict[str, Any]:
 
 
 def _agreed(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any] | None:
-    """What both readings want. If one of them has to see the page again anyway, the part up to the first press is enough. None if they differ."""
-    def core(plan: dict[str, Any], early: bool) -> tuple[Any, ...]:
-        steps = [(s["do"], s["thing"], s["value"].strip().lower() if s["do"] in ("fill", "choose") else "") for s in plan["steps"]]
-        first = next((n for n, s in enumerate(steps) if s[0] == "press"), len(steps))
-        steps = steps[:first + 1] if early else steps
-        return sorted(s for s in steps if s[0] != "press"), [s for s in steps if s[0] == "press"]
-    if core(a, False) == core(b, False):
+    """What both readings want. If one of them has to see the page again anyway, the first steps that both have are enough. None if they differ."""
+    one, two = ([(s["do"], s["thing"], s["value"].strip().lower() if s["do"] in ("fill", "choose") else "") for s in p["steps"]] for p in (a, b))
+    if sorted(one) == sorted(two) and [s for s in one if s[0] == "press"] == [s for s in two if s[0] == "press"]:
         return {**a, "finished": a["finished"] and b["finished"]}
-    if a["finished"] and b["finished"] or core(a, True) != core(b, True):
+    if a["finished"] and b["finished"]:
         return None
-    first = next((n for n, s in enumerate(a["steps"]) if s["do"] == "press"), len(a["steps"]))
-    return {**a, "steps": a["steps"][:first + 1], "finished": False}
+    first = next(n for n, s in enumerate([*one, None]) if s not in two)
+    first = min(first, next((n + 1 for n, s in enumerate(one) if s[0] == "press"), len(one)))  # not past a press, after which everything may look different
+    return {**a, "steps": a["steps"][:first], "finished": False} if first else None
 
 
 class _Helped(_Page):
@@ -233,18 +241,25 @@ def _ask(helper: Helper, request: str, items: list[Item], done: list[str], backw
 
 def carry_out(request: str, call: Call, helper: Helper) -> dict[str, Any]:
     page, done = _Helped(call), list[str]()
-    used = ""
+    used = shown = ""
     for _ in range(ROUNDS):
         items, note, why = page.look(), "", ""
+        shown += " " + listing(items)
         for _ in range(2):
             plan = _needed(_ask(helper, request, items, done, False, note), items)
             if plan["unclear"].strip():
                 raise Unclear(plan["unclear"].strip()[:300])
             if plan["not_offered"].strip() and (plan["finished"] or not plan["steps"]):  # else it may turn up later
                 raise Unclear(f"I see no way on this page to do this part: {plan['not_offered'].strip()[:200]}. Shall I go on without it?")
-            if done and all(_told(s, items) in done for s in plan["steps"]):  # nothing new, so it is through; never the same press a second time
-                plan = {**plan, "steps": [], "finished": True}
-            if not (why := wrong_with(plan, request, items, used) or ("" if plan["steps"] or done else "it has no steps")):
+            again = bool(done) and all(_told(s, items) in done for s in plan["steps"])  # nothing new; never the same press a second time
+            if again and plan["not_offered"].strip():
+                raise Unclear(f"I made {len(done)} steps, but I see no way on this page to do the rest: {plan['not_offered'].strip()[:200]}. Could you do that part?")
+            if again:
+                why = "" if plan["finished"] else "these steps are made already. If something the person asked for is still open, give the steps for it, or say in not_offered what the page has no way to do"
+                plan = {**plan, "steps": []}
+            else:
+                why = wrong_with(plan, request, items, used) or ("" if plan["steps"] else "it has no steps")
+            if not why:
                 break
             note = f"\n\nAn earlier answer was wrong: {why}."
         if why:
@@ -254,6 +269,8 @@ def carry_out(request: str, call: Call, helper: Helper) -> dict[str, Any]:
             if both is None:
                 raise Unclear("I can read your request in two ways on this page. Can you say it more exactly?")
             plan = both
+        elif (other := _needed(_ask(helper, request, items, done, True, ""), items))["not_offered"].strip() or not other["finished"] or any(_told(s, items) not in done for s in other["steps"]):
+            raise Unclear("I am not sure that everything you asked for is done. Could you look at the page?")
         for n, step in enumerate(plan["steps"]):
             was = next(i for i in items if i["ref"] == step["thing"])
             alike = [i for i in page.items if (i["tag"], i["type"], _name(i, page.items)) == (was["tag"], was["type"], _name(was, items))]
@@ -272,7 +289,9 @@ def carry_out(request: str, call: Call, helper: Helper) -> dict[str, Any]:
                 raise Unclear("I made the last press, but the page shows no reaction. Could you look whether it took it?")
             if page.before is None and not all(c(page.look()) for c in page.checks):
                 raise Unclear("Something I had set has changed again. Could you look at the page?")
-            return {"status": "done", "reason": f"all {len(done)} steps were made, and each was checked on the page", "trace": page.trace}
+            missing = unmet(request, shown + used)
+            return {"status": "done", "trace": page.trace, "reason": f"all {len(done)} steps were made, and each was checked on the page"
+                    + (f". The page said nothing about \"{' '.join(missing)}\", so please look at that part yourself" if missing else "")}
     raise Unclear("I am not through after several rounds on this page. Could you look at how far it is?")
 
 

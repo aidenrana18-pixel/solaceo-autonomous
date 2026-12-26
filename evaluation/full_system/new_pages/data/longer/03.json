@@ -1,0 +1,35 @@
+{
+ "job": "On a movie site, filter by genre, select year, pick rating, and view.",
+ "body": "<body style=\"font-family:sans-serif; padding:20px;\">\n  <h1>Movie Search</h1>\n  <label>Genre: \n    <select id=\"genre\">\n      <option value=\"action\">Action</option>\n      <option value=\"comedy\">Comedy</option>\n      <option value=\"drama\">Drama</option>\n    </select>\n  </label><br><br>\n  <label>Year: \n    <select id=\"year\">\n      <option value=\"2020\">2020</option>\n      <option value=\"2021\">2021</option>\n      <option value=\"2022\">2022</option>\n    </select>\n  </label><br><br>\n  <label>Rating: \n    <select id=\"rating\">\n      <option value=\"8\">8+</option>\n      <option value=\"7\">7+</option>\n      <option value=\"6\">6+</option>\n    </select>\n  </label><br><br>\n  <button id=\"view\">View Movies</button>\n  <div id=\"results\"></div>\n  <script>\n    document.getElementById('view').onclick = () => {\n      const g = document.getElementById('genre').value;\n      const y = document.getElementById('year').value;\n      const r = document.getElementById('rating').value;\n      document.getElementById('results').innerText = `Showing ${g} movies from ${y} with ${r}+ rating`;\n      report(true);\n    };\n  </script>\n</body>",
+ "request": "Filter the movies by comedy genre from the year 2021 with a rating of 7+ and click view.",
+ "solution": [
+  {
+   "action": "select",
+   "selector": "#genre",
+   "value": "comedy"
+  },
+  {
+   "action": "select",
+   "selector": "#year",
+   "value": "2021"
+  },
+  {
+   "action": "select",
+   "selector": "#rating",
+   "value": "7+"
+  },
+  {
+   "action": "click",
+   "selector": "#view",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[\"comedy\",\"2021\",\"7\"],\"Movie Search\\nGenre: \\nAction\\nComedy\\nDrama\\n\\n\\nYear: \\n2020\\n2021\\n2022\\n\\n\\nRating: \\n8+\\n7+\\n6+\\n\\n\\nView Movies\"]",
+   "BUTTON#0"
+  ],
+  "[[\"comedy\",\"2021\",\"7\"],\"Movie Search\\nGenre: \\nAction\\nComedy\\nDrama\\n\\n\\nYear: \\n2020\\n2021\\n2022\\n\\n\\nRating: \\n8+\\n7+\\n6+\\n\\n\\nView Movies\\nShowing comedy movies from 2021 with 7+ rating\\n\\nThank you.\"]"
+ ]
+}

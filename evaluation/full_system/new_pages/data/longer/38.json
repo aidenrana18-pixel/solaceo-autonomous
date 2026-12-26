@@ -1,0 +1,35 @@
+{
+ "job": "On a product page, select color, pick size, set quantity, and add.",
+ "body": "<div id='product'><h1>Classic Tee</h1><p>$25.00</p><label>Color: <select id='color'><option>White</option><option>Black</option></select></label><br><label>Size: <select id='size'><option>S</option><option>M</option><option>L</option></select></label><br><label>Qty: <input type='number' id='qty' value='1'></label><br><button id='add'>Add to Cart</button></div><style>body{font-family:sans-serif;padding:20px}label,br{display:block;margin:10px 0}#add{background:#000;color:#fff;padding:10px 20px;border:none;cursor:pointer}</style><script>document.getElementById('add').onclick=()=>{report(true)};</script>",
+ "request": "Add two black classic tees in size large to my cart.",
+ "solution": [
+  {
+   "action": "select",
+   "selector": "#color",
+   "value": "Black"
+  },
+  {
+   "action": "select",
+   "selector": "#size",
+   "value": "L"
+  },
+  {
+   "action": "fill",
+   "selector": "#qty",
+   "value": "2"
+  },
+  {
+   "action": "click",
+   "selector": "#add",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[\"Black\",\"L\",\"2\"],\"Classic Tee\\n\\n$25.00\\n\\nColor: \\nWhite\\nBlack\\n\\n\\nSize: \\nS\\nM\\nL\\n\\n\\nQty: \\n\\nAdd to Cart\"]",
+   "BUTTON#0"
+  ],
+  "[[\"Black\",\"L\",\"2\"],\"Classic Tee\\n\\n$25.00\\n\\nColor: \\nWhite\\nBlack\\n\\n\\nSize: \\nS\\nM\\nL\\n\\n\\nQty: \\n\\nAdd to Cart\\n\\nThank you.\"]"
+ ]
+}

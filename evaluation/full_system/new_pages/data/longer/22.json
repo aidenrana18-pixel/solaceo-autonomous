@@ -1,0 +1,40 @@
+{
+ "job": "On a travel site, select destination, pick flight, select seat, and confirm.",
+ "body": "<style>body{font-family:sans-serif;padding:20px}section{margin-bottom:20px;border:1px solid #ccc;padding:10px}input,button{display:block;margin:5px 0}</style><body><h1>Travel Booking</h1><section><h3>1. Destination</h3><input type='text' id='dest' placeholder='Where to?'><button id='go'>Search</button></section><section id='flights' style='display:none'><h3>2. Pick Flight</h3><div id='f1'><button onclick='next()'>Flight A - $200</button></div></section><section id='seats' style='display:none'><h3>3. Select Seat</h3><select id='seat'><option value='1A'>1A</option><option value='1B'>1B</option></select><button id='confirm'>Confirm</button></section><script>function next(){document.getElementById('flights').style.display='block';document.getElementById('seats').style.display='block'}document.getElementById('go').onclick=()=>{if(document.getElementById('dest').value){next()}else{report(false)}};document.getElementById('confirm').onclick=()=>{if(document.getElementById('seat').value){report(true)}else{report(false)}}</script></body>",
+ "request": "Book a flight to Paris, pick the first available flight, select seat 1A, and confirm the booking.",
+ "solution": [
+  {
+   "action": "fill",
+   "selector": "#dest",
+   "value": "Paris"
+  },
+  {
+   "action": "click",
+   "selector": "#go",
+   "value": ""
+  },
+  {
+   "action": "click",
+   "selector": "#f1 button",
+   "value": ""
+  },
+  {
+   "action": "select",
+   "selector": "#seat",
+   "value": "1A"
+  },
+  {
+   "action": "click",
+   "selector": "#confirm",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[\"Paris\",\"1A\"],\"Travel Booking\\n1. Destination\\nSearch\\n2. Pick Flight\\nFlight A - $200\\n3. Select Seat\\n1A\\n1B\\nConfirm\"]",
+   "BUTTON#2"
+  ],
+  "[[\"Paris\",\"1A\"],\"Travel Booking\\n1. Destination\\nSearch\\n2. Pick Flight\\nFlight A - $200\\n3. Select Seat\\n1A\\n1B\\nConfirm\\n\\nThank you.\"]"
+ ]
+}

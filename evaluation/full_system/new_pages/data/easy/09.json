@@ -1,0 +1,20 @@
+{
+ "job": "On a blog, click the 'read more' link to expand text.",
+ "body": "<article><h1>Daily News</h1><p>The weather today is quite pleasant. <span id=\"more\" style=\"display:none\">It is perfect for a walk in the park!</span></p><button id=\"read-more\">read more</button></article><style>body{font-family:sans-serif;padding:20px}#read-more{color:blue;background:none;border:none;cursor:pointer;text-decoration:underline;padding:0}</style><script>document.getElementById('read-more').onclick = () => { document.getElementById('more').style.display = 'inline'; document.getElementById('read-more').style.display = 'none'; report(true); };</script>",
+ "request": "Go to the blog post and click the 'read more' link to expand the text.",
+ "solution": [
+  {
+   "action": "click",
+   "selector": "#read-more",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[],\"Daily News\\n\\nThe weather today is quite pleasant.\\n\\nread more\"]",
+   "BUTTON#0"
+  ],
+  "[[],\"Daily News\\n\\nThe weather today is quite pleasant. It is perfect for a walk in the park!\\n\\nThank you.\"]"
+ ]
+}

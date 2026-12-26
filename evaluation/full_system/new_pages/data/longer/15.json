@@ -1,0 +1,35 @@
+{
+ "job": "On a survey site, select age, pick gender, tick options, and submit.",
+ "body": "<style>body{font-family:sans-serif;padding:20px}div{margin-bottom:15px}label{display:block}</style><div><h2>Survey</h2><form id='f'><label>Age: <select id='a'><option value='18-24'>18-24</option><option value='25-34'>25-34</option></select></label><label>Gender: <select id='g'><option value='Male'>Male</option><option value='Female'>Female</option></select></label><label><input type='checkbox' id='o1'> Option A</label><label><input type='checkbox' id='o2'> Option B</label><button type='submit'>Submit</button></form></div><script>document.getElementById('f').onsubmit=(e)=>{e.preventDefault();report(true)}</script>",
+ "request": "Select age 25-34 and gender Female, check Option A, then submit the form.",
+ "solution": [
+  {
+   "action": "select",
+   "selector": "#a",
+   "value": "25-34"
+  },
+  {
+   "action": "select",
+   "selector": "#g",
+   "value": "Female"
+  },
+  {
+   "action": "check",
+   "selector": "#o1",
+   "value": ""
+  },
+  {
+   "action": "click",
+   "selector": "button",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[\"25-34\",\"Female\",true,false],\"Survey\\nAge: \\n18-24\\n25-34\\nGender: \\nMale\\nFemale\\n Option A\\n Option B\\nSubmit\"]",
+   "BUTTON#0"
+  ],
+  "[[\"25-34\",\"Female\",true,false],\"Survey\\nAge: \\n18-24\\n25-34\\nGender: \\nMale\\nFemale\\n Option A\\n Option B\\nSubmit\\n\\nThank you.\"]"
+ ]
+}

@@ -1,0 +1,35 @@
+{
+ "job": "On a car site, select make, pick model, choose year, and search.",
+ "body": "<body style=\"font-family:sans-serif; padding:20px;\">\n  <h2>Find a Car</h2>\n  <label>Make: <select id=\"make\"><option value=\"\"></option><option value=\"toyota\">Toyota</option><option value=\"honda\">Honda</option></select></label><br><br>\n  <label>Model: <select id=\"model\"><option value=\"\"></option><option value=\"camry\">Camry</option><option value=\"civic\">Civic</option></select></label><br><br>\n  <label>Year: <select id=\"year\"><option value=\"\"></option><option value=\"2022\">2022</option><option value=\"2023\">2023</option></select></label><br><br>\n  <button id=\"search\">Search</button>\n  <style>\n    label { display: block; margin-bottom: 10px; }\n    select, button { width: 200px; padding: 5px; }\n  </style>\n  <script>\n    const inputs = { make: document.getElementById('make'), model: document.getElementById('model'), year: document.getElementById('year') };\n    document.getElementById('search').onclick = () => {\n      if (inputs.make.value && inputs.model.value && inputs.year.value) report(true);\n      else report(false);\n    };\n  </script>\n</body>",
+ "request": "Find a 2023 Toyota Camry.",
+ "solution": [
+  {
+   "action": "select",
+   "selector": "#make",
+   "value": "toyota"
+  },
+  {
+   "action": "select",
+   "selector": "#model",
+   "value": "camry"
+  },
+  {
+   "action": "select",
+   "selector": "#year",
+   "value": "2023"
+  },
+  {
+   "action": "click",
+   "selector": "#search",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[\"toyota\",\"camry\",\"2023\"],\"Find a Car\\nMake: \\nToyota\\nHonda\\n\\n\\n\\nModel: \\nCamry\\nCivic\\n\\n\\n\\nYear: \\n2022\\n2023\\n\\n\\nSearch\"]",
+   "BUTTON#0"
+  ],
+  "[[\"toyota\",\"camry\",\"2023\"],\"Find a Car\\nMake: \\nToyota\\nHonda\\n\\n\\n\\nModel: \\nCamry\\nCivic\\n\\n\\n\\nYear: \\n2022\\n2023\\n\\n\\nSearch\\n\\nThank you.\"]"
+ ]
+}

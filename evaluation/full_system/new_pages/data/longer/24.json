@@ -1,0 +1,30 @@
+{
+ "job": "On a retail site, select filter, pick brand, sort by price, and view.",
+ "body": "<style>body{font-family:sans-serif;padding:20px} .item{border:1px solid #ccc;margin:10px 0;padding:10px} select,button{margin:5px 0;display:block}</style><body><h1>Store</h1><button id=\"filter-btn\">Filters</button><div id=\"menu\" style=\"display:none\"><select id=\"brand\"><option value=\"None\">Select Brand</option><option value=\"Nike\">Nike</option><option value=\"Adidas\">Adidas</option></select><select id=\"sort\"><option value=\"default\">Sort By</option><option value=\"low\">Price: Low to High</option></select></div><div id=\"list\"><div class=\"item\">Generic Item</div></div><script>document.getElementById('filter-btn').onclick=()=>{document.getElementById('menu').style.display='block'};document.getElementById('brand').onchange=()=>{document.getElementById('sort').style.display='block'};document.getElementById('sort').onchange=()=>{report(true)};</script></body>",
+ "request": "Open the filters, select the Nike brand, sort the results by price, and then view them.",
+ "solution": [
+  {
+   "action": "click",
+   "selector": "#filter-btn",
+   "value": ""
+  },
+  {
+   "action": "select",
+   "selector": "#brand",
+   "value": "Nike"
+  },
+  {
+   "action": "select",
+   "selector": "#sort",
+   "value": "low"
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[\"None\",\"default\"],\"Store\\nFilters\\nGeneric Item\"]",
+   "BUTTON#0"
+  ],
+  "[[\"Nike\",\"low\"],\"Store\\nFilters\\nSelect Brand\\nNike\\nAdidas\\nSort By\\nPrice: Low to High\\nGeneric Item\\n\\nThank you.\"]"
+ ]
+}

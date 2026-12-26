@@ -1,0 +1,20 @@
+{
+ "job": "On a weather site, click the icon to see the hourly forecast.",
+ "body": "<div style='font-family: sans-serif; padding: 20px;'><h1>Weather Forecast</h1><div id='weather-card' style='border: 1px solid #ccc; padding: 15px; width: 200px; text-align: center;'> <div id='icon' style='font-size: 40px; cursor: pointer;'>\u2600\ufe0f</div> <p>Sunny, 25\u00b0C</p> <div id='hourly-list' style='display: none; margin-top: 10px; border-top: 1px solid #eee;'> <div style='padding: 5px;'>1 PM: 25\u00b0C</div> <div style='padding: 5px;'>2 PM: 26\u00b0C</div> </div> </div></div><script>const icon = document.getElementById('icon'); const list = document.getElementById('hourly-list'); icon.onclick = () => { list.style.display = 'block'; report(true); };</script>",
+ "request": "Click on the sun icon to show the hourly forecast.",
+ "solution": [
+  {
+   "action": "click",
+   "selector": "#icon",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[],\"Weather Forecast\\n\u2600\ufe0f\\n\\nSunny, 25\u00b0C\"]",
+   "DIV#3"
+  ],
+  "[[],\"Weather Forecast\\n\u2600\ufe0f\\n\\nSunny, 25\u00b0C\\n\\n1 PM: 25\u00b0C\\n2 PM: 26\u00b0C\\n\\nThank you.\"]"
+ ]
+}

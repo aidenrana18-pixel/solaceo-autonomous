@@ -1,0 +1,20 @@
+{
+ "job": "On a forum, click the 'next' button to see more posts.",
+ "body": "<style>body { font-family: sans-serif; padding: 20px; } .post { border: 1px solid #ccc; margin: 10px 0; padding: 10px; } .nav { margin-top: 20px; }</style><body><div id='forum'><h2>Discussion Forum</h2><div class='post'>Post 1: Hello world!</div><div class='post'>Post 2: How are you?</div></div><div class='nav'><button id='next-btn'>Next Page</button></div><script>document.getElementById('next-btn').onclick = () => { const forum = document.getElementById('forum'); for(let i=3; i<=5; i++) { const p = document.createElement('div'); p.className='post'; p.innerText='Post ' + i + ': New content'; forum.appendChild(p); } };</script></body>",
+ "request": "Click the 'Next Page' button to load more posts.",
+ "solution": [
+  {
+   "action": "click",
+   "selector": "#next-btn",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[],\"Discussion Forum\\nPost 1: Hello world!\\nPost 2: How are you?\\nNext Page\"]",
+   "BUTTON#0"
+  ],
+  "[[],\"Discussion Forum\\nPost 1: Hello world!\\nPost 2: How are you?\\nPost 3: New content\\nPost 4: New content\\nPost 5: New content\\nNext Page\"]"
+ ]
+}

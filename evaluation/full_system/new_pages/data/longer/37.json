@@ -1,0 +1,35 @@
+{
+ "job": "On a weather site, select location, pick forecast, select unit, and view.",
+ "body": "<body style='font-family:sans-serif; padding:20px;'>\n  <h2>Weather Forecast</h2>\n  <label>Location: <input type='text' id='loc' placeholder='City'></label><br><br>\n  <label>Forecast: \n    <select id='type'>\n      <option value='daily'>Daily</option>\n      <option value='weekly'>Weekly</option>\n    </select>\n  </label><br><br>\n  <label>Unit: \n    <select id='unit'>\n      <option value='C'>Celsius</option>\n      <option value='F'>Fahrenheit</option>\n    </select>\n  </label><br><br>\n  <button id='view'>View Forecast</button>\n  <div id='display' style='margin-top:20px; color:blue;'></div>\n  <style>\n    body { max-width: 300px; margin: auto; }\n    label { display: block; margin-bottom: 10px; }\n  </style>\n  <script>\n    document.getElementById('view').onclick = () => {\n      const l = document.getElementById('loc').value;\n      const t = document.getElementById('type').value;\n      const u = document.getElementById('unit').value;\n      if(l && t && u) {\n        document.getElementById('display').innerText = `Forecast for ${l}: ${t} in ${u}`;\n        report(true);\n      } else {\n        report(false);\n      }\n    };\n  </script>\n</body>",
+ "request": "Show me the weekly forecast for London in Fahrenheit.",
+ "solution": [
+  {
+   "action": "fill",
+   "selector": "#loc",
+   "value": "London"
+  },
+  {
+   "action": "select",
+   "selector": "#type",
+   "value": "Weekly"
+  },
+  {
+   "action": "select",
+   "selector": "#unit",
+   "value": "Fahrenheit"
+  },
+  {
+   "action": "click",
+   "selector": "#view",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[\"London\",\"weekly\",\"F\"],\"Weather Forecast\\nLocation: \\n\\n\\n\\nForecast: \\nDaily\\nWeekly\\n\\n\\n\\nUnit: \\nCelsius\\nFahrenheit\\n\\n\\nView Forecast\"]",
+   "BUTTON#0"
+  ],
+  "[[\"London\",\"weekly\",\"F\"],\"Weather Forecast\\nLocation: \\n\\n\\n\\nForecast: \\nDaily\\nWeekly\\n\\n\\n\\nUnit: \\nCelsius\\nFahrenheit\\n\\n\\nView Forecast\\nForecast for London: weekly in F\\n\\nThank you.\"]"
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "job": "On a social site, click the heart icon to like a post.",
+ "body": "<style>body { font-family: sans-serif; display: flex; justify-content: center; padding: 20px; }\n.post { border: 1px solid #ddd; padding: 15px; border-radius: 8px; width: 300px; }\n.heart-btn { background: none; border: none; font-size: 24px; cursor: pointer; color: #ccc; }\n.heart-btn.liked { color: red; }</style>\n<div class=\"post\">\n  <p>Check out this amazing sunset!</p>\n  <button class=\"heart-btn\" onclick=\"this.classList.toggle('liked'); report(true)\">\u2764</button>\n</div>",
+ "request": "Click the heart icon to like the post.",
+ "solution": [
+  {
+   "action": "click",
+   "selector": ".heart-btn",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[],\"Check out this amazing sunset!\\n\\n\u2764\"]",
+   "BUTTON#0"
+  ],
+  "[[],\"Check out this amazing sunset!\\n\\n\u2764\\n\\nThank you.\"]"
+ ]
+}

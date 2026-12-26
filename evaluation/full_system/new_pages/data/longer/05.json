@@ -1,0 +1,35 @@
+{
+ "job": "On a shopping site, select color, pick size, set quantity, and add to cart.",
+ "body": "<div style='font-family:sans-serif; padding:20px; max-width:300px;'>\n  <h2>Classic T-Shirt</h2>\n  <p>$25.00</p>\n  <label>Color: \n    <select id='color'><option>Blue</option><option>Red</option></select>\n  </label><br><br>\n  <label>Size: \n    <select id='size'><option>S</option><option>M</option><option>L</option></select>\n  </label><br><br>\n  <label>Quantity: <input type='number' id='qty' value='1' min='1'></label><br><br>\n  <button id='add-btn' style='width:100%; padding:10px; background:#000; color:#fff;'>Add to Cart</button>\n  <div id='cart-msg' style='margin-top:10px; color:green;'></div>\n  <style>\n    body { margin: 0; }\n    label { display: block; margin-bottom: 5px; }\n  </style>\n  <script>\n    document.getElementById('add-btn').onclick = () => {\n      const c = document.getElementById('color').value;\n      const s = document.getElementById('size').value;\n      const q = document.getElementById('qty').value;\n      if (c === 'Red' && s === 'M' && q === '2') {\n        document.getElementById('cart-msg').innerText = 'Added to cart!';\n        report(true);\n      } else {\n        report(false);\n      }\n    };\n  </script>\n</div>",
+ "request": "Add two red classic t-shirts in size medium to my cart.",
+ "solution": [
+  {
+   "action": "select",
+   "selector": "#color",
+   "value": "Red"
+  },
+  {
+   "action": "select",
+   "selector": "#size",
+   "value": "M"
+  },
+  {
+   "action": "fill",
+   "selector": "#qty",
+   "value": "2"
+  },
+  {
+   "action": "click",
+   "selector": "#add-btn",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[\"Red\",\"M\",\"2\"],\"Classic T-Shirt\\n\\n$25.00\\n\\nColor: \\nBlue\\nRed\\n\\n\\n\\nSize: \\nS\\nM\\nL\\n\\n\\n\\nQuantity: \\n\\n\\nAdd to Cart\"]",
+   "BUTTON#0"
+  ],
+  "[[\"Red\",\"M\",\"2\"],\"Classic T-Shirt\\n\\n$25.00\\n\\nColor: \\nBlue\\nRed\\n\\n\\n\\nSize: \\nS\\nM\\nL\\n\\n\\n\\nQuantity: \\n\\n\\nAdd to Cart\\nAdded to cart!\\n\\nThank you.\"]"
+ ]
+}

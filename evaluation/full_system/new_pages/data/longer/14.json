@@ -1,0 +1,35 @@
+{
+ "job": "On a map site, search city, zoom in, select icon, and view details.",
+ "body": "<style>body{font-family:sans-serif;padding:20px}#map{width:400px;height:300px;background:#eee;margin-bottom:10px;display:flex;align-items:center;justify-content:center;border:1px solid #ccc}#details{padding:10px;background:#f9f9f9;border:1px solid #ddd;display:none}</style><body><div id=\"map\">Map View</div><input type=\"text\" id=\"search\" placeholder=\"Search city...\"><button id=\"search-btn\">Search</button><div id=\"controls\" style=\"display:none\"><button id=\"zoom-in\">+</button><select id=\"icon-select\"><option value=\"\">Select icon</option><option value=\"cafe\">Cafe</option><option value=\"park\">Park</option></select></div><div id=\"details\"><h3>Cafe Details</h3><p>Open until 9 PM</p></div><script>const searchBtn=document.getElementById('search-btn');const controls=document.getElementById('controls');const iconSelect=document.getElementById('icon-select');const details=document.getElementById('details');searchBtn.onclick=()=>{controls.style.display='block';};iconSelect.onchange=()=>{if(iconSelect.value){details.style.display='block';report(true);}};document.getElementById('zoom-in').onclick=()=>console.log('zoomed');</script></body>",
+ "request": "Search for 'London' on the map, zoom in, select the 'Cafe' icon, and show me the details.",
+ "solution": [
+  {
+   "action": "fill",
+   "selector": "#search",
+   "value": "London"
+  },
+  {
+   "action": "click",
+   "selector": "#search-btn",
+   "value": ""
+  },
+  {
+   "action": "click",
+   "selector": "#zoom-in",
+   "value": ""
+  },
+  {
+   "action": "select",
+   "selector": "#icon-select",
+   "value": "cafe"
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[\"London\",\"\"],\"Map View\\nSearch\\n+\\nSelect icon\\nCafe\\nPark\"]",
+   "BUTTON#1"
+  ],
+  "[[\"London\",\"cafe\"],\"Map View\\nSearch\\n+\\nSelect icon\\nCafe\\nPark\\nCafe Details\\n\\nOpen until 9 PM\\n\\nThank you.\"]"
+ ]
+}

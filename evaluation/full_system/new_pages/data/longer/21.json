@@ -1,0 +1,30 @@
+{
+ "job": "On a forum, select category, filter by popularity, pick post, and read.",
+ "body": "<style>body{font-family:sans-serif;padding:20px}div{margin-bottom:15px}button{display:block;margin-top:10px}</style><body><div id='forum'><h3>Tech Forum</h3><select id='cat'><option value='news'>News</option><option value='help'>Help</option><option value='dev'>Development</option></select><div id='list'><p>Recent: Hello World</p></div><button id='sort'>Sort by Popularity</button><ul id='posts'><li class='post' id='p1'>Newbie Guide</li><li class='post' id='p2'>Advanced CSS</li><li class='post' id='p3'>JavaScript Tips</li></ul></div><div id='content' style='display:none'><h2>JavaScript Tips</h2><p>Content goes here...</p></div><script>const cat=document.getElementById('cat');const sort=document.getElementById('sort');const posts=document.getElementById('posts');const content=document.getElementById('content');cat.onchange=()=>console.log('cat:'+cat.value);sort.onclick=()=>posts.innerHTML='<li class=\"post\" id=\"p3\">JavaScript Tips</li>';document.querySelectorAll('.post').forEach(p=>{p.onclick=()=>{content.style.display='block';content.querySelector('h2').innerText=p.innerText;report(true)}}});</script></body>",
+ "request": "Go to the forum, select the Development category, sort the posts by popularity, and read the JavaScript Tips post.",
+ "solution": [
+  {
+   "action": "select",
+   "selector": "#cat",
+   "value": "dev"
+  },
+  {
+   "action": "click",
+   "selector": "#sort",
+   "value": ""
+  },
+  {
+   "action": "click",
+   "selector": "#p3",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[\"dev\"],\"Tech Forum\\nNews\\nHelp\\nDevelopment\\n\\nRecent: Hello World\\n\\nSort by Popularity\\nNewbie Guide\\nAdvanced CSS\\nJavaScript Tips\"]",
+   "LI#2"
+  ],
+  "[[\"dev\"],\"Tech Forum\\nNews\\nHelp\\nDevelopment\\n\\nRecent: Hello World\\n\\nSort by Popularity\\nNewbie Guide\\nAdvanced CSS\\nJavaScript Tips\"]"
+ ]
+}

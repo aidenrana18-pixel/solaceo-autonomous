@@ -1,0 +1,30 @@
+{
+ "job": "On a recipe page, select ingredient amount, toggle metric, and click print.",
+ "body": "<style>body{font-family:sans-serif;padding:20px}section{border:1px solid #ccc;padding:15px;max-width:300px}label{display:block;margin:10px 0 5px}</style><body><section><h1>Recipe: Pancakes</h1><label>Flour amount: <select id='amt'><option value='200'>200g</option><option value='400'>400g</option></select></label><label><input type='checkbox' id='metric'> Metric units</label><button id='print'>Print Recipe</button></section><script>document.getElementById('amt').onchange=()=>{};document.getElementById('metric').onchange=()=>{};document.getElementById('print').onclick=()=>{report(true)};</script></body>",
+ "request": "Set the flour amount to 400g, enable metric units, and click print.",
+ "solution": [
+  {
+   "action": "select",
+   "selector": "#amt",
+   "value": "400g"
+  },
+  {
+   "action": "check",
+   "selector": "#metric",
+   "value": ""
+  },
+  {
+   "action": "click",
+   "selector": "#print",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[\"400\",true],\"Recipe: Pancakes\\nFlour amount: \\n200g\\n400g\\n Metric units\\nPrint Recipe\"]",
+   "BUTTON#0"
+  ],
+  "[[\"400\",true],\"Recipe: Pancakes\\nFlour amount: \\n200g\\n400g\\n Metric units\\nPrint Recipe\\n\\nThank you.\"]"
+ ]
+}

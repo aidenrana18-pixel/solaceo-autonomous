@@ -1,0 +1,35 @@
+{
+ "job": "On a converter, select type, type amount, pick unit, and convert.",
+ "body": "<body style=\"font-family:sans-serif; padding:20px;\"><h2>Converter</h2><div style=\"display:flex; flex-direction:column; gap:10px; max-width:200px;\"><select id=\"type\"><option value=\"kg\">Weight</option><option value=\"m\">Length</option></select><input id=\"amount\" type=\"number\" placeholder=\"Amount\"><select id=\"unit\"><option value=\"lb\">lb</option><option value=\"ft\">ft</option></select><button id=\"convert\">Convert</button><div id=\"result\"></div></div><script>const type = document.getElementById('type');const amount = document.getElementById('amount');const unit = document.getElementById('unit');const btn = document.getElementById('convert');const res = document.getElementById('result');btn.onclick = () => { let val = parseFloat(amount.value); if (isNaN(val)) return; if (type.value === 'kg') { if (unit.value === 'lb') res.innerText = (val * 2.20462).toFixed(2) + ' lb'; else res.innerText = 'Invalid unit'; } else { if (unit.value === 'ft') res.innerText = (val / 0.3048).toFixed(2) + ' ft'; else res.innerText = 'Invalid unit'; } report(true); };</script></body>",
+ "request": "Convert 10 kg to lb.",
+ "solution": [
+  {
+   "action": "select",
+   "selector": "#type",
+   "value": "kg"
+  },
+  {
+   "action": "fill",
+   "selector": "#amount",
+   "value": "10"
+  },
+  {
+   "action": "select",
+   "selector": "#unit",
+   "value": "lb"
+  },
+  {
+   "action": "click",
+   "selector": "#convert",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[\"kg\",\"10\",\"lb\"],\"Converter\\nWeight\\nLength\\nlb\\nft\\nConvert\"]",
+   "BUTTON#0"
+  ],
+  "[[\"kg\",\"10\",\"lb\"],\"Converter\\nWeight\\nLength\\nlb\\nft\\nConvert\\n22.05 lb\\n\\nThank you.\"]"
+ ]
+}

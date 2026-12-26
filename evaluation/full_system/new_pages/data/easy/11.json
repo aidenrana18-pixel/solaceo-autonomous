@@ -1,0 +1,13 @@
+{
+ "job": "On a music site, click a song title to hear a preview.",
+ "body": "<style>body { font-family: sans-serif; padding: 20px; } .song { display: block; color: blue; cursor: pointer; text-decoration: underline; margin-bottom: 10px; }</style><body><h1>Top Hits</h1><div class='song' data-src='song1.mp3'>Bohemian Rhapsody</div><div class='song' data-src='song2.mp3'>Stayin' Alive</div><div class='song' data-src='song3.mp3'>Levitating</div><script>document.querySelectorAll('.song').forEach(el => { el.onclick = () => { const audio = new Audio(el.dataset.src); audio.play(); }; });</script></body>",
+ "request": "Click on the song title 'Stayin' Alive' to hear the preview.",
+ "solution": [
+  {
+   "action": "click",
+   "selector": ".song",
+   "value": "Stayin' Alive"
+  }
+ ],
+ "dropped": "its own solution can't be carried out: Error"
+}

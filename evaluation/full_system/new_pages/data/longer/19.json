@@ -1,0 +1,35 @@
+{
+ "job": "On a weather site, select month, pick day, choose city, and view.",
+ "body": "<body style=\"font-family:sans-serif; padding:20px;\"><h1>Weather Forecast</h1><form id=\"wform\"><label>Month: <select id=\"m\"><option>January</option><option>February</option><option>March</option></select></label><br><label>Day: <input type=\"number\" id=\"d\" min=\"1\" max=\"31\"></label><br><label>City: <select id=\"c\"><option>London</option><option>Paris</option><option>Tokyo</option></select></label><br><button type=\"button\" onclick=\"finish()\">View</button></form><div id=\"res\"></div><style>label{display:block;margin:10px 0;}input{width:50px;}</style><script>function finish(){const m=document.getElementById('m').value;const d=document.getElementById('d').value;const c=document.getElementById('c').value;if(m&&d&&c){document.getElementById('res').innerText=`Weather for ${c} on ${m} ${d} is sunny.`;report(true);}else{report(false);}}</script></body>",
+ "request": "Show me the weather for Paris on March 15.",
+ "solution": [
+  {
+   "action": "select",
+   "selector": "#m",
+   "value": "March"
+  },
+  {
+   "action": "fill",
+   "selector": "#d",
+   "value": "15"
+  },
+  {
+   "action": "select",
+   "selector": "#c",
+   "value": "Paris"
+  },
+  {
+   "action": "click",
+   "selector": "button",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[\"March\",\"15\",\"Paris\"],\"Weather Forecast\\nMonth: \\nJanuary\\nFebruary\\nMarch\\n\\n\\nDay: \\n\\n\\nCity: \\nLondon\\nParis\\nTokyo\\n\\nView\"]",
+   "BUTTON#0"
+  ],
+  "[[\"March\",\"15\",\"Paris\"],\"Weather Forecast\\nMonth: \\nJanuary\\nFebruary\\nMarch\\n\\n\\nDay: \\n\\n\\nCity: \\nLondon\\nParis\\nTokyo\\n\\nView\\nWeather for Paris on March 15 is sunny.\\n\\nThank you.\"]"
+ ]
+}

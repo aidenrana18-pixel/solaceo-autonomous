@@ -1,0 +1,18 @@
+{
+ "job": "On a travel site, click a date to open the calendar.",
+ "body": "<div style='font-family: sans-serif; padding: 20px;'><h2>Book your trip</h2><div id='date-picker' style='border: 1px solid #ccc; padding: 10px; width: 250px;'><span>Departure Date:</span><button id='calendar-btn'>Select Date</button><ul id='calendar' style='display:none; list-style:none; padding:0; border: 1px solid #ddd;'><li><button class='day'>12</button></li><li><button class='day'>13</button></li><li><button class='day'>14</button></li></ul></div></div><style>#calendar.open { display: block !important; }</style><script>document.getElementById('calendar-btn').onclick = () => document.getElementById('calendar').classList.toggle('open'); document.querySelectorAll('.day').forEach(btn => btn.onclick = () => { document.getElementById('calendar').classList.remove('open'); report(true); });</script>",
+ "request": "Open the calendar and click on the 14th.",
+ "solution": [
+  {
+   "action": "click",
+   "selector": "#calendar-btn",
+   "value": ""
+  },
+  {
+   "action": "click",
+   "selector": ".day",
+   "value": "14"
+  }
+ ],
+ "dropped": "its own solution can't be carried out: Error"
+}

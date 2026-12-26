@@ -1,0 +1,25 @@
+{
+ "job": "On a recipe site, click a checkbox to mark an ingredient.",
+ "body": "<style>body { font-family: sans-serif; padding: 20px; line-height: 1.5; } .item { display: flex; align-items: center; margin-bottom: 8px; } input { margin-right: 10px; }</style><h1>Recipe: Homemade Pasta</h1><p>Check off the ingredients as you gather them:</p><div class='item'><input type='checkbox' id='ing1'><label for='ing1'>2 cups All-purpose flour</label></div><div class='item'><input type='checkbox' id='ing2'><label for='ing2'>3 large Eggs</label></div><div class='item'><input type='checkbox' id='ing3'><label for='ing3'>1 tsp Salt</label></div><div class='item'><input type='checkbox' id='ing4'><label for='ing4'>1 tbsp Olive oil</label></div>",
+ "request": "Mark the ingredients '3 large Eggs' and '1 tbsp Olive oil' as checked.",
+ "solution": [
+  {
+   "action": "check",
+   "selector": "#ing2",
+   "value": ""
+  },
+  {
+   "action": "check",
+   "selector": "#ing4",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[false,true,false,true],\"Recipe: Homemade Pasta\\n\\nCheck off the ingredients as you gather them:\\n\\n2 cups All-purpose flour\\n3 large Eggs\\n1 tsp Salt\\n1 tbsp Olive oil\"]",
+   "INPUT#3"
+  ],
+  "[[false,true,false,true],\"Recipe: Homemade Pasta\\n\\nCheck off the ingredients as you gather them:\\n\\n2 cups All-purpose flour\\n3 large Eggs\\n1 tsp Salt\\n1 tbsp Olive oil\"]"
+ ]
+}

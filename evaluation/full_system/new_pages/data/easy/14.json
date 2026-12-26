@@ -1,0 +1,20 @@
+{
+ "job": "On a dictionary site, click the speaker icon to hear pronunciation.",
+ "body": "<style>body { font-family: sans-serif; padding: 20px; } .word { font-size: 24px; font-weight: bold; } .audio-btn { cursor: pointer; background: none; border: none; font-size: 20px; }</style><div><div class='word'>example</div><button class='audio-btn' onclick='new Audio(\"https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3\").play()'>\ud83d\udd0a</button></div>",
+ "request": "Go to the dictionary page and click the speaker icon to hear how the word is pronounced.",
+ "solution": [
+  {
+   "action": "click",
+   "selector": ".audio-btn",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[],\"example\\n\ud83d\udd0a\"]",
+   "BUTTON#0"
+  ],
+  "[[],\"example\\n\ud83d\udd0a\"]"
+ ]
+}

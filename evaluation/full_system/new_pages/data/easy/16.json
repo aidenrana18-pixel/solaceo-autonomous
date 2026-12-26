@@ -1,0 +1,20 @@
+{
+ "job": "On a news site, click the 'share' icon to copy a link.",
+ "body": "<style>body{font-family:sans-serif;padding:20px}article{border:1px solid #ccc;padding:15px;max-width:300px}.share-btn{background:#007bff;color:white;border:none;padding:8px;cursor:pointer;border-radius:4px}</style><article><h2>Breaking News</h2><p>A major event just occurred...</p><button class='share-btn' onclick='copyLink()'>Share</button><p id='status'></p></article><script>function copyLink(){const link='https://news.com/article/123';navigator.clipboard.writeText(link).then(()=>document.getElementById('status').innerText='Link copied!').catch(()=>document.getElementById('status').innerText='Error').then(()=>report(true))}</script>",
+ "request": "Click the share icon on the news article to copy the link.",
+ "solution": [
+  {
+   "action": "click",
+   "selector": ".share-btn",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[],\"Breaking News\\n\\nA major event just occurred...\\n\\nShare\"]",
+   "BUTTON#0"
+  ],
+  "[[],\"Breaking News\\n\\nA major event just occurred...\\n\\nShare\\n\\nLink copied!\\n\\nThank you.\"]"
+ ]
+}

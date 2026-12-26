@@ -1,0 +1,35 @@
+{
+ "job": "On a stock site, select ticker, pick timeframe, choose chart type, and view.",
+ "body": "<body style=\"font-family:sans-serif; padding:20px;\"><h2>Stock Viewer</h2><div style=\"margin-bottom:15px\"><label>Ticker:</label> <input type=\"text\" id=\"ticker\" placeholder=\"e.g. AAPL\"></div><div style=\"margin-bottom:15px\"><label>Timeframe:</label> <select id=\"timeframe\"><option value=\"1d\">1 Day</option><option value=\"1w\">1 Week</option><option value=\"1m\">1 Month</option></select></div><div style=\"margin-bottom:15px\"><label>Chart Type:</label> <select id=\"chart\"><option value=\"line\">Line</option><option value=\"candle\">Candle</option></select></div><button id=\"view-btn\">View Chart</button><div id=\"display\" style=\"margin-top:20px; color:gray;\">Select options to view.</div><style>body { max-width: 400px; margin: auto; border: 1px solid #ccc; }</style><script>document.getElementById('view-btn').onclick = () => { const t = document.getElementById('ticker').value; const tf = document.getElementById('timeframe').value; const c = document.getElementById('chart').value; if(t) { document.getElementById('display').innerText = `Viewing ${t} (${tf}, ${c})`; report(true); } else { report(false); } };</script></body>",
+ "request": "Look up TSLA on a 1 week timeframe using a candle chart.",
+ "solution": [
+  {
+   "action": "fill",
+   "selector": "#ticker",
+   "value": "TSLA"
+  },
+  {
+   "action": "select",
+   "selector": "#timeframe",
+   "value": "1w"
+  },
+  {
+   "action": "select",
+   "selector": "#chart",
+   "value": "candle"
+  },
+  {
+   "action": "click",
+   "selector": "#view-btn",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[\"TSLA\",\"1w\",\"candle\"],\"Stock Viewer\\nTicker: \\nTimeframe: \\n1 Day\\n1 Week\\n1 Month\\nChart Type: \\nLine\\nCandle\\nView Chart\\nSelect options to view.\"]",
+   "BUTTON#0"
+  ],
+  "[[\"TSLA\",\"1w\",\"candle\"],\"Stock Viewer\\nTicker: \\nTimeframe: \\n1 Day\\n1 Week\\n1 Month\\nChart Type: \\nLine\\nCandle\\nView Chart\\nViewing TSLA (1w, candle)\\n\\nThank you.\"]"
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "job": "On a stock site, click a ticker symbol to see a chart.",
+ "body": "<style>body { font-family: sans-serif; padding: 20px; } .ticker { color: blue; cursor: pointer; text-decoration: underline; margin-right: 15px; } #chart { margin-top: 20px; width: 300px; height: 150px; border: 1px solid #ccc; display: none; background: #f9f9f9; text-align: center; line-height: 150px; }</style><body><h2>Market Watch</h2><div id='list'><span class='ticker' id='aapl'>AAPL</span><span class='ticker' id='tsla'>TSLA</span><span class='ticker' id='msft'>MSFT</span></div><div id='chart'></div><script>document.querySelectorAll('.ticker').forEach(el => { el.onclick = () => { document.getElementById('chart').style.display = 'block'; document.getElementById('chart').innerText = 'Chart for ' + el.innerText; report(true); }; });</script></body>",
+ "request": "Click on the TSLA ticker symbol to view its chart.",
+ "solution": [
+  {
+   "action": "click",
+   "selector": "#tsla",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[],\"Market Watch\\nAAPLTSLAMSFT\"]",
+   "SPAN#1"
+  ],
+  "[[],\"Market Watch\\nAAPLTSLAMSFT\\nChart for TSLA\\n\\nThank you.\"]"
+ ]
+}

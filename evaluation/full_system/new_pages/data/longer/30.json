@@ -1,0 +1,35 @@
+{
+ "job": "On a job site, select industry, pick seniority, select location, and search.",
+ "body": "<body style=\"font-family:sans-serif; padding:20px;\">\n  <h2>Find Jobs</h2>\n  <form id=\"jobForm\">\n    <label>Industry:</label><br>\n    <select id=\"industry\">\n      <option value=\"construction\">Construction</option>\n      <option value=\"tech\">Technology</option>\n      <option value=\"healthcare\">Healthcare</option>\n    </select><br><br>\n\n    <label>Seniority:</label><br>\n    <select id=\"seniority\">\n      <option value=\"entry\">Entry Level</option>\n      <option value=\"mid\">Mid Level</option>\n      <option value=\"senior\">Senior</option>\n    </select><br><br>\n\n    <label>Location:</label><br>\n    <input type=\"text\" id=\"location\" placeholder=\"City or Zip\">\n    <br><br>\n\n    <button type=\"button\" id=\"searchBtn\" onclick=\"doSearch()\">Search</button>\n  </form>\n\n  <style>\n    body { max-width: 400px; margin: auto; }\n    label { font-weight: bold; }\n    input, select, button { width: 100%; margin-top: 5px; }\n    button { padding: 10px; background: #007bff; color: white; border: none; cursor: pointer; }\n  </style>\n\n  <script>\n    function doSearch() {\n      const ind = document.getElementById('industry').value;\n      const sen = document.getElementById('seniority').value;\n      const loc = document.getElementById('location').value;\n      if (ind && sen && loc) report(true);\n      else report(false);\n    }\n  </script>\n</body>",
+ "request": "Find me senior technology jobs in New York.",
+ "solution": [
+  {
+   "action": "select",
+   "selector": "#industry",
+   "value": "tech"
+  },
+  {
+   "action": "select",
+   "selector": "#seniority",
+   "value": "senior"
+  },
+  {
+   "action": "fill",
+   "selector": "#location",
+   "value": "New York"
+  },
+  {
+   "action": "click",
+   "selector": "#searchBtn",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[\"tech\",\"senior\",\"New York\"],\"Find Jobs\\nIndustry:\\n\\nConstruction\\nTechnology\\nHealthcare\\n\\n\\nSeniority:\\n\\nEntry Level\\nMid Level\\nSenior\\n\\n\\nLocation:\\n\\n\\nSearch\"]",
+   "BUTTON#0"
+  ],
+  "[[\"tech\",\"senior\",\"New York\"],\"Find Jobs\\nIndustry:\\n\\nConstruction\\nTechnology\\nHealthcare\\n\\n\\nSeniority:\\n\\nEntry Level\\nMid Level\\nSenior\\n\\n\\nLocation:\\n\\n\\nSearch\\n\\nThank you.\"]"
+ ]
+}

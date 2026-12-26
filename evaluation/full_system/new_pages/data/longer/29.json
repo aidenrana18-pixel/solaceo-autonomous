@@ -1,0 +1,40 @@
+{
+ "job": "On a hotel site, select amenities, pick star rating, select city, and search.",
+ "body": "<body style=\"font-family:sans-serif; padding:20px;\"><style>section{margin-bottom:15px}label{display:block}</style><form id=\"f\"><section><h3>City</h3><select id=\"c\"><option value=\"London\">London</option><option value=\"Paris\">Paris</option></select></section><section><h3>Rating</h3><select id=\"r\"><option value=\"3\">3 Stars</option><option value=\"5\">5 Stars</option></select></section><section><h3>Amenities</h3><label><input type=\"checkbox\" value=\"wifi\"> WiFi</label><label><input type=\"checkbox\" value=\"pool\"> Pool</label></section><button type=\"button\" onclick=\"report(true)\">Search</button></form></body>",
+ "request": "Find 5-star hotels in Paris with a pool and WiFi.",
+ "solution": [
+  {
+   "action": "select",
+   "selector": "#c",
+   "value": "Paris"
+  },
+  {
+   "action": "select",
+   "selector": "#r",
+   "value": "5 Stars"
+  },
+  {
+   "action": "check",
+   "selector": "input[value=\"wifi\"]",
+   "value": ""
+  },
+  {
+   "action": "check",
+   "selector": "input[value=\"pool\"]",
+   "value": ""
+  },
+  {
+   "action": "click",
+   "selector": "button",
+   "value": ""
+  }
+ ],
+ "dropped": "",
+ "end": [
+  [
+   "[[\"Paris\",\"5\",true,true],\"City\\nLondon\\nParis\\nRating\\n3 Stars\\n5 Stars\\nAmenities\\n WiFi\\n Pool\\nSearch\"]",
+   "BUTTON#0"
+  ],
+  "[[\"Paris\",\"5\",true,true],\"City\\nLondon\\nParis\\nRating\\n3 Stars\\n5 Stars\\nAmenities\\n WiFi\\n Pool\\nSearch\\n\\nThank you.\"]"
+ ]
+}

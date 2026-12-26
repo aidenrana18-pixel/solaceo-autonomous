@@ -1,0 +1,23 @@
+{
+ "job": "On a news site, select category, sort by date, pick article, and read.",
+ "body": "<style>body{font-family:sans-serif;max-width:600px;margin:20px auto;line-height:1.5}nav,article{border-bottom:1px solid #ccc;padding:10px 0}ul{list-style:none;padding:0}a{color:#007bff;text-decoration:none}</style><body><nav><h2>Daily News</h2><select id='cat'><option value='world'>World</option><option value='tech'>Tech</option></select><select id='sort'><option value='new'>Newest</option><option value='old'>Oldest</option></select></nav><ul><li><a href='#'>AI Revolutionizes Coding</a></li><li><a href='#'>Global Markets Rise</a></li></ul><article id='content' style='display:none'><h1>AI Revolutionizes Coding</h1><p>Artificial intelligence is changing how we write software...</p></article><script>const cat=document.getElementById('cat');const sort=document.getElementById('sort');cat.onchange=()=>{sort.focus();};sort.onchange=()=>{document.querySelector('ul').style.display='none';document.getElementById('content').style.display='block';};document.querySelector('a').onclick=()=>{document.getElementById('content').style.display='block';report(true);};</script></body>",
+ "request": "Go to the news site, select the Tech category, sort by newest, click the first article, and read it.",
+ "solution": [
+  {
+   "action": "select",
+   "selector": "#cat",
+   "value": "tech"
+  },
+  {
+   "action": "select",
+   "selector": "#sort",
+   "value": "new"
+  },
+  {
+   "action": "click",
+   "selector": "a",
+   "value": ""
+  }
+ ],
+ "dropped": "its own solution can't be carried out: Error"
+}

@@ -1,0 +1,28 @@
+{
+ "job": "On a real estate site, set price max, select beds, pick area, and search.",
+ "body": "<style>body{font-family:sans-serif;padding:20px}section{border:1px solid #ccc;padding:15px;width:300px}label{display:block;margin:10px 0 5px}input,select{width:100%;margin-bottom:10px}</style><body><section><h2>Find a Home</h2><label>Max Price</label><input type=\"number\" id=\"max-price\" placeholder=\"e.g. 500000\"><label>Bedrooms</label><select id=\"beds\"><option value=\"1\">1+ Beds</option><option value=\"2\">2+ Beds</option><option value=\"3\">3+ Beds</option></select><label>Area</label><select id=\"area\"><option value=\"north\">North Side</option><option value=\"south\">South Side</option><option value=\"east\">East Side</option></select><button id=\"search-btn\">Search</button></section><script>document.getElementById('search-btn').onclick=()=>{report(true)};</script></body>",
+ "request": "Search for homes in the South Side with at least 3 bedrooms and a maximum price of 750000.",
+ "solution": [
+  {
+   "action": "fill",
+   "selector": "#max-price",
+   "value": "750000"
+  },
+  {
+   "action": "select",
+   "selector": "#beds",
+   "value": "3+ Beds"
+  },
+  {
+   "action": "select",
+   "selector": "#area",
+   "value": "South Side"
+  },
+  {
+   "action": "click",
+   "selector": "#search-btn",
+   "value": ""
+  }
+ ],
+ "dropped": "its own solution can't be carried out: Error"
+}
