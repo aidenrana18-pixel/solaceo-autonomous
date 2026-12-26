@@ -1,6 +1,6 @@
 """New small web pages, written by a free model that has never seen Solaceo's page rules: python write.py jobs|pages DIR
 
-The model gets no hint of how Solaceo works. A page is kept only if the model's own solution ends it well and pressing its last button alone does not (see pages.py).
+The model gets no hint of how Solaceo works. A first list of jobs asked for no number of actions and gave mostly single presses; it was put aside. A page is kept only if the model's own solution ends it well and pressing its last button alone does not (see pages.py).
 """
 import json
 import sys
@@ -9,8 +9,9 @@ from typing import Any
 
 HERE = Path(__file__).parent
 sys.path[:0] = [str(HERE.parents[1] / "model_help"), str(HERE)]
-import models  # noqa: E402
-from pages import works  # noqa: E402
+from pages import works
+
+import models
 
 TEXT = {"type": "string"}
 
@@ -19,8 +20,10 @@ def form(**fields: Any) -> dict[str, Any]:
     return {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}
 
 
-JOBS = ("List 32 different small jobs that people do every day on ordinary web pages, each doable in under a minute on one page, by mouse and keyboard, without a login or outside "
-        "knowledge. Make them as different as you can in the kind of page and in what has to be operated. Each is one short sentence of at most 15 words that names the kind of page and the job.")
+JOBS = ("List 40 different small jobs that people do on ordinary web pages, each on one page, by mouse and keyboard, without a login or outside knowledge. Each needs three to six actions, "
+        "such as filling in fields, choosing from lists or options, ticking, setting amounts, finding the right row of a table or list, sorting, filtering, changing or removing an entry, and "
+        "then a last press that finishes the job. Make them as different as you can in the kind of page and in what has to be operated. Each is one short sentence of at most 20 words that "
+        "names the kind of page and the job.")
 PAGE = """Write one small, plain web page for this everyday job: {job}
 
 - body: the HTML inside <body>, with its own <style> and <script> if needed, at most 45 short lines. Ordinary elements and ordinary wording, as on a real site. No outside files, no alert.
@@ -39,8 +42,11 @@ def main() -> None:
     folder.mkdir(parents=True, exist_ok=True)
     model = models.Local()
     if what == "jobs":
-        got = model.ask(JOBS, form(jobs={"type": "array", "items": TEXT, "minItems": 32, "maxItems": 32}), 1500, 1500)
-        (folder / "jobs.json").write_text(json.dumps(json.loads(got["text"])["jobs"], indent=1))
+        file = folder / "jobs.json"
+        old = json.loads(file.read_text()) if file.exists() else []
+        other = "\n\nThey have to be other jobs, with other things to operate, than these:\n" + "\n".join(old) if old else ""
+        got = model.ask(JOBS + other, form(jobs={"type": "array", "items": TEXT, "minItems": 40, "maxItems": 40}), 2000, 1500)
+        file.write_text(json.dumps(old + json.loads(got["text"])["jobs"], indent=1))
         return
     for n, job in enumerate(json.loads((folder / "jobs.json").read_text())):
         file = folder / f"{n:02}.json"

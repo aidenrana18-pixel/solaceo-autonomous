@@ -14,8 +14,8 @@ from typing import Any
 HERE = Path(__file__).parent
 REPO = HERE.parents[2]
 sys.path[:0] = [str(REPO / "src"), str(REPO / "evaluation" / "three_tracks")]
-import browser  # noqa: E402
-from playwright.sync_api import sync_playwright  # noqa: E402
+import browser
+from playwright.sync_api import sync_playwright
 
 BEGIN = "<!doctype html><meta charset=utf-8><script>window.ends = []; function report(ok) { window.ends.push(!!ok); }</script><body style='margin:0'><div id=area style='padding:8px'>"
 
@@ -68,8 +68,8 @@ def half(name: str) -> str:
 
 
 def attempt(task: dict[str, Any]) -> dict[str, Any]:
-    from solaceo_autonomous import page_work  # noqa: PLC0415
-    from solaceo_autonomous.pilot import Unclear  # noqa: PLC0415
+    from solaceo_autonomous import page_work
+    from solaceo_autonomous.pilot import Unclear
 
     with tempfile.TemporaryDirectory() as tmp:
         env, calls, began = Page(task, Path(tmp)), list[str](), time.monotonic()
