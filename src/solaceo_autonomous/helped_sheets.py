@@ -3,12 +3,14 @@
     what may be changed (read from the request by rule) -> what is meant (model) -> formulas (model), worked out by the
     spreadsheet program -> a program for the same cells (model), run here -> compare -> if they differ, each is tried once more from other words
 
-The model never sees another way's result, only that a cell is in dispute. Only formulas and a program
-that agree count, never two programs. Otherwise the cells are put back and a
-person is asked. Writing goes through the permission gate, for the asked-for cells only.
+The model never sees another way's result, only that a cell is in dispute. Formulas and a program that agree
+count. Two programs count only if both also work out what the person had filled in as an example, without seeing it. Otherwise the cells are put back and
+a person is asked. Writing goes through the permission gate, for the asked-for cells only.
 """
 from __future__ import annotations
 
+import ast
+import contextlib
 import json
 import re
 import subprocess
@@ -28,6 +30,8 @@ Cells = dict[str, Any]
 PREVIEW, SHEET_CELLS, SECONDS, MOST = 16_000, 20_000, 10, 4000
 _REF = re.compile(r"(\$?)([A-Z]{1,3})(\$?)(\d+)(?![\w(])")
 _WHERE = re.compile(r"The answer belongs in (.+?)\.?\s*$", re.DOTALL)
+_ONLY = re.compile(r"\bonly\s+(?:write|fill|change|put|edit|enter|add|update)\b[^.\n]{0,40}?\b(?:in|into|to)\s+(?:the\s+)?(?:cells?\s+|range\s+)?(\$?[A-Z]{1,3}\$?\d+(?::\$?[A-Z]{1,3}\$?\d+)?)\b", re.IGNORECASE)
+EXAMPLES = 3  # so many typed cells of the answer have to come out right before they count as evidence
 
 RUN = """
 import json, sys
@@ -128,6 +132,10 @@ def allowed(request: str, sheets: list[str]) -> dict[str, list[str]]:
             out.setdefault(sheet, []).extend(cells_of(area))
         except ValueError:
             return {}
+    if len(out) == 1 and (limit := _ONLY.search(request[:found.start()] + request[found.end():])):
+        with contextlib.suppress(ValueError):  # "only write in J3:L6" may make the place smaller, never larger
+            if (less := cells_of(limit[1].replace("$", "").upper())) and set(less) <= set(out[sheet]):
+                out[sheet] = less
     return out
 
 
@@ -191,6 +199,7 @@ class _Work:
         self.book = read_all(call)
         self.may = allowed(request, list(self.book))
         self.trace: list[str] = []
+        self.last_program = ""
         if len(self.may) != 1:
             return
         self.sheet, self.cells = next(iter(self.may.items()))
@@ -253,11 +262,30 @@ class _Work:
             "such as \"2024-03-01 00:00:00\". Return a dict from cell to value (values, not formulas), \"\" for a cell that must be empty. "
             "Leave out cells that stay as they are. First a short plan." + note, PROGRAM, 3000)
         self.trace.append(f"program: {json.dumps(said)[:2500]}")
+        self.last_program = said["program"]
         out = _run(said["program"], {n: s["values"] for n, s in self.book.items()})
         if outside := sorted(set(out) - set(self.cells)):
             raise ValueError(f"it also sets {outside[0]}, which may not be changed")
         values = self.book[self.sheet]["values"]
         return {c: out.get(c, values.get(c)) for c in self.cells}
+
+
+def _reproduces_examples(w: _Work, program: str, result: Cells) -> bool:
+    """Evidence from outside the model: the person had typed part of the answer already, and the program works out all of it without seeing it."""
+    values = w.book[w.sheet]["values"]
+    typed = {c: values[c] for c in w.cells if values.get(c) not in (None, "") and not str(w.before[c]).startswith(("=", "{="))}
+    if len(typed) < EXAMPLES or len({str(v) for v in typed.values()}) < 2:
+        return False
+    try:
+        written = {str(plain(n.value)) for n in ast.walk(ast.parse(program)) if isinstance(n, ast.Constant)}
+        shown = {str(plain(v)) for v in typed.values()}
+        if 2 * len(written & shown) >= len(shown):
+            return False  # it may just repeat what it was shown
+        blank = {n: {c: v for c, v in s["values"].items() if n != w.sheet or c not in w.before} for n, s in w.book.items()}
+        alone = _run(program, blank)
+    except (ValueError, KeyError, TypeError, SyntaxError, subprocess.TimeoutExpired):
+        return False
+    return all(same(alone.get(c), result[c]) for c in w.cells) and all(same(result[c], v) for c, v in typed.items())
 
 
 def _differ(a: Cells, b: Cells) -> list[str]:
@@ -273,6 +301,7 @@ def carry_out(request: str, call: Call, helper: Helper, folder: Path) -> dict[st
         return {"status": "ask", "reason": f"I cannot see what {cell} really holds, so I could not put it back. May I overwrite it?", "trace": []}
     start = {c: w.book[w.sheet]["values"].get(c) for c in w.cells}
     ways: dict[str, Cells] = {}
+    programs: dict[str, str] = {}
     kept_formulas: Cells = {}
     try:
         meant = helper.ask(LANGUAGE, w.head(request) + "Say in plain words what exactly has to be worked out for which cells: which data, which condition, "
@@ -293,18 +322,21 @@ def carry_out(request: str, call: Call, helper: Helper, folder: Path) -> dict[st
                 if not _differ(got, start):
                     w.trace.append(f"{name}: changes nothing")
                     break
+                programs[name] = w.last_program
                 if "formulas" in name:
                     stands = read_all(call)[w.sheet]["formulas"]
                     kept_formulas = {c: stands.get(c) for c in w.cells}
                 for other, result in ways.items():
-                    if ("formulas" in name) == ("formulas" in other):
+                    twice = "formulas" not in name + other
+                    if "formulas" in name and "formulas" in other or twice and not (
+                            not _differ(got, result) and _reproduces_examples(w, programs[name], got) and _reproduces_examples(w, programs[other], got)):
                         continue  # the same way twice: a misreading would show up in both. Two programs that agreed were wrong in 3 of 6 real cases
                     if not (off := _differ(got, result)):
-                        w.put(kept_formulas)
+                        w.put({**w.before, **{c: got[c] for c in _differ(got, start)}} if twice else kept_formulas)
                         if left := _differ(w.now(), got):
                             w.trace.append(f"the workbook does not show the result in {left[0]}")
                             continue
-                        return {"status": "done", "reason": f"{other} and {name} agree on all {len(w.cells)} cells", "trace": w.trace}
+                        return {"status": "done", "reason": f"{other} and {name} agree on all {len(w.cells)} cells" + ", also those that were filled in as examples" * twice, "trace": w.trace}
                     w.trace.append(f"{other} and {name} differ in {len(off)} cells, first {off[0]}: {result[off[0]]!r} and {got[off[0]]!r}")
                 ways[name] = got
                 break

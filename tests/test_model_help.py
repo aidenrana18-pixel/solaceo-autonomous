@@ -54,6 +54,10 @@ class Book:
         self.writes: list[dict[str, Any]] = []
         self.reads = 0
 
+    @property
+    def rows(self) -> int:
+        return max(3, *(int(c[1:]) for c in self.cells))
+
     def value(self, cell: str) -> Any:
         v = self.cells.get(cell)
         if isinstance(v, str) and v.startswith("="):
@@ -63,11 +67,11 @@ class Book:
 
     def __call__(self, tool: str, **a: Any) -> Any:
         if tool == "sheets":
-            return [{"name": "S", "size": "A1:B3"}]
+            return [{"name": "S", "size": f"A1:B{self.rows}"}]
         if tool == "read":
             self.reads += 1
             get = self.cells.get if a["formulas"] else self.value
-            return [[get(f"{c}{r}") for c in "AB"] for r in (1, 2, 3)]
+            return [[get(f"{c}{r}") for c in "AB"] for r in range(1, self.rows + 1)]
         self.writes.append(a["cells"])
         self.cells.update(a["cells"])
         return "saved"
@@ -89,6 +93,29 @@ GOOD = "def solve(sheets):\n    return {f'B{r}': sheets['S'][f'A{r}'] * 2 for r 
 WRONG = "def solve(sheets):\n    return {f'B{r}': 7 for r in (1, 2, 3)}"
 OUTSIDE = "def solve(sheets):\n    return {'A1': 0}"
 REQUEST = "Double column A. The answer belongs in S!B1:B3."
+
+
+def test_only_write_in_makes_the_place_smaller_and_never_larger() -> None:
+    ask = "Average it. Only write formulas in {}. The answer belongs in 'S'!B1:C3."
+    assert helped_sheets.allowed(ask.format("B1:B2"), ["S"]) == {"S": ["B1", "B2"]}
+    assert len(helped_sheets.allowed(ask.format("B1:D2"), ["S"])["S"]) == 6
+    assert len(helped_sheets.allowed("I only see one row in B1. The answer belongs in 'S'!B1:C3.", ["S"])["S"]) == 6
+
+
+@pytest.mark.parametrize(("typed", "programs", "done"), [
+    ([2, 4, 6], (GOOD, GOOD), True),  # worked out without seeing them
+    ([2, 4, 7], (GOOD, GOOD), False),  # one example is not what the programs give
+    ([2, 4, None], (GOOD, GOOD), False),  # too few to say anything
+    ([2, 4, 6], ("def solve(sheets):\n    return {'B1': 2, 'B2': 4, 'B3': 6, 'B4': 8}",) * 2, False),  # repeats what it was shown
+    ([2, 4, 6], ("def solve(sheets):\n    s = sheets['S']\n    return {**{f'B{r}': s[f'B{r}'] for r in (1, 2, 3)}, 'B4': s['A4'] * 2}",) * 2, False)])  # copies them
+def test_two_programs_count_if_they_work_out_the_examples_that_the_person_typed(typed: list[Any], programs: tuple[str, str], done: bool, tmp_path: Path) -> None:
+    book = Book()
+    book.cells = {"A1": 1, "A2": 2, "A3": 3, "A4": 4} | {f"B{n + 1}": v for n, v in enumerate(typed) if v is not None}
+    before = dict(book.cells)
+    programs = tuple(p.replace("(1, 2, 3)}\n", "(1, 2, 3)}").replace("for r in (1, 2, 3)}", "for r in range(1, 5)}") if p is GOOD else p for p in programs)
+    end = helped_sheets.carry_out(REQUEST.replace("B1:B3", "B1:B4"), book, answers("=A1*3", *programs), tmp_path)
+    assert (end["status"] == "done") is done, end
+    assert book.cells.get("B4") == (8 if done else before.get("B4"))
 
 
 def test_two_ways_that_agree_are_done(tmp_path: Path) -> None:
