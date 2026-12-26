@@ -20,12 +20,15 @@ _LOOK = """() => [...document.querySelectorAll('#area, #area *')].flatMap((e, i)
   const own = [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent.trim()).join(' ').trim();
   return [{ref: i, tag: e.tagName.toLowerCase(), text: own, value: e.value ?? null, type: e.getAttribute('type'),
            checked: e.checked ?? null, class: e.getAttribute('class'), color: e.getAttribute('fill'),
+           name: (e.labels?.length ? [...e.labels].map(l => l.innerText).join(' ') : '') || e.getAttribute('aria-label') || e.getAttribute('title') || e.getAttribute('alt'), hint: e.getAttribute('placeholder'),
+           options: e.tagName === 'SELECT' ? [...e.options].map(o => o.text.trim()) : null, chosen: e.tagName === 'SELECT' ? (e.selectedOptions[0]?.text.trim() ?? '') : null,
+           range: e.type === 'range' ? [e.min || 0, e.max || 100, e.step || 1].map(Number) : null, pressable: getComputedStyle(e).cursor === 'pointer',
            box: [b.x, b.y, b.width, b.height].map(Math.round)}]; })"""
 
 
 class Env:
     TOOLS: ClassVar[dict[str, str]] = {
-        "look": "List what is on the page, each with a ref.",
+        "look": "List what is on the page, each with a ref.",  # since 26 December 2026 also names, options and ranges, as any browser tells a screen reader
         "screenshot": "A PNG of the page, base64.",
         "click": "Click: {ref} or {x, y}.",
         "hover": "Move the pointer: {ref} or {x, y}.",
