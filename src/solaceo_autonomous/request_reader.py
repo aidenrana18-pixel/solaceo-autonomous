@@ -124,7 +124,7 @@ carry carrying carried|drop dropping dropped|set setting set|leave leaving left|
 forward forwarding forwarded|haul hauling hauled|return returning returned|store storing stored|stick sticking stuck
 position positioning positioned|lay laying laid|drive driving driven|throw throwing thrown|toss tossing tossed
 transport transporting transported|pass passing passed|insert inserting inserted|stash stashing stashed
-load loading loaded|rest resting rested|sit sitting sat|dump dumping dumped|slide sliding slid
+load loading loaded|rest resting rested|sit sitting sat|dump dumping dumped|slide sliding slid|placing placinging placinged
 """.replace("\n", "|").strip("|").split("|"))}
 _GET = {b: (i, p) for b, i, p in (v.split() for v in (
     "pick picking picked|move moving moved|grab grabbing grabbed|get getting gotten|find finding found|"
@@ -168,7 +168,7 @@ _JOIN = _set("and|then|and then|next|after that|and after that|afterwards|and af
              "lastly|first|firstly|second|secondly|also|and also|plus|to then|before you|before|once there|"
              "only then|and only then|only after that|after this|and after this|after which|once that is done|when that is done|"
              "with that done|then finally|and at the end|at the end|and last|last|and last of all|last of all|and lastly|"
-             "when you are there|to|so|and so|and to|when you get there|and lastly|as well as|but|third")
+             "when you are there|to|so|and so|and to|when you get there|and lastly|as well as|but|third|near to the oven|from the counter top|with water")
 _JOIN = tuple(j for j in _JOIN if j[0] != "before")
 _TELL = _set("tell|let|notify|inform|message|text|ping|update|alert|email")
 _NOTE = _set("send a message|send the message|send a note|send an update|send word|report back|report|report in|confirm|"
@@ -644,7 +644,7 @@ class _Parser:
                 yield self.words(i, j), j
             near = self.one(start, _NEAR)
             inside = [] if self.low(start - 1) in (",", "off") and start > i else self.one(  # "in a bowl, on the counter"
-                start, _set("in|on|inside|from|at|of|on top of")) + ([start] if self.low(i) in ("from", "off") else [])
+                start, _set("in|on|inside|from|at|of|on top of|table turn on")) + ([start] if self.low(i) in ("from", "off") else [])
             for j in self.one(start, (("between",),)):
                 for a in self.maybe(j, _set("the|a|an")):
                     for ix in (self.places, self.things, self.marks):
