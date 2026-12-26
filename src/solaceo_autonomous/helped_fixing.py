@@ -48,9 +48,11 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
     def head() -> str:
         return f"A bug report for a Python project:\n\n{report[:REPORT]}\n\nParts of the project's code:\n\n{code()}\n\n"
 
-    ask_program = ("Write a short Python program that shows the bug. With the present code it must fail with an error or an assert; once the bug is fixed it must "
-                   "run to its end without any error. Say with assert what the right behaviour is, exactly as the report wants it. Import what it needs from the "
-                   "project. No test framework, no network, no files that do not exist. First state in one sentence what is expected.")
+    ask_program = ("Write a very short Python program that shows the bug: at most 25 lines, no comments, no prints, no classes or functions that it can do without. With the "
+                   "present code it must end with an error or a failed assert; once the bug is fixed it must run to its end without any error. Say with assert what the right "
+                   "behaviour is, exactly as the report wants it. Call the project's own functions and never copy or imitate its code. A name that the report wants "
+                   "to be added may be used as if it were there. Never use try or except: the error itself has to end the program. No test framework, no network, no "
+                   "files that do not exist. First state in one short sentence what is expected.")
 
     def written() -> bool:
         """Did the model have a part in what is being checked?"""
@@ -86,7 +88,7 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
         return _no(f"no proposed change holds. The last one: {got['error']}")
 
     def check(project: str) -> dict[str, Any]:
-        got = bench("check")
+        got = bug_fixing.checked(shell, project)
         if not got["ok"] or not written():
             return got
         # The receipt of the tests counts only after the second look, also if the model goes away or everything stops in between.

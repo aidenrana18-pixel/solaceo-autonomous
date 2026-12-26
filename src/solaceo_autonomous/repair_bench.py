@@ -1,6 +1,6 @@
 """The bench for one bug, inside the project's own isolated environment. ``bug_fixing`` copies it there and calls it.
 
-    python repair_bench.py state|reproduce|find|apply|check|save|publish PROJECT
+    python repair_bench.py state|reproduce|find|apply|check|check_part0...|save|publish PROJECT
     python repair_bench.py context|try_program|try_edits|second PROJECT      (a model's proposals, see helped_fixing)
 
 Trying things happens in throwaway copies of the project. Only ``apply`` and ``save`` change the project itself, and
@@ -32,6 +32,7 @@ from typing import Any
 HERE = Path(__file__).resolve().parent
 FIND_S, EXAMPLE_S, TESTS_S, ALL_TESTS_S = 100.0, 15.0, 45.0, 85.0
 MAX_TEST_FILES = 3
+PARTS = 4  # a test suite that is too long for one command is run in so many
 MIN_RETURNS = 3  # fewer say little about what a function usually gives back
 OWN_CLASS = "  # a class of this project\n"
 SKIP = {".git", "node_modules", "build", "dist", "docs", "doc", "examples", "benchmarks", ".tox", ".venv", "venv"}
@@ -191,12 +192,14 @@ class Lab:
 
     def tests(self, files: list[str], seconds: float = TESTS_S) -> dict[str, str]:
         """How each test ended; empty if they did not finish. The folder "." means every test there is."""
+        self.finished = True
         if not files:
             return {}
-        try:
-            log = subprocess.run([sys.executable, "-m", "pytest", "-rA", "-q", "--tb=no", "--color=no", "-p", "no:cacheprovider", *NO_COVERAGE, *files],
+        try:  # one test file that can't be loaded here must not keep all others from running
+            log = subprocess.run([sys.executable, "-m", "pytest", "-rA", "-q", "--tb=no", "--color=no", "-p", "no:cacheprovider", "--continue-on-collection-errors", *NO_COVERAGE, *files],
                                  cwd=self.root, env=self.env, capture_output=True, text=True, timeout=seconds, check=False).stdout
         except subprocess.TimeoutExpired:
+            self.finished = False
             return {}
         found: dict[str, str] = {}
         for word, name in re.findall(r"(?m)^(PASSED|FAILED|ERROR) (\S+)", log):
@@ -229,7 +232,7 @@ def _complete(program: str, names: set[str]) -> str:
     tree = ast.parse(program)
     made = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)} | \
            {(a.asname or a.name).split(".")[0] for n in ast.walk(tree) if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names}
-    used = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)} - made
+    used: set[str] = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)} - made
     return "".join(line + "\n" for line in [*(f"import {n}" for n in sorted(used & names)), *(USUAL[n] for n in sorted(used & set(USUAL)))]) + program
 
 
@@ -354,30 +357,51 @@ def find(project: Path) -> dict[str, Any]:
     return {"ok": True, "words": chosen["words"], "tried": tried}
 
 
-def check(project: Path) -> dict[str, Any]:
+def check(project: Path, part: int | None = None) -> dict[str, Any]:
     """Test the project as it now is in a fresh copy, with all its tests, against the code as it was handed over.
 
-    ``find`` only had time for the nearest tests, and a wrong fix can break one that seemed to have nothing to do with it."""
+    ``find`` only had time for the nearest tests, and a wrong fix can break one that seemed to have nothing to do with it.
+    If all tests at once take too long, the answer says so ("parts"), and the same is asked for each part."""
     bug, now = kept("reproduced.json"), change(project)
     with Lab(project) as fixed, Lab(project) as old:
         git(old.root, "checkout", "-q", "-f", start(), "--", ".")
+        files = ["."] if part is None else _part(old.root, part)
         with ThreadPoolExecutor(2) as pool:
-            runs = [pool.submit(lab.tests, ["."], ALL_TESTS_S) for lab in (fixed, old)]
+            runs = [pool.submit(lab.tests, files, ALL_TESTS_S) for lab in (fixed, old)]
             after, before = (run.result() for run in runs)
+        finished = fixed.finished and old.finished
+        if part is None and not finished:
+            keep("parts.json", "{}")
+            return {"ok": False, "error": "all tests at once take too long", "parts": PARTS}
+        if part is not None:
+            done = kept("parts.json")
+            done[str(part)] = [digest(now), finished, before, after]
+            keep("parts.json", json.dumps(done))
+            if part < PARTS - 1:
+                return {"ok": True}
+            every = [done.get(str(n), ["", False, {}, {}]) for n in range(PARTS)]
+            finished = all(e[0] == digest(now) and e[1] for e in every)
+            before, after = ({t: how for e in every for t, how in e[n].items()} for n in (2, 3))
         end = fixed.example(bug["program"])
         failed_before = old.example(bug["program"])["kind"] == bug["error"]["kind"]
     broken = [t for t, e in before.items() if e == "PASSED" and after.get(t) != "PASSED"]
     passed = sum(e == "PASSED" for e in before.values())
     why = ("the bug is still there" if end["kind"] else "the bug did not show without the fix" if not failed_before else
-           "the project's tests did not all finish, so I cannot tell what else the fix changes" if not passed or not after else
+           "the project's tests did not all finish, so I cannot tell what else the fix changes" if not finished or not passed or not after else
            f"with the fix, {len(broken)} other tests fail, such as {broken[0]}" if broken else "")
     keep("checked.json", json.dumps({"ok": not why, "why": why, "change": digest(now), "example_failed_before": failed_before,
                                      "example_now": end["kind"] or "works", "passed_before": passed, "broken": broken}, indent=1))
     return {"ok": False, "error": f"The fix is in the project but is not confirmed: {why}"} if why else {"ok": True}
 
 
+def _part(root: Path, part: int) -> list[str]:
+    """Every test file is in exactly one part, and the large ones are spread."""
+    files = {n: len(s) for n, s in _sources(root).items() if re.search(r"(^|/)(test_[^/]*|[^/]*_test)\.py$", n)}
+    return sorted(files, key=lambda n: (-files[n], n))[part::PARTS]
+
+
 # ------------------------------------------------------------------- trying what a model proposes
-CONTEXT, TREE = 24_000, 3000
+CONTEXT, TREE = 16_000, 1500  # 24,000 showed hardly more of what the practice fixes change, and a small model reads slowly
 
 
 def context(project: Path) -> dict[str, Any]:
@@ -426,13 +450,63 @@ def context(project: Path) -> dict[str, Any]:
     return {"ok": True, "characters": len(found)}
 
 
-def _shows_a_bug(end: dict[str, Any], program: str) -> str:
+_BAD = re.compile(r"\b(bug|fail\w*|wrong|incorrect\w*|unexpected\w*|reproduc\w*|error|error occurred)\b", re.IGNORECASE)
+_GOOD = re.compile(r"\b(expected|correct\w*|as it should|pass\w*|success\w*)\b", re.IGNORECASE)
+
+
+def _uncovered(program: str) -> str:
+    """The same program without what hides its result: an error that is caught only to print that something is wrong, and a main part that never runs.
+
+    Small models write this nearly every time, whatever they are told. An error that the program calls expected or correct stays caught."""
+    try:
+        tree = ast.parse(program)
+    except SyntaxError:
+        return program
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ExceptHandler) and not any(isinstance(n, ast.Raise) for n in ast.walk(node)):
+            said = " ".join(str(n.value) for n in ast.walk(node) if isinstance(n, ast.Constant) and isinstance(n.value, str))
+            if _BAD.search(said) and not _GOOD.search(said):
+                node.body = [n for n in node.body if not isinstance(n, ast.Return)] + [ast.Raise()]
+    for top in tree.body:
+        if isinstance(top, ast.If) and isinstance(top.test, ast.Compare) and isinstance(top.test.left, ast.Name) and top.test.left.id == "__name__":
+            top.test = ast.Constant(True)
+            for n in ast.walk(top):
+                if isinstance(n, ast.Expr) and isinstance(n.value, ast.Name):  # "main" instead of "main()"
+                    n.value = ast.Call(n.value, [], [])
+    used: set[str] = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
+    for top in list(tree.body):
+        if isinstance(top, (ast.FunctionDef, ast.AsyncFunctionDef)) and top.name not in used and not (top.args.args or top.args.posonlyargs or top.args.kwonlyargs or top.decorator_list):
+            call = f"{top.name}()" if isinstance(top, ast.FunctionDef) else f"__import__('asyncio').run({top.name}())"
+            tree.body += ast.parse(call).body
+    return ast.unparse(ast.fix_missing_locations(tree))
+
+
+def _first_end(lab: Lab, program: str) -> tuple[str, dict[str, Any]]:
+    """How the program ends on the code as it was. If nothing seems wrong, once more without what could hide it."""
+    end = lab.example(program)
+    if not end["kind"] and (plain := _uncovered(program)) != program:
+        return plain, lab.example(plain)
+    return program, end
+
+
+def _asked_for(end: dict[str, Any], names: set[str]) -> bool:
+    """The error is only that a name is missing which the report wants the project to have."""
+    quoted = re.findall(r"['\"]([\w.]+)['\"]", end["message"])
+    if end["kind"] in ("ImportError", "ModuleNotFoundError"):
+        named = [q for q in quoted if q.split(".")[0] in names and ("." in q or len(quoted) > 1)]
+        wanted = quoted[0].split(".")[-1] if named else ""
+    else:
+        wanted = quoted[-1] if quoted and end["kind"] in ("AttributeError", "TypeError") else ""
+    return bool(wanted) and bool(re.search(rf"\b{re.escape(wanted)}\b", kept("job.json").get("report", "")))
+
+
+def _shows_a_bug(end: dict[str, Any], program: str, names: set[str]) -> str:
     """Why this end of a program says nothing about the project; empty if it may."""
     if not end["kind"]:
         return "it ends without an error, so it does not show the bug"
     if end["kind"] in ("NotIsolated", "TimeoutExpired", "SyntaxError", "IndentationError", "Crash", "NameError"):
         return f"the program itself does not work: {end['kind']}: {end['message']}"
-    if not end["frames"] and end["kind"] != "AssertionError":
+    if not end["frames"] and end["kind"] != "AssertionError" and not _asked_for(end, names):
         return f"the program fails before it reaches the project: {end['kind']}: {end['message']}"
     if "assert" not in program:
         return "it has no assert that says what is right"
@@ -442,8 +516,9 @@ def _shows_a_bug(end: dict[str, Any], program: str) -> str:
 def try_program(project: Path) -> dict[str, Any]:
     program = kept("proposal.json")["program"]
     with Lab(project) as lab:
-        end = lab.example(program)
-    if why := _shows_a_bug(end, program):
+        program, end = _first_end(lab, program)
+        names = lab.names
+    if why := _shows_a_bug(end, program, names):
         return {"ok": False, "error": why}
     keep("reproduced.json", json.dumps({"ok": True, "program": program, "error": end, "by": "model"}, indent=1))
     return {"ok": True, "saw": f"{end['kind']}: {end['message']}"}
@@ -501,8 +576,9 @@ def second(project: Path) -> dict[str, Any]:
     program = kept("proposal.json")["program"]
     with Lab(project) as fixed, Lab(project) as old:
         git(old.root, "checkout", "-q", "-f", start(), "--", ".")
-        before, now = old.example(program), fixed.example(program)
-    if why := _shows_a_bug(before, program):
+        program, before = _first_end(old, program)
+        now, names = fixed.example(program), old.names
+    if why := _shows_a_bug(before, program, names):
         return {"ok": False, "usable": False, "error": why}
     if now["kind"]:
         return {"ok": False, "usable": True, "error": f"a second program for the report still fails: {now['kind']}: {now['message']}"}
@@ -547,7 +623,9 @@ def main() -> None:
     try:
         trying = {"reproduce": reproduce, "find": find, "check": check, "context": context, "try_program": try_program, "try_edits": try_edits,
                   "second": second}
-        if what in trying:
+        if what.startswith("check_part"):
+            out = check(project, int(what.removeprefix("check_part")))
+        elif what in trying:
             out = trying[what](project)
         else:
             with locked():

@@ -79,6 +79,14 @@ def _bench(shell: Shell, what: str, project: str) -> dict[str, Any]:
         raise RuntimeError(f"{what} gave no answer: {out[-300:]}") from None
 
 
+def checked(shell: Shell, project: str) -> dict[str, Any]:
+    """The project's whole test suite, in parts if it is too long for one command."""
+    got = _bench(shell, "check", project)
+    for part in range(got.get("parts", 0)):
+        got = _bench(shell, f"check_part{part}", project)
+    return got
+
+
 def tools(shell: Shell, project: str, send: Callable[[str], Any], sent: Callable[[], list[str]]) -> list[Tool]:
     """``send`` tells the person something; ``sent`` lists what they were told, so that nothing is said twice."""
     target = {"properties": {"project": {"type": "string"}}, "required": ["project"]}
@@ -86,7 +94,7 @@ def tools(shell: Shell, project: str, send: Callable[[str], Any], sent: Callable
     def step(name: str) -> Tool:
         what, _, makes, words = STEPS[name]
         wanted = [list(a) for a in makes]
-        return Tool(name, lambda project: _bench(shell, what, project), words, target, idempotent=name != "publish_fix",
+        return Tool(name, lambda project: checked(shell, project) if what == "check" else _bench(shell, what, project), words, target, idempotent=name != "publish_fix",
                     read_back=("read_state", {}), applied=lambda before, after, args: all(a in after.get("facts", []) for a in wanted))
 
     return [Tool("read_state", lambda: _bench(shell, "state", project), read_only=True, returns=("facts",)),
