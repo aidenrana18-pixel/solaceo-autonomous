@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 
 from solaceo_autonomous import page_work
-from solaceo_autonomous.pilot import Unclear
+from solaceo_autonomous.pilot import Unclear, Unheard
 
 
 def png(rows: list[bytes], width: int) -> str:
@@ -85,3 +85,18 @@ def test_it_asks_if_a_name_is_not_there_or_a_field_does_not_keep_its_text_or_the
 def test_pictures_are_read() -> None:
     step, rows = page_work.pixels(png([b"\1\2\3" * 4, b"\4\5\6" * 4], 4))
     assert step == 3 and rows == [b"\1\2\3" * 4, b"\4\5\6" * 4]
+
+
+@pytest.mark.parametrize("happened", [True, False])
+def test_a_last_press_that_was_interrupted_is_only_made_again_if_the_page_has_not_answered(happened: bool) -> None:
+    form, died = Form(), []
+
+    def call(need: str, **args: Any) -> Any:
+        if need == "click" and not died:
+            died.append(1)
+            if happened:
+                form(need, **args)
+            raise Unheard("interrupted")
+        return form(need, **args)
+    assert page_work.carry_out("Press submit", call)["status"] == "done"
+    assert form.log.count("click") == 1 and form.sent

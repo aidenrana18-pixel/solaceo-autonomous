@@ -15,7 +15,7 @@ import zlib
 from collections.abc import Callable
 from typing import Any
 
-from .pilot import Unclear
+from .pilot import Unclear, Unheard
 
 Item = dict[str, Any]
 Call = Callable[..., Any]
@@ -85,6 +85,14 @@ class _Page:
         self.items = self.call("look")
         return self.items
 
+    def act(self, need: str, seen: Callable[[], bool] = lambda: False, **args: Any) -> None:
+        """One change. If an earlier process died during it, it is made again only if the page does not show it."""
+        try:
+            self.call(need, **args)
+        except Unheard:
+            if not seen():
+                self.call(need, **args)
+
     def until(self, good: Callable[[list[Item]], Any], what: str) -> Any:
         """Pages move: look a few times before giving up."""
         for n in range(6):
@@ -133,9 +141,9 @@ class _Page:
         def there(items: list[Item]) -> bool:
             return any(i["ref"] == ref and i["value"] == text for i in items)
         for _ in range(3):  # a second time after an interruption, when it may stand there twice
-            self.call("click", ref=ref)
-            self.call("press", key="Control+A")
-            self.call("type", text=text)
+            self.act("click", ref=ref)
+            self.act("press", key="Control+A")
+            self.act("type", text=text)
             if there(self.look()):
                 self.checks.append(there)
                 return
@@ -148,7 +156,7 @@ class _Page:
             if there(self.look()):
                 self.checks.append(there)
                 return
-            self.call("click", ref=ref)
+            self.act("click", lambda: bool(self.look()), ref=ref)  # the next round sees whether it happened
         raise Unclear("The box does not stay as I set it. Is there something I should know about it?")
 
     def slide(self, target: int) -> None:
@@ -162,7 +170,7 @@ class _Page:
                 return int(float(own["value"]))
             shown = [int(i["text"]) for i in items if re.fullmatch(r"-?\d+", i["text"].strip()) and abs(middle(i)[1] - y) < 15]
             return shown[0] if len(shown) == 1 else None
-        self.call("click", ref=ref)
+        self.act("click", ref=ref)
         for _ in range(4):
             now = value(self.look())
             if now is None:
@@ -173,7 +181,7 @@ class _Page:
             if abs(target - now) > 40:
                 raise Unclear(f"The slider stands at {now}, and {target} is too far away for me to reach. Is {target} right?")
             for _ in range(abs(target - now)):
-                self.call("press", key="ArrowRight" if target > now else "ArrowLeft")
+                self.act("press", key="ArrowRight" if target > now else "ArrowLeft")
         raise Unclear(f"I can't get the slider to {target}. Is that a value it can have?")
 
     def choose(self, option: str) -> None:
@@ -181,7 +189,7 @@ class _Page:
         if len(lists) != 1:
             raise Unclear(f"I see {len(lists)} drop-down lists on the page. Which one do you mean?")
         ref = lists[0]["ref"]
-        self.call("select", ref=ref, option=option)
+        self.act("select", ref=ref, option=option)
         self.until(lambda items: any(i["ref"] == ref and str(i["value"]).strip().lower() == option.lower() for i in items), f"\"{option}\" is chosen in the list")
         self.checks.append(lambda items: any(i["ref"] == ref and str(i["value"]).strip().lower() == option.lower() for i in items))
 
@@ -189,7 +197,7 @@ class _Page:
         """Mark a whole text and see in the picture that all of it, and nothing else, changed its background."""
         x, y, w, h = item["box"]
         step, before = pixels(self.call("screenshot"))
-        self.call("drag", **{"from": [x + 1, y + 4], "to": [x + w - 1, y + h - 4]})
+        self.act("drag", **{"from": [x + 1, y + 4], "to": [x + w - 1, y + h - 4]})
         _, after = pixels(self.call("screenshot"))
         changed = [n for n, (a, b) in enumerate(zip(before, after, strict=True)) if a != b]
         across = [c // step for n in changed for c in (next(k for k, (a, b) in enumerate(zip(before[n], after[n], strict=True)) if a != b),)]
@@ -198,7 +206,7 @@ class _Page:
 
     def line(self, start: tuple[float, float], end: tuple[float, float]) -> None:
         old = [(i["tag"], i["box"]) for i in self.items]
-        self.call("drag", **{"from": list(start), "to": list(end)})
+        self.act("drag", **{"from": list(start), "to": list(end)})
         want = [min(start[0], end[0]), min(start[1], end[1]), abs(end[0] - start[0]), abs(end[1] - start[1])]
 
         def there(items: list[Item]) -> bool:
@@ -257,7 +265,7 @@ class _Page:
         if self.checks and not all(c(self.items) for c in self.checks) and not all(c(self.look()) for c in self.checks):
             raise Unclear("Something I had set has changed again. Could you look at the page before I go on?")
         self.before = self.items, self.call("screenshot")
-        self.call("click", ref=ref)
+        self.act("click", self.answered, ref=ref)
 
     def answered(self) -> bool:
         """Whether the page took the last press in: other things stand there now, or most of the picture is another one. It says nothing about right or wrong."""
@@ -279,10 +287,14 @@ class _Page:
         """Open a menu that is folded up behind a plus sign."""
         def tiny(items: list[Item]) -> list[Item]:
             return [i for i in items if i["text"].strip() and i["text"].strip() not in "+-" and max(i["box"][2:]) < 6]
+
+        def opening() -> bool:
+            time.sleep(0.7)
+            return not tiny(self.look())
         for _ in range(2):
             if not tiny(self.items):
                 return
-            self.call("click", ref=self.named("+")["ref"])
+            self.act("click", opening, ref=self.named("+")["ref"])
             sizes: list[Any] = []
 
             def still(items: list[Item], sizes: list[Any] = sizes) -> bool:
@@ -291,14 +303,18 @@ class _Page:
             self.until(still, "the menu is open")
 
     def open_mail(self, sender: str) -> None:
-        self.call("click", ref=self.named(sender)["ref"])
-        self.until(lambda items: any(i["text"].strip().lower() in ("reply", "forward") for i in items), f"the email by {sender} is open")
+        def is_open(items: list[Item]) -> bool:
+            return any(i["text"].strip().lower() in ("reply", "forward") for i in items)
+        self.act("click", lambda: is_open(self.look()), ref=self.named(sender)["ref"])
+        self.until(is_open, f"the email by {sender} is open")
         self.named(sender)
 
     def forward(self, to: str) -> None:
         before = [i["box"] for i in self.items if i["tag"] in ("span", "button", "a", "img", "svg") and not i["text"]]
-        self.call("click", ref=self.named("Forward")["ref"])
-        self.until(lambda items: any(i["text"].strip().lower().rstrip(":") == "to" for i in items), "a form for forwarding is open")
+        def form(items: list[Item]) -> bool:
+            return any(i["text"].strip().lower().rstrip(":") == "to" for i in items)
+        self.act("click", lambda: form(self.look()), ref=self.named("Forward")["ref"])
+        self.until(form, "a form for forwarding is open")
         self.fill(self.field("to")["ref"], to)
         send = [i for i in self.items if i["text"].strip().lower() == "send"]
         if not send:  # icons without a name: one that stood there already while there was nothing to send does something else

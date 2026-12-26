@@ -3,7 +3,7 @@ while the work goes on, and a process that can be killed at any moment.
 
 * ``Toolbox`` finds the tools it needs by what their descriptions say. If two fit equally well or none does, it asks instead of trying.
 * ``Record`` keeps every call and answer on disk. After a kill the same work is done again on paper: calls that are already answered are not made
-  again. Only the last one, which was on its way, is sent a second time, so it is for workspaces where repeating one change does no harm.
+  again. The last one, which was on its way, is sent a second time where repeating one change does no harm. Elsewhere the work is told and looks first.
 * ``correct`` works out what a person's later words change in the request. If it can't tell, a person is asked.
 
 None of this approves anything: the approvals of ``permissions`` stay where they are.
@@ -30,6 +30,10 @@ class Corrected(BaseException):
     def __init__(self, request: str) -> None:
         super().__init__("the request was corrected")
         self.request = request
+
+
+class Unheard(RuntimeError):
+    """An earlier process died during this call. It may have happened or not: look before making it again."""
 
 
 # --------------------------------------------------------------------------------------- finding the tools
@@ -151,8 +155,9 @@ def _known_shape(need: str, value: Any) -> Any:
 class Record:
     """Every call with its answer, so that a new process can go through the same work without doing it twice."""
 
-    def __init__(self, path: Path, raw: Raw) -> None:
-        self.raw, self.at, self.old = raw, 0, []
+    def __init__(self, path: Path, raw: Raw, repeat: bool = True) -> None:
+        """``repeat``: whether the call that was on its way may simply be sent again. Otherwise it raises ``Unheard`` once."""
+        self.raw, self.repeat, self.at, self.old = raw, repeat, 0, []
         if path.exists():
             data = path.read_bytes()
             whole = data.rfind(b"\n") + 1
@@ -182,8 +187,11 @@ class Record:
                 was = self.old[self.at]
                 self.at += 1
                 if "error" in was:
-                    raise RuntimeError(was["error"])
+                    raise (Unheard if was.get("unheard") else RuntimeError)(was["error"])
                 return was["value"]
+            if not self.repeat:
+                self._keep({"error": "interrupted before the answer came", "unheard": True})
+                raise Unheard("interrupted before the answer came")
         else:
             self._keep(call)
         try:

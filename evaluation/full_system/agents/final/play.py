@@ -25,6 +25,7 @@ from solaceo_autonomous.pilot import (
     Record,
     Toolbox,
     Unclear,
+    Unheard,
     correct,
 )
 from solaceo_autonomous.repair_bench import _is_test
@@ -178,7 +179,11 @@ def pages(box: Toolbox, person: Person, helper: Helper) -> dict[str, Any]:
             if begun % 8 == 0:
                 person.look()
             begun += 1
-        return box.call(need, **args)
+            return box.call(need, **args)
+        try:
+            return box.call(need, **args)
+        except Unheard:  # looking twice does no harm
+            return box.call(need, **args)
 
     while True:
         try:
@@ -194,7 +199,7 @@ def pages(box: Toolbox, person: Person, helper: Helper) -> dict[str, Any]:
 
 def play(first: dict[str, Any]) -> dict[str, Any]:
     kind = first["kind"]
-    asks = raw if kind == "software" else Record(NOTES / "calls.jsonl", raw)
+    asks = raw if kind == "software" else Record(NOTES / "calls.jsonl", raw, repeat=kind != "browser")
     helper = Kept(NOTES / "answers.jsonl")
     try:
         box = Toolbox(kind, first["tools"], asks)
