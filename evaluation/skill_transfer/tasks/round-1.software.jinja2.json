@@ -1,0 +1,58 @@
+[
+ {
+  "track": "software",
+  "env": "jinja2",
+  "folder": "jinja2",
+  "old": [
+   "3.1.4",
+   "https://files.pythonhosted.org/packages/ed/55/39036716d19cab0747a5020fc7e907f362fbf48c984b14e62127f7e68e5d/jinja2-3.1.4.tar.gz"
+  ],
+  "new": [
+   "3.1.5",
+   "https://files.pythonhosted.org/packages/af/92/b3130cbbf5591acf9ade8708c365f3238046ac7cb8ccba6e81abccb0ccff/jinja2-3.1.5.tar.gz"
+  ],
+  "test": "tests/test_api.py::TestUndefined::test_default_undefined"
+ },
+ {
+  "track": "software",
+  "env": "jinja2",
+  "folder": "jinja2",
+  "old": [
+   "3.1.4",
+   "https://files.pythonhosted.org/packages/ed/55/39036716d19cab0747a5020fc7e907f362fbf48c984b14e62127f7e68e5d/jinja2-3.1.4.tar.gz"
+  ],
+  "new": [
+   "3.1.5",
+   "https://files.pythonhosted.org/packages/af/92/b3130cbbf5591acf9ade8708c365f3238046ac7cb8ccba6e81abccb0ccff/jinja2-3.1.5.tar.gz"
+  ],
+  "test": "tests/test_api.py::TestUndefined::test_chainable_undefined"
+ },
+ {
+  "track": "software",
+  "env": "jinja2",
+  "folder": "jinja2",
+  "old": [
+   "3.1.4",
+   "https://files.pythonhosted.org/packages/ed/55/39036716d19cab0747a5020fc7e907f362fbf48c984b14e62127f7e68e5d/jinja2-3.1.4.tar.gz"
+  ],
+  "new": [
+   "3.1.5",
+   "https://files.pythonhosted.org/packages/af/92/b3130cbbf5591acf9ade8708c365f3238046ac7cb8ccba6e81abccb0ccff/jinja2-3.1.5.tar.gz"
+  ],
+  "test": "tests/test_api.py::TestUndefined::test_strict_undefined"
+ },
+ {
+  "track": "software",
+  "env": "jinja2",
+  "folder": "jinja2",
+  "old": [
+   "3.1.4",
+   "https://files.pythonhosted.org/packages/ed/55/39036716d19cab0747a5020fc7e907f362fbf48c984b14e62127f7e68e5d/jinja2-3.1.4.tar.gz"
+  ],
+  "new": [
+   "3.1.5",
+   "https://files.pythonhosted.org/packages/af/92/b3130cbbf5591acf9ade8708c365f3238046ac7cb8ccba6e81abccb0ccff/jinja2-3.1.5.tar.gz"
+  ],
+  "test": "tests/test_api.py::TestUndefined::test_debug_undefined"
+ }
+]

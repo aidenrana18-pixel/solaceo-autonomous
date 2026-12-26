@@ -1,0 +1,58 @@
+[
+ {
+  "track": "software",
+  "env": "lark",
+  "folder": "lark",
+  "old": [
+   "1.2.2",
+   "https://files.pythonhosted.org/packages/af/60/bc7622aefb2aee1c0b4ba23c1446d3e30225c8770b38d7aedbfb65ca9d5a/lark-1.2.2.tar.gz"
+  ],
+  "new": [
+   "1.3.0",
+   "https://files.pythonhosted.org/packages/1d/37/a13baf0135f348af608c667633cbe5d13aa2c5c15a56ae9ad3e6cba45ae3/lark-1.3.0.tar.gz"
+  ],
+  "test": "tests/__main__.py::TestFullEarleyBasic::test_multiple_start_solutions"
+ },
+ {
+  "track": "software",
+  "env": "lark",
+  "folder": "lark",
+  "old": [
+   "1.2.2",
+   "https://files.pythonhosted.org/packages/af/60/bc7622aefb2aee1c0b4ba23c1446d3e30225c8770b38d7aedbfb65ca9d5a/lark-1.2.2.tar.gz"
+  ],
+  "new": [
+   "1.3.0",
+   "https://files.pythonhosted.org/packages/1d/37/a13baf0135f348af608c667633cbe5d13aa2c5c15a56ae9ad3e6cba45ae3/lark-1.3.0.tar.gz"
+  ],
+  "test": "tests/__main__.py::TestFullEarleyDynamic::test_consistent_derivation_order1"
+ },
+ {
+  "track": "software",
+  "env": "lark",
+  "folder": "lark",
+  "old": [
+   "1.2.2",
+   "https://files.pythonhosted.org/packages/af/60/bc7622aefb2aee1c0b4ba23c1446d3e30225c8770b38d7aedbfb65ca9d5a/lark-1.2.2.tar.gz"
+  ],
+  "new": [
+   "1.3.0",
+   "https://files.pythonhosted.org/packages/1d/37/a13baf0135f348af608c667633cbe5d13aa2c5c15a56ae9ad3e6cba45ae3/lark-1.3.0.tar.gz"
+  ],
+  "test": "tests/__main__.py::TestFullEarleyBasic::test_cycle2"
+ },
+ {
+  "track": "software",
+  "env": "lark",
+  "folder": "lark",
+  "old": [
+   "1.2.2",
+   "https://files.pythonhosted.org/packages/af/60/bc7622aefb2aee1c0b4ba23c1446d3e30225c8770b38d7aedbfb65ca9d5a/lark-1.2.2.tar.gz"
+  ],
+  "new": [
+   "1.3.0",
+   "https://files.pythonhosted.org/packages/1d/37/a13baf0135f348af608c667633cbe5d13aa2c5c15a56ae9ad3e6cba45ae3/lark-1.3.0.tar.gz"
+  ],
+  "test": "tests/__main__.py::TestFullEarleyDynamic::test_multiple_start_solutions"
+ }
+]

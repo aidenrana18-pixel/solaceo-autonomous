@@ -1,0 +1,16 @@
+[
+ {
+  "track": "software",
+  "env": "validators",
+  "folder": "validators",
+  "old": [
+   "0.35.0",
+   "https://files.pythonhosted.org/packages/53/66/a435d9ae49850b2f071f7ebd8119dd4e84872b01630d6736761e6e7fd847/validators-0.35.0.tar.gz"
+  ],
+  "new": [
+   "0.36.0",
+   "https://files.pythonhosted.org/packages/7b/3f/4fe7905f73ba0e768baa102a09ba9458f2f0bb4a676102e1fd7a3cb55c2b/validators-0.36.0.tar.gz"
+  ],
+  "test": "tests/test_finance.py::test_returns_true_on_valid_isin[JP000K0VF054]"
+ }
+]

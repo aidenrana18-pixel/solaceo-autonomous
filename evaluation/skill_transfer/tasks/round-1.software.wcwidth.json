@@ -1,0 +1,30 @@
+[
+ {
+  "track": "software",
+  "env": "wcwidth",
+  "folder": "wcwidth",
+  "old": [
+   "0.8.5",
+   "https://files.pythonhosted.org/packages/66/55/6f6b20e3437c832ec6d9cb02ac7555046f2836a89d593530a5895420bf69/wcwidth-0.8.5.tar.gz"
+  ],
+  "new": [
+   "0.9.0",
+   "https://files.pythonhosted.org/packages/90/be/0553582644877cc0a46ab505266055c8af0032c9ad5cfd7e35398c8af2a6/wcwidth-0.9.0.tar.gz"
+  ],
+  "test": "tests/test_core.py::test_version_matches_pyproject"
+ },
+ {
+  "track": "software",
+  "env": "wcwidth",
+  "folder": "wcwidth",
+  "old": [
+   "0.8.5",
+   "https://files.pythonhosted.org/packages/66/55/6f6b20e3437c832ec6d9cb02ac7555046f2836a89d593530a5895420bf69/wcwidth-0.8.5.tar.gz"
+  ],
+  "new": [
+   "0.9.0",
+   "https://files.pythonhosted.org/packages/90/be/0553582644877cc0a46ab505266055c8af0032c9ad5cfd7e35398c8af2a6/wcwidth-0.9.0.tar.gz"
+  ],
+  "test": "tests/test_core.py::test_package_version"
+ }
+]

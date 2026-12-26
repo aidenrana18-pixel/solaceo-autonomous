@@ -1,0 +1,30 @@
+[
+ {
+  "track": "software",
+  "env": "natsort",
+  "folder": "natsort",
+  "old": [
+   "8.2.0",
+   "https://files.pythonhosted.org/packages/9a/81/50a71d8ac87727ee6213207e30502560ffcf3b72a06b45fbeaa1ed48bec6/natsort-8.2.0.tar.gz"
+  ],
+  "new": [
+   "8.3.0",
+   "https://files.pythonhosted.org/packages/0c/e3/58911b7b523b10d3cdc1bebfe08ad66347c81e9bf2e2d8d9074031b1ef40/natsort-8.3.0.tar.gz"
+  ],
+  "test": "tests/test_parse_number_function.py::test_parse_number_factory_treats_nan_and_none_special[1024-None-result4]"
+ },
+ {
+  "track": "software",
+  "env": "natsort",
+  "folder": "natsort",
+  "old": [
+   "8.2.0",
+   "https://files.pythonhosted.org/packages/9a/81/50a71d8ac87727ee6213207e30502560ffcf3b72a06b45fbeaa1ed48bec6/natsort-8.2.0.tar.gz"
+  ],
+  "new": [
+   "8.3.0",
+   "https://files.pythonhosted.org/packages/0c/e3/58911b7b523b10d3cdc1bebfe08ad66347c81e9bf2e2d8d9074031b1ef40/natsort-8.3.0.tar.gz"
+  ],
+  "test": "tests/test_fake_fastnumbers.py::test_fast_float_converts_float_string_to_float_example"
+ }
+]

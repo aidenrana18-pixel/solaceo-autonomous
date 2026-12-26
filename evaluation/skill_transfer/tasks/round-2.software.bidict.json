@@ -1,0 +1,16 @@
+[
+ {
+  "track": "software",
+  "env": "bidict",
+  "folder": "bidict",
+  "old": [
+   "0.22.0",
+   "https://files.pythonhosted.org/packages/2b/84/159749556b9c49ea4489dadeb94d44f05d6033d1db3af4c83120ecac5b15/bidict-0.22.0.tar.gz"
+  ],
+  "new": [
+   "0.22.1",
+   "https://files.pythonhosted.org/packages/f2/be/b31e6ea9c94096a323e7a0e2c61480db01f07610bb7e7ea72a06fd1a23a8/bidict-0.22.1.tar.gz"
+  ],
+  "test": "tests/test_metadata.py::test_metadata"
+ }
+]

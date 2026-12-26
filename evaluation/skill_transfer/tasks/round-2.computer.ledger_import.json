@@ -1,0 +1,2996 @@
+[
+ {
+  "track": "computer",
+  "env": "ledger_import",
+  "old": [
+   [
+    "T1000",
+    "2026-07-18",
+    "Dr. Lee",
+    "Expenses:Food",
+    "452.07"
+   ],
+   [
+    "T1001",
+    "2026-04-25",
+    "Old Mill",
+    "Expenses:Travel",
+    "237.35"
+   ],
+   [
+    "T1002",
+    "2026-02-13",
+    "Old Mill",
+    "Income:Sales",
+    "228.62"
+   ],
+   [
+    "T1003",
+    "2026-05-02",
+    "Dr. Lee",
+    "Expenses:Office",
+    "411.29"
+   ],
+   [
+    "T1004",
+    "2026-07-04",
+    "Harbour Cafe",
+    "Expenses:Office",
+    "284.32"
+   ],
+   [
+    "T1005",
+    "2026-07-10",
+    "City Rail",
+    "Expenses:Travel",
+    "70.67"
+   ],
+   [
+    "T1006",
+    "2026-06-06",
+    "Paper & Co",
+    "Expenses:Travel",
+    "869.88"
+   ],
+   [
+    "T1007",
+    "2026-01-29",
+    "Anna's Print",
+    "Expenses:Rent",
+    "798.84"
+   ],
+   [
+    "T1008",
+    "2026-09-29",
+    "Dr. Lee",
+    "Income:Sales",
+    "820.67"
+   ],
+   [
+    "T1009",
+    "2026-07-01",
+    "Old Mill",
+    "Expenses:Rent",
+    "316.40"
+   ],
+   [
+    "T1010",
+    "2026-09-30",
+    "Anna's Print",
+    "Expenses:Travel",
+    "244.90"
+   ],
+   [
+    "T1011",
+    "2026-10-25",
+    "Old Mill",
+    "Expenses:Office",
+    "817.22"
+   ],
+   [
+    "T1012",
+    "2026-10-18",
+    "Dr. Lee",
+    "Expenses:Travel",
+    "408.44"
+   ],
+   [
+    "T1013",
+    "2026-10-01",
+    "Dr. Lee",
+    "Expenses:Food",
+    "882.20"
+   ],
+   [
+    "T1014",
+    "2026-05-25",
+    "Green Grocer",
+    "Expenses:Office",
+    "808.20"
+   ],
+   [
+    "T1015",
+    "2026-04-08",
+    "Harbour Cafe",
+    "Income:Sales",
+    "671.89"
+   ],
+   [
+    "T1016",
+    "2026-03-04",
+    "North Bank",
+    "Income:Sales",
+    "582.05"
+   ],
+   [
+    "T1017",
+    "2026-06-12",
+    "Harbour Cafe",
+    "Expenses:Travel",
+    "724.03"
+   ],
+   [
+    "T1018",
+    "2026-05-30",
+    "Blue Taxi",
+    "Income:Sales",
+    "541.87"
+   ],
+   [
+    "T1019",
+    "2026-09-29",
+    "Paper & Co",
+    "Income:Sales",
+    "731.81"
+   ],
+   [
+    "T1020",
+    "2026-10-06",
+    "Blue Taxi",
+    "Expenses:Food",
+    "674.32"
+   ],
+   [
+    "T1021",
+    "2026-10-29",
+    "Corner Shop",
+    "Expenses:Travel",
+    "232.05"
+   ],
+   [
+    "T1023",
+    "2026-05-03",
+    "Blue Taxi",
+    "Expenses:Food",
+    "382.14"
+   ],
+   [
+    "T1024",
+    "2026-10-23",
+    "Corner Shop",
+    "Expenses:Travel",
+    "649.08"
+   ],
+   [
+    "T1025",
+    "2026-10-05",
+    "Old Mill",
+    "Expenses:Travel",
+    "651.55"
+   ],
+   [
+    "T1026",
+    "2026-01-24",
+    "City Rail",
+    "Expenses:Office",
+    "77.27"
+   ],
+   [
+    "T1028",
+    "2026-07-03",
+    "Green Grocer",
+    "Expenses:Office",
+    "649.01"
+   ],
+   [
+    "T1029",
+    "2026-10-17",
+    "Harbour Cafe",
+    "Income:Sales",
+    "826.21"
+   ],
+   [
+    "T1030",
+    "2026-01-16",
+    "Corner Shop",
+    "Income:Sales",
+    "405.64"
+   ],
+   [
+    "T1031",
+    "2026-03-02",
+    "Paper & Co",
+    "Expenses:Office",
+    "20.76"
+   ],
+   [
+    "T1032",
+    "2026-03-19",
+    "North Bank",
+    "Income:Sales",
+    "340.35"
+   ],
+   [
+    "T1033",
+    "2026-07-16",
+    "Dr. Lee",
+    "Expenses:Food",
+    "283.05"
+   ],
+   [
+    "T1034",
+    "2026-05-30",
+    "Anna's Print",
+    "Expenses:Food",
+    "28.02"
+   ],
+   [
+    "T1035",
+    "2026-01-17",
+    "Anna's Print",
+    "Expenses:Office",
+    "192.17"
+   ],
+   [
+    "T1036",
+    "2026-02-04",
+    "Corner Shop",
+    "Expenses:Travel",
+    "239.74"
+   ],
+   [
+    "T1037",
+    "2026-09-17",
+    "North Bank",
+    "Expenses:Office",
+    "787.56"
+   ]
+  ],
+  "new": [
+   [
+    "T1000",
+    "2026-07-18",
+    "Dr. Lee",
+    "Expenses:Food",
+    "452.7"
+   ],
+   [
+    "T1001",
+    "2026-04-25",
+    "Paper & Co",
+    "Expenses:Travel",
+    "237.35"
+   ],
+   [
+    "T1002",
+    "2026-03-02",
+    "Old Mill",
+    "Income:Sales",
+    "228.62"
+   ],
+   [
+    "T1003",
+    "2026-05-02",
+    "Dr. Lee",
+    "Income:Sales",
+    "411.29"
+   ],
+   [
+    "T1004",
+    "2026-07-04",
+    "Harbour Cafe",
+    "Expenses:Office",
+    "152.22"
+   ],
+   [
+    "T1005",
+    "2026-02-20",
+    "City Rail",
+    "Expenses:Travel",
+    "70.67"
+   ],
+   [
+    "T1006",
+    "2026-10-19",
+    "Paper & Co",
+    "Expenses:Travel",
+    "869.88"
+   ],
+   [
+    "TT1007",
+    "2026-01-29",
+    "Anna's Print",
+    "Expenses:Rent",
+    "798.84"
+   ],
+   [
+    "T1008",
+    "2026-09-29",
+    "Dr. Lee",
+    "Income:Sales",
+    "268.06"
+   ],
+   [
+    "T1009",
+    "2026-07-01",
+    "Old Mill",
+    "Income:Sales",
+    "316.40"
+   ],
+   [
+    "T1010",
+    "2026-06-10",
+    "Anna's Print",
+    "Expenses:Travel",
+    "244.90"
+   ],
+   [
+    "T1011",
+    "2026-10-25",
+    "Old Mill",
+    "Expenses:Office",
+    "17.22"
+   ],
+   [
+    "T1012",
+    "2026-10-18",
+    "City Rail",
+    "Expenses:Travel",
+    "408.44"
+   ],
+   [
+    "T1013",
+    "2026-10-01",
+    "Dr. Lee",
+    "Expenses:Rent",
+    "882.20"
+   ],
+   [
+    "T1014",
+    "2026-05-25",
+    "Green Grocer",
+    "Expense8:Office",
+    "808.20"
+   ],
+   [
+    "T105",
+    "2026-04-08",
+    "Harbour Cafe",
+    "Income:Sales",
+    "671.89"
+   ],
+   [
+    "T1016",
+    "2026-03-04",
+    "Harbour Cafe",
+    "Income:Sales",
+    "582.05"
+   ],
+   [
+    "T1017",
+    "2026-06-12",
+    "Harbour Cafe",
+    "Expenses:Food",
+    "724.03"
+   ],
+   [
+    "T1018",
+    "2026-05-30",
+    "Blue Taxi",
+    "Income:Sales",
+    "634.38"
+   ],
+   [
+    "TT1019",
+    "2026-09-29",
+    "Paper & Co",
+    "Income:Sales",
+    "731.81"
+   ],
+   [
+    "T10/0",
+    "2026-10-06",
+    "Blue Taxi",
+    "Expenses:Food",
+    "674.32"
+   ],
+   [
+    "T1021",
+    "2026-10-29",
+    "Corner Shop",
+    "Expenses:Travel",
+    "840.41"
+   ],
+   [
+    "T1023",
+    "2026-05-03",
+    "Blue Taxi",
+    "Expenses:Food",
+    "621.64"
+   ],
+   [
+    "T1024",
+    "2026-10-23",
+    "Corner Shop",
+    "Expenses:Travel",
+    "261.00"
+   ],
+   [
+    "T1025",
+    "2026-10-05",
+    "Old Mill",
+    "Expenses:Travel",
+    "857.13"
+   ],
+   [
+    "T10026",
+    "2026-01-24",
+    "City Rail",
+    "Expenses:Office",
+    "77.27"
+   ],
+   [
+    "T1028",
+    "2026-07-03",
+    "Corner Shop",
+    "Expenses:Office",
+    "649.01"
+   ],
+   [
+    "T1029",
+    "026-10-17",
+    "Harbour Cafe",
+    "Income:Sales",
+    "826.21"
+   ],
+   [
+    "T1030",
+    "2026-01-16",
+    "Corner Shop",
+    "Expenses:Travel",
+    "405.64"
+   ],
+   [
+    "T1031",
+    "2026-03-02",
+    "Paper & Co",
+    "Expenses:Office",
+    "332.22"
+   ],
+   [
+    "T1032",
+    "2026-03-19",
+    "North Bank",
+    "Income:Sales",
+    "5.01"
+   ],
+   [
+    "T1033",
+    "2026-07-16",
+    "Blue Taxi",
+    "Expenses:Food",
+    "283.05"
+   ],
+   [
+    "T1034",
+    "2026-03-20",
+    "Anna's Print",
+    "Expenses:Food",
+    "28.02"
+   ],
+   [
+    "T1035",
+    "2026-01-17",
+    "Anna's Print",
+    "Expenses:Office",
+    "134.82"
+   ],
+   [
+    "T1036",
+    "2026-08-21",
+    "Corner Shop",
+    "Expenses:Travel",
+    "239.74"
+   ],
+   [
+    "T1037",
+    "2026-04-25",
+    "North Bank",
+    "Expenses:Office",
+    "787.56"
+   ]
+  ]
+ },
+ {
+  "track": "computer",
+  "env": "ledger_import",
+  "old": [
+   [
+    "T1000",
+    "2026-02-08",
+    "Harbour Cafe",
+    "Expenses:Office",
+    "214.25"
+   ],
+   [
+    "T1001",
+    "2026-08-29",
+    "Corner Shop",
+    "Expenses:Office",
+    "336.32"
+   ],
+   [
+    "T1002",
+    "2026-09-15",
+    "Green Grocer",
+    "Expenses:Travel",
+    "51.46"
+   ],
+   [
+    "T1003",
+    "2026-08-30",
+    "City Rail",
+    "Income:Sales",
+    "651.32"
+   ],
+   [
+    "T1004",
+    "2026-08-24",
+    "Paper & Co",
+    "Expenses:Rent",
+    "424.23"
+   ],
+   [
+    "T1005",
+    "2026-08-30",
+    "Old Mill",
+    "Expenses:Rent",
+    "757.47"
+   ],
+   [
+    "T1006",
+    "2026-10-17",
+    "City Rail",
+    "Income:Sales",
+    "20.59"
+   ],
+   [
+    "T1008",
+    "2026-10-10",
+    "Corner Shop",
+    "Expenses:Office",
+    "241.44"
+   ],
+   [
+    "T1009",
+    "2026-04-08",
+    "North Bank",
+    "Expenses:Travel",
+    "28.82"
+   ],
+   [
+    "T1010",
+    "2026-04-19",
+    "Corner Shop",
+    "Expenses:Food",
+    "576.65"
+   ],
+   [
+    "T1011",
+    "2026-06-09",
+    "Green Grocer",
+    "Income:Sales",
+    "43.62"
+   ],
+   [
+    "T1012",
+    "2026-02-14",
+    "Dr. Lee",
+    "Expenses:Rent",
+    "483.03"
+   ],
+   [
+    "T1013",
+    "2026-01-15",
+    "Corner Shop",
+    "Expenses:Travel",
+    "587.81"
+   ],
+   [
+    "T1014",
+    "2026-02-08",
+    "Dr. Lee",
+    "Expenses:Rent",
+    "850.40"
+   ],
+   [
+    "T1015",
+    "2026-10-04",
+    "Old Mill",
+    "Income:Sales",
+    "547.97"
+   ],
+   [
+    "T1016",
+    "2026-07-13",
+    "Anna's Print",
+    "Expenses:Food",
+    "703.44"
+   ],
+   [
+    "T1017",
+    "2026-09-11",
+    "North Bank",
+    "Expenses:Food",
+    "489.97"
+   ],
+   [
+    "T1018",
+    "2026-10-19",
+    "Corner Shop",
+    "Expenses:Food",
+    "650.96"
+   ],
+   [
+    "T1019",
+    "2026-10-23",
+    "Corner Shop",
+    "Expenses:Food",
+    "353.63"
+   ],
+   [
+    "T1021",
+    "2026-07-07",
+    "Paper & Co",
+    "Expenses:Rent",
+    "100.40"
+   ],
+   [
+    "T1022",
+    "2026-10-08",
+    "North Bank",
+    "Expenses:Rent",
+    "589.28"
+   ],
+   [
+    "T1023",
+    "2026-08-18",
+    "Anna's Print",
+    "Expenses:Rent",
+    "752.92"
+   ],
+   [
+    "T1024",
+    "2026-02-12",
+    "Green Grocer",
+    "Expenses:Rent",
+    "455.30"
+   ],
+   [
+    "T1025",
+    "2026-07-25",
+    "Blue Taxi",
+    "Expenses:Food",
+    "709.21"
+   ],
+   [
+    "T1026",
+    "2026-06-12",
+    "Green Grocer",
+    "Expenses:Office",
+    "427.67"
+   ],
+   [
+    "T1027",
+    "2026-07-23",
+    "Blue Taxi",
+    "Expenses:Rent",
+    "213.80"
+   ],
+   [
+    "T1028",
+    "2026-06-30",
+    "North Bank",
+    "Expenses:Rent",
+    "800.03"
+   ],
+   [
+    "T1029",
+    "2026-10-06",
+    "North Bank",
+    "Expenses:Rent",
+    "512.74"
+   ],
+   [
+    "T1030",
+    "2026-05-06",
+    "Old Mill",
+    "Expenses:Rent",
+    "187.44"
+   ],
+   [
+    "T1031",
+    "2026-05-20",
+    "Harbour Cafe",
+    "Income:Sales",
+    "183.39"
+   ],
+   [
+    "T1032",
+    "2026-06-29",
+    "North Bank",
+    "Expenses:Office",
+    "599.48"
+   ],
+   [
+    "T1033",
+    "2026-07-11",
+    "Harbour Cafe",
+    "Expenses:Rent",
+    "876.30"
+   ],
+   [
+    "T1034",
+    "2026-01-22",
+    "North Bank",
+    "Expenses:Food",
+    "791.98"
+   ],
+   [
+    "T1035",
+    "2026-10-13",
+    "Green Grocer",
+    "Expenses:Rent",
+    "706.21"
+   ],
+   [
+    "T1036",
+    "2026-04-21",
+    "Corner Shop",
+    "Expenses:Food",
+    "783.57"
+   ],
+   [
+    "T1037",
+    "2026-05-19",
+    "Blue Taxi",
+    "Expenses:Travel",
+    "253.39"
+   ],
+   [
+    "T1038",
+    "2026-03-29",
+    "Corner Shop",
+    "Expenses:Travel",
+    "112.65"
+   ],
+   [
+    "T1040",
+    "2026-07-16",
+    "Harbour Cafe",
+    "Expenses:Food",
+    "342.49"
+   ],
+   [
+    "T1041",
+    "2026-07-16",
+    "Blue Taxi",
+    "Expenses:Travel",
+    "727.57"
+   ],
+   [
+    "T1042",
+    "2026-04-05",
+    "Corner Shop",
+    "Expenses:Food",
+    "231.29"
+   ],
+   [
+    "T1043",
+    "2026-10-21",
+    "Green Grocer",
+    "Expenses:Food",
+    "776.19"
+   ],
+   [
+    "T1044",
+    "2026-07-16",
+    "Green Grocer",
+    "Expenses:Food",
+    "368.63"
+   ]
+  ],
+  "new": [
+   [
+    "T1000",
+    "2026-02-08",
+    "Harbour Cafe",
+    "Expenses:Travel",
+    "214.25"
+   ],
+   [
+    "T1001",
+    "2026-08-29",
+    "Old Mill",
+    "Expenses:Office",
+    "336.32"
+   ],
+   [
+    "T1002",
+    "2026-09-15",
+    "Green Grocer",
+    "Expenses:Food",
+    "51.46"
+   ],
+   [
+    "T1003",
+    "2026-08-30",
+    "City Rail",
+    "Expenses:Office",
+    "651.32"
+   ],
+   [
+    "T1004",
+    "2026-08-24",
+    "Blue Taxi",
+    "Expenses:Rent",
+    "424.23"
+   ],
+   [
+    "T1005",
+    "2026-03-01",
+    "Old Mill",
+    "Expenses:Rent",
+    "757.47"
+   ],
+   [
+    "T1006",
+    "2026-10-17",
+    "City Rail",
+    "Inncome:Sales",
+    "20.59"
+   ],
+   [
+    "T1080",
+    "2026-10-10",
+    "Corner Shop",
+    "Expenses:Office",
+    "241.44"
+   ],
+   [
+    "T1009",
+    "2026-04-08",
+    "North Bank",
+    "Expenses:Travel",
+    "288.82"
+   ],
+   [
+    "T1010",
+    "2026-04-19",
+    "Corner Shop",
+    "Expenses:Travel",
+    "576.65"
+   ],
+   [
+    "T1011",
+    "2026-06-09",
+    "Green Grocer",
+    "Expenses:Food",
+    "43.62"
+   ],
+   [
+    "T1012",
+    "2026-08-01",
+    "Dr. Lee",
+    "Expenses:Rent",
+    "483.03"
+   ],
+   [
+    "T1013",
+    "2026-08-14",
+    "Corner Shop",
+    "Expenses:Travel",
+    "587.81"
+   ],
+   [
+    "T1014",
+    "2026-02-08",
+    "Green Grocer",
+    "Expenses:Rent",
+    "850.40"
+   ],
+   [
+    "T1015",
+    "2026-10-04",
+    "Old Mill",
+    "Expenses:Food",
+    "547.97"
+   ],
+   [
+    "T1016",
+    "2026-07-13",
+    "City Rail",
+    "Expenses:Food",
+    "703.44"
+   ],
+   [
+    "T1017",
+    "2026-09-11",
+    "Green Grocer",
+    "Expenses:Food",
+    "489.97"
+   ],
+   [
+    "T1018",
+    "2026-10-19",
+    "Corner hop",
+    "Expenses:Food",
+    "650.96"
+   ],
+   [
+    "T1019",
+    "2026-10-23",
+    "Corner Shop",
+    "Income:Sales",
+    "353.63"
+   ],
+   [
+    "T1021",
+    "2026-07-07",
+    "Paper & Co",
+    "Expenses:Rent",
+    "497.96"
+   ],
+   [
+    "T1022",
+    "2026-04-16",
+    "North Bank",
+    "Expenses:Rent",
+    "589.28"
+   ],
+   [
+    "T1023",
+    "2026-08-18",
+    "Anna's Print",
+    "Expenses:Rent",
+    "706.71"
+   ],
+   [
+    "T1204",
+    "2026-02-12",
+    "Green Grocer",
+    "Expenses:Rent",
+    "455.30"
+   ],
+   [
+    "T1025",
+    "2026-0-725",
+    "Blue Taxi",
+    "Expenses:Food",
+    "709.21"
+   ],
+   [
+    "1T026",
+    "2026-06-12",
+    "Green Grocer",
+    "Expenses:Office",
+    "427.67"
+   ],
+   [
+    "T1027",
+    "2026-07-26",
+    "Blue Taxi",
+    "Expenses:Rent",
+    "213.80"
+   ],
+   [
+    "T1028",
+    "2026-05-06",
+    "North Bank",
+    "Expenses:Rent",
+    "800.03"
+   ],
+   [
+    "T1029",
+    "2026-10-06",
+    "North Bank",
+    "Income:Sales",
+    "512.74"
+   ],
+   [
+    "T1030",
+    "2026-05-06",
+    "Old Mill",
+    "Expenses:Travel",
+    "187.44"
+   ],
+   [
+    "T10031",
+    "2026-05-20",
+    "Harbour Cafe",
+    "Income:Sales",
+    "183.39"
+   ],
+   [
+    "T103i",
+    "2026-06-29",
+    "North Bank",
+    "Expenses:Office",
+    "599.48"
+   ],
+   [
+    "T1033",
+    "2026-07-11",
+    "Anna's Print",
+    "Expenses:Rent",
+    "876.30"
+   ],
+   [
+    "T1034",
+    "2026-01-22",
+    "North Bank",
+    "Expenses:Food",
+    "842.24"
+   ],
+   [
+    "T1035",
+    "2026-03-18",
+    "Green Grocer",
+    "Expenses:Rent",
+    "706.21"
+   ],
+   [
+    "T1036",
+    "2026-04-21",
+    "Corner Shop",
+    "Expenses:Food",
+    "509.45"
+   ],
+   [
+    "T1037",
+    "2026-02-04",
+    "Blue Taxi",
+    "Expenses:Travel",
+    "253.39"
+   ],
+   [
+    "T1038",
+    "2026-08-25",
+    "Corner Shop",
+    "Expenses:Travel",
+    "112.65"
+   ],
+   [
+    "T1040",
+    "2026-07-16",
+    "Harbour Cafe",
+    "Expenses:Office",
+    "342.49"
+   ],
+   [
+    "T1041",
+    "2026-07-16",
+    "Blue Taxi",
+    "Income:Sales",
+    "727.57"
+   ],
+   [
+    "T1042",
+    "2026-04-05",
+    "Corner Shop",
+    "Expenses:Office",
+    "231.29"
+   ],
+   [
+    "T1043",
+    "2026-03-22",
+    "Green Grocer",
+    "Expenses:Food",
+    "776.19"
+   ],
+   [
+    "T1044",
+    "2026-07-16",
+    "Green Grocer",
+    "Expenses:Office",
+    "368.63"
+   ]
+  ]
+ },
+ {
+  "track": "computer",
+  "env": "ledger_import",
+  "old": [
+   [
+    "T1000",
+    "2026-04-29",
+    "Harbour Cafe",
+    "Expenses:Office",
+    "744.76"
+   ],
+   [
+    "T1001",
+    "2026-10-24",
+    "Paper & Co",
+    "Expenses:Travel",
+    "658.34"
+   ],
+   [
+    "T1002",
+    "2026-08-01",
+    "City Rail",
+    "Expenses:Rent",
+    "602.39"
+   ],
+   [
+    "T1003",
+    "2026-08-10",
+    "Dr. Lee",
+    "Expenses:Food",
+    "46.75"
+   ],
+   [
+    "T1004",
+    "2026-09-22",
+    "Anna's Print",
+    "Income:Sales",
+    "246.25"
+   ],
+   [
+    "T1007",
+    "2026-09-03",
+    "Anna's Print",
+    "Expenses:Travel",
+    "785.94"
+   ],
+   [
+    "T1008",
+    "2026-05-02",
+    "Anna's Print",
+    "Expenses:Rent",
+    "629.73"
+   ],
+   [
+    "T1009",
+    "2026-06-02",
+    "Blue Taxi",
+    "Expenses:Travel",
+    "556.91"
+   ],
+   [
+    "T1011",
+    "2026-08-23",
+    "Harbour Cafe",
+    "Expenses:Travel",
+    "622.18"
+   ],
+   [
+    "T1012",
+    "2026-02-01",
+    "Harbour Cafe",
+    "Income:Sales",
+    "290.28"
+   ],
+   [
+    "T1013",
+    "2026-06-07",
+    "Blue Taxi",
+    "Income:Sales",
+    "148.41"
+   ],
+   [
+    "T1014",
+    "2026-07-19",
+    "Paper & Co",
+    "Expenses:Office",
+    "207.25"
+   ],
+   [
+    "T1015",
+    "2026-09-19",
+    "Blue Taxi",
+    "Expenses:Travel",
+    "326.84"
+   ],
+   [
+    "T1016",
+    "2026-04-10",
+    "Old Mill",
+    "Expenses:Rent",
+    "125.04"
+   ],
+   [
+    "T1017",
+    "2026-02-27",
+    "Anna's Print",
+    "Expenses:Rent",
+    "648.63"
+   ],
+   [
+    "T1018",
+    "2026-06-02",
+    "Corner Shop",
+    "Expenses:Office",
+    "50.48"
+   ],
+   [
+    "T1019",
+    "2026-01-30",
+    "Old Mill",
+    "Expenses:Rent",
+    "247.08"
+   ],
+   [
+    "T1020",
+    "2026-03-27",
+    "Blue Taxi",
+    "Expenses:Travel",
+    "379.35"
+   ],
+   [
+    "T1021",
+    "2026-04-29",
+    "Corner Shop",
+    "Expenses:Rent",
+    "860.10"
+   ],
+   [
+    "T1022",
+    "2026-05-08",
+    "Anna's Print",
+    "Expenses:Travel",
+    "209.40"
+   ],
+   [
+    "T1023",
+    "2026-08-01",
+    "Harbour Cafe",
+    "Expenses:Travel",
+    "172.69"
+   ],
+   [
+    "T1024",
+    "2026-05-01",
+    "North Bank",
+    "Expenses:Rent",
+    "2.60"
+   ],
+   [
+    "T1025",
+    "2026-04-02",
+    "Dr. Lee",
+    "Expenses:Food",
+    "452.99"
+   ],
+   [
+    "T1026",
+    "2026-03-26",
+    "Dr. Lee",
+    "Expenses:Food",
+    "108.82"
+   ],
+   [
+    "T1027",
+    "2026-04-28",
+    "Harbour Cafe",
+    "Expenses:Office",
+    "517.94"
+   ],
+   [
+    "T1028",
+    "2026-04-05",
+    "Paper & Co",
+    "Expenses:Travel",
+    "593.18"
+   ],
+   [
+    "T1029",
+    "2026-02-20",
+    "Corner Shop",
+    "Expenses:Rent",
+    "273.49"
+   ],
+   [
+    "T1030",
+    "2026-01-15",
+    "City Rail",
+    "Expenses:Food",
+    "382.09"
+   ],
+   [
+    "T1031",
+    "2026-04-25",
+    "Paper & Co",
+    "Income:Sales",
+    "428.41"
+   ],
+   [
+    "T1032",
+    "2026-03-25",
+    "City Rail",
+    "Income:Sales",
+    "871.10"
+   ],
+   [
+    "T1033",
+    "2026-08-25",
+    "Paper & Co",
+    "Expenses:Travel",
+    "668.31"
+   ],
+   [
+    "T1034",
+    "2026-05-25",
+    "Anna's Print",
+    "Expenses:Travel",
+    "736.19"
+   ],
+   [
+    "T1035",
+    "2026-06-08",
+    "Old Mill",
+    "Expenses:Food",
+    "309.23"
+   ],
+   [
+    "T1036",
+    "2026-01-17",
+    "Blue Taxi",
+    "Expenses:Office",
+    "589.04"
+   ],
+   [
+    "T1037",
+    "2026-09-02",
+    "Corner Shop",
+    "Expenses:Food",
+    "192.32"
+   ],
+   [
+    "T1038",
+    "2026-03-07",
+    "Blue Taxi",
+    "Expenses:Travel",
+    "724.09"
+   ],
+   [
+    "T1039",
+    "2026-09-07",
+    "Anna's Print",
+    "Expenses:Rent",
+    "882.68"
+   ],
+   [
+    "T1040",
+    "2026-02-14",
+    "Paper & Co",
+    "Income:Sales",
+    "808.89"
+   ],
+   [
+    "T1042",
+    "2026-02-26",
+    "Anna's Print",
+    "Income:Sales",
+    "597.93"
+   ],
+   [
+    "T1043",
+    "2026-03-31",
+    "Anna's Print",
+    "Expenses:Travel",
+    "26.95"
+   ],
+   [
+    "T1044",
+    "2026-02-28",
+    "North Bank",
+    "Expenses:Food",
+    "191.01"
+   ]
+  ],
+  "new": [
+   [
+    "T1000",
+    "2026-04-29",
+    "Harbour Cafe",
+    "Expenses:Office",
+    "442.20"
+   ],
+   [
+    "T1001",
+    "2026-10-24",
+    "Paper & Co",
+    "Expenses:Travel",
+    "542.76"
+   ],
+   [
+    "T1002",
+    "2026-08-01",
+    "City Rail",
+    "Expenses:Rent",
+    "119.19"
+   ],
+   [
+    "T1003",
+    "2026-03-30",
+    "Dr. Lee",
+    "Expenses:Food",
+    "46.75"
+   ],
+   [
+    "T1004",
+    "2026-09-22",
+    "North Bank",
+    "Income:Sales",
+    "246.25"
+   ],
+   [
+    "T1007",
+    "2026-09-03",
+    "City Rail",
+    "Expenses:Travel",
+    "785.94"
+   ],
+   [
+    "T1008",
+    "2026-05-022",
+    "Anna's Print",
+    "Expenses:Rent",
+    "629.73"
+   ],
+   [
+    "T100r",
+    "2026-06-02",
+    "Blue Taxi",
+    "Expenses:Travel",
+    "556.91"
+   ],
+   [
+    "T1011",
+    "2026-08-23",
+    "Harbour Cafe",
+    "Expenses:Office",
+    "622.18"
+   ],
+   [
+    "T1012",
+    "2026-02-01",
+    "Harbour Cafe",
+    "Expenses:Travel",
+    "290.28"
+   ],
+   [
+    "T1013",
+    "2026-06-07",
+    "Blue Taxi",
+    "Income:Sales",
+    "304.88"
+   ],
+   [
+    "T1014",
+    "2026-07-19",
+    "Anna's Print",
+    "Expenses:Office",
+    "207.25"
+   ],
+   [
+    "T1015",
+    "2026-09-19",
+    "Blue Taxi",
+    "Expenses:Travel",
+    "304.79"
+   ],
+   [
+    "T1016",
+    "2026-04-10",
+    "Old Mill",
+    "Expenses:Rent",
+    "1 5.04"
+   ],
+   [
+    "Ti017",
+    "2026-02-27",
+    "Anna's Print",
+    "Expenses:Rent",
+    "648.63"
+   ],
+   [
+    "T1018",
+    "2026-06-02",
+    "Corner Shop",
+    "Expenses:Office",
+    "155.32"
+   ],
+   [
+    "T1019",
+    "2026-04-29",
+    "Old Mill",
+    "Expenses:Rent",
+    "247.08"
+   ],
+   [
+    "T1020",
+    "2026-08-03",
+    "Blue Taxi",
+    "Expenses:Travel",
+    "379.35"
+   ],
+   [
+    "T1021",
+    "2026-04-29",
+    "Corner Shop",
+    "Income:Sales",
+    "860.10"
+   ],
+   [
+    "T1022",
+    "2026-05-08",
+    "Anna's Print",
+    "Expenses:Travel",
+    "383.76"
+   ],
+   [
+    "T1023",
+    "2026-08-01",
+    "Dr. Lee",
+    "Expenses:Travel",
+    "172.69"
+   ],
+   [
+    "T1024",
+    "2026-05-01",
+    "Paper & Co",
+    "Expenses:Rent",
+    "2.60"
+   ],
+   [
+    "T1025",
+    "2026-04-02",
+    "Dr. Lee",
+    "Expenses:Food",
+    "605.61"
+   ],
+   [
+    "T1026",
+    "2026-03-26",
+    "Dr. Lee",
+    "Income:Sales",
+    "108.82"
+   ],
+   [
+    "T1027",
+    "2026-04-28",
+    "Harbuor Cafe",
+    "Expenses:Office",
+    "517.94"
+   ],
+   [
+    "T1028",
+    "2026-04-05",
+    "Paper & Co",
+    "Expenses:Food",
+    "593.18"
+   ],
+   [
+    "T1029",
+    "2026-06-16",
+    "Corner Shop",
+    "Expenses:Rent",
+    "273.49"
+   ],
+   [
+    "T1030",
+    "2026-01-15",
+    "North Bank",
+    "Expenses:Food",
+    "382.09"
+   ],
+   [
+    "T1031",
+    "2026-04-25",
+    "Old Mill",
+    "Income:Sales",
+    "428.41"
+   ],
+   [
+    "T1032",
+    "2026-03-25",
+    "City Rail",
+    "Income:Sales",
+    "717.04"
+   ],
+   [
+    "T1033",
+    "2026-08-25",
+    "Paper & Co",
+    "Expenses:Travel",
+    "205.64"
+   ],
+   [
+    "T1034",
+    "2026-05-25",
+    "Old Mill",
+    "Expenses:Travel",
+    "736.19"
+   ],
+   [
+    "T1035",
+    "2026-06-08",
+    "North Bank",
+    "Expenses:Food",
+    "309.23"
+   ],
+   [
+    "T1036",
+    "2026-01-17",
+    "Blue Taxi",
+    "Expenses:Travel",
+    "589.04"
+   ],
+   [
+    "T1037",
+    "2026-09-02",
+    "Corner Shop",
+    "Expenses:Food",
+    "419.82"
+   ],
+   [
+    "TT1038",
+    "2026-03-07",
+    "Blue Taxi",
+    "Expenses:Travel",
+    "724.09"
+   ],
+   [
+    "T10399",
+    "2026-09-07",
+    "Anna's Print",
+    "Expenses:Rent",
+    "882.68"
+   ],
+   [
+    "T1040",
+    "2026-02-14",
+    "North Bank",
+    "Income:Sales",
+    "808.89"
+   ],
+   [
+    "T1042",
+    "2026-02-26",
+    "Anna's Print",
+    "Income:Sales",
+    "514.90"
+   ],
+   [
+    "T1043",
+    "2026-03-31",
+    "Dr. Lee",
+    "Expenses:Travel",
+    "26.95"
+   ],
+   [
+    "T1044",
+    "2026-02-28",
+    "Green Grocer",
+    "Expenses:Food",
+    "191.01"
+   ]
+  ]
+ },
+ {
+  "track": "computer",
+  "env": "ledger_import",
+  "old": [
+   [
+    "T1000",
+    "2026-03-28",
+    "North Bank",
+    "Expenses:Office",
+    "744.55"
+   ],
+   [
+    "T1001",
+    "2026-03-02",
+    "North Bank",
+    "Expenses:Office",
+    "260.78"
+   ],
+   [
+    "T1002",
+    "2026-01-31",
+    "Anna's Print",
+    "Expenses:Travel",
+    "371.21"
+   ],
+   [
+    "T1005",
+    "2026-02-02",
+    "North Bank",
+    "Expenses:Travel",
+    "424.30"
+   ],
+   [
+    "T1006",
+    "2026-04-30",
+    "Paper & Co",
+    "Income:Sales",
+    "31.02"
+   ],
+   [
+    "T1007",
+    "2026-01-29",
+    "Corner Shop",
+    "Expenses:Office",
+    "36.26"
+   ],
+   [
+    "T1008",
+    "2026-04-25",
+    "Green Grocer",
+    "Income:Sales",
+    "737.66"
+   ],
+   [
+    "T1009",
+    "2026-04-07",
+    "City Rail",
+    "Expenses:Food",
+    "464.80"
+   ],
+   [
+    "T1010",
+    "2026-01-09",
+    "Blue Taxi",
+    "Expenses:Rent",
+    "332.45"
+   ],
+   [
+    "T1011",
+    "2026-04-26",
+    "Anna's Print",
+    "Expenses:Travel",
+    "82.34"
+   ],
+   [
+    "T1012",
+    "2026-08-23",
+    "Dr. Lee",
+    "Expenses:Food",
+    "434.99"
+   ],
+   [
+    "T1013",
+    "2026-02-12",
+    "Blue Taxi",
+    "Income:Sales",
+    "689.00"
+   ],
+   [
+    "T1014",
+    "2026-04-03",
+    "Green Grocer",
+    "Expenses:Food",
+    "527.85"
+   ],
+   [
+    "T1015",
+    "2026-04-16",
+    "City Rail",
+    "Income:Sales",
+    "746.00"
+   ],
+   [
+    "T1016",
+    "2026-08-16",
+    "Blue Taxi",
+    "Expenses:Rent",
+    "232.53"
+   ],
+   [
+    "T1017",
+    "2026-04-03",
+    "Dr. Lee",
+    "Expenses:Travel",
+    "856.88"
+   ],
+   [
+    "T1018",
+    "2026-03-13",
+    "North Bank",
+    "Expenses:Food",
+    "734.11"
+   ],
+   [
+    "T1019",
+    "2026-07-15",
+    "City Rail",
+    "Expenses:Office",
+    "532.41"
+   ],
+   [
+    "T1020",
+    "2026-07-29",
+    "Paper & Co",
+    "Income:Sales",
+    "833.02"
+   ],
+   [
+    "T1021",
+    "2026-08-17",
+    "Harbour Cafe",
+    "Expenses:Travel",
+    "864.56"
+   ],
+   [
+    "T1022",
+    "2026-03-31",
+    "Paper & Co",
+    "Expenses:Office",
+    "454.87"
+   ],
+   [
+    "T1023",
+    "2026-04-24",
+    "Green Grocer",
+    "Expenses:Rent",
+    "400.72"
+   ],
+   [
+    "T1024",
+    "2026-07-28",
+    "Paper & Co",
+    "Expenses:Travel",
+    "245.60"
+   ],
+   [
+    "T1025",
+    "2026-08-12",
+    "Green Grocer",
+    "Expenses:Office",
+    "458.66"
+   ],
+   [
+    "T1026",
+    "2026-02-20",
+    "Blue Taxi",
+    "Expenses:Food",
+    "753.97"
+   ],
+   [
+    "T1027",
+    "2026-08-25",
+    "Corner Shop",
+    "Income:Sales",
+    "450.73"
+   ],
+   [
+    "T1028",
+    "2026-07-14",
+    "City Rail",
+    "Expenses:Office",
+    "458.64"
+   ],
+   [
+    "T1029",
+    "2026-03-25",
+    "Corner Shop",
+    "Expenses:Office",
+    "250.29"
+   ],
+   [
+    "T1030",
+    "2026-07-04",
+    "North Bank",
+    "Income:Sales",
+    "252.41"
+   ],
+   [
+    "T1031",
+    "2026-03-08",
+    "North Bank",
+    "Expenses:Travel",
+    "430.54"
+   ],
+   [
+    "T1032",
+    "2026-06-14",
+    "Anna's Print",
+    "Expenses:Travel",
+    "411.78"
+   ],
+   [
+    "T1033",
+    "2026-07-21",
+    "Corner Shop",
+    "Expenses:Office",
+    "61.28"
+   ],
+   [
+    "T1034",
+    "2026-03-17",
+    "Corner Shop",
+    "Income:Sales",
+    "94.71"
+   ],
+   [
+    "T1035",
+    "2026-08-30",
+    "City Rail",
+    "Income:Sales",
+    "789.32"
+   ],
+   [
+    "T1036",
+    "2026-09-17",
+    "Corner Shop",
+    "Expenses:Travel",
+    "227.57"
+   ],
+   [
+    "T1037",
+    "2026-09-16",
+    "Harbour Cafe",
+    "Expenses:Food",
+    "848.07"
+   ],
+   [
+    "T1039",
+    "2026-09-29",
+    "Harbour Cafe",
+    "Expenses:Rent",
+    "677.31"
+   ],
+   [
+    "T1040",
+    "2026-08-24",
+    "Paper & Co",
+    "Expenses:Food",
+    "359.64"
+   ],
+   [
+    "T1041",
+    "2026-06-24",
+    "Old Mill",
+    "Expenses:Office",
+    "771.85"
+   ],
+   [
+    "T1042",
+    "2026-06-08",
+    "Anna's Print",
+    "Expenses:Food",
+    "735.46"
+   ],
+   [
+    "T1043",
+    "2026-01-10",
+    "Anna's Print",
+    "Expenses:Food",
+    "826.02"
+   ],
+   [
+    "T1044",
+    "2026-07-15",
+    "Old Mill",
+    "Expenses:Rent",
+    "14.75"
+   ],
+   [
+    "T1046",
+    "2026-02-09",
+    "Corner Shop",
+    "Expenses:Food",
+    "679.56"
+   ],
+   [
+    "T1047",
+    "2026-02-14",
+    "North Bank",
+    "Expenses:Travel",
+    "612.61"
+   ]
+  ],
+  "new": [
+   [
+    "T1000",
+    "2026-03-28",
+    "Corner Shop",
+    "Expenses:Office",
+    "744.55"
+   ],
+   [
+    "T1001",
+    "2026-03-02",
+    "Dr. Lee",
+    "Expenses:Office",
+    "260.78"
+   ],
+   [
+    "T1002",
+    "2026-01-31",
+    "Blue Taxi",
+    "Expenses:Travel",
+    "371.21"
+   ],
+   [
+    "T1005",
+    "2026-02-02",
+    "Blue Taxi",
+    "Expenses:Travel",
+    "424.30"
+   ],
+   [
+    "T1006",
+    "20226-04-30",
+    "Paper & Co",
+    "Income:Sales",
+    "31.02"
+   ],
+   [
+    "T1807",
+    "2026-01-29",
+    "Corner Shop",
+    "Expenses:Office",
+    "36.26"
+   ],
+   [
+    "T1008",
+    "2026-04-25",
+    "Green Grocer",
+    "Income:Sales",
+    "355.52"
+   ],
+   [
+    "T1009",
+    "2026-04-07",
+    "City Rail",
+    "Expenses:Food",
+    "245.97"
+   ],
+   [
+    "T10110",
+    "2026-01-09",
+    "Blue Taxi",
+    "Expenses:Rent",
+    "332.45"
+   ],
+   [
+    "T1011",
+    "2026-03-03",
+    "Anna's Print",
+    "Expenses:Travel",
+    "82.34"
+   ],
+   [
+    "T1012",
+    "2026-08-23",
+    "Dr. Lee",
+    "Expenses:Food",
+    "522.94"
+   ],
+   [
+    "T1013",
+    "2026-02-12",
+    "Blue Taxi",
+    "Expenses:Rent",
+    "689.00"
+   ],
+   [
+    "T1014",
+    "2026-04-03",
+    "Blue Taxi",
+    "Expenses:Food",
+    "527.85"
+   ],
+   [
+    "T101",
+    "2026-04-16",
+    "City Rail",
+    "Income:Sales",
+    "746.00"
+   ],
+   [
+    "T1016",
+    "2026-08-16",
+    "Blue Taxi",
+    "Expenses:Rent",
+    "781.50"
+   ],
+   [
+    "T1017",
+    "2026-04-03",
+    "Dr. Lee",
+    "Expenses:Travel",
+    "224.98"
+   ],
+   [
+    "TT1018",
+    "2026-03-13",
+    "North Bank",
+    "Expenses:Food",
+    "734.11"
+   ],
+   [
+    "T1019",
+    "2026-07-15",
+    "City Rail",
+    "Expenses:Office",
+    "204.54"
+   ],
+   [
+    "T1020",
+    "2026-07-29",
+    "Paper & Co",
+    "Income:Sales",
+    "166.28"
+   ],
+   [
+    "T1201",
+    "2026-08-17",
+    "Harbour Cafe",
+    "Expenses:Travel",
+    "864.56"
+   ],
+   [
+    "1T022",
+    "2026-03-31",
+    "Paper & Co",
+    "Expenses:Office",
+    "454.87"
+   ],
+   [
+    "T1023",
+    "2026-044-24",
+    "Green Grocer",
+    "Expenses:Rent",
+    "400.72"
+   ],
+   [
+    "T1024",
+    "2026-02-28",
+    "Paper & Co",
+    "Expenses:Travel",
+    "245.60"
+   ],
+   [
+    "T1025",
+    "2026-08-12",
+    "Green Grocer",
+    "Expenses:Office",
+    "273.14"
+   ],
+   [
+    "T1026",
+    "2026-02-20",
+    "Dr. Lee",
+    "Expenses:Food",
+    "753.97"
+   ],
+   [
+    "T1027",
+    "2026-08-25",
+    "Corner Shop",
+    "Income:Sales",
+    "45.073"
+   ],
+   [
+    "T1028",
+    "2026-07-14",
+    "City Rail",
+    "Expenses:Food",
+    "458.64"
+   ],
+   [
+    "T1023",
+    "2026-03-25",
+    "Corner Shop",
+    "Expenses:Office",
+    "250.29"
+   ],
+   [
+    "T1030",
+    "2026-07-04",
+    "North Bank",
+    "Income:Sales",
+    "772.85"
+   ],
+   [
+    "T1031",
+    "2026-03-08",
+    "North Bank",
+    "Expenses:Rent",
+    "430.54"
+   ],
+   [
+    "T1032",
+    "2026-06p14",
+    "Anna's Print",
+    "Expenses:Travel",
+    "411.78"
+   ],
+   [
+    "T1033",
+    "2026-07-21",
+    "Corner Shop",
+    "Expenses:Office",
+    "589.24"
+   ],
+   [
+    "T1034",
+    "2026-03-17",
+    "Green Grocer",
+    "Income:Sales",
+    "94.71"
+   ],
+   [
+    "T1035",
+    "2026-08-30",
+    "Paper & Co",
+    "Income:Sales",
+    "789.32"
+   ],
+   [
+    "T1036",
+    "2026-09-17",
+    "Corner Shop",
+    "Expenses:Trvael",
+    "227.57"
+   ],
+   [
+    "T1037",
+    "2026-09-16",
+    "Harbour Cafe",
+    "Expenses:Food",
+    "821.45"
+   ],
+   [
+    "T1039",
+    "2026-09-29",
+    "Harbour Cafe",
+    "Expenses:Rent",
+    "830.52"
+   ],
+   [
+    "T1040",
+    "2026-08-24",
+    "Paper & Co",
+    "Expenses:Food",
+    "67.54"
+   ],
+   [
+    "T1041",
+    "2026-06-24",
+    "Old Mill",
+    "Expenses:Office",
+    "668.79"
+   ],
+   [
+    "T1042",
+    "2026-06-08",
+    "Anna's Print",
+    "Expenses:Rent",
+    "735.46"
+   ],
+   [
+    "T1043",
+    "2026-01-10",
+    "Anna's Print",
+    "Expenses:Food",
+    "635.07"
+   ],
+   [
+    "T1044",
+    "2026-07-15",
+    "Old Mill",
+    "Expenses:Rent",
+    "301.11"
+   ],
+   [
+    "T1046",
+    "2026-02-09",
+    "Corner Shop",
+    "Expenses:Food",
+    "80.12"
+   ],
+   [
+    "T1047",
+    "2026-02-14",
+    "North Bank",
+    "Expenses:Rent",
+    "612.61"
+   ]
+  ]
+ },
+ {
+  "track": "computer",
+  "env": "ledger_import",
+  "old": [
+   [
+    "T1000",
+    "2026-10-03",
+    "City Rail",
+    "Expenses:Rent",
+    "338.37"
+   ],
+   [
+    "T1001",
+    "2026-03-02",
+    "City Rail",
+    "Expenses:Office",
+    "711.20"
+   ],
+   [
+    "T1002",
+    "2026-04-13",
+    "City Rail",
+    "Expenses:Office",
+    "678.37"
+   ],
+   [
+    "T1003",
+    "2026-04-25",
+    "City Rail",
+    "Expenses:Food",
+    "522.56"
+   ],
+   [
+    "T1004",
+    "2026-04-09",
+    "Green Grocer",
+    "Income:Sales",
+    "162.38"
+   ],
+   [
+    "T1005",
+    "2026-04-24",
+    "North Bank",
+    "Expenses:Rent",
+    "597.59"
+   ],
+   [
+    "T1006",
+    "2026-08-26",
+    "Corner Shop",
+    "Expenses:Rent",
+    "366.82"
+   ],
+   [
+    "T1007",
+    "2026-05-26",
+    "Green Grocer",
+    "Expenses:Food",
+    "449.56"
+   ],
+   [
+    "T1009",
+    "2026-01-12",
+    "Dr. Lee",
+    "Expenses:Rent",
+    "438.31"
+   ],
+   [
+    "T1010",
+    "2026-09-28",
+    "City Rail",
+    "Expenses:Travel",
+    "529.09"
+   ],
+   [
+    "T1011",
+    "2026-07-06",
+    "Harbour Cafe",
+    "Expenses:Rent",
+    "674.27"
+   ],
+   [
+    "T1012",
+    "2026-09-29",
+    "Harbour Cafe",
+    "Expenses:Travel",
+    "355.19"
+   ],
+   [
+    "T1013",
+    "2026-06-11",
+    "Green Grocer",
+    "Expenses:Travel",
+    "304.97"
+   ],
+   [
+    "T1014",
+    "2026-02-09",
+    "Blue Taxi",
+    "Income:Sales",
+    "747.35"
+   ],
+   [
+    "T1015",
+    "2026-08-19",
+    "Old Mill",
+    "Expenses:Office",
+    "641.11"
+   ],
+   [
+    "T1016",
+    "2026-04-19",
+    "Anna's Print",
+    "Income:Sales",
+    "231.48"
+   ],
+   [
+    "T1017",
+    "2026-04-26",
+    "Green Grocer",
+    "Expenses:Food",
+    "287.72"
+   ],
+   [
+    "T1018",
+    "2026-03-05",
+    "North Bank",
+    "Expenses:Rent",
+    "485.73"
+   ],
+   [
+    "T1019",
+    "2026-04-14",
+    "Dr. Lee",
+    "Expenses:Travel",
+    "8.30"
+   ],
+   [
+    "T1020",
+    "2026-09-17",
+    "Paper & Co",
+    "Income:Sales",
+    "688.84"
+   ],
+   [
+    "T1021",
+    "2026-09-18",
+    "Old Mill",
+    "Expenses:Travel",
+    "546.44"
+   ],
+   [
+    "T1022",
+    "2026-02-22",
+    "Paper & Co",
+    "Expenses:Food",
+    "653.66"
+   ],
+   [
+    "T1023",
+    "2026-05-21",
+    "Green Grocer",
+    "Expenses:Rent",
+    "748.45"
+   ],
+   [
+    "T1024",
+    "2026-04-16",
+    "Blue Taxi",
+    "Expenses:Office",
+    "424.15"
+   ],
+   [
+    "T1025",
+    "2026-06-03",
+    "Harbour Cafe",
+    "Expenses:Rent",
+    "845.28"
+   ],
+   [
+    "T1026",
+    "2026-05-23",
+    "Harbour Cafe",
+    "Income:Sales",
+    "245.73"
+   ],
+   [
+    "T1027",
+    "2026-02-22",
+    "Dr. Lee",
+    "Expenses:Food",
+    "358.25"
+   ],
+   [
+    "T1028",
+    "2026-06-05",
+    "Harbour Cafe",
+    "Expenses:Travel",
+    "380.59"
+   ],
+   [
+    "T1029",
+    "2026-06-16",
+    "Corner Shop",
+    "Expenses:Rent",
+    "133.40"
+   ],
+   [
+    "T1030",
+    "2026-08-20",
+    "Paper & Co",
+    "Expenses:Rent",
+    "12.22"
+   ],
+   [
+    "T1031",
+    "2026-09-15",
+    "Old Mill",
+    "Expenses:Food",
+    "330.39"
+   ],
+   [
+    "T1032",
+    "2026-04-13",
+    "Blue Taxi",
+    "Expenses:Rent",
+    "411.93"
+   ],
+   [
+    "T1033",
+    "2026-09-28",
+    "Corner Shop",
+    "Expenses:Office",
+    "75.40"
+   ],
+   [
+    "T1034",
+    "2026-06-20",
+    "Anna's Print",
+    "Expenses:Rent",
+    "38.18"
+   ],
+   [
+    "T1035",
+    "2026-05-18",
+    "Dr. Lee",
+    "Expenses:Office",
+    "221.48"
+   ],
+   [
+    "T1036",
+    "2026-08-31",
+    "Corner Shop",
+    "Expenses:Rent",
+    "100.58"
+   ],
+   [
+    "T1037",
+    "2026-03-13",
+    "Paper & Co",
+    "Expenses:Travel",
+    "476.54"
+   ],
+   [
+    "T1038",
+    "2026-08-01",
+    "Corner Shop",
+    "Expenses:Travel",
+    "13.20"
+   ],
+   [
+    "T1039",
+    "2026-01-19",
+    "Blue Taxi",
+    "Expenses:Travel",
+    "749.27"
+   ],
+   [
+    "T1040",
+    "2026-04-09",
+    "Dr. Lee",
+    "Expenses:Rent",
+    "53.38"
+   ],
+   [
+    "T1041",
+    "2026-03-10",
+    "City Rail",
+    "Expenses:Food",
+    "203.83"
+   ],
+   [
+    "T1042",
+    "2026-02-04",
+    "Anna's Print",
+    "Expenses:Travel",
+    "402.32"
+   ],
+   [
+    "T1043",
+    "2026-07-25",
+    "Dr. Lee",
+    "Expenses:Food",
+    "625.61"
+   ],
+   [
+    "T1044",
+    "2026-03-30",
+    "Harbour Cafe",
+    "Expenses:Food",
+    "82.96"
+   ],
+   [
+    "T1045",
+    "2026-07-10",
+    "Harbour Cafe",
+    "Expenses:Travel",
+    "137.23"
+   ],
+   [
+    "T1046",
+    "2026-03-24",
+    "Blue Taxi",
+    "Income:Sales",
+    "172.71"
+   ],
+   [
+    "T1047",
+    "2026-10-10",
+    "Paper & Co",
+    "Expenses:Rent",
+    "87.39"
+   ],
+   [
+    "T1048",
+    "2026-08-19",
+    "Green Grocer",
+    "Expenses:Rent",
+    "368.79"
+   ]
+  ],
+  "new": [
+   [
+    "T1000",
+    "2026-10-03",
+    "City Rail",
+    "Expenses:Rent",
+    "414.14"
+   ],
+   [
+    "T1001",
+    "2026-03-02",
+    "City Rail",
+    "Expenses:Rent",
+    "711.20"
+   ],
+   [
+    "1002",
+    "2026-04-13",
+    "City Rail",
+    "Expenses:Office",
+    "678.37"
+   ],
+   [
+    "T1003",
+    "2026-04-25",
+    "City Rail",
+    "Expenses:Food",
+    "499.80"
+   ],
+   [
+    "T1004",
+    "2026-05-08",
+    "Green Grocer",
+    "Income:Sales",
+    "162.38"
+   ],
+   [
+    "T1005",
+    "2026-04-24",
+    "Green Grocer",
+    "Expenses:Rent",
+    "597.59"
+   ],
+   [
+    "T1006",
+    "2026-08-26",
+    "Blue Taxi",
+    "Expenses:Rent",
+    "366.82"
+   ],
+   [
+    "T1007",
+    "2026-03-19",
+    "Green Grocer",
+    "Expenses:Food",
+    "449.56"
+   ],
+   [
+    "T1009",
+    "2026-03-04",
+    "Dr. Lee",
+    "Expenses:Rent",
+    "438.31"
+   ],
+   [
+    "T1010",
+    "2026-09-28",
+    "City Rail",
+    "Expenses:Travel",
+    "509.79"
+   ],
+   [
+    "T1011",
+    "2026-07-06",
+    "Harbour Cafe",
+    "Expenses:Food",
+    "674.27"
+   ],
+   [
+    "T1012",
+    "2026-09-29",
+    "Harbour Cafe",
+    "Expenses:Travel",
+    "462.07"
+   ],
+   [
+    "T1013",
+    "2026-06-11",
+    "Blue Taxi",
+    "Expenses:Travel",
+    "304.97"
+   ],
+   [
+    "T1014",
+    "2026-02-09",
+    "Blue Taxi",
+    "Expenses:Food",
+    "747.35"
+   ],
+   [
+    "T1015",
+    "2026-03-05",
+    "Old Mill",
+    "Expenses:Office",
+    "641.11"
+   ],
+   [
+    "T1016",
+    "2026-08-02",
+    "Anna's Print",
+    "Income:Sales",
+    "231.48"
+   ],
+   [
+    "T10177",
+    "2026-04-26",
+    "Green Grocer",
+    "Expenses:Food",
+    "287.72"
+   ],
+   [
+    "T1018",
+    "2026-03-05",
+    "North Bank",
+    "Expenses:Rent",
+    "314.91"
+   ],
+   [
+    "T1019",
+    "2026-04-14",
+    "Dr. Lee",
+    "Expenses:Rent",
+    "8.30"
+   ],
+   [
+    "T1020",
+    "2026-04-09",
+    "Paper & Co",
+    "Income:Sales",
+    "688.84"
+   ],
+   [
+    "T1021",
+    "2026-10-05",
+    "Old Mill",
+    "Expenses:Travel",
+    "546.44"
+   ],
+   [
+    "T1022",
+    "2026-02-22",
+    "Paper & Co",
+    "Expenses:Travel",
+    "653.66"
+   ],
+   [
+    "T1023",
+    "2026-06-09",
+    "Green Grocer",
+    "Expenses:Rent",
+    "748.45"
+   ],
+   [
+    "T1024",
+    "2026-04-16",
+    "Blue Taxi",
+    "Expenses:Office",
+    "809.75"
+   ],
+   [
+    "T1025",
+    "2026-08-28",
+    "Harbour Cafe",
+    "Expenses:Rent",
+    "845.28"
+   ],
+   [
+    "T1026",
+    "2026-05-23",
+    "Green Grocer",
+    "Income:Sales",
+    "245.73"
+   ],
+   [
+    "T1027",
+    "2026-06-21",
+    "Dr. Lee",
+    "Expenses:Food",
+    "358.25"
+   ],
+   [
+    "T1028",
+    "2026-06-05",
+    "Harbour Cafe",
+    "Expenses:Travel",
+    "862.98"
+   ],
+   [
+    "T1029",
+    "2026-06-16",
+    "Corner Shop",
+    "Expenses:Rent",
+    "137.46"
+   ],
+   [
+    "T1030",
+    "2026-08-20",
+    "Paper & Co",
+    "Expenses:Retn",
+    "12.22"
+   ],
+   [
+    "T1031",
+    "2026-09-15",
+    "Old Mill",
+    "Expenses:Food",
+    "64.77"
+   ],
+   [
+    "T1032",
+    "2026-04-13",
+    "Blue Taxi",
+    "Expenses:Rent",
+    "716.72"
+   ],
+   [
+    "T1033",
+    "2026-01-25",
+    "Corner Shop",
+    "Expenses:Office",
+    "75.40"
+   ],
+   [
+    "T1034",
+    "2026-10-20",
+    "Anna's Print",
+    "Expenses:Rent",
+    "38.18"
+   ],
+   [
+    "T1035",
+    "2026-05-18",
+    "Dr. Lee",
+    "Income:Sales",
+    "221.48"
+   ],
+   [
+    "T1036",
+    "2026-09-08",
+    "Corner Shop",
+    "Expenses:Rent",
+    "100.58"
+   ],
+   [
+    "T1037",
+    "2026-03-13",
+    "Paper & Co",
+    "Expenses:Rent",
+    "476.54"
+   ],
+   [
+    "T10w8",
+    "2026-08-01",
+    "Corner Shop",
+    "Expenses:Travel",
+    "13.20"
+   ],
+   [
+    "T1039",
+    "2026-01-19",
+    "Blue Taxi",
+    "Expenses:Travel",
+    "27.19"
+   ],
+   [
+    "T104u",
+    "2026-04-09",
+    "Dr. Lee",
+    "Expenses:Rent",
+    "53.38"
+   ],
+   [
+    "T141",
+    "2026-03-10",
+    "City Rail",
+    "Expenses:Food",
+    "203.83"
+   ],
+   [
+    "T1042",
+    "2026-02-04",
+    "Harbour Cafe",
+    "Expenses:Travel",
+    "402.32"
+   ],
+   [
+    "T1043",
+    "2026-07-25",
+    "Green Grocer",
+    "Expenses:Food",
+    "625.61"
+   ],
+   [
+    "T1044",
+    "20026-03-30",
+    "Harbour Cafe",
+    "Expenses:Food",
+    "82.96"
+   ],
+   [
+    "T1045",
+    "2026-07-10",
+    "Harbour Cafe",
+    "Expenses:Office",
+    "137.23"
+   ],
+   [
+    "T1046",
+    "2026-03-24",
+    "Blue Taxi",
+    "Income:Sales",
+    "627.22"
+   ],
+   [
+    "T1047",
+    "2026-05-26",
+    "Paper & Co",
+    "Expenses:Rent",
+    "87.39"
+   ],
+   [
+    "T1048",
+    "2026-08-04",
+    "Green Grocer",
+    "Expenses:Rent",
+    "368.79"
+   ]
+  ]
+ }
+]

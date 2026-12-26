@@ -1,0 +1,58 @@
+[
+ {
+  "track": "software",
+  "env": "boltons",
+  "folder": "boltons",
+  "old": [
+   "26.1.0",
+   "https://files.pythonhosted.org/packages/47/99/12bace94ae2ba961bdc46d49277ff15d38dba074bc3987b0c0b4355a37a7/boltons-26.1.0.tar.gz"
+  ],
+  "new": [
+   "26.2.0",
+   "https://files.pythonhosted.org/packages/71/56/14c4a4931910a81ddeccfbe227925ea738e3c445d3e2af960f0bcbba1616/boltons-26.2.0.tar.gz"
+  ],
+  "test": "tests/test_funcutils_fb_py3.py::test_FunctionBuilder_KWONLY_MARKER[*args, **kwargs-False]"
+ },
+ {
+  "track": "software",
+  "env": "boltons",
+  "folder": "boltons",
+  "old": [
+   "26.1.0",
+   "https://files.pythonhosted.org/packages/47/99/12bace94ae2ba961bdc46d49277ff15d38dba074bc3987b0c0b4355a37a7/boltons-26.1.0.tar.gz"
+  ],
+  "new": [
+   "26.2.0",
+   "https://files.pythonhosted.org/packages/71/56/14c4a4931910a81ddeccfbe227925ea738e3c445d3e2af960f0bcbba1616/boltons-26.2.0.tar.gz"
+  ],
+  "test": "tests/test_funcutils_fb_py3.py::test_wraps_inner_kwarg_only"
+ },
+ {
+  "track": "software",
+  "env": "boltons",
+  "folder": "boltons",
+  "old": [
+   "26.1.0",
+   "https://files.pythonhosted.org/packages/47/99/12bace94ae2ba961bdc46d49277ff15d38dba074bc3987b0c0b4355a37a7/boltons-26.1.0.tar.gz"
+  ],
+  "new": [
+   "26.2.0",
+   "https://files.pythonhosted.org/packages/71/56/14c4a4931910a81ddeccfbe227925ea738e3c445d3e2af960f0bcbba1616/boltons-26.2.0.tar.gz"
+  ],
+  "test": "tests/test_tbutils_parsed_exc.py::test_parsed_exc_with_anchor"
+ },
+ {
+  "track": "software",
+  "env": "boltons",
+  "folder": "boltons",
+  "old": [
+   "26.1.0",
+   "https://files.pythonhosted.org/packages/47/99/12bace94ae2ba961bdc46d49277ff15d38dba074bc3987b0c0b4355a37a7/boltons-26.1.0.tar.gz"
+  ],
+  "new": [
+   "26.2.0",
+   "https://files.pythonhosted.org/packages/71/56/14c4a4931910a81ddeccfbe227925ea738e3c445d3e2af960f0bcbba1616/boltons-26.2.0.tar.gz"
+  ],
+  "test": "tests/test_funcutils_fb.py::test_get_invocation_sig_str[a-None-None-defaults2-a-(a)]"
+ }
+]

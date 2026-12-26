@@ -1021,3 +1021,19 @@ them. Details and limits: `docs/reports/world-learning-20261222/`.
 - Fourth set of 120 request pairs, unseen, each setting run once: the reader alone kept or asked in 120 and handled 32 in full, not passed. With the model 120 and 73, passed.
   Round 3, before the reader fix: 119 and 70, one pair broken by the rule reader, not passed. Claude wrote all sets; all four are now used.
 - No paid runs by hand. Report and limits: `docs/reports/request-rephraser-20261224`.
+
+### 2026-12-24 — Transferring skills between the three tracks (ten-phase plan, phase 7, Claude)
+
+- Added `cause_finding.py`, `tests/test_cause_finding.py` and `evaluation/skill_transfer`. Solaceo learns in one track how to find which of many changes broke something, saves that as a skill in the skill library with
+  its conditions, and the planner uses it in another track.
+- 123 kept-back tasks with real programs, two rounds, 16 trials each: transfer shown in four of six directions (into computer operation and research), not shown into software (5 of 43 without, 11 and 10 with).
+  No task lost, no false "done".
+- One kind of problem only, and the three skills are nearly the same idea. The 123 tasks are now used. No paid runs, no models. Report: `docs/reports/skill-transfer-20261224`.
+
+### 2026-12-25 — Solaceo proposes fixes to its own code (ten-phase plan, phase 9, Claude)
+
+- Added `fix_proposer.py`, `evaluation/self_fixes` and tests. From recorded failures it proposes missing words and changed conditions as diffs; it runs without rights, network or sight of the fresh cases.
+- Two rounds, neither passed. Round 1: 21 fixes, 1 accepted alone. Round 2: 38 fixes, 36 accepted alone; together on 2,446 unseen requests 13 repaired and 3 harmed (p = 0.02, but more than 1 in 10 harmed). Nothing was
+  adopted. Of 42 past bugs it repaired 1. All ALFRED requests are now used.
+- `improvement_package.py` now rehearses the rollback before an adoption and has a `rollback` command; `candidate_path_policy.py` protects more files. No gate was loosened.
+- No paid runs, no models. Report: `docs/reports/self-fixes-20261225`.

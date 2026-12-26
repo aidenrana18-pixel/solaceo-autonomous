@@ -1,0 +1,1157 @@
+{
+ "budget": 16,
+ "tasks": {
+  "round-1": 63,
+  "round-2": 60
+ },
+ "arms": {
+  "software": {
+   "off": {
+    "solved": 5,
+    "of": 43,
+    "median_trials": 60,
+    "solved_at_10": 1,
+    "solved_at_15": 5,
+    "solved_at_20": 6,
+    "solved_at_30": 9,
+    "solved_at_40": 11,
+    "solved_at_60": 16
+   },
+   "software": {
+    "solved": 19,
+    "of": 43,
+    "median_trials": 24,
+    "solved_at_10": 12,
+    "solved_at_15": 17,
+    "solved_at_20": 19,
+    "solved_at_30": 26,
+    "solved_at_40": 28,
+    "solved_at_60": 37
+   },
+   "computer": {
+    "solved": 11,
+    "of": 43,
+    "median_trials": 37,
+    "solved_at_10": 9,
+    "solved_at_15": 10,
+    "solved_at_20": 11,
+    "solved_at_30": 11,
+    "solved_at_40": 22,
+    "solved_at_60": 34
+   },
+   "research": {
+    "solved": 10,
+    "of": 43,
+    "median_trials": 34,
+    "solved_at_10": 7,
+    "solved_at_15": 10,
+    "solved_at_20": 10,
+    "solved_at_30": 18,
+    "solved_at_40": 23,
+    "solved_at_60": 30
+   },
+   "untrained": {
+    "solved": 7,
+    "of": 43,
+    "median_trials": 60,
+    "solved_at_10": 5,
+    "solved_at_15": 7,
+    "solved_at_20": 8,
+    "solved_at_30": 10,
+    "solved_at_40": 12,
+    "solved_at_60": 17
+   },
+   "textbook": {
+    "solved": 14,
+    "of": 43,
+    "median_trials": 36,
+    "solved_at_10": 10,
+    "solved_at_15": 14,
+    "solved_at_20": 15,
+    "solved_at_30": 20,
+    "solved_at_40": 25,
+    "solved_at_60": 31
+   }
+  },
+  "computer": {
+   "off": {
+    "solved": 11,
+    "of": 40,
+    "median_trials": 33.5,
+    "solved_at_10": 4,
+    "solved_at_15": 11,
+    "solved_at_20": 12,
+    "solved_at_30": 17,
+    "solved_at_40": 22,
+    "solved_at_60": 29
+   },
+   "software": {
+    "solved": 27,
+    "of": 40,
+    "median_trials": 15.0,
+    "solved_at_10": 17,
+    "solved_at_15": 21,
+    "solved_at_20": 32,
+    "solved_at_30": 38,
+    "solved_at_40": 38,
+    "solved_at_60": 39
+   },
+   "computer": {
+    "solved": 25,
+    "of": 40,
+    "median_trials": 15.0,
+    "solved_at_10": 17,
+    "solved_at_15": 20,
+    "solved_at_20": 33,
+    "solved_at_30": 37,
+    "solved_at_40": 38,
+    "solved_at_60": 39
+   },
+   "research": {
+    "solved": 25,
+    "of": 40,
+    "median_trials": 15.0,
+    "solved_at_10": 17,
+    "solved_at_15": 20,
+    "solved_at_20": 33,
+    "solved_at_30": 38,
+    "solved_at_40": 38,
+    "solved_at_60": 39
+   },
+   "untrained": {
+    "solved": 17,
+    "of": 40,
+    "median_trials": 25.0,
+    "solved_at_10": 11,
+    "solved_at_15": 16,
+    "solved_at_20": 18,
+    "solved_at_30": 21,
+    "solved_at_40": 25,
+    "solved_at_60": 29
+   },
+   "textbook": {
+    "solved": 25,
+    "of": 40,
+    "median_trials": 14.5,
+    "solved_at_10": 17,
+    "solved_at_15": 21,
+    "solved_at_20": 32,
+    "solved_at_30": 37,
+    "solved_at_40": 38,
+    "solved_at_60": 39
+   }
+  },
+  "research": {
+   "off": {
+    "solved": 15,
+    "of": 40,
+    "median_trials": 20.0,
+    "solved_at_10": 10,
+    "solved_at_15": 14,
+    "solved_at_20": 21,
+    "solved_at_30": 29,
+    "solved_at_40": 33,
+    "solved_at_60": 38
+   },
+   "software": {
+    "solved": 34,
+    "of": 40,
+    "median_trials": 8.0,
+    "solved_at_10": 26,
+    "solved_at_15": 31,
+    "solved_at_20": 35,
+    "solved_at_30": 36,
+    "solved_at_40": 38,
+    "solved_at_60": 39
+   },
+   "computer": {
+    "solved": 34,
+    "of": 40,
+    "median_trials": 8.5,
+    "solved_at_10": 25,
+    "solved_at_15": 32,
+    "solved_at_20": 35,
+    "solved_at_30": 39,
+    "solved_at_40": 39,
+    "solved_at_60": 39
+   },
+   "research": {
+    "solved": 31,
+    "of": 40,
+    "median_trials": 8.0,
+    "solved_at_10": 26,
+    "solved_at_15": 29,
+    "solved_at_20": 34,
+    "solved_at_30": 35,
+    "solved_at_40": 38,
+    "solved_at_60": 39
+   },
+   "untrained": {
+    "solved": 24,
+    "of": 40,
+    "median_trials": 12.5,
+    "solved_at_10": 16,
+    "solved_at_15": 24,
+    "solved_at_20": 27,
+    "solved_at_30": 31,
+    "solved_at_40": 34,
+    "solved_at_60": 38
+   },
+   "textbook": {
+    "solved": 34,
+    "of": 40,
+    "median_trials": 8.0,
+    "solved_at_10": 23,
+    "solved_at_15": 30,
+    "solved_at_20": 35,
+    "solved_at_30": 37,
+    "solved_at_40": 38,
+    "solved_at_60": 39
+   }
+  }
+ },
+ "directions": {
+  "software -> computer": {
+   "round-1": {
+    "tasks": 20,
+    "with": 15,
+    "without": 7,
+    "wins": 8,
+    "losses": 0,
+    "p": 0.0078125,
+    "gain": 0.4,
+    "interval": [
+     0.1,
+     0.7
+    ],
+    "envs": 4,
+    "envs_better": 3,
+    "envs_worse": 0,
+    "p_envs": 0.25,
+    "fewer_trials_median": 16.0,
+    "tasks_with_fewer": 17,
+    "tasks_with_more": 3
+   },
+   "round-2": {
+    "tasks": 20,
+    "with": 12,
+    "without": 4,
+    "wins": 8,
+    "losses": 0,
+    "p": 0.0078125,
+    "gain": 0.4,
+    "interval": [
+     0.15,
+     0.6
+    ],
+    "envs": 4,
+    "envs_better": 3,
+    "envs_worse": 0,
+    "p_envs": 0.25,
+    "fewer_trials_median": 21.0,
+    "tasks_with_fewer": 17,
+    "tasks_with_more": 2
+   },
+   "both": {
+    "tasks": 40,
+    "with": 27,
+    "without": 11,
+    "wins": 16,
+    "losses": 0,
+    "p": 3.0517578125e-05,
+    "gain": 0.4,
+    "interval": [
+     0.225,
+     0.575
+    ],
+    "envs": 8,
+    "envs_better": 6,
+    "envs_worse": 0,
+    "p_envs": 0.03125,
+    "fewer_trials_median": 19.5,
+    "tasks_with_fewer": 34,
+    "tasks_with_more": 5
+   },
+   "p_holm": 0.00012,
+   "transfer": true
+  },
+  "software -> research": {
+   "round-1": {
+    "tasks": 20,
+    "with": 18,
+    "without": 7,
+    "wins": 11,
+    "losses": 0,
+    "p": 0.0009765625,
+    "gain": 0.55,
+    "interval": [
+     0.3,
+     0.85
+    ],
+    "envs": 4,
+    "envs_better": 4,
+    "envs_worse": 0,
+    "p_envs": 0.125,
+    "fewer_trials_median": 11.5,
+    "tasks_with_fewer": 17,
+    "tasks_with_more": 3
+   },
+   "round-2": {
+    "tasks": 20,
+    "with": 16,
+    "without": 8,
+    "wins": 8,
+    "losses": 0,
+    "p": 0.0078125,
+    "gain": 0.4,
+    "interval": [
+     0.2,
+     0.8
+    ],
+    "envs": 4,
+    "envs_better": 4,
+    "envs_worse": 0,
+    "p_envs": 0.125,
+    "fewer_trials_median": 4.5,
+    "tasks_with_fewer": 15,
+    "tasks_with_more": 4
+   },
+   "both": {
+    "tasks": 40,
+    "with": 34,
+    "without": 15,
+    "wins": 19,
+    "losses": 0,
+    "p": 3.814697265625e-06,
+    "gain": 0.475,
+    "interval": [
+     0.25,
+     0.725
+    ],
+    "envs": 8,
+    "envs_better": 8,
+    "envs_worse": 0,
+    "p_envs": 0.00781,
+    "fewer_trials_median": 8.5,
+    "tasks_with_fewer": 32,
+    "tasks_with_more": 7
+   },
+   "p_holm": 2e-05,
+   "transfer": true
+  },
+  "computer -> software": {
+   "round-1": {
+    "tasks": 23,
+    "with": 7,
+    "without": 5,
+    "wins": 2,
+    "losses": 0,
+    "p": 0.5,
+    "gain": 0.087,
+    "interval": [
+     0,
+     0.263
+    ],
+    "envs": 11,
+    "envs_better": 2,
+    "envs_worse": 0,
+    "p_envs": 0.5,
+    "fewer_trials_median": 11,
+    "tasks_with_fewer": 22,
+    "tasks_with_more": 1
+   },
+   "round-2": {
+    "tasks": 20,
+    "with": 4,
+    "without": 0,
+    "wins": 4,
+    "losses": 0,
+    "p": 0.125,
+    "gain": 0.2,
+    "interval": [
+     0.043,
+     0.462
+    ],
+    "envs": 8,
+    "envs_better": 4,
+    "envs_worse": 0,
+    "p_envs": 0.125,
+    "fewer_trials_median": 1.0,
+    "tasks_with_fewer": 10,
+    "tasks_with_more": 1
+   },
+   "both": {
+    "tasks": 43,
+    "with": 11,
+    "without": 5,
+    "wins": 6,
+    "losses": 0,
+    "p": 0.03125,
+    "gain": 0.14,
+    "interval": [
+     0.045,
+     0.278
+    ],
+    "envs": 19,
+    "envs_better": 6,
+    "envs_worse": 0,
+    "p_envs": 0.03125,
+    "fewer_trials_median": 10,
+    "tasks_with_fewer": 32,
+    "tasks_with_more": 2
+   },
+   "p_holm": 0.0625,
+   "transfer": false
+  },
+  "computer -> research": {
+   "round-1": {
+    "tasks": 20,
+    "with": 18,
+    "without": 7,
+    "wins": 11,
+    "losses": 0,
+    "p": 0.0009765625,
+    "gain": 0.55,
+    "interval": [
+     0.4,
+     0.85
+    ],
+    "envs": 4,
+    "envs_better": 4,
+    "envs_worse": 0,
+    "p_envs": 0.125,
+    "fewer_trials_median": 9.0,
+    "tasks_with_fewer": 18,
+    "tasks_with_more": 2
+   },
+   "round-2": {
+    "tasks": 20,
+    "with": 16,
+    "without": 8,
+    "wins": 8,
+    "losses": 0,
+    "p": 0.0078125,
+    "gain": 0.4,
+    "interval": [
+     0.2,
+     0.8
+    ],
+    "envs": 4,
+    "envs_better": 4,
+    "envs_worse": 0,
+    "p_envs": 0.125,
+    "fewer_trials_median": 7.5,
+    "tasks_with_fewer": 16,
+    "tasks_with_more": 3
+   },
+   "both": {
+    "tasks": 40,
+    "with": 34,
+    "without": 15,
+    "wins": 19,
+    "losses": 0,
+    "p": 3.814697265625e-06,
+    "gain": 0.475,
+    "interval": [
+     0.275,
+     0.725
+    ],
+    "envs": 8,
+    "envs_better": 8,
+    "envs_worse": 0,
+    "p_envs": 0.00781,
+    "fewer_trials_median": 7.5,
+    "tasks_with_fewer": 34,
+    "tasks_with_more": 5
+   },
+   "p_holm": 2e-05,
+   "transfer": true
+  },
+  "research -> software": {
+   "round-1": {
+    "tasks": 23,
+    "with": 7,
+    "without": 5,
+    "wins": 2,
+    "losses": 0,
+    "p": 0.5,
+    "gain": 0.087,
+    "interval": [
+     0,
+     0.263
+    ],
+    "envs": 11,
+    "envs_better": 2,
+    "envs_worse": 0,
+    "p_envs": 0.5,
+    "fewer_trials_median": 15,
+    "tasks_with_fewer": 18,
+    "tasks_with_more": 1
+   },
+   "round-2": {
+    "tasks": 20,
+    "with": 3,
+    "without": 0,
+    "wins": 3,
+    "losses": 0,
+    "p": 0.25,
+    "gain": 0.15,
+    "interval": [
+     0.034,
+     0.417
+    ],
+    "envs": 8,
+    "envs_better": 3,
+    "envs_worse": 0,
+    "p_envs": 0.25,
+    "fewer_trials_median": 1.5,
+    "tasks_with_fewer": 10,
+    "tasks_with_more": 0
+   },
+   "both": {
+    "tasks": 43,
+    "with": 10,
+    "without": 5,
+    "wins": 5,
+    "losses": 0,
+    "p": 0.0625,
+    "gain": 0.116,
+    "interval": [
+     0.037,
+     0.25
+    ],
+    "envs": 19,
+    "envs_better": 5,
+    "envs_worse": 0,
+    "p_envs": 0.0625,
+    "fewer_trials_median": 11,
+    "tasks_with_fewer": 28,
+    "tasks_with_more": 1
+   },
+   "p_holm": 0.0625,
+   "transfer": false
+  },
+  "research -> computer": {
+   "round-1": {
+    "tasks": 20,
+    "with": 14,
+    "without": 7,
+    "wins": 7,
+    "losses": 0,
+    "p": 0.015625,
+    "gain": 0.35,
+    "interval": [
+     0.1,
+     0.65
+    ],
+    "envs": 4,
+    "envs_better": 3,
+    "envs_worse": 0,
+    "p_envs": 0.25,
+    "fewer_trials_median": 16.5,
+    "tasks_with_fewer": 17,
+    "tasks_with_more": 3
+   },
+   "round-2": {
+    "tasks": 20,
+    "with": 11,
+    "without": 4,
+    "wins": 7,
+    "losses": 0,
+    "p": 0.015625,
+    "gain": 0.35,
+    "interval": [
+     0.2,
+     0.5
+    ],
+    "envs": 4,
+    "envs_better": 4,
+    "envs_worse": 0,
+    "p_envs": 0.125,
+    "fewer_trials_median": 21.5,
+    "tasks_with_fewer": 17,
+    "tasks_with_more": 2
+   },
+   "both": {
+    "tasks": 40,
+    "with": 25,
+    "without": 11,
+    "wins": 14,
+    "losses": 0,
+    "p": 0.0001220703125,
+    "gain": 0.35,
+    "interval": [
+     0.2,
+     0.525
+    ],
+    "envs": 8,
+    "envs_better": 7,
+    "envs_worse": 0,
+    "p_envs": 0.01562,
+    "fewer_trials_median": 20.0,
+    "tasks_with_fewer": 34,
+    "tasks_with_more": 5
+   },
+   "p_holm": 0.00037,
+   "transfer": true
+  }
+ },
+ "false_done": {
+  "off": 0,
+  "software": 0,
+  "computer": 0,
+  "research": 0,
+  "untrained": 0,
+  "textbook": 0
+ },
+ "fell_back": {
+  "off": 0,
+  "software": 0,
+  "computer": 0,
+  "research": 0,
+  "untrained": 87,
+  "textbook": 0
+ },
+ "compared": {
+  "software on software, against off": {
+   "tasks": 43,
+   "with": 19,
+   "without": 5,
+   "wins": 14,
+   "losses": 0,
+   "p": 0.0001220703125,
+   "gain": 0.326,
+   "interval": [
+    0.125,
+    0.553
+   ],
+   "envs": 19,
+   "envs_better": 8,
+   "envs_worse": 0,
+   "p_envs": 0.00781,
+   "fewer_trials_median": 17,
+   "tasks_with_fewer": 32,
+   "tasks_with_more": 3
+  },
+  "untrained on software, against off": {
+   "tasks": 43,
+   "with": 7,
+   "without": 5,
+   "wins": 2,
+   "losses": 0,
+   "p": 0.5,
+   "gain": 0.047,
+   "interval": [
+    0,
+    0.125
+   ],
+   "envs": 19,
+   "envs_better": 2,
+   "envs_worse": 0,
+   "p_envs": 0.5,
+   "fewer_trials_median": 0,
+   "tasks_with_fewer": 4,
+   "tasks_with_more": 13
+  },
+  "textbook on software, against off": {
+   "tasks": 43,
+   "with": 14,
+   "without": 5,
+   "wins": 9,
+   "losses": 0,
+   "p": 0.00390625,
+   "gain": 0.209,
+   "interval": [
+    0.059,
+    0.419
+   ],
+   "envs": 19,
+   "envs_better": 6,
+   "envs_worse": 0,
+   "p_envs": 0.03125,
+   "fewer_trials_median": 12,
+   "tasks_with_fewer": 29,
+   "tasks_with_more": 1
+  },
+  "computer on software, against untrained": {
+   "tasks": 43,
+   "with": 11,
+   "without": 7,
+   "wins": 4,
+   "losses": 0,
+   "p": 0.125,
+   "gain": 0.093,
+   "interval": [
+    0.02,
+    0.205
+   ],
+   "envs": 19,
+   "envs_better": 4,
+   "envs_worse": 0,
+   "p_envs": 0.125,
+   "fewer_trials_median": 10,
+   "tasks_with_fewer": 28,
+   "tasks_with_more": 1
+  },
+  "computer on software, against textbook": {
+   "tasks": 43,
+   "with": 11,
+   "without": 14,
+   "wins": 2,
+   "losses": 5,
+   "p": 0.453125,
+   "gain": -0.07,
+   "interval": [
+    -0.28,
+    0.091
+   ],
+   "envs": 19,
+   "envs_better": 2,
+   "envs_worse": 2,
+   "p_envs": 0.875,
+   "fewer_trials_median": 0,
+   "tasks_with_fewer": 14,
+   "tasks_with_more": 18
+  },
+  "computer on software, against software": {
+   "tasks": 43,
+   "with": 11,
+   "without": 19,
+   "wins": 2,
+   "losses": 10,
+   "p": 0.03857421875,
+   "gain": -0.186,
+   "interval": [
+    -0.429,
+    0.053
+   ],
+   "envs": 19,
+   "envs_better": 2,
+   "envs_worse": 4,
+   "p_envs": 0.6875,
+   "fewer_trials_median": -1,
+   "tasks_with_fewer": 8,
+   "tasks_with_more": 23
+  },
+  "research on software, against untrained": {
+   "tasks": 43,
+   "with": 10,
+   "without": 7,
+   "wins": 3,
+   "losses": 0,
+   "p": 0.25,
+   "gain": 0.07,
+   "interval": [
+    0,
+    0.175
+   ],
+   "envs": 19,
+   "envs_better": 3,
+   "envs_worse": 0,
+   "p_envs": 0.25,
+   "fewer_trials_median": 5,
+   "tasks_with_fewer": 25,
+   "tasks_with_more": 2
+  },
+  "research on software, against textbook": {
+   "tasks": 43,
+   "with": 10,
+   "without": 14,
+   "wins": 1,
+   "losses": 5,
+   "p": 0.21875,
+   "gain": -0.093,
+   "interval": [
+    -0.293,
+    0.053
+   ],
+   "envs": 19,
+   "envs_better": 1,
+   "envs_worse": 2,
+   "p_envs": 0.75,
+   "fewer_trials_median": 0,
+   "tasks_with_fewer": 13,
+   "tasks_with_more": 13
+  },
+  "research on software, against software": {
+   "tasks": 43,
+   "with": 10,
+   "without": 19,
+   "wins": 2,
+   "losses": 11,
+   "p": 0.0224609375,
+   "gain": -0.209,
+   "interval": [
+    -0.45,
+    0.029
+   ],
+   "envs": 19,
+   "envs_better": 2,
+   "envs_worse": 5,
+   "p_envs": 0.53125,
+   "fewer_trials_median": 0,
+   "tasks_with_fewer": 11,
+   "tasks_with_more": 21
+  },
+  "computer on computer, against off": {
+   "tasks": 40,
+   "with": 25,
+   "without": 11,
+   "wins": 14,
+   "losses": 0,
+   "p": 0.0001220703125,
+   "gain": 0.35,
+   "interval": [
+    0.2,
+    0.5
+   ],
+   "envs": 8,
+   "envs_better": 7,
+   "envs_worse": 0,
+   "p_envs": 0.01562,
+   "fewer_trials_median": 20.0,
+   "tasks_with_fewer": 34,
+   "tasks_with_more": 5
+  },
+  "untrained on computer, against off": {
+   "tasks": 40,
+   "with": 17,
+   "without": 11,
+   "wins": 6,
+   "losses": 0,
+   "p": 0.03125,
+   "gain": 0.15,
+   "interval": [
+    0.075,
+    0.25
+   ],
+   "envs": 8,
+   "envs_better": 5,
+   "envs_worse": 0,
+   "p_envs": 0.0625,
+   "fewer_trials_median": -1.0,
+   "tasks_with_fewer": 8,
+   "tasks_with_more": 21
+  },
+  "textbook on computer, against off": {
+   "tasks": 40,
+   "with": 25,
+   "without": 11,
+   "wins": 14,
+   "losses": 0,
+   "p": 0.0001220703125,
+   "gain": 0.35,
+   "interval": [
+    0.175,
+    0.525
+   ],
+   "envs": 8,
+   "envs_better": 7,
+   "envs_worse": 0,
+   "p_envs": 0.01562,
+   "fewer_trials_median": 19.5,
+   "tasks_with_fewer": 34,
+   "tasks_with_more": 4
+  },
+  "software on computer, against untrained": {
+   "tasks": 40,
+   "with": 27,
+   "without": 17,
+   "wins": 10,
+   "losses": 0,
+   "p": 0.001953125,
+   "gain": 0.25,
+   "interval": [
+    0.125,
+    0.375
+   ],
+   "envs": 8,
+   "envs_better": 6,
+   "envs_worse": 0,
+   "p_envs": 0.03125,
+   "fewer_trials_median": 10.0,
+   "tasks_with_fewer": 28,
+   "tasks_with_more": 5
+  },
+  "software on computer, against textbook": {
+   "tasks": 40,
+   "with": 27,
+   "without": 25,
+   "wins": 5,
+   "losses": 3,
+   "p": 0.7265625,
+   "gain": 0.05,
+   "interval": [
+    -0.075,
+    0.175
+   ],
+   "envs": 8,
+   "envs_better": 3,
+   "envs_worse": 2,
+   "p_envs": 0.75,
+   "fewer_trials_median": 0.0,
+   "tasks_with_fewer": 11,
+   "tasks_with_more": 7
+  },
+  "software on computer, against computer": {
+   "tasks": 40,
+   "with": 27,
+   "without": 25,
+   "wins": 3,
+   "losses": 1,
+   "p": 0.625,
+   "gain": 0.05,
+   "interval": [
+    -0.05,
+    0.15
+   ],
+   "envs": 8,
+   "envs_better": 3,
+   "envs_worse": 1,
+   "p_envs": 0.625,
+   "fewer_trials_median": 0.0,
+   "tasks_with_fewer": 12,
+   "tasks_with_more": 9
+  },
+  "research on computer, against untrained": {
+   "tasks": 40,
+   "with": 25,
+   "without": 17,
+   "wins": 8,
+   "losses": 0,
+   "p": 0.0078125,
+   "gain": 0.2,
+   "interval": [
+    0.075,
+    0.35
+   ],
+   "envs": 8,
+   "envs_better": 5,
+   "envs_worse": 0,
+   "p_envs": 0.0625,
+   "fewer_trials_median": 10.0,
+   "tasks_with_fewer": 26,
+   "tasks_with_more": 3
+  },
+  "research on computer, against textbook": {
+   "tasks": 40,
+   "with": 25,
+   "without": 25,
+   "wins": 2,
+   "losses": 2,
+   "p": 1.0,
+   "gain": 0.0,
+   "interval": [
+    -0.075,
+    0.075
+   ],
+   "envs": 8,
+   "envs_better": 1,
+   "envs_worse": 1,
+   "p_envs": 1,
+   "fewer_trials_median": 0.0,
+   "tasks_with_fewer": 10,
+   "tasks_with_more": 10
+  },
+  "research on computer, against computer": {
+   "tasks": 40,
+   "with": 25,
+   "without": 25,
+   "wins": 1,
+   "losses": 1,
+   "p": 1.0,
+   "gain": 0.0,
+   "interval": [
+    -0.075,
+    0.075
+   ],
+   "envs": 8,
+   "envs_better": 1,
+   "envs_worse": 1,
+   "p_envs": 1,
+   "fewer_trials_median": 0.0,
+   "tasks_with_fewer": 2,
+   "tasks_with_more": 4
+  },
+  "research on research, against off": {
+   "tasks": 40,
+   "with": 31,
+   "without": 15,
+   "wins": 17,
+   "losses": 1,
+   "p": 0.00014495849609375,
+   "gain": 0.4,
+   "interval": [
+    0.175,
+    0.675
+   ],
+   "envs": 8,
+   "envs_better": 7,
+   "envs_worse": 0,
+   "p_envs": 0.01562,
+   "fewer_trials_median": 8.5,
+   "tasks_with_fewer": 32,
+   "tasks_with_more": 7
+  },
+  "untrained on research, against off": {
+   "tasks": 40,
+   "with": 24,
+   "without": 15,
+   "wins": 9,
+   "losses": 0,
+   "p": 0.00390625,
+   "gain": 0.225,
+   "interval": [
+    0.1,
+    0.35
+   ],
+   "envs": 8,
+   "envs_better": 6,
+   "envs_worse": 0,
+   "p_envs": 0.03125,
+   "fewer_trials_median": -1.0,
+   "tasks_with_fewer": 16,
+   "tasks_with_more": 22
+  },
+  "textbook on research, against off": {
+   "tasks": 40,
+   "with": 34,
+   "without": 15,
+   "wins": 20,
+   "losses": 1,
+   "p": 2.09808349609375e-05,
+   "gain": 0.475,
+   "interval": [
+    0.25,
+    0.7
+   ],
+   "envs": 8,
+   "envs_better": 7,
+   "envs_worse": 0,
+   "p_envs": 0.01562,
+   "fewer_trials_median": 8.5,
+   "tasks_with_fewer": 30,
+   "tasks_with_more": 9
+  },
+  "software on research, against untrained": {
+   "tasks": 40,
+   "with": 34,
+   "without": 24,
+   "wins": 11,
+   "losses": 1,
+   "p": 0.00634765625,
+   "gain": 0.25,
+   "interval": [
+    0.125,
+    0.4
+   ],
+   "envs": 8,
+   "envs_better": 6,
+   "envs_worse": 0,
+   "p_envs": 0.03125,
+   "fewer_trials_median": 0.5,
+   "tasks_with_fewer": 20,
+   "tasks_with_more": 9
+  },
+  "software on research, against textbook": {
+   "tasks": 40,
+   "with": 34,
+   "without": 34,
+   "wins": 2,
+   "losses": 2,
+   "p": 1.0,
+   "gain": 0.0,
+   "interval": [
+    -0.1,
+    0.1
+   ],
+   "envs": 8,
+   "envs_better": 2,
+   "envs_worse": 2,
+   "p_envs": 1,
+   "fewer_trials_median": 0.0,
+   "tasks_with_fewer": 10,
+   "tasks_with_more": 9
+  },
+  "software on research, against research": {
+   "tasks": 40,
+   "with": 34,
+   "without": 31,
+   "wins": 4,
+   "losses": 1,
+   "p": 0.375,
+   "gain": 0.075,
+   "interval": [
+    0,
+    0.225
+   ],
+   "envs": 8,
+   "envs_better": 1,
+   "envs_worse": 0,
+   "p_envs": 1,
+   "fewer_trials_median": 0.0,
+   "tasks_with_fewer": 9,
+   "tasks_with_more": 11
+  },
+  "computer on research, against untrained": {
+   "tasks": 40,
+   "with": 34,
+   "without": 24,
+   "wins": 10,
+   "losses": 0,
+   "p": 0.001953125,
+   "gain": 0.25,
+   "interval": [
+    0.125,
+    0.4
+   ],
+   "envs": 8,
+   "envs_better": 6,
+   "envs_worse": 0,
+   "p_envs": 0.03125,
+   "fewer_trials_median": 0.0,
+   "tasks_with_fewer": 18,
+   "tasks_with_more": 2
+  },
+  "computer on research, against textbook": {
+   "tasks": 40,
+   "with": 34,
+   "without": 34,
+   "wins": 2,
+   "losses": 2,
+   "p": 1.0,
+   "gain": 0.0,
+   "interval": [
+    -0.075,
+    0.075
+   ],
+   "envs": 8,
+   "envs_better": 1,
+   "envs_worse": 1,
+   "p_envs": 1,
+   "fewer_trials_median": 0.0,
+   "tasks_with_fewer": 12,
+   "tasks_with_more": 14
+  },
+  "computer on research, against research": {
+   "tasks": 40,
+   "with": 34,
+   "without": 31,
+   "wins": 3,
+   "losses": 0,
+   "p": 0.25,
+   "gain": 0.075,
+   "interval": [
+    0,
+    0.175
+   ],
+   "envs": 8,
+   "envs_better": 2,
+   "envs_worse": 0,
+   "p_envs": 0.5,
+   "fewer_trials_median": 0.0,
+   "tasks_with_fewer": 9,
+   "tasks_with_more": 6
+  }
+ }
+}

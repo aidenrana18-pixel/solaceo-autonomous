@@ -1,0 +1,30 @@
+[
+ {
+  "track": "software",
+  "env": "humanize",
+  "folder": "humanize",
+  "old": [
+   "4.16.0",
+   "https://files.pythonhosted.org/packages/0a/ea/13a1ef3c12d12662905801495283530251918b70d62d368f1d2e0272c70d/humanize-4.16.0.tar.gz"
+  ],
+  "new": [
+   "4.17.0",
+   "https://files.pythonhosted.org/packages/d0/a7/5391f6db94bf16289ca63ce2632eef2eba7b9991e701016ac66f04539d47/humanize-4.17.0.tar.gz"
+  ],
+  "test": "tests/test_i18n.py::test_intword_i18n[fr_FR-1100000000000000000000000000000000000-1100.0 quintilliards]"
+ },
+ {
+  "track": "software",
+  "env": "humanize",
+  "folder": "humanize",
+  "old": [
+   "4.16.0",
+   "https://files.pythonhosted.org/packages/0a/ea/13a1ef3c12d12662905801495283530251918b70d62d368f1d2e0272c70d/humanize-4.16.0.tar.gz"
+  ],
+  "new": [
+   "4.17.0",
+   "https://files.pythonhosted.org/packages/d0/a7/5391f6db94bf16289ca63ce2632eef2eba7b9991e701016ac66f04539d47/humanize-4.17.0.tar.gz"
+  ],
+  "test": "tests/test_i18n.py::test_intcomma"
+ }
+]
