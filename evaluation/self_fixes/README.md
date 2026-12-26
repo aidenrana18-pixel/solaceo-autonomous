@@ -88,7 +88,7 @@ In doubt the case counts. The other way round, a sentence that says more than it
 The proposer is the same. It only skips runs that cannot matter: a word more in a list is tried on the requests that have the word. The judge still runs everything. A fix that already fails on fresh 1 is not
 put through the unrelated checks. A process that needs more than 5 seconds for three requests is ended.
 
-**Result: passed**, 67 repaired and 5 harmed of 3,296 with seven fixes. Without the set-aside rule it would not have passed (67 and 17 of 5,934). Two of the seven were left out after a review. All of
+**Result: passed**, 67 repaired and 5 harmed of 3,296 with seven fixes. Without the set-aside rule it would not have passed (67 and 17 of 5,934). Two of the seven were left out after a review; the other five were adopted with Aiden's approval. All of
 ReALFRED is used now. See `docs/reports/self-fixes-20261225`.
 
 ## Run

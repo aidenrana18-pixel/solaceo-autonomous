@@ -8,7 +8,8 @@ once on requests by other people, **repaired 67 of 3,296 and harmed 5** (p < 0.0
 - **The pass hangs on one rule.** Requests whose record wants something the sentence never says were set aside. Without that rule it is 67 repaired and 17 harmed of 5,934, which is 1 in 5, and the limit is
   1 in 10. The rule was frozen before any of these requests was read, but it was written because of what round 2 had shown.
 - **The gain is small.** The reader is right in 34.9% of these requests instead of 32.8%. It mostly learned one missing word, "placing".
-- **Two of the seven fixes should not be adopted.** They can misread a sentence (see round 3). The change that is up for approval has the other **five**. Nothing is adopted until Aiden approves it.
+- **Two of the seven fixes should not be adopted.** They can misread a sentence (see round 3). The other **five** were adopted on 26 December 2026,
+  after Aiden had approved exactly that change by its fingerprint.
 
 ## What it does
 
@@ -48,7 +49,7 @@ do not notice, because their rooms do not tell a first drawer from a second.
 The requests come from ReALFRED: the same kinds of household task, but other rooms, things and crowd workers. This project had not used it. The rules are in `evaluation/self_fixes/README.md` and were frozen
 (commit 55dbdd5) before Solaceo saw the records and before any fresh request was read.
 
-| Fix | Alone, fresh 1: repaired / harmed | Up for approval |
+| Fix | Alone, fresh 1: repaired / harmed | Adopted |
 |---|---:|---|
 | "placing" is read as "put" | 45 / 0 | yes |
 | "from the counter top" may stand between two steps | 8 / 0 | yes |
@@ -115,13 +116,14 @@ So: it can add words that are missing. It cannot repair program logic.
 - **All ALFRED requests are used now, and so is ReALFRED.** Another round needs requests from somewhere else.
 
 **By the plan's words:** targeted fixes from recorded failures, isolation, fresh variants, unrelated regressions, an evaluator outside the agent's control and a tested rollback are there, and one change passed.
-Human review is under way: the five fixes wait for Aiden's approval. No track asked for access to live resources. Phase 8 is still incomplete: bugs and lab tasks were never measured with a real model.
+Claude read the cases that got worse and left two fixes out; Aiden approved the other five on a card that named their fingerprint and the counts. Taking them back: `git revert` of the adoption
+commit, or the `rollback` command where the approval record is. No track asked for access to live resources. Phase 8 is still incomplete: bugs and lab tasks were never measured with a real model.
 
 ## Tests and files
 
-The full test suite was run three times after round 3: on this branch, which contains no fix, with the five fixes and with the seven. Each time 3,435 passed, 0 failed, 1 skipped, 95.3% of the lines covered.
+The full test suite was run three times after round 3: without a fix, with the five fixes and with the seven. Each time 3,435 passed, 0 failed, 1 skipped, 95.3% of the lines covered.
 
 Rollback drill with the five fixes: passed (`round-3-drill.json`).
 
 `src/solaceo_autonomous/fix_proposer.py`, `evaluation/self_fixes` (rules and evaluator). Rounds 1 and 2: `results.json` (every fix), `not-adopted.diff` (the 36 fixes), `drill.json`. Round 3: `round-3.json` (every
-fix, without the requests, because their data page names no licence), `round-3-five.diff` (up for approval, SHA-256 `1a99de4fcc665cba4a66c3edf81e90e0a9afd8714487462785dd83126cc33b09`), `round-3-seven.diff` (as tested).
+fix, without the requests, because their data page names no licence), `round-3-five.diff` (adopted, SHA-256 `1a99de4fcc665cba4a66c3edf81e90e0a9afd8714487462785dd83126cc33b09`), `round-3-seven.diff` (as tested).
