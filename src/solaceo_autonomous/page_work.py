@@ -85,7 +85,7 @@ class _Page:
         self.items = self.call("look")
         return self.items
 
-    def act(self, need: str, seen: Callable[[], bool] = lambda: False, **args: Any) -> None:
+    def act(self, need: str, seen: Callable[[], bool] = lambda: False, /, **args: Any) -> None:
         """One change. If an earlier process died during it, it is made again only if the page does not show it."""
         try:
             self.call(need, **args)
