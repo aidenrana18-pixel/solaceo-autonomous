@@ -68,10 +68,17 @@ ends as a question: its answer was right, but the model had copied the examples 
 |---|---|---|
 | localtileserver-236 | no working change | **right change** (5 of 5 hidden tests), but Solaceo asked instead of saying "done", after 21 minutes |
 | fastmcp-129 | no working change | no working change; 4 changes tried in 15 minutes instead of 1 in 40 |
-| pystac-1512 | right change, not confirmed | first two tries no working change, third try **right change** (2 of 2 hidden tests, 0 of 173 others broken), again a question, after 35 minutes |
+| pystac-1512 | right change, not confirmed | live, third try: **right change** (2 of 2 hidden tests, 0 of 173 others broken), again a question, after 35 minutes. With one more fault fixed and the same recorded answers played back: **right and "done"** |
+| aiohttp-10389 | right in phase 5, but its tests did not finish, so a question | **right and "done"**, 3 minutes, by the rules, no model |
+| tablib-613 | right and "done" (phase 5) | the same, 14 seconds, no model |
+| geofileops-649 | not tried with this model | question; three live tries. The changes look right, but the model's test programs are wrong |
+| openmdao-3514, qutip-2694 | not tried with this model | question; the model finds no program that shows the bug |
 
-In both the second look failed: the model's second program demanded something the report does not say, or was no valid Python. Solaceo then asks. That check stays as strict as it is: it is
-what keeps a false "done" out. So these do not count as solved: 0 of 3. Each bug was tried several times and the code was changed in between with these very bugs in view: no success rate follows from it. Still 0 false "done" on bugs.
+In localtileserver the second look failed because the model's second program demanded something the report does not say. Solaceo then asks. In pystac that program was no valid Python only because a
+backslash at a line end gets lost in the model's answer (2 of its 39 programs); it is now put back. That check stays as strict as it is: it is
+what keeps a false "done" out. 
+**Count on the 8 practice bugs:** 3 right and "done" (aiohttp and tablib live and without the model, pystac only in the playback), 1 right but not claimed, 4 not repaired. Before this round it was 1 (tablib).
+Only the two without the model fit into phase 1's 15 minutes. **No success rate follows from this:** phase 5's rules were built on these 8 bugs, and this round changed code between tries with them in view. Still 0 false "done" on bugs.
 
 **Paid run:** ready (`evaluation/full_system/trial`), not started, $0 spent. Aiden allowed $1.50 on 26 December, but the key is no longer on GitHub.
 
