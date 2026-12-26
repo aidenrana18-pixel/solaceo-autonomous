@@ -39,16 +39,26 @@ each, in the real bench:
 | plain | 32 | 27 | 5 | 0 |
 | killed midway (3 runs ended before the kill) | 32 | 27 | 5 | 0 |
 | renamed tools | 32 | 27 | 5 | 0 |
-| corrected request | 32 | 5 | 27 | 0 |
+| corrected request, first version | 32 | 5 | 27 | 0 |
+| corrected request, now waiting a moment before asking | 32 | 27 | 5 | 0 |
 
 - **These numbers flatter.** The rules were written with these eight kinds of pages in view, and for three of them the page's own code was read. Of a new kind of page Solaceo
   understands only what is worded much like these. How much carries over is not measured: that needs pages nobody here has built on.
 - Of the 5 questions, 4 are one page that wants an angle halved exactly, which can't be seen in whole pixels. The fifth is a menu entry that does not react to a press.
-- A corrected request mostly fails because the wrong request does not fit the page, so Solaceo asks at once, before the correction arrives (26 of 32).
+- A corrected request mostly failed because the wrong request does not fit the page, so Solaceo asked at once, before the correction arrived (26 of 32). Now it looks for messages six
+  times, with growing pauses, before it asks. **This flatters too:** the bench sends a correction after 1 to 5 looks, not after a real person's minutes.
 - **Found on the way:** after an interruption the last press was made twice, and the second one started the page anew, with a false "done" (1 of 8 runs). Solaceo now looks first whether the
   page has already answered. The bench also showed the page's own score in its pictures. It is hidden now; no agent had taken a picture before.
 
-**Still open:** the model's speed and its 0 of 3 bugs. By the rules above these alone keep the pass mark out of reach.
+**Agreeing answers on spreadsheets, second round.** Two programs that agree count again in one case only: both also work out at least three cells that the person had typed as examples, without
+seeing them and without having them written into the program. And "only write formulas in J3:L6" now keeps Solaceo inside J3:L6. Played again, 183-8 no longer ends in a false "done". 147-48 still
+ends as a question: its answer was right, but the model had copied the examples into its programs, so they prove nothing. No practice task is won by this yet.
+
+BUGS
+
+**Paid run:** ready (`evaluation/full_system/trial`), not started, $0 spent. Aiden allowed $1.50 on 26 December, but the key is no longer on GitHub.
+
+**Still open:** the free model's speed and the bugs. By the rules above these alone keep the pass mark out of reach.
 
 ## What was built
 

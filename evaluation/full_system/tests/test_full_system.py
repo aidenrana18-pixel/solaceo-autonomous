@@ -182,3 +182,11 @@ def test_page_tools_are_found_under_other_names():
     box.call("select", ref=5, option="b")
     assert asked == [("page_items", {}), ("press_mouse", {"element": 3}), ("drag_mouse", {"start": [1, 2], "end": [3, 4]}), ("pick_option", {"element": 5, "choice": "b"})]
     assert box.found["press"][0] == "hit_key" and box.found["type"][0] == "enter_text" and box.found["screenshot"][0] == "picture"
+
+
+def test_an_answer_that_goes_in_circles_is_noticed_and_ordinary_text_is_not() -> None:
+    import models  # noqa: PLC0415
+
+    assert models.circles("first " + "value = row[column] or 0\n" * 5)
+    assert not models.circles("".join(f"value_{n} = row[{n}] or 0\n" for n in range(80)))
+    assert not models.circles("-" * 500)

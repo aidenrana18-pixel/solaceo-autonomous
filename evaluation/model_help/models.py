@@ -24,11 +24,29 @@ class Local:
         body = {"messages": [{"role": "user", "content": prompt}], "temperature": 0, "seed": 1, "max_tokens": max_tokens, "cache_prompt": True,
                 "chat_template_kwargs": {"enable_thinking": False},
                 "response_format": {"type": "json_schema", "json_schema": {"name": "answer", "strict": True, "schema": schema}}}
+        body |= {"stream": True, "stream_options": {"include_usage": True}}
         sent = urllib.request.Request(f"{self.url}/v1/chat/completions", json.dumps(body).encode(), {"Content-Type": "application/json"})
-        got = json.loads(urllib.request.urlopen(sent, timeout=seconds).read())
-        choice, usage = got["choices"][0], got["usage"]
+        end, text, usage, why = time.monotonic() + seconds, "", {"prompt_tokens": 0, "completion_tokens": 0}, ""
+        with urllib.request.urlopen(sent, timeout=seconds) as answer:
+            for count, line in enumerate(line for line in answer if line.startswith(b"data: {")):
+                got = json.loads(line[6:])
+                usage = got.get("usage") or {**usage, "completion_tokens": max(usage["completion_tokens"], count)}
+                for choice in got.get("choices", ()):
+                    text += choice["delta"].get("content") or ""
+                    why = why or ("the answer was too long" if choice.get("finish_reason") == "length" else "")
+                if circles(text):
+                    why = "the answer went in circles"
+                if why == "the answer went in circles" or time.monotonic() > end:
+                    why = why or "no time left"
+                    break  # closing the connection stops the model
         out = {"in": usage["prompt_tokens"], "out": usage["completion_tokens"], "usd": 0.0}
-        return {**out, "error": "the answer was too long"} if choice["finish_reason"] == "length" else {**out, "text": choice["message"]["content"]}
+        return {**out, "error": why, "unusable": why != "no time left", "said": text[-3000:]} if why else {**out, "text": text}
+
+
+def circles(text: str) -> bool:
+    """The end of the text has been written at least four times, one straight after the other, and is more than a line of dashes."""
+    tail = text[-2400:]
+    return any(len(set(tail[-n:])) > 8 and tail.endswith(tail[-n:] * (5 if n < 60 else 4)) for n in range(20, len(tail) // 4 + 1))
 
 
 class Claude:

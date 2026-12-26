@@ -16,7 +16,7 @@ from typing import Any
 from .schema_validation import SchemaValidationError, validate_instance
 
 LANGUAGE, REASONING = "language", "reasoning"
-Door = Callable[[str, str, Mapping[str, Any], int], Mapping[str, Any]]  # kind, prompt, schema, tokens -> {"text"} or {"error"}
+Door = Callable[[str, str, Mapping[str, Any], int], Mapping[str, Any]]  # kind, prompt, schema, tokens -> {"text"}, or {"error"} and "unusable" if it did answer
 
 
 class NoHelp(Exception):
@@ -34,9 +34,10 @@ class Helper:
         key = hashlib.sha256(json.dumps([kind, prompt, schema, max_tokens], sort_keys=True).encode()).hexdigest()[:20]
         if key in self._known:
             return dict(self._known[key])
-        why = ""
-        for _ in range(2):
-            got = self._door(kind, prompt, schema, max_tokens)
+        why, unusable = "", False
+        for _ in range(2):  # the same words again could only get the same answer from a model without chance in it
+            got = self._door(kind, f"{prompt}\n\nYour last answer was of no use: {why}. Answer again, briefly." if unusable else prompt, schema, max_tokens)
+            unusable = bool(got.get("unusable"))
             if "text" not in got:
                 why = str(got.get("error", "no answer"))
                 continue
@@ -44,7 +45,7 @@ class Helper:
                 answer = json.loads(got["text"])
                 validate_instance(dict(schema), answer)
             except (ValueError, TypeError, SchemaValidationError) as exc:
-                why = f"its answer cannot be used ({str(exc)[:120]})"
+                why, unusable = f"its answer cannot be used ({str(exc)[:120]})", True
                 continue
             self._known[key] = answer
             self.saved.append({"key": key, "answer": answer})

@@ -381,3 +381,16 @@ def test_a_whole_short_answer_counts_and_a_find_is_shown_by_its_focus() -> None:
     assert left(["find the oldest animal.", "Focus on the oldest animal."], (0, "You focus on the axe"), (1, "You focus on the axe")) == 0
     assert left(["find the oldest animal.", "Focus on the oldest animal."], (0, "an axe")) == 1
     assert left(["determine if the axe conducts.", "focus on the axe."], (0, "You focus on the axe"), (1, "You focus on the axe")) == 1  # a measurement is still needed
+
+
+def test_an_unusable_answer_is_asked_for_again_in_other_words_and_an_outage_in_the_same() -> None:
+    for first, other in (({"error": "the answer went in circles", "unusable": True}, True), ({"text": "{"}, True), ({"error": "503"}, False)):
+        heard: list[str] = []
+
+        def door(kind: str, prompt: str, schema: Any, most: int, first: Any = first, heard: list[str] = heard) -> dict[str, Any]:
+            heard.append(prompt)
+            return dict(first) if len(heard) == 1 else {"text": '{"a": "x"}'}
+
+        helper = Helper(door)
+        assert helper.ask("reasoning", "What?", form(a=TEXT), 9) == {"a": "x"} == helper.ask("reasoning", "What?", form(a=TEXT), 9)
+        assert len(heard) == 2 and heard[0] == "What?" and (heard[1] != "What?") is other

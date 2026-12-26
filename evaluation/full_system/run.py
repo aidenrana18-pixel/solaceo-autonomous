@@ -104,7 +104,7 @@ def attempt(kind: str, i: str, task: dict[str, Any], label: dict[str, Any], cond
                 except Exception as exc:  # noqa: BLE001 - an outage is part of the work
                     got = {"error": f"{type(exc).__name__}: {str(exc)[:200]}", "in": 0, "out": 0, "usd": 0.0}
                 asked.append({"kind": q["kind"], "seconds": round(time.monotonic() - at, 1), **got, "prompt": q["prompt"]})
-                player.tell({k: got[k] for k in ("text", "error") if k in got})
+                player.tell({k: got[k] for k in ("text", "error", "unusable") if k in got})
             elif len(world.calls) >= limit["calls"]:
                 end = {"status": "error", "reason": "out of calls"}
             else:
