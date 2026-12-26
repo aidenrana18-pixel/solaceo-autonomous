@@ -642,8 +642,8 @@ def try_edits(project: Path) -> dict[str, Any]:
         end = lab.example(bug["program"])
         if end["kind"]:
             where = "; ".join(f"{f} line {n}" for f, n in end["frames"][-3:])
-            unmoved = bool(_doubtful(end, old.names)) and (end["kind"], end["message"]) == (bug["error"]["kind"], bug["error"]["message"])
-            return {"ok": False, "unmoved": unmoved, "error": f"the program still fails: {end['kind']}: {end['message']} {where}"}
+            unmoved = bool(_doubtful(end, old.names)) and (not end["frames"] or (end["kind"], end["message"]) == (bug["error"]["kind"], bug["error"]["message"]))
+            return {"ok": False, "unmoved": f"{end['kind']}: {end['message']}" if unmoved else "", "error": f"the program still fails: {end['kind']}: {end['message']} {where}"}
         files = [e["file"] for e in edits]
         names = {n for f in files for n in re.findall(r"def (\w+)", diff)} | {Path(f).stem for f in files}
         near = _near(old.root, files, names)

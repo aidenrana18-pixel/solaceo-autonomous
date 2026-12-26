@@ -75,7 +75,7 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
         if got["ok"]:
             return got
         shown = json.loads(shell(f"cat {bug_fixing.BENCH}/reproduced.json")[1])
-        note, tried, unmoved = "", list[dict[str, Any]](), 0
+        note, tried, unmoved = "", list[dict[str, Any]](), list[str]()
         for _ in range(FIXES):
             said = helper.ask(REASONING, head() + f"This program shows the bug:\n{shown['program']}\nIt ends with {shown['error']['kind']}: {shown['error']['message']}\n\n"
                               "Fix the cause in the project, for every case the report describes and not only for this program. Give each edit as file, old text and "
@@ -88,10 +88,10 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
             got = bench("try_edits", edits=said["edits"], words=said["cause"])
             if got["ok"]:
                 return got
-            unmoved += got.get("unmoved", False)
-            if unmoved == 2:  # an error that the report does not know, and that no change moves: the program is what is wrong
-                other = helper.ask(LANGUAGE, head() + ask_program + f"\n\nAn earlier try:\n{shown['program'][:1500]}\nIt was no use: it ends with {shown['error']['kind']}: "
-                                   f"{shown['error']['message'][:300]}, which has nothing to do with the report. Leave out what causes that.", PROGRAM, 2000)
+            unmoved += [got["unmoved"]] if got.get("unmoved") else []
+            if len(unmoved) == 2 and unmoved[0] == unmoved[1]:  # an error that the report does not know, whatever is changed: the program is what is wrong
+                other = helper.ask(LANGUAGE, head() + ask_program + f"\n\nAn earlier try:\n{shown['program'][:1500]}\nIt was no use: whatever is changed in the project, it ends with "
+                                   f"{unmoved[0][:300]}, which has nothing to do with the report. Leave out what causes that.", PROGRAM, 2000)
                 if bench("try_program", program=other["program"])["ok"]:
                     shown = json.loads(shell(f"cat {bug_fixing.BENCH}/reproduced.json")[1])
                     note = ""
