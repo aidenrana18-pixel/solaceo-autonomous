@@ -18,6 +18,7 @@ ROUNDS = 3
 PLAN = form(steps=rows(form(do={"type": "string", "enum": ["fill", "choose", "tick", "untick", "press"]}, thing={"type": "integer"}, value=TEXT), 12),
             finished={"type": "boolean"}, not_offered=TEXT, unclear=TEXT)
 _NUMBERS = {w: str(n) for n, w in enumerate(["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"])}
+_PLACED = re.compile(r"\b(first|second|third|fourth|fifth|last|next|previous|top|bottom|above|below|under|\d+(st|nd|rd|th))\b", re.IGNORECASE)
 _SMALL = {"i", "i'd", "i'm", "i'll", "i've"}
 
 
@@ -67,7 +68,8 @@ def listing(items: list[Item], backwards: bool = False) -> str:
         now = f", options: {' | '.join(i['options'][:40])}, now {i['chosen']!r}" if kind == "choose" else f", {'ticked' if i['checked'] else 'not ticked'}" if kind == "tick" else \
             f", now {i['value']!r}" + (f", a slider from {i['range'][0]} to {i['range'][1]}" if i.get("range") else " (a date)" if i["type"] == "date" else "") if kind == "fill" else ""
         beside = f", beside: {_row(i, items)}" if names.count((kind, name)) > 1 or not name else ""
-        out.append(f"{i['ref']}. {kind}: {name or 'without a name'}{now}{beside}")
+        sort = {"a": " (link)", "img": " (image)", "svg": " (image)", "tr": " (row)", "li": " (entry)"}.get(i["tag"], "") if kind == "press" else ""
+        out.append(f"{i['ref']}. {kind}{sort}: {name or 'without a name'}{now}{beside}")
     return "\n".join(reversed(out) if backwards else out)
 
 
@@ -134,7 +136,7 @@ def _same(a: dict[str, Any], b: dict[str, Any]) -> bool:
     def core(plan: dict[str, Any]) -> tuple[Any, ...]:
         steps = [(s["do"], s["thing"], s["value"].strip().lower() if s["do"] in ("fill", "choose") else "") for s in plan["steps"]]
         presses = [s for s in steps if s[0] == "press"]
-        return sorted(s for s in steps if s[0] != "press"), presses, plan["finished"]
+        return sorted(s for s in steps if s[0] != "press"), presses
     return core(a) == core(b)
 
 
@@ -142,10 +144,9 @@ class _Helped(_Page):
     def make(self, step: dict[str, Any], item: Item, final: bool) -> None:
         ref, do, value = item["ref"], step["do"], step["value"].strip()
         if do == "press":
-            if final:
-                self.last(ref)
-            else:
-                self.act("click", ref=ref)
+            self.last(ref)  # every press may turn out to have been the last one
+            if not final:
+                self.checks.clear()  # new things may stand there now
         elif do in ("tick", "untick"):
             self.tick(ref, do == "tick")
         elif do == "choose":
@@ -192,13 +193,19 @@ class _Helped(_Page):
         raise Unclear(f"I can't get the slider to {target:g}. Is that a value it can have?")
 
 
+def _told(step: dict[str, Any], items: list[Item]) -> str:
+    item = next((i for i in items if i["ref"] == step["thing"]), None)
+    return "" if item is None else f"{step['do']} \"{_name(item, items)}\"" + (f": {step['value']}" if step["do"] in ("fill", "choose") else "")
+
+
 def _ask(helper: Helper, request: str, items: list[Item], done: list[str], backwards: bool, note: str) -> dict[str, Any]:
-    order = "from the bottom of the page to the top" if backwards else "from top to bottom"
-    so_far = "Already done, in this order: " + "; ".join(done) + "\n\n" if done else ""
-    return helper.ask(LANGUAGE, f"What stands on a web page, {order}. Things with a number can be operated:\n\n{listing(items, backwards)}\n\nA person asks: {request}\n\n{so_far}"
+    turned = backwards and not _PLACED.search(request)  # the first of something is hard to find from behind
+    order = "from the bottom of the page to the top" if turned else "from top to bottom"
+    so_far = "Already done, in this order: " + "; ".join(done) + ". If that completes the job, give no steps and finished true.\n\n" if done else ""
+    return helper.ask(LANGUAGE, f"What stands on a web page, {order}. Things with a number can be operated:\n\n{listing(items, turned)}\n\nA person asks: {request}\n\n{so_far}"
                       "Give the steps on this page that do exactly what the person asks, in order, and nothing they do not ask for. Each step names the number of the thing. fill: the value as the "
                       "person says it, for a date as YYYY-MM-DD. choose: one option, copied exactly. tick, untick and press: leave the value empty. Leave out what is already as asked. The last step "
-                      "is normally the press that completes the job. finished: true if the job is complete after these steps, false if new things have to appear on the page first. not_offered: "
+                      "is normally the press that completes the job. finished: true if the person has all they asked for once these steps are made, false only if things that do not stand here yet have to be operated after them. not_offered: "
                       "what the person wants that this page has no way to give or choose, or empty. unclear: empty, "
                       f"or what the person has to say before this can be done.{note}", PLAN, 700)
 
@@ -214,13 +221,18 @@ def carry_out(request: str, call: Call, helper: Helper) -> dict[str, Any]:
                 raise Unclear(plan["unclear"].strip()[:300])
             if plan["not_offered"].strip():
                 raise Unclear(f"I see no way on this page to do this part: {plan['not_offered'].strip()[:200]}. Shall I go on without it?")
-            if not (why := wrong_with(plan, request, items, used) or ("" if plan["steps"] else "it has no steps")):
+            if done and all(_told(s, items) in done for s in plan["steps"]):  # nothing new, so it is through; never the same press a second time
+                plan = {**plan, "steps": [], "finished": True}
+            if not (why := wrong_with(plan, request, items, used) or ("" if plan["steps"] or done else "it has no steps")):
                 break
             note = f"\n\nAn earlier answer was wrong: {why}."
         if why:
             raise Unclear(f"I am not sure how to do this on the page: {why}. Can you say it in other words?")
-        if not _same(plan, _ask(helper, request, items, done, True, "")):
-            raise Unclear("I can read your request in two ways on this page. Can you say it more exactly?")
+        if plan["steps"]:
+            again = _ask(helper, request, items, done, True, "")
+            if not _same(plan, again):
+                raise Unclear("I can read your request in two ways on this page. Can you say it more exactly?")
+            plan["finished"] = plan["finished"] and again["finished"]  # if in doubt, look once more afterwards
         for n, step in enumerate(plan["steps"]):
             was = next(i for i in items if i["ref"] == step["thing"])
             alike = [i for i in page.items if (i["tag"], i["type"], _name(i, page.items)) == (was["tag"], was["type"], _name(was, items))]
@@ -228,7 +240,7 @@ def carry_out(request: str, call: Call, helper: Helper) -> dict[str, Any]:
             if now is None:
                 raise Unclear(f"\"{_name(was, items)}\" is no longer where it was on the page. Could you look at it?")
             page.make(step, now, plan["finished"] and n == len(plan["steps"]) - 1)
-            what = f"{step['do']} \"{_name(was, items)}\"" + (f": {step['value']}" if step["do"] in ("fill", "choose") else "")
+            what = _told(step, items)
             used += f" {step['value']} {_name(was, items)} {_row(was, items)}"
             done.append(what)
             page.trace.append(f"did: {what}")

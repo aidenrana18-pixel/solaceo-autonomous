@@ -100,3 +100,12 @@ def test_what_the_rules_understand_needs_no_model() -> None:
 def test_what_has_to_turn_up_in_a_plan() -> None:
     assert helped_pages.named_in("Book 'The Ritz' in Paris from October 1st, for two adults. Then I pay") == ["The Ritz", "1", "Paris", "October", "two"]
     assert helped_pages._date("October 5th, 2023") == "2023-10-05" == helped_pages._date("2023-10-05")
+
+
+def test_the_same_press_is_never_made_twice() -> None:
+    shop = Shop()
+    again = plan(("press", 4, ""), finished=False)
+    shop.dead = False
+    shop.items[4]["name"] = "Add to cart"  # its name stays, only what it shows changes
+    assert run("Add the shirt to the cart, please", shop, again, again, again)["status"] == "done"
+    assert len(shop.pressed) == 1
