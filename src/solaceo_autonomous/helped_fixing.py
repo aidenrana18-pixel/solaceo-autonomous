@@ -75,19 +75,30 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
         if got["ok"]:
             return got
         shown = json.loads(shell(f"cat {bug_fixing.BENCH}/reproduced.json")[1])
-        note, tried = "", list[Any]()
+        note, tried, unmoved = "", list[dict[str, Any]](), 0
         for _ in range(FIXES):
             said = helper.ask(REASONING, head() + f"This program shows the bug:\n{shown['program']}\nIt ends with {shown['error']['kind']}: {shown['error']['message']}\n\n"
                               "Fix the cause in the project, for every case the report describes and not only for this program. Give each edit as file, old text and "
                               "new text. The old text is copied exactly from the code above, with its indentation: only the lines that change, at most ten, never a whole "
                               "function, but enough to stand there only once. Think in the cause, briefly. The new text is finished code without notes to yourself. "
                               "Change as little as possible, and no tests." + note, EDITS, 4000)
-            if said["edits"] in tried:
+            if said["edits"] in [t["edits"] for t in tried]:
                 break  # it has nothing new to say
-            tried.append(said["edits"])
+            tried.append(said)
             got = bench("try_edits", edits=said["edits"], words=said["cause"])
             if got["ok"]:
                 return got
+            unmoved += got.get("unmoved", False)
+            if unmoved == 2:  # an error that the report does not know, and that no change moves: the program is what is wrong
+                other = helper.ask(LANGUAGE, head() + ask_program + f"\n\nAn earlier try:\n{shown['program'][:1500]}\nIt was no use: it ends with {shown['error']['kind']}: "
+                                   f"{shown['error']['message'][:300]}, which has nothing to do with the report. Leave out what causes that.", PROGRAM, 2000)
+                if bench("try_program", program=other["program"])["ok"]:
+                    shown = json.loads(shell(f"cat {bug_fixing.BENCH}/reproduced.json")[1])
+                    note = ""
+                    for t in tried:
+                        got = bench("try_edits", edits=t["edits"], words=t["cause"])
+                        if got["ok"]:
+                            return got
             note += f"\n\nAn earlier try:\n{json.dumps(said['edits'])[:1500]}\nIt did not hold: {got['error'][:500]}"
         return _no(f"no proposed change holds. The last one: {got['error']}")
 

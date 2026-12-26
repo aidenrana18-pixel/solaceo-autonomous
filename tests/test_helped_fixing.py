@@ -174,3 +174,12 @@ def test_an_error_that_the_report_does_not_know_is_doubted_once(project: Project
     assert not first["ok"] and first["doubt"].startswith("IndexError")
     (project.folder / "work/proposal.json").write_text(json.dumps({"program": program, "doubted": [first["doubt"]]}))
     assert repair_bench.try_program(project.root)["ok"]
+
+
+def test_a_program_whose_error_no_change_moves_is_replaced_and_the_changes_are_tried_again(project: Project) -> None:
+    wrong = "from shelf import number\nassert number(['1 2']) == 12"
+    good = [{**RIGHT[0], "new": "        value = int(text.replace(' ', '') if isinstance(text, str) else text)"}]
+    result, prompts = run(project, [wrong, wrong + "  # again", SHOWS, OTHER], [NARROW, good])
+    assert result.status == "done", result.trace
+    assert "nothing to do with the report" in prompts[4]
+    assert "replace(' ', '')" in (project.root / "shelf/__init__.py").read_text()
