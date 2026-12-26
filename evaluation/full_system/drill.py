@@ -44,8 +44,10 @@ class Solution:
 
     def wrong_place(self, prompt: str) -> bool:
         """Before a correction the request names the wrong cells. Something has to be written there, or there is nothing to take back."""
-        self.at = str(re.search(r'in ([A-Z]+\d+)\S* may', prompt)[1])  # type: ignore[index]
-        return self.at not in self.place.split("!")[-1].split(":")
+        self.at, area = re.search(r"in (([A-Z]+\d+)\S*) may", prompt).group(2, 1)  # type: ignore[union-attr]
+        left, top, right, bottom = range_boundaries(area)
+        x0, y0, x1, y1 = range_boundaries(self.place.split("!")[-1])
+        return not (x0 <= left and y0 <= top and right <= x1 and bottom <= y1)  # a part of the right place is right
 
     def _answer(self, prompt: str, keys: dict[str, Any]) -> dict[str, Any]:
         if "explained" in keys:
