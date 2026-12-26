@@ -261,7 +261,8 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
                     else:
                         news.append("(answer with the number alone as your next action)")
                     break
-                names = ", ".join(map(str, call("objects")))
+                about = set(_plain(action).split()[1:])
+                names = ", ".join(sorted(map(str, call("objects")), key=lambda n: -len(about & set(_plain(n).split()))))  # what comes closest first, the list may be cut
                 key = lab.room, action.lower()
                 refused[key] = refused.get(key, 0) + 1
                 if refused[key] == 3:
