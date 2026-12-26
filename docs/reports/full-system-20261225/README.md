@@ -60,16 +60,18 @@ ends as a question: its answer was right, but the model had copied the examples 
 - A right change was refused over a blank line. The project's whole tests were too long for one go and now run in parts, also when one test file can't be loaded.
 - The model copied whole functions as "old text", thought aloud inside the code and went in circles until its time was up, and Solaceo then asked the same thing again. Now edits are short,
   thinking goes before the code, an answer that goes in circles is stopped, and the second question says what was wrong.
+- The model's own test program was wrong in ways that no change could satisfy: it ended with an error the report knows nothing of, or tested its own copy of a class. The first is now
+  replaced once two changes leave the same error, and the earlier changes are tried again; the second is refused at once.
 - When a program ended without an error, the model was not told that what it calls works already.
 
 | Practice bug | Before | Now |
 |---|---|---|
 | localtileserver-236 | no working change | **right change** (5 of 5 hidden tests), but Solaceo asked instead of saying "done", after 21 minutes |
-| fastmcp-129 | no working change | FASTMCP |
-| pystac-1512 | right change, not confirmed | PYSTAC |
+| fastmcp-129 | no working change | no working change; 4 changes tried in 15 minutes instead of 1 in 40 |
+| pystac-1512 | right change, not confirmed | first two tries no working change, third try **right change** (2 of 2 hidden tests, 0 of 173 others broken), again a question, after 35 minutes |
 
-In localtileserver the second look failed, because the model's second program demanded something the report does not say. Solaceo then asks. That check stays as strict as it is: it is
-what keeps a false "done" out. So this does not count as solved. One run each, tuned on these very bugs: no success rate follows from it. Still 0 false "done" on bugs.
+In both the second look failed: the model's second program demanded something the report does not say, or was no valid Python. Solaceo then asks. That check stays as strict as it is: it is
+what keeps a false "done" out. So these do not count as solved: 0 of 3. Each bug was tried several times and the code was changed in between with these very bugs in view: no success rate follows from it. Still 0 false "done" on bugs.
 
 **Paid run:** ready (`evaluation/full_system/trial`), not started, $0 spent. Aiden allowed $1.50 on 26 December, but the key is no longer on GitHub.
 
