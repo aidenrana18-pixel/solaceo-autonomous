@@ -95,7 +95,7 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
                 if bench("try_program", program=other["program"])["ok"]:
                     shown = json.loads(shell(f"cat {bug_fixing.BENCH}/reproduced.json")[1])
                     note = ""
-                    for t in tried:
+                    for t in reversed(tried):  # the later ones knew more
                         got = bench("try_edits", edits=t["edits"], words=t["cause"])
                         if got["ok"]:
                             return got
