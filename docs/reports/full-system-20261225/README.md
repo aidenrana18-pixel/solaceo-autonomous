@@ -82,6 +82,26 @@ Only the two without the model fit into phase 1's 15 minutes. **No success rate 
 
 **Paid run:** ready (`evaluation/full_system/trial`), not started, $0 spent. Aiden allowed $1.50 on 26 December, but the key is no longer on GitHub.
 
+**Web pages of new kinds (26 December, free).** The free model wrote 48 usable small pages with a request and its own solution for each; it had never seen Solaceo's rules. A hash decided
+beforehand which could be read while working (28) and which were set aside for one run (20). Right means: at the last press the page stands exactly as the writer's solution leaves it.
+
+| 20 pages set aside, run once | Right and "done" | Right, but asked | Asked | False "done" |
+|---|---:|---:|---:|---:|
+| rules only, as before | 0 | 0 | 20 | 0 |
+| rules, else the free model with rules checking it | 12 | 1 | 7 | 0 |
+
+By difficulty: 8 of 14 with three to six actions, 4 of 6 with one or two. 20 to 85 seconds a page. The new part is `src/solaceo_autonomous/helped_pages.py`: the model says which thing on the page each wish means, twice
+(from the top and from the bottom), and nothing is touched unless both answers agree, every value stands in the request, and nothing named there is left out. Every step is checked on the page.
+
+- The rules alone did not carry over at all: also 0 of the 16 pages tried first. This confirms the warning above.
+- On the 28 pages that could be read the first complete try had 22 right, 5 questions and **1 false "done"** (it stopped halfway though it had noted that a part was open). That was fixed before the 20 were run, and 7 of
+  the 28 were repeated: 5 right, 2 questions. 0 false of 20 does not show that there will be none: up to about 14 in 100 would still fit.
+- **These numbers flatter too.** The same free model wrote the pages and reads the requests. The pages are small and tidy. A neutral word shown after the last press comes from the test, not from the pages, and Solaceo needs such a
+  reaction to say "done". Kills, corrections and renamed tools were not tried with the model's part.
+- The bench's `look` now also gives labels, options and slider limits (`three_tracks/browser.py`). The baseline is not affected: that agent never used a tool.
+- The eight older practice kinds, run again with everything joined and no model: 7 of 8 right in each of the four conditions, 0 false.
+- Pages and records: `evaluation/full_system/new_pages`.
+
 **Still open:** the free model's speed and the bugs. By the rules above these alone keep the pass mark out of reach.
 
 ## What was built
