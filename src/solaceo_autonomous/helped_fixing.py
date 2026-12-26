@@ -79,7 +79,8 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
         for _ in range(FIXES):
             said = helper.ask(REASONING, head() + f"This program shows the bug:\n{shown['program']}\nIt ends with {shown['error']['kind']}: {shown['error']['message']}\n\n"
                               "Fix the cause in the project, for every case the report describes and not only for this program. Give each edit as file, old text and "
-                              "new text. The old text is copied exactly from the code above, with its indentation, and long enough to stand there only once. "
+                              "new text. The old text is copied exactly from the code above, with its indentation: only the lines that change, at most ten, never a whole "
+                              "function, but enough to stand there only once. Think in the cause, briefly. The new text is finished code without notes to yourself. "
                               "Change as little as possible, and no tests." + note, EDITS, 4000)
             if said["edits"] in tried:
                 break  # it has nothing new to say

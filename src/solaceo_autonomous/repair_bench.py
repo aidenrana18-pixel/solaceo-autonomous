@@ -530,7 +530,7 @@ def _says_something(lab: Lab, program: str, end: dict[str, Any]) -> str:
 def _shows_a_bug(end: dict[str, Any], program: str, names: set[str]) -> str:
     """Why this end of a program says nothing about the project; empty if it may."""
     if not end["kind"]:
-        return "it ends without an error, so it does not show the bug"
+        return "it ends without an error, so it does not show the bug: what it calls works already. The bug shows in something else that the report speaks of"
     if end["kind"] in ("NotIsolated", "TimeoutExpired", "SyntaxError", "IndentationError", "Crash", "NameError"):
         return f"the program itself does not work: {end['kind']}: {end['message']}"
     if not end["frames"] and end["kind"] != "AssertionError" and not _asked_for(end, names):
