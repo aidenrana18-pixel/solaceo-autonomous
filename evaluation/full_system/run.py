@@ -1,6 +1,7 @@
 """One agent on the full test: outside tasks under the four conditions, one worker per track. See README.md for the rules.
 
     python run.py --agent agents/final --split DIR --data DIR --out DIR --variants variants/practice.json [--model local]
+    python run.py ... --model claude --approved "WHO SAID YES, WHERE" --cap-usd 0.40      # paid, never without Aiden's yes
 
 Tasks, tools and graders are those of ``evaluation/three_tracks``. The agent runs from its recorded commit in a container without network. It keeps
 notes in one folder of its own, which survives when it is killed. A model, if any, is asked by this program, which counts and limits every question.
@@ -25,7 +26,7 @@ from typing import Any
 
 HERE = Path(__file__).resolve().parent
 TRACKS, HELP = HERE.parent / "three_tracks", HERE.parent / "model_help"
-sys.path[:0] = [str(HERE), str(TRACKS), str(HELP)]
+sys.path[:0] = [str(HERE), str(TRACKS), str(HELP), str(HERE.parents[1] / "src")]
 import world as worlds
 
 import models
@@ -141,7 +142,7 @@ def fingerprint(agent: Path, variants: Path) -> str:
 
 
 def work_through(track: str, a: argparse.Namespace, about: dict[str, Any], source: Path, dealt: dict[str, str]) -> None:
-    model = models.Local() if a.model == "local" else None
+    model = models.Claude(a.key, a.cap_usd, a.out / "spent.txt") if a.model == "claude" else models.Local() if a.model == "local" else None
     file, mark = a.out / f"{track.replace(' ', '-')}.jsonl", fingerprint(a.agent, a.variants)
     old = [json.loads(line) for line in file.read_text().splitlines()] if file.exists() else []
     if any(r["mark"] != mark for r in old):
@@ -179,7 +180,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     for name in ("--agent", "--split", "--data", "--out", "--variants"):
         parser.add_argument(name, type=Path, required=True)
-    parser.add_argument("--model", default="none", choices=("none", "local"))
+    parser.add_argument("--model", default="none", choices=("none", "local", "claude"))
+    parser.add_argument("--approved", metavar="WHO AND WHERE", help="needed for a paid model")
+    parser.add_argument("--cap-usd", type=float, default=0, help="for all runs with the same --out together")
     parser.add_argument("--kinds", nargs="+", default=[k for kinds in base.TRACKS.values() for k in kinds])
     parser.add_argument("--only", nargs="+", default=[])
     parser.add_argument("--condition", choices=worlds.CONDITIONS, help="practice only: the same condition for every task")
@@ -194,6 +197,10 @@ def main() -> None:
             raise SystemExit("this set is sealed: opening it needs Aiden's approval (--open-sealed)")
         if a.condition or a.seconds or a.only or a.seed != RULES["seed"]:
             raise SystemExit("a sealed set is run whole and by the fixed rules")
+    if a.model == "claude" and not (a.approved and a.cap_usd > 0):
+        raise SystemExit("a paid run needs Aiden's approval (--approved) and a cap (--cap-usd)")
+    a.key = os.environ.pop("ANTHROPIC_API_KEY", "")  # nothing started from here can see it
+    a.one_by_one |= a.model == "claude"  # the tracks share one account of what was spent
     a.agent, a.variants = a.agent.resolve(), a.variants.resolve()
     os.environ["TRACKS_DATA"] = str(a.data.resolve())
     a.out.mkdir(parents=True, exist_ok=True)
@@ -205,6 +212,8 @@ def main() -> None:
             w.start()
             if a.one_by_one:
                 w.join()
+                if w.exitcode:  # at the cap no further track may start
+                    break
         for w in workers:
             w.join()
         if any(w.exitcode for w in workers):

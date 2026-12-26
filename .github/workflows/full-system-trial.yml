@@ -1,0 +1,63 @@
+# Phase 10: practice tasks with a paid model (evaluation/full_system/trial/README.md). Runs on GitHub's own machine.
+# Only the steps that need the key see it, and a paid step can't be re-run, so a cap can't be spent twice.
+name: Full system trial
+
+on:
+  push:
+    branches: [claude/project-thread-lxn1e8]
+    paths: [evaluation/full_system/trial/stage]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: full-system-trial
+
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      TRIAL: evaluation/full_system/trial
+      # evaluated by GitHub: true or false, never the key itself
+      HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+    steps:
+      - name: Is the key there?
+        run: |
+          echo "key present: $HAS_KEY"
+          [ "$HAS_KEY" = true ] || { echo "The secret ANTHROPIC_API_KEY is missing. Nothing was spent."; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0  # the agent is taken from its recorded commit
+      - name: Read the stage
+        id: stage
+        run: echo "name=$(tr -cd 'a-z0-9-' < "$TRIAL/stage")" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v5
+        if: steps.stage.outputs.name != 'key'
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-java@v4
+        if: steps.stage.outputs.name != 'key'
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install
+        if: steps.stage.outputs.name != 'key'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q libreoffice-calc > /dev/null
+          pip install -q -r evaluation/three_tracks/requirements.txt jsonschema
+          docker pull -q "$(python3 -c 'import json; print(json.load(open("evaluation/full_system/agents/final/agent.json"))["image"])')"
+      - name: Practice bugs, spreadsheets and lab, undisturbed, at most $0.45 (Aiden, 26 Dec 2026)
+        if: steps.stage.outputs.name == 'plain-1' && github.run_attempt == 1
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          python3 evaluation/full_system/run.py --agent evaluation/full_system/agents/final --variants evaluation/full_system/variants/practice.json \
+            --model claude --approved "Aiden, 26 Dec 2026 13:27Z: only for 1.50 dollars" --cap-usd 0.45 --condition plain \
+            --kinds software spreadsheet research --split "$TRIAL/practice" --data "$TRIAL/data" --out out
+      - name: Totals and records
+        if: always() && steps.stage.outputs.name != 'key'
+        run: |
+          [ -f out/spent.txt ] && awk '{s += $1} END {printf "Spent: $%.6f in %d calls\n", s, NR}' out/spent.txt
+          [ -d out ] && python3 "$TRIAL/pack.py" out || true

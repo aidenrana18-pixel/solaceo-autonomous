@@ -1,0 +1,52 @@
+{
+ "147-48": {
+  "answer_position": "'Sheet1'!C1:K6",
+  "answer_sheet": "Sheet1",
+  "golden": "spreadsheetbench/spreadsheet/147-48/1_147-48_golden.xlsx"
+ },
+ "183-8": {
+  "answer_position": "'Sheet1'!I3:L7",
+  "answer_sheet": "Sheet1",
+  "golden": "spreadsheetbench/spreadsheet/183-8/1_183-8_golden.xlsx"
+ },
+ "30930": {
+  "answer_position": "C2:C66",
+  "answer_sheet": null,
+  "golden": "spreadsheetbench/spreadsheet/30930/1_30930_golden.xlsx"
+ },
+ "37378": {
+  "answer_position": "A2:A6",
+  "answer_sheet": null,
+  "golden": "spreadsheetbench/spreadsheet/37378/1_37378_golden.xlsx"
+ },
+ "414-20": {
+  "answer_position": "'Sheet1'!A4:A18",
+  "answer_sheet": "Sheet1",
+  "golden": "spreadsheetbench/spreadsheet/414-20/1_414-20_golden.xlsx"
+ },
+ "43657": {
+  "answer_position": "K2:K8",
+  "answer_sheet": null,
+  "golden": "spreadsheetbench/spreadsheet/43657/1_43657_golden.xlsx"
+ },
+ "48620": {
+  "answer_position": "E2:E7",
+  "answer_sheet": null,
+  "golden": "spreadsheetbench/spreadsheet/48620/1_48620_golden.xlsx"
+ },
+ "49237": {
+  "answer_position": "F7",
+  "answer_sheet": null,
+  "golden": "spreadsheetbench/spreadsheet/49237/1_49237_golden.xlsx"
+ },
+ "54274": {
+  "answer_position": "G4",
+  "answer_sheet": null,
+  "golden": "spreadsheetbench/spreadsheet/54274/1_54274_golden.xlsx"
+ },
+ "9569": {
+  "answer_position": "AO9:AO1288",
+  "answer_sheet": null,
+  "golden": "spreadsheetbench/spreadsheet/9569/1_9569_golden.xlsx"
+ }
+}
