@@ -230,7 +230,7 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
         plan = helper.ask(REASONING, text + f"\nYou are in the {lab.room}. {STEPS - lab.steps} steps are left. What next?", NEXT, 1500)
         news = [f"\nYour thought: {plan['thought'][:300]}"]
         for action in plan["actions"]:
-            action = re.sub(r"\s+", " ", action).strip().rstrip(".")
+            action = re.sub(r"\s+", " ", re.sub(r"\([^()]*\)", " ", action)).strip().rstrip(".")  # what the lab shows in brackets is never part of a name
             if re.match(r"finished\b|\d+\.? \w", action.lower()):  # a remark or a claim among the actions, nothing the lab could do
                 continue
             where = re.fullmatch(r"(?:go|move|walk)(?: to)?(?: the)? ([\w ]+)", action.lower())

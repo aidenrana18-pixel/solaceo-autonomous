@@ -254,6 +254,11 @@ def test_the_second_opinion_knows_what_was_focused_on_a_moment_ago(tmp_path: Pat
     assert len(seen) > 1
 
 
+def test_what_stands_in_brackets_is_not_part_of_a_name() -> None:
+    house, _ = lab([{"actions": ["pick up tin cup (containing yellow paint)"], "finished": False}])
+    assert "pick up tin cup" in house.done
+
+
 def test_claims_without_evidence_are_not_done() -> None:
     assert lab([PROOF])[1]["status"] == "ask"  # quoted, but it never happened
     assert lab([{"actions": ["focus on red cup"], "finished": True}])[1]["status"] == "ask"  # happened, but not shown
