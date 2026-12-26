@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import sys
 import tempfile
+import time
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
@@ -78,6 +79,12 @@ class Person:
             self.request = correct(self.request, text)
         if new:
             raise Corrected(self.request)
+
+    def wait(self) -> None:
+        """Before a question about a request that does not fit: somebody who asked for the wrong thing often notices it a moment later."""
+        for n in range(6):
+            self.look()
+            time.sleep(0.5 * n)
 
 
 def spreadsheet(box: Toolbox, person: Person, helper: Helper) -> dict[str, Any]:
@@ -190,7 +197,7 @@ def pages(box: Toolbox, person: Person, helper: Helper) -> dict[str, Any]:
             try:
                 return page_work.carry_out(person.request, call)
             except Unclear:
-                person.look()  # it may be answered already
+                person.wait()
                 raise
         except Corrected:
             if begun:

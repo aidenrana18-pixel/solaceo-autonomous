@@ -517,7 +517,12 @@ def _with_empty(program: str, end: dict[str, Any], names: set[str]) -> str:
 
 def _says_something(lab: Lab, program: str, end: dict[str, Any]) -> str:
     """Why a program that only fails because a name is missing is too weak; empty if it is not, or fails in another way."""
-    if end["kind"] in ("", "AssertionError") or end["frames"] or not _asked_for(end, lab.names) or lab.example(_with_empty(program, end, lab.names))["kind"]:
+    if end["kind"] in ("", "AssertionError") or end["frames"] or not _asked_for(end, lab.names):
+        return ""
+    empty = lab.example(_with_empty(program, end, lab.names))
+    if empty["kind"] in ("NameError", "UnboundLocalError"):  # it stopped before anybody could see this
+        return f"the program itself does not work: {empty['kind']}: {empty['message']}"
+    if empty["kind"]:
         return ""
     return "it would run with any function of that name, even one that gives nothing back: assert what it has to give back"
 

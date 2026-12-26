@@ -157,7 +157,7 @@ ADDS = "Please add `doubled(text)` to the shelf module. It gives back twice the 
 
 
 @pytest.mark.parametrize(("program", "good"), [("from shelf import doubled\nassert doubled('2') == 4", True), ("from shelf import doubled\nassert doubled('2') or True", False),
-                                               ("import shelf\nassert shelf.doubled('2') == 4", True), ("import shelf\nshelf.doubled('2')\nassert True", False),
+                                               ("import shelf\nassert shelf.doubled('2') == 4", True), ("from shelf import doubled\nassert number('2') == 2 and doubled('2') == 4", False), ("import shelf\nshelf.doubled('2')\nassert True", False),
                                                ("import shelf\nassert shelf.Box().doubled() == 4", True), ("import shelf\nshelf.Box().doubled()\nassert 1", False)])
 def test_a_program_for_a_new_name_has_to_say_what_it_gives_back(project: Project, program: str, good: bool) -> None:
     bug_fixing.set_up(project.shell, str(project.root), ADDS)
