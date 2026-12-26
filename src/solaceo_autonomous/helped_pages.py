@@ -14,7 +14,7 @@ from .page_work import Call, Item, _Page, middle, steps, understood
 from .page_work import carry_out as by_rules
 from .pilot import Unclear
 
-ROUNDS = 3
+ROUNDS = 4
 PLAN = form(steps=rows(form(do={"type": "string", "enum": ["fill", "choose", "tick", "untick", "press"]}, thing={"type": "integer"}, value=TEXT), 12),
             finished={"type": "boolean"}, not_offered=TEXT, unclear=TEXT)
 _NUMBERS = {w: str(n) for n, w in enumerate(["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"])}
@@ -132,12 +132,33 @@ def wrong_with(plan: dict[str, Any], request: str, items: list[Item], before: st
     return ""
 
 
-def _same(a: dict[str, Any], b: dict[str, Any]) -> bool:
-    def core(plan: dict[str, Any]) -> tuple[Any, ...]:
+def _needed(plan: dict[str, Any], items: list[Item]) -> dict[str, Any]:
+    """The plan without what is already so, and only up to a thing that is not there yet."""
+    by_ref, steps = {i["ref"]: i for i in items}, list[dict[str, Any]]()
+    for s in plan["steps"]:
+        item = by_ref.get(s["thing"])
+        if item is None and steps:
+            return {**plan, "steps": steps, "finished": False}
+        if item is not None and (s["do"] == "choose" and s["value"] == item["chosen"] or s["do"] == "fill" and s["value"] == item["value"] and s["value"]
+                                 or s["do"] in ("tick", "untick") and item["checked"] is (s["do"] == "tick")):
+            continue
+        steps.append(s)
+    return {**plan, "steps": steps}
+
+
+def _agreed(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any] | None:
+    """What both readings want. If one of them has to see the page again anyway, the part up to the first press is enough. None if they differ."""
+    def core(plan: dict[str, Any], early: bool) -> tuple[Any, ...]:
         steps = [(s["do"], s["thing"], s["value"].strip().lower() if s["do"] in ("fill", "choose") else "") for s in plan["steps"]]
-        presses = [s for s in steps if s[0] == "press"]
-        return sorted(s for s in steps if s[0] != "press"), presses
-    return core(a) == core(b)
+        first = next((n for n, s in enumerate(steps) if s[0] == "press"), len(steps))
+        steps = steps[:first + 1] if early else steps
+        return sorted(s for s in steps if s[0] != "press"), [s for s in steps if s[0] == "press"]
+    if core(a, False) == core(b, False):
+        return {**a, "finished": a["finished"] and b["finished"]}
+    if a["finished"] and b["finished"] or core(a, True) != core(b, True):
+        return None
+    first = next((n for n, s in enumerate(a["steps"]) if s["do"] == "press"), len(a["steps"]))
+    return {**a, "steps": a["steps"][:first + 1], "finished": False}
 
 
 class _Helped(_Page):
@@ -203,7 +224,7 @@ def _ask(helper: Helper, request: str, items: list[Item], done: list[str], backw
     order = "from the bottom of the page to the top" if turned else "from top to bottom"
     so_far = "Already done, in this order: " + "; ".join(done) + ". If that completes the job, give no steps and finished true.\n\n" if done else ""
     return helper.ask(LANGUAGE, f"What stands on a web page, {order}. Things with a number can be operated:\n\n{listing(items, turned)}\n\nA person asks: {request}\n\n{so_far}"
-                      "Give the steps on this page that do exactly what the person asks, in order, and nothing they do not ask for. Each step names the number of the thing. fill: the value as the "
+                      "Give the steps on this page that do exactly what the person asks, in order, and nothing they do not ask for. Each step names the number of the thing, only numbers that stand here. fill: the value as the "
                       "person says it, for a date as YYYY-MM-DD. choose: one option, copied exactly. tick, untick and press: leave the value empty. Leave out what is already as asked. The last step "
                       "is normally the press that completes the job. finished: true if the person has all they asked for once these steps are made, false only if things that do not stand here yet have to be operated after them. not_offered: "
                       "what the person wants that this page has no way to give or choose, or empty. unclear: empty, "
@@ -216,10 +237,10 @@ def carry_out(request: str, call: Call, helper: Helper) -> dict[str, Any]:
     for _ in range(ROUNDS):
         items, note, why = page.look(), "", ""
         for _ in range(2):
-            plan = _ask(helper, request, items, done, False, note)
+            plan = _needed(_ask(helper, request, items, done, False, note), items)
             if plan["unclear"].strip():
                 raise Unclear(plan["unclear"].strip()[:300])
-            if plan["not_offered"].strip():
+            if plan["not_offered"].strip() and (plan["finished"] or not plan["steps"]):  # else it may turn up later
                 raise Unclear(f"I see no way on this page to do this part: {plan['not_offered'].strip()[:200]}. Shall I go on without it?")
             if done and all(_told(s, items) in done for s in plan["steps"]):  # nothing new, so it is through; never the same press a second time
                 plan = {**plan, "steps": [], "finished": True}
@@ -229,10 +250,10 @@ def carry_out(request: str, call: Call, helper: Helper) -> dict[str, Any]:
         if why:
             raise Unclear(f"I am not sure how to do this on the page: {why}. Can you say it in other words?")
         if plan["steps"]:
-            again = _ask(helper, request, items, done, True, "")
-            if not _same(plan, again):
+            both = _agreed(plan, _needed(_ask(helper, request, items, done, True, ""), items))
+            if both is None:
                 raise Unclear("I can read your request in two ways on this page. Can you say it more exactly?")
-            plan["finished"] = plan["finished"] and again["finished"]  # if in doubt, look once more afterwards
+            plan = both
         for n, step in enumerate(plan["steps"]):
             was = next(i for i in items if i["ref"] == step["thing"])
             alike = [i for i in page.items if (i["tag"], i["type"], _name(i, page.items)) == (was["tag"], was["type"], _name(was, items))]

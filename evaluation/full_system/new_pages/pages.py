@@ -18,8 +18,9 @@ import browser
 from playwright.sync_api import sync_playwright
 
 # Every press is written down with what stood on the page just before it. The page's own report() is ignored: many of these pages report success whatever was done.
+# In its place stands a word that says nothing about right or wrong, as a page that shows no reaction at all is rare.
 WATCH = """<script>
-window.presses = []; function report() {}
+window.presses = []; function report() { const p = document.createElement('p'); p.textContent = 'Thank you.'; document.getElementById('area').append(p); }
 function standing() { return JSON.stringify([[...document.querySelectorAll('input,select,textarea')].map(e => ['checkbox', 'radio'].includes(e.type) ? e.checked : e.value), document.body.innerText.trim()]); }
 function press(e) { const t = e.target.closest('button,a,summary,label,input,select,textarea,li,tr,[onclick],[role]') || e.target;
   if (e.type === 'click' && ['INPUT', 'SELECT', 'TEXTAREA', 'LABEL'].includes(t.tagName) && !['submit', 'button', 'checkbox', 'radio', 'image'].includes(t.type)) return;

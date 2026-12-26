@@ -109,3 +109,28 @@ def test_the_same_press_is_never_made_twice() -> None:
     shop.items[4]["name"] = "Add to cart"  # its name stays, only what it shows changes
     assert run("Add the shirt to the cart, please", shop, again, again, again)["status"] == "done"
     assert len(shop.pressed) == 1
+
+
+def test_steps_that_change_nothing_do_not_make_two_plans_differ() -> None:
+    shop = Shop()
+    more = plan(("choose", 1, "Red"), ("fill", 2, "2"), ("untick", 3, ""), ("press", 4, ""))
+    assert run(TWO, shop, RIGHT, more)["status"] == "done"
+    assert shop.pressed == [("Red", "2", False)]
+
+
+def test_what_appears_only_after_a_press_is_done_in_a_second_look() -> None:
+    class Folded(Shop):
+        def __init__(self) -> None:
+            super().__init__()
+            self.hidden = [self.items.pop(1)]
+            self.items.append(thing(9, "button", "Options"))
+
+        def __call__(self, tool: str, **a: Any) -> Any:
+            if tool == "click" and a["ref"] == 9 and self.hidden:
+                self.items.insert(1, self.hidden.pop())
+                return "ok"
+            return super().__call__(tool, **a)
+    shop = Folded()
+    opens = (plan(("press", 9, ""), finished=False), plan(("press", 9, ""), ("choose", 1, "Red"), ("fill", 2, "2"), ("press", 4, "")))
+    assert run("Open the options and get me two red shirts.", shop, *opens, RIGHT, RIGHT)["status"] == "done"
+    assert shop.pressed == [("Red", "2", False)]
