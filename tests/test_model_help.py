@@ -195,6 +195,8 @@ class House:
         if tool in ("actions", "objects"):
             return ["focus on OBJ"]
         self.done.append(action)
+        if action == "pet kitten":  # it has grown up
+            return "No known action matches that input."
         if action.startswith("go to "):
             self.room = action[6:]
         return {"focus": f"You focus on the {action[9:]}."}.get(action.split()[0], "The door is now open." if "open" in action else "You move.")
@@ -223,6 +225,33 @@ def test_the_lab_is_explored_and_done_needs_the_labs_own_words() -> None:
     house, end = lab([{"actions": ["go to the kitchen", "focus on red cup"], "finished": False}, PROOF])
     assert end["status"] == "done"
     assert "go to kitchen" in house.done
+
+
+def test_a_thing_that_is_no_longer_there_is_looked_for_again_and_not_asked_for_for_ever() -> None:
+    again = {"actions": ["pet kitten"], "finished": False}
+    house, end = lab([again] * 6)
+    assert end["status"] == "ask"
+    assert house.done.count("pet kitten") == 3
+    assert "The room as it is now" in " ".join(end["trace"])
+
+
+def test_the_second_opinion_knows_what_was_focused_on_a_moment_ago(tmp_path: Path) -> None:
+    house, seen = House(), list[str]()
+
+    def door(kind: str, prompt: str, schema: Any, tokens: int) -> dict[str, str]:
+        keys = schema["properties"]
+        if "explained" in keys:
+            return {"text": json.dumps({"explained": ["the oldest", "the youngest"]})}
+        if "thing" in keys:
+            seen.append(prompt)
+            return {"text": json.dumps({"thought": "", "thing": "young cup" if "in this order: old cup" in prompt else "old cup", "known_well_enough": True})}
+        return {"text": json.dumps({"thought": "", "actions": ["focus on old cup", "focus on young cup", "finished"], "finished": False, "evidence": []})}
+
+    request = "Focus on the cup that is the oldest. Focus on the cup that is the youngest."
+    helped_lab.carry_out(request, house, Helper(door), lambda tools: sandbox_gate(tmp_path / "a.jsonl", tools))
+    assert [d for d in house.done if d.startswith("focus")][:2] == ["focus on old cup", "focus on young cup"]
+    assert "finished" not in house.done
+    assert len(seen) > 1
 
 
 def test_claims_without_evidence_are_not_done() -> None:

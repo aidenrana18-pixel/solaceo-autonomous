@@ -208,14 +208,18 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
             "give the words that show so. Keep thoughts short.\n")
 
     focused: list[str] = []
+    refused: dict[tuple[str, str], int] = {}  # (room, action) -> how often the lab did not take it
     focus_first = bool(re.search(r"\bfirst,? focus on\b", request, re.IGNORECASE))
     unsure = any(re.match(r"if\b.*\bfocus on\b", d, re.IGNORECASE) for d in demands)
 
-    def which(proposed: str) -> str:
+    def sofar() -> str:
+        return f"Focused on until now, in this order: {', then '.join(focused) or 'nothing'}."
+
+    def which(proposed: str, news: list[str]) -> str:
         """Empty if the request names this thing, or if a question without the proposal does."""
         if _words(proposed) == named_next(demands, focused):
             return ""
-        got = helper.ask(REASONING, text + f"\nYou are in the {lab.room}. The next thing to focus on, as the request demands: which thing exactly, by the name the lab uses? "
+        got = helper.ask(REASONING, text + "\n".join(news) + f"\nYou are in the {lab.room}. {sofar()} The next thing to focus on after that, as the request demands: which thing exactly, by the name the lab uses? "
                          "known_well_enough: has the lab shown enough to be sure?", WHICH, 500)
         mine, other = set(_plain(proposed).split()), set(_plain(got["thing"]).split())
         if unsure and not got["known_well_enough"]:
@@ -227,6 +231,8 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
         news = [f"\nYour thought: {plan['thought'][:300]}"]
         for action in plan["actions"]:
             action = re.sub(r"\s+", " ", action).strip().rstrip(".")
+            if re.match(r"finished\b|\d+\.? \w", action.lower()):  # a remark or a claim among the actions, nothing the lab could do
+                continue
             where = re.fullmatch(r"(?:go|move|walk)(?: to)?(?: the)? ([\w ]+)", action.lower())
             if where and where[1] in lab.seen:
                 told = lab.go(where[1])
@@ -239,14 +245,14 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
                 news.append(f"> {action}\nheld back by the planner's own check, the lab was not asked: the request says to focus first, so find that thing and focus on it before "
                             "anything is changed")
                 break
-            if action.lower().startswith("focus on") and (why := which(action[8:])):
+            if action.lower().startswith("focus on") and (why := which(action[8:], news[1:])):
                 trace.append(f"held back: {action}: {why}")
                 news.append(f"> {action}\nheld back by the planner's own check, the lab was not asked: {why}")
                 break
             told = lab.look() if action.lower() == "look around" else lab.do(action)
             news.append(f"> {action}\n{told[:SHOWN if action.lower() != 'look around' else 1500]}")
             if told.lower().startswith("you focus on"):
-                focused.append(action[8:])
+                focused.append(action[8:].strip())
             if _NOT_UNDERSTOOD.search(told):
                 if lab.open_question:
                     if action.lower().startswith("focus on"):
@@ -256,7 +262,14 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
                         news.append("(answer with the number alone as your next action)")
                     break
                 names = ", ".join(map(str, call("objects")))
+                key = lab.room, action.lower()
+                refused[key] = refused.get(key, 0) + 1
+                if refused[key] == 3:
+                    trace.append(" ".join(news)[:1500])
+                    return {"status": "ask", "reason": f"The lab does not take \"{action[:80]}\", also not at the third time. What else could be done?", "trace": trace}
                 news.append(f"(stopped there; things that can be named here: {names[:900]})")
+                news.append(f"The room as it is now, which counts more than what was first seen, because living things grow and others change with time:\n{lab.look()[:1200]}"
+                            + (f"\n\"{action[:80]}\" was refused {refused[key]} times here. Never propose it here again." if refused[key] > 1 else ""))
                 break
         text += "\n".join(news) + "\n"
         trace.append(" ".join(news)[:1500])
@@ -264,7 +277,7 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
             missing = _unshown(demands, plan["evidence"], lab.record[explored:], [*lab.seen, *map(str, call("objects"))])
             if not missing:
                 return {"status": "done", "reason": f"the lab's own words show all {len(demands)} demands", "trace": trace}
-            text += (f"\nNot finished yet. No good evidence was given for: {'; '.join(missing)[:600]}. This says nothing about whether you did it right. The lab never says by itself that a "
+            text += (f"\nNot finished yet. No good evidence was given for: {'; '.join(missing)[:600]}. {sofar()} This says nothing about whether you did it right. The lab never says by itself that a "
                      "demand is met. Do what is missing, or if it was done, copy the answer of the lab that shows it best, also an earlier one, and set finished again.\n")
             trace.append(f"not shown: {missing}")
     return {"status": "ask", "reason": "I could not show that everything asked for has happened", "trace": trace}
