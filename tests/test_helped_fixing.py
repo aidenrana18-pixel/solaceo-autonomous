@@ -190,3 +190,10 @@ def test_a_program_that_tests_its_own_copy_of_a_class_is_no_use() -> None:
     for program, good in (("class BuggyVersionRange:\n    pass\nassert not BuggyVersionRange()", False), ("class Mine(VersionRange):\n    pass\nassert not Mine()", True),
                           ("class MyVersionRange(lib.VersionRange):\n    pass\nassert not MyVersionRange()", True), ("class ItemThing:\n    pass\nassert not ItemThing()", True)):
         assert (repair_bench._imitates(program, names) == "") is good, program
+
+
+def test_a_lost_backslash_is_put_back_and_a_sound_program_stays_as_it_is() -> None:
+    lost = "import a\nif a:\n    with a.b(1),\n         a.c(2),\n         a.d(3) as d:\n        assert d == 1, \n            f'{d}'\n"
+    compile(repair_bench._rejoined(lost), "x", "exec")
+    for same in ("f(1,\n  2)\n", "assert (1,\n 2)\n", "assert 1,\n\nprint(\n"):
+        assert repair_bench._rejoined(same) == same

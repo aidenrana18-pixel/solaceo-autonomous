@@ -481,8 +481,26 @@ def _uncovered(program: str) -> str:
     return ast.unparse(ast.fix_missing_locations(tree))
 
 
+def _rejoined(program: str) -> str:
+    """The same program with the backslashes at line ends that got lost on the way here, if it can only be read with them."""
+    try:
+        ast.parse(program)
+    except SyntaxError:
+        lines = program.split("\n")
+        broken = False
+        for n, line in enumerate(lines[:-1]):
+            broken = line.rstrip().endswith(",") and bool(lines[n + 1].strip()) and (broken or bool(re.match(r"\s*(assert|with|async with)\b", line)))
+            if broken:
+                lines[n] = line.rstrip() + " \\"
+        with contextlib.suppress(SyntaxError):
+            ast.parse("\n".join(lines))
+            return "\n".join(lines)
+    return program
+
+
 def _first_end(lab: Lab, program: str) -> tuple[str, dict[str, Any]]:
     """How the program ends on the code as it was. If nothing seems wrong, once more without what could hide it."""
+    program = _rejoined(program)
     end = lab.example(program)
     if not end["kind"] and (plain := _uncovered(program)) != program:
         return plain, lab.example(plain)
