@@ -14,6 +14,7 @@ from typing import Any
 
 
 SECONDS = 5  # for one case: a changed condition can make a loop that never ends
+MOST_SLOW = 3  # then the process ends, and every case left counts as a crash
 
 
 def too_slow(*_: Any) -> None:
@@ -36,6 +37,7 @@ def main() -> None:
             return watch
         sys.settrace(watch)
     signal.signal(signal.SIGALRM, too_slow)
+    slow = 0
     for line in sys.stdin:
         seen.clear()
         signal.alarm(SECONDS if len(sys.argv) == 2 else 0)
@@ -44,6 +46,9 @@ def main() -> None:
         except Exception as problem:  # noqa: BLE001 - a crash is an answer too
             answer = {"crash": f"{type(problem).__name__}: {problem}"[:300]}
         signal.alarm(0)
+        slow += str(answer.get("crash", "")).startswith("TimeoutError")
+        if slow == MOST_SLOW:
+            return
         if len(sys.argv) > 2:
             answer["lines"] = sorted(seen)
         out.write(json.dumps(answer) + "\n")
