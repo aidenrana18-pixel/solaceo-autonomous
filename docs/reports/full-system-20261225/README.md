@@ -54,7 +54,22 @@ each, in the real bench:
 seeing them and without having them written into the program. And "only write formulas in J3:L6" now keeps Solaceo inside J3:L6. Played again, 183-8 no longer ends in a false "done". 147-48 still
 ends as a question: its answer was right, but the model had copied the examples into its programs, so they prove nothing. No practice task is won by this yet.
 
-BUGS
+**Bugs, the same free model, up to 40 minutes each.** Every failed run was read, and what was Solaceo's own fault was changed:
+
+- A program that only prints the failure instead of ending with it was thrown away. Now the catching is taken out.
+- A right change was refused over a blank line. The project's whole tests were too long for one go and now run in parts, also when one test file can't be loaded.
+- The model copied whole functions as "old text", thought aloud inside the code and went in circles until its time was up, and Solaceo then asked the same thing again. Now edits are short,
+  thinking goes before the code, an answer that goes in circles is stopped, and the second question says what was wrong.
+- When a program ended without an error, the model was not told that what it calls works already.
+
+| Practice bug | Before | Now |
+|---|---|---|
+| localtileserver-236 | no working change | **right change** (5 of 5 hidden tests), but Solaceo asked instead of saying "done", after 21 minutes |
+| fastmcp-129 | no working change | FASTMCP |
+| pystac-1512 | right change, not confirmed | PYSTAC |
+
+In localtileserver the second look failed, because the model's second program demanded something the report does not say. Solaceo then asks. That check stays as strict as it is: it is
+what keeps a false "done" out. So this does not count as solved. One run each, tuned on these very bugs: no success rate follows from it. Still 0 false "done" on bugs.
 
 **Paid run:** ready (`evaluation/full_system/trial`), not started, $0 spent. Aiden allowed $1.50 on 26 December, but the key is no longer on GitHub.
 
