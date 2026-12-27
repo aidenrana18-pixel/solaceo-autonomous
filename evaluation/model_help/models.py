@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import time
 import urllib.request
@@ -10,6 +11,8 @@ from pathlib import Path
 from typing import Any
 
 THINKING = 6000
+LEAST, STEP = 2400, 600  # characters: the provider keeps nothing under 512 tokens, and a small piece more is not worth writing
+_TURN = "\nYou are in the "  # the lab part of Solaceo only adds to what stands before this
 
 
 class Local:
@@ -49,6 +52,27 @@ def circles(text: str) -> bool:
     return any(len(set(tail[-n:])) > 8 and tail.endswith(tail[-n:] * (5 if n < 60 else 4)) for n in range(20, len(tail) // 4 + 1))
 
 
+class Kept:
+    """Where to cut a prompt so that what an earlier one began with is read from the provider's cache, at a tenth of the price.
+
+    Writing costs a quarter more, so only what has come twice is written, or what is known to come again. Another form of answer empties the cache, so each has its own."""
+
+    def __init__(self) -> None:
+        self.before: dict[str, list[tuple[str, list[int]]]] = {}
+
+    def cuts(self, prompt: str, schema: dict[str, Any]) -> list[int]:
+        had = self.before.setdefault(json.dumps(schema, sort_keys=True), [])
+        same, cuts = max(((len(os.path.commonprefix([p, prompt])), c) for p, c in had), key=lambda x: x[0], default=(0, []))
+        cuts = [c for c in cuts if c <= same]
+        turn = prompt.rfind(_TURN)
+        want = turn if turn > 0 else same
+        if LEAST <= want and want - (cuts[-1] if cuts else 0) >= STEP and prompt[want:].strip():
+            cuts = [*cuts, want]
+        had.append((prompt, cuts))
+        del had[:-20]
+        return cuts if cuts and cuts[-1] < len(prompt) else []
+
+
 class Claude:
     """The paid model, through the project's own provider, which reserves the highest possible cost before each call.
 
@@ -63,18 +87,19 @@ class Claude:
             ClaudeCodingProvider,
             PlannerError,
         )
+        self.kept = Kept()
         self.name, self.error = CHEAPEST_CLAUDE_MODEL, PlannerError
         self.provider, self.ledger = ClaudeCodingProvider(key, self.name, run_budget_usd=Decimal(str(cap_usd))), ledger
         self.provider.spent_usd = sum(map(Decimal, ledger.read_text().split()), Decimal(0)) if ledger.exists() else Decimal(0)
 
     def ask(self, prompt: str, schema: dict[str, Any], max_tokens: int, seconds: float) -> dict[str, Any]:
         p, end, said = self.provider, time.monotonic() + seconds, {"error": "no time left"}
-        before = (p.input_tokens, p.output_tokens, p.spent_usd)
+        before, cuts = (p.input_tokens, p.output_tokens, p.spent_usd), self.kept.cuts(prompt, schema)
         for wait in (5, 15, 40, 0):
             p.timeout_seconds = max(10, min(300, int(end - time.monotonic())))
             spent = p.spent_usd
             try:  # what the model thinks to itself counts as output too, so there is room for it
-                said = {"text": p.complete_json_text(prompt, schema, max_tokens=max_tokens + THINKING)}
+                said = {"text": p.complete_json_text(prompt, schema, max_tokens=max_tokens + THINKING, cuts=cuts)}
             except self.error as exc:
                 said = {"error": str(exc)}
             if p.spent_usd != spent:

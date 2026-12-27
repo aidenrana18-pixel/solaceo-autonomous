@@ -509,12 +509,13 @@ class ClaudeCodingProvider:
                    timeout_seconds=timeout_seconds, run_budget_usd=run_budget_usd)
 
     @staticmethod
-    def _estimate_request_cost(request_bytes: int, max_tokens: int) -> Decimal:
+    def _estimate_request_cost(request_bytes: int, max_tokens: int, cached: bool = False) -> Decimal:
         """Conservative Haiku 5.5 reservation; one input byte is budgeted as one token."""
         if request_bytes > CLAUDE_MAX_PROMPT_BYTES + 16_000:
             raise PlannerError("Claude coding request exceeds the configured prompt size limit.")
         high_tier = request_bytes > 100_000
         input_rate = Decimal("0.50" if high_tier else "0.10")
+        input_rate *= Decimal("1.25") if cached else 1  # everything might be written to the cache
         output_rate = Decimal("2.50" if high_tier else "0.50")
         return (Decimal(request_bytes) * input_rate + Decimal(max_tokens) * output_rate) / Decimal(1_000_000)
 
@@ -526,11 +527,16 @@ class ClaudeCodingProvider:
         if (not isinstance(input_tokens, int) or isinstance(input_tokens, bool) or input_tokens < 0
                 or not isinstance(output_tokens, int) or isinstance(output_tokens, bool) or output_tokens < 0):
             raise PlannerError("Claude response token usage is invalid; the maximum reservation is charged to this run.")
-        high_tier = input_tokens > 100_000
+        written, read = (usage.get(f"cache_{kind}_input_tokens") or 0 for kind in ("creation", "read"))
+        if any(not isinstance(n, int) or isinstance(n, bool) or n < 0 for n in (written, read)):
+            raise PlannerError("Claude response token usage is invalid; the maximum reservation is charged to this run.")
+        total = input_tokens + written + read  # what comes from the cache counts toward the size of the prompt too
+        high_tier = total > 100_000
         input_rate = Decimal("0.50" if high_tier else "0.10")
         output_rate = Decimal("2.50" if high_tier else "0.50")
-        cost = (Decimal(input_tokens) * input_rate + Decimal(output_tokens) * output_rate) / Decimal(1_000_000)
-        return cost, input_tokens, output_tokens
+        weighted = Decimal(input_tokens) + Decimal(written) * Decimal("1.25") + Decimal(read) * Decimal("0.1")
+        cost = (weighted * input_rate + Decimal(output_tokens) * output_rate) / Decimal(1_000_000)
+        return cost, total, output_tokens
 
     def budget_report(self) -> dict[str, float | int]:
         return {"limit_usd": float(self.run_budget_usd), "spent_usd": float(self.spent_usd),
@@ -562,8 +568,9 @@ class ClaudeCodingProvider:
 
     def complete_json_text(self, prompt: str, schema: dict[str, Any], *, max_tokens: int = 1200,
                            temperature: float = 0.2, num_ctx: int = 8192,
-                           images: list[tuple[str, str]] | None = None) -> str:
-        """``images``: optional (media type, base64 data) pairs placed before the text."""
+                           images: list[tuple[str, str]] | None = None, cuts: list[int] | None = None) -> str:
+        """``images``: optional (media type, base64 data) pairs placed before the text. ``cuts``: places in the prompt up to which later prompts
+        will be the same, in rising order. The text up to the last one is kept in the provider's cache for five minutes."""
         del temperature, num_ctx  # Claude controls reasoning through the configured model.
         if not isinstance(prompt, str) or len(prompt.encode("utf-8")) > CLAUDE_MAX_PROMPT_BYTES:
             raise PlannerError("Claude coding prompt exceeds the 160 KiB limit.")
@@ -573,8 +580,14 @@ class ClaudeCodingProvider:
         if images:
             if len(images) > 4 or any(t not in ("image/png", "image/jpeg") or len(d) > 2_000_000 for t, d in images):
                 raise PlannerError("Claude image input must be at most four PNG or JPEG images under 1.5 MB each.")
+            cuts = None
             content = [*({"type": "image", "source": {"type": "base64", "media_type": t, "data": d}}
                          for t, d in images), {"type": "text", "text": prompt}]
+        if cuts:
+            if len(cuts) > 200 or [0, *cuts, len(prompt)] != sorted({0, *cuts, len(prompt)}):
+                raise PlannerError("The cuts must lie inside the prompt in rising order.")
+            content = [{"type": "text", "text": prompt[a:b]} for a, b in zip([0, *cuts], [*cuts, len(prompt)], strict=True)]
+            content[-2]["cache_control"] = {"type": "ephemeral"}
         body = {
             "model": self.model,
             "max_tokens": max_tokens,
@@ -586,7 +599,7 @@ class ClaudeCodingProvider:
         # An image costs at most about 1,600 input tokens however large its file; budget it as such.
         image_bytes = sum(len(d) for _, d in images or ())
         reservation = self._estimate_request_cost(len(encoded_body) - image_bytes + 1_600 * len(images or ()),
-                                                  max_tokens)
+                                                  max_tokens, bool(cuts))
         if self.spent_usd + reservation > self.run_budget_usd:
             raise PlannerError("Claude API run stopped before the request: its conservative cost estimate would exceed the $5.00 run limit.")
         request = urllib.request.Request(

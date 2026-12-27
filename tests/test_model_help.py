@@ -349,6 +349,41 @@ def test_the_cap_holds_over_several_runs_and_stops_the_run(tmp_path, monkeypatch
     assert float(again.provider.spent_usd) <= 0.02
 
 
+def test_what_comes_again_is_read_from_the_cache_and_counted_at_its_own_price(tmp_path, monkeypatch):
+    sys.path.insert(0, str(Path(__file__).parents[1] / "evaluation/model_help"))
+    import models
+    from solaceo_autonomous import planner_provider
+    sent, usage = [], {"input_tokens": 1000, "output_tokens": 100, "cache_creation_input_tokens": 2000, "cache_read_input_tokens": 10_000}
+
+    class Answer:
+        status = 200
+
+        def __enter__(self): return self
+        def __exit__(self, *_): return None
+        def read(self, _): return json.dumps({"usage": usage, "content": [{"type": "text", "text": "{}"}]}).encode()
+
+    def reply(request, timeout):
+        sent.append(json.loads(request.data)["messages"][0]["content"])
+        return Answer()
+
+    monkeypatch.setattr(planner_provider.urllib.request, "urlopen", reply)
+    model = models.Claude("k" * 30, 0.4, tmp_path / "spent.txt")
+    begin, turn = "The lab. " * 400, "\nYou are in the hall. What next?"
+    prompts = [begin + turn, begin + "news " * 200 + turn, "A bug. " * 500 + "one", "A bug. " * 500 + "two", "short"]
+    got = [model.ask(p, form(), 1000, 100) for p in prompts]
+    assert got[0]["usd"] == pytest.approx((1000 + 2000 * 1.25 + 10_000 * 0.1) * 0.1e-6 + 100 * 0.5e-6)
+    assert got[0]["in"] == 13_000
+    assert ["".join(b["text"] for b in c) if isinstance(c, list) else c for c in sent] == prompts  # the model reads the very same words
+    assert [b["text"] for b in sent[0]] == [begin, turn]
+    assert [b["text"] for b in sent[1]] == [begin, "news " * 200, turn]  # begins with the piece that was kept
+    assert [["cache_control" in b for b in c] for c in sent[:2]] == [[True, False], [False, True, False]]
+    assert isinstance(sent[2], str)  # not known yet to come again
+    assert len(sent[3]) == 2
+    assert isinstance(sent[4], str)
+    usage["cache_read_input_tokens"] = 100_000  # what is kept counts toward the dearer class of long prompts
+    assert model.ask("x", form(), 1000, 100)["usd"] == pytest.approx((1000 + 2000 * 1.25 + 10_000) * 0.5e-6 + 100 * 2.5e-6)
+
+
 def test_the_request_itself_decides_which_named_thing_is_next() -> None:
     demands = helped_lab.parts("Measure the heat of the tin. First, focus on the thermometer. Next, focus on the tin. If it is hot, focus on the red box.")
     assert helped_lab.named_next(demands, []) == "thermometer" == helped_lab._words("the thermometer in inventory")

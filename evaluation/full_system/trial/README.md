@@ -8,3 +8,6 @@ Practice tasks only, never the sealed, reserve or baseline ones. It runs on GitH
 - Approval: Aiden, 26 December 2026 13:27Z, "You can use API key but only for 1.50 Dollars". Read as at most $1.50 with phase 8's $0.4885 included, so at most $1.01 for all stages here.
 - `pack.py` prints the records into the log, packed, so that the answers can be played back for free later.
 - The workbooks come from SpreadsheetBench Verified, the bugs from SWE-rebench V2, the lab from ScienceWorld.
+- What a prompt has in common with an earlier one is read from Anthropic's prompt cache (27 December, `Kept` in `evaluation/model_help/models.py`): a tenth of the input price, a quarter more for writing.
+  Worked out on the prompts of earlier free runs, that takes about 64% off the input cost of lab tasks, 17% off that of bugs and next to nothing off spreadsheets. Not measured with the real API yet. The
+  cap counts writing and reading at their own prices.
