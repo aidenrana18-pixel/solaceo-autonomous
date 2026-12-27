@@ -27,10 +27,12 @@ from .tool_reliability import Tool, ToolRunner
 
 Call = Callable[..., Any]  # the workbook's own tools: call("read", sheet=..., range=...)
 Cells = dict[str, Any]
-PREVIEW, SHEET_CELLS, SECONDS, MOST = 16_000, 20_000, 10, 4000
+PREVIEW, AT_ONCE, SHEET_CELLS, SECONDS, MOST = 16_000, 20_000, 400_000, 10, 4000
 _REF = re.compile(r"(\$?)([A-Z]{1,3})(\$?)(\d+)(?![\w(])")
 _WHERE = re.compile(r"The answer belongs in (.+?)\.?\s*$", re.DOTALL)
 _ONLY = re.compile(r"\bonly\s+(?:write|fill|change|put|edit|enter|add|update)\b[^.\n]{0,40}?\b(?:in|into|to)\s+(?:the\s+)?(?:cells?\s+|range\s+)?(\$?[A-Z]{1,3}\$?\d+(?::\$?[A-Z]{1,3}\$?\d+)?)\b", re.IGNORECASE)
+_ROWS = re.compile(r"\b(?:delet|remov|insert)\w*\b(?:(?!\b(?:in|into|to|from|at|for)\b)[^.\n]){0,40}?\b(rows?|columns?)\b", re.IGNORECASE)
+_FROM_THE_START = re.compile(r"\s*(?:\w+\s+){0,2}?(?:above|before|left of)\b", re.IGNORECASE)
 EXAMPLES = 3  # so many typed cells of the answer have to come out right before they count as evidence
 
 RUN = """
@@ -139,18 +141,25 @@ def allowed(request: str, sheets: list[str]) -> dict[str, list[str]]:
     return out
 
 
+class TooLarge(ValueError):
+    """A sheet that would only be read in part. What is not read looks empty, and every way of working it out would agree on that."""
+
+
 def read_all(call: Call) -> dict[str, dict[str, Cells]]:
-    """Every sheet's values and formulas by cell."""
+    """Every sheet's values and formulas by cell, however many reads that takes."""
     out = {}
     for s in call("sheets"):
         end = re.findall(r"([A-Z]+)(\d+)", s["size"])[-1]
-        width = min(number(end[0]), 200)
-        height = min(int(end[1]), SHEET_CELLS // width)
-        area = f"A1:{letters(width)}{height}"
-        both: dict[str, Cells] = {}
-        for key, formulas in (("values", False), ("formulas", True)):
-            table = call("read", sheet=s["name"], range=area, formulas=formulas)
-            both[key] = {f"{letters(c + 1)}{r + 1}": v for r, line in enumerate(table) for c, v in enumerate(line) if v is not None}
+        width, height = number(end[0]), int(end[1])
+        if width * height > SHEET_CELLS:
+            raise TooLarge(f"sheet {s['name']} has {height} rows and {width} columns, more than I can read in full")
+        step = AT_ONCE // width
+        both: dict[str, Cells] = {"values": {}, "formulas": {}}
+        for top in range(1, height + 1, step):
+            area = f"A{top}:{letters(width)}{min(height, top + step - 1)}"
+            for key, formulas in (("values", False), ("formulas", True)):
+                table = call("read", sheet=s["name"], range=area, formulas=formulas)
+                both[key] |= {f"{letters(c + 1)}{top + r}": v for r, line in enumerate(table) for c, v in enumerate(line) if v is not None}
         out[s["name"]] = both
     return out
 
@@ -216,6 +225,24 @@ class _Work:
         """A cell whose content the tools do not really show: it reads as text that is neither a formula nor what the cell displays. It could not be put back."""
         values = self.book[self.sheet]["values"]
         return next((c for c, v in self.before.items() if isinstance(v, str) and not v.startswith(("=", "{=")) and not same(v, values.get(c))), None)
+
+    def moves(self) -> str | None:
+        """Deleting or inserting rows or columns moves everything after them. Filling cells only does that if all of it lies where cells may be filled."""
+        if not (found := _ROWS.search(self.request)):
+            return None
+        way = 1 if found[1].lower().startswith("row") else 0
+
+        def place(cell: str) -> int:
+            m = re.fullmatch(r"([A-Z]+)(\d+)", cell)
+            assert m
+            return int(m[2]) if way else number(m[1])
+
+        start = min(map(place, self.cells))
+        used = self.book[self.sheet]["values"].keys() | self.book[self.sheet]["formulas"].keys()
+        left_out = sorted((c for c in used - set(self.cells) if place(c) >= start), key=place)
+        if start > 1 and _FROM_THE_START.match(self.request[found.end():]):
+            return f"\"{found[0]}\" starts at the edge of the sheet, but I may only change cells from {self.cells[0]} on. May the whole sheet move?"
+        return f"\"{found[0]}\" would also move {left_out[0]}, which I may not change. May the whole sheet move?" if left_out else None
 
     def _write(self, sheet: str, cells: Cells) -> Any:
         if outside := sorted(set(cells) - set(self.cells)):
@@ -294,9 +321,14 @@ def _differ(a: Cells, b: Cells) -> list[str]:
 
 def carry_out(request: str, call: Call, helper: Helper, folder: Path) -> dict[str, Any]:
     """"done" only if two ways agree on every asked-for cell and the workbook shows it. Otherwise the cells are as they were."""
-    w = _Work(request, call, helper, folder)
+    try:
+        w = _Work(request, call, helper, folder)
+    except TooLarge as exc:
+        return {"status": "ask", "reason": f"I would miss part of the workbook: {exc}. Which part of it matters?", "trace": []}
     if len(w.may) != 1:
         return {"status": "ask", "reason": "Which cells of which sheet may I change?", "trace": []}
+    if why := w.moves():
+        return {"status": "ask", "reason": why, "trace": []}
     if cell := w.unclear():
         return {"status": "ask", "reason": f"I cannot see what {cell} really holds, so I could not put it back. May I overwrite it?", "trace": []}
     start = {c: w.book[w.sheet]["values"].get(c) for c in w.cells}

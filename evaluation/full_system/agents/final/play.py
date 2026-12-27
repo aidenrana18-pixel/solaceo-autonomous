@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 import tempfile
 import time
@@ -90,16 +91,19 @@ class Person:
 def spreadsheet(box: Toolbox, person: Person, helper: Helper) -> dict[str, Any]:
     first: dict[tuple[str, str], Any] = {}  # what each cell held before anything was written
     touched: set[tuple[str, str]] = set()
-    shown: set[str] = set()
 
     def call(need: str, **args: Any) -> Any:
         if need == "write":
             person.look()
             touched.update((args["sheet"], c) for c in args["cells"])
         got = box.call(need, **args)
-        if need == "read" and args.get("formulas") and args["sheet"] not in shown:
-            shown.add(args["sheet"])
-            first.update({(args["sheet"], f"{helped_sheets.letters(c + 1)}{r + 1}"): v for r, line in enumerate(got) for c, v in enumerate(line) if v is not None})
+        if need == "read" and args.get("formulas"):
+            top = int(re.findall(r"\d+", args["range"])[0])  # a large sheet is read in several parts
+            for r, line in enumerate(got, top):
+                for c, v in enumerate(line):
+                    cell = (args["sheet"], f"{helped_sheets.letters(c + 1)}{r}")
+                    if v is not None and cell not in touched:
+                        first.setdefault(cell, v)
         return got
 
     while True:

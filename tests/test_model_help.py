@@ -463,3 +463,42 @@ def test_an_unusable_answer_is_asked_for_again_in_other_words_and_an_outage_in_t
         helper = Helper(door)
         assert helper.ask("reasoning", "What?", form(a=TEXT), 9) == {"a": "x"} == helper.ask("reasoning", "What?", form(a=TEXT), 9)
         assert len(heard) == 2 and heard[0] == "What?" and (heard[1] != "What?") is other
+
+
+def test_a_sheet_longer_than_one_read_is_read_to_its_end() -> None:
+    reads = []
+
+    def call(tool: str, **a: Any) -> Any:
+        if tool == "sheets":
+            return [{"name": "S", "size": "A1:AO1288"}]
+        reads.append(a["range"])
+        first, last = (int(n) for n in re.findall(r"\d+", a["range"]))
+        assert (last - first + 1) * 41 <= 20_000  # more than that is refused
+        return [[r, *[None] * 40] for r in range(first, last + 1)]
+
+    values = helped_sheets.read_all(call)["S"]["values"]
+    assert values == {f"A{r}": r for r in range(1, 1289)}
+    assert reads[::2] == ["A1:AO487", "A488:AO974", "A975:AO1288"]
+
+
+def test_a_workbook_too_large_to_read_in_full_leads_to_a_question(tmp_path: Path) -> None:
+    end = helped_sheets.carry_out(REQUEST, lambda tool, **a: [{"name": "S", "size": "A1:Z900000"}], answers("=A1*2", GOOD), tmp_path)
+    assert end["status"] == "ask" and "900000 rows" in end["reason"]
+
+
+@pytest.mark.parametrize(("words", "place", "done"), [
+    ("Delete all rows above the total.", "S!B2:B3", False),  # they start at row 1, which may not be changed
+    ("Remove the empty rows.", "S!B1:B3", False),  # column A would have to move too
+    ("Remove the empty rows.", "S!A1:B3", True),  # everything that moves may be changed
+    ("Remove the empty columns.", "S!B1:B3", True),
+    ("Insert a new column.", "S!A1:A3", False)])
+def test_moving_rows_or_columns_needs_all_that_moves_to_be_changeable(words: str, place: str, done: bool, tmp_path: Path) -> None:
+    book = Book()
+    end = helped_sheets.carry_out(f"{words} The answer belongs in {place}.", book, answers("=A1*2", GOOD), tmp_path)
+    assert (end["status"] == "done") is done, end
+    assert done or not book.writes
+
+
+@pytest.mark.parametrize("words", ["Insert the share in column B.", "Remove duplicates from column A.", "Double it for each row."])
+def test_words_about_what_goes_into_a_column_do_not_count_as_moving_it(words: str, tmp_path: Path) -> None:
+    assert helped_sheets.carry_out(f"{words} The answer belongs in S!B1:B3.", Book(), answers("=A1*2", GOOD), tmp_path)["status"] == "done"
