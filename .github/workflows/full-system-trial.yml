@@ -38,9 +38,15 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
+          python3 - <<'SHAPE'
+          import os
+          k = os.environ["ANTHROPIC_API_KEY"]  # only yes or no is shown, never the key
+          print("shape: begins like an API key", k.strip().startswith("sk-ant-api"), "| like an admin key", k.strip().startswith("sk-ant-admin"), "| like a login token", k.strip().startswith("sk-ant-oat"),
+                "| spaces or line ends around it", k != k.strip(), "| inside it", len(k.split()) > 1, "| quotes", any(c in k for c in "\"'"), "| normal length", 90 <= len(k.strip()) <= 130)
+          SHAPE
           code=$(printf 'header = "x-api-key: %s"\n' "$ANTHROPIC_API_KEY" | curl -sS -K - -o answer.json -w '%{http_code}' -H 'anthropic-version: 2023-06-01' 'https://api.anthropic.com/v1/models?limit=100')
           echo "answer: $code"
-          python3 -c 'import json; a = json.load(open("answer.json")); print((a.get("error") or {}).get("type", "") or sorted(m["id"] for m in a["data"]))'
+          python3 -c 'import json; a = json.load(open("answer.json")); print((a.get("error") or {}).get("message", "") or sorted(m["id"] for m in a["data"]))'
           [ "$code" = 200 ]
       - uses: actions/setup-python@v5
         if: steps.stage.outputs.name != 'key'
