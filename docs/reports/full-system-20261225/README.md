@@ -102,6 +102,22 @@ By difficulty: 8 of 14 with three to six actions, 4 of 6 with one or two. 20 to 
 - The eight older practice kinds, run again with everything joined and no model: 7 of 8 right in each of the four conditions, 0 false.
 - Pages and records: `evaluation/full_system/new_pages`.
 
+**Lab tasks of kinds not tried in this phase before (26 and 27 December, free, 15 minutes each, three times phase 1's limit).** One practice task per kind, undisturbed.
+
+| Tasks | Right and "done" | Not solved | False "done" |
+|---|---:|---:|---:|
+| 8 kinds, code as it was | 5 | 3 | 0 |
+| 4 more kinds, after three fixes, run once | 0 | 4 | 0 |
+
+- Right: find an animal, find a living thing, shortest-lived animal, boil, mix a paint (5 to 10 minutes each). `lifespan-shortest-lived:30` had been used in phase 8. Not solved: anything with stages of life or growth (3 of 3),
+  longest then shortest lived, a circuit, mixing twice, freezing.
+- Fixed: the second opinion did not know what had been focused on a moment before and blocked the second of two things; what is no longer there is looked for again; the same refused action is not sent
+  a fourth time; the closest names come first; what the lab shows in brackets is not part of a name. Repeated with the fixes: "longest then shortest" is right; the wolf's stages are not. Mixing twice and freezing
+  still end as questions, because the free model repeats itself. The last two fixes are therefore not shown to help.
+- **A harm the honest "ask" does not undo:** in both tasks about stages of life Solaceo focused on a wrong stage, which is final in this lab (score -100). It did not claim success. Its look round the building takes so long
+  that a young animal grows up meanwhile.
+- One task per kind gives no success rate. Records: `evaluation/full_system/lab_kinds/results.jsonl`.
+
 **Still open:** the free model's speed and the bugs. By the rules above these alone keep the pass mark out of reach.
 
 ## What was built
