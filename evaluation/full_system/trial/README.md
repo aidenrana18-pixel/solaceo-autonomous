@@ -11,3 +11,6 @@ Practice tasks only, never the sealed, reserve or baseline ones. It runs on GitH
 - What a prompt has in common with an earlier one is read from Anthropic's prompt cache (27 December, `Kept` in `evaluation/model_help/models.py`): a tenth of the input price, a quarter more for writing.
   Worked out on the prompts of earlier free runs, that takes about 64% off the input cost of lab tasks, 17% off that of bugs and next to nothing off spreadsheets. Measured in `plain-1`: about half of the whole cost. The
   cap counts writing and reading at their own prices.
+- `disturbed-1` (27 December, cap $0.70 for all its parts together, used once): what `plain-1` left out. The 48 usable new web pages undisturbed and once more with a dealt condition
+  (`new_pages/conditions.py`), then the practice web pages, spreadsheets, bugs and lab interrupted, corrected and with renamed tools. `disturbed.sh` says in which order. With the $0.6693 spent before, it stays
+  under $1.37 of the $1.50.

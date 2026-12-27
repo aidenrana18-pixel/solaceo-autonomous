@@ -1,4 +1,6 @@
-"""Prints the records of a run into the log, packed, or unpacks them from a saved log: python pack.py DIR | python pack.py --from LOG DIR"""
+"""Prints the records of a run into the log, packed, or unpacks them from a saved log: python pack.py DIR | python pack.py --from LOG DIR
+
+A record in a folder of its own is unpacked with the folder in its name."""
 import base64
 import lzma
 import re
@@ -13,7 +15,9 @@ if sys.argv[1] == "--from":
     for name, texts in parts.items():
         (Path(sys.argv[3]) / Path(name).name).write_bytes(lzma.decompress(base64.b64decode("".join(texts))))
 else:
-    for file in sorted(Path(sys.argv[1]).glob("*.*")):
+    top = Path(sys.argv[1])
+    for file in sorted(f for f in top.rglob("*.*") if f.is_file() and not f.is_symlink()):
+        name = "--".join(file.relative_to(top).parts)
         text = base64.b64encode(lzma.compress(file.read_bytes())).decode()
         for at in range(0, len(text), 8000):
-            print("PACKED", file.name, text[at:at + 8000])
+            print("PACKED", name, text[at:at + 8000])
