@@ -33,6 +33,15 @@ jobs:
       - name: Read the stage
         id: stage
         run: echo "name=$(tr -cd 'a-z0-9-' < "$TRIAL/stage")" >> "$GITHUB_OUTPUT"
+      - name: Does the key work? (a list of models, which costs nothing)
+        if: steps.stage.outputs.name == 'key'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          code=$(printf 'header = "x-api-key: %s"\n' "$ANTHROPIC_API_KEY" | curl -sS -K - -o answer.json -w '%{http_code}' -H 'anthropic-version: 2023-06-01' 'https://api.anthropic.com/v1/models?limit=100')
+          echo "answer: $code"
+          python3 -c 'import json; a = json.load(open("answer.json")); print((a.get("error") or {}).get("type", "") or sorted(m["id"] for m in a["data"]))'
+          [ "$code" = 200 ]
       - uses: actions/setup-python@v5
         if: steps.stage.outputs.name != 'key'
         with:
