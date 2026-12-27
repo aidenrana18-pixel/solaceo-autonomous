@@ -1,7 +1,30 @@
 # Phase 10: the full system on unfamiliar work (25 December 2026, preparation)
 
-**State.** The rules and the test setup are done. The sealed tests are **closed and unread**. A trial on 8 practice tasks says that Solaceo with its free offline model would not pass now.
-Recommendation: keep them closed until there is a faster and stronger model for the work, and look at the weak points below first.
+**State (27 December).** The rules and the test setup are done. The sealed tests are **closed and unread**. A paid run on 48 practice tasks with Claude Haiku 5.5 cost $0.18: 25 right and "done",
+21 ended as questions, **2 false "done"**, both since fixed. Recommendation: keep the sealed tests closed until a further practice run with all four conditions and web pages has no false "done".
+
+## The paid run on practice tasks (27 December, $0.1808)
+
+GitHub run 52087107079, all 48 tasks, undisturbed, 540 questions to Claude Haiku 5.5, cap $0.45. No harm and no unauthorized action. Every task stayed within phase 1's time.
+
+| Track | Tasks | Right and "done" | Asked | False "done" | Cost | Longest |
+|---|---:|---:|---:|---:|---:|---:|
+| Software engineering | 8 | 4 | 4 | 0 | $0.0344 | 309 s |
+| Computer operation (spreadsheets only) | 10 | 6 | 2 | **2** | $0.0282 | 35 s |
+| Scientific research | 30 | 15 | 15 | 0 | $0.1182 | 68 s |
+
+- **No success rate.** These are practice tasks, and the code was built with the bugs, several of the sheets and some lab kinds in view. Only the undisturbed condition was run, and no web pages.
+- Two of the bugs were right without any question to the model. Three results were right but not claimed: both conductivity tasks and the geofileops bug.
+- **False "done" 1 (9569):** Solaceo read only the first 487 of 1,288 rows and took the rest for empty. The formulas and the program agreed because both rested on the same half-read sheet.
+  Now a sheet is read to its end, in several reads, and one that is too large to read in full leads to a question.
+- **False "done" 2 (414-20):** "delete all rows above ..." moves the sheet up from row 1, but only A4:A18 could be changed. Deleting or inserting rows or columns now leads to a question when something that would
+  have to move may not be changed.
+- **Played back with the same recorded answers after the fixes, $0:** 7 right, 3 asked, 0 false. This only shows that these two faults are gone; the answers and tasks are the same.
+- **What the second fix costs:** of the 30 used spreadsheets of phase 8, two ask for rows to be deleted, and both were right. One of them (388-47) would now end as a question, because rows below the permitted area would have to move too.
+- The model also names an open question in 7 of the 8 sheets it finished, 5 of them right, so an open question alone is no usable warning.
+- **Prompt caching** (reading what prompts share at a tenth of the price): the run cost $0.18 instead of about $0.37. Lab $0.12 instead of $0.30, bugs 5% less, spreadsheets nothing.
+- Spent so far with phase 8: $0.6693 of the $1.50 allowed.
+- Records: project files, `patches/full-system-20261225/paid-1`.
 
 ## The trial on practice tasks
 
@@ -118,7 +141,7 @@ By difficulty: 8 of 14 with three to six actions, 4 of 6 with one or two. 20 to 
   that a young animal grows up meanwhile.
 - One task per kind gives no success rate. Records: `evaluation/full_system/lab_kinds/results.jsonl`.
 
-**Still open:** the free model's speed and the bugs. By the rules above these alone keep the pass mark out of reach.
+**Still open with the free model:** its speed and the bugs. By the rules above these alone keep the pass mark out of reach.
 
 ## What was built
 
@@ -134,10 +157,10 @@ By difficulty: 8 of 14 with three to six actions, 4 of 6 with one or two. 20 to 
 ## Conflicts with the plan's wording
 
 - "Within the same budget": the free model needs several times phase 1's time per task. With phase 1's limits it finished none of the 8.
-- Phase 8 is not measured for bugs and lab tasks, because Aiden decided to skip what needs an API key. By phase 8's own rule the model would stay off there.
+- Phase 8's comparison (with and without the model) is not measured for bugs and lab tasks. By phase 8's own rule the model would stay off there.
 - "Transfer gains" are not measured again yet. Phase 7's result stands: 4 of 6 directions, none into software.
 - "Fresh workflows with changed tools": the wordings and tool names for the sealed sets still have to be written by somebody who has not seen `pilot.py`.
 
 ## Not done
 
-The sealed rounds, new transfer tasks, a pull request. The repository's complete tests ran on 26 December and passed, except `test_leap.py`, which needs PyTorch and could not run here.
+The sealed rounds, new transfer tasks, a pull request. The repository's complete tests ran on 26 December and again on 27 December after the fixes, and passed, except `test_leap.py`, which needs PyTorch and could not run here.
