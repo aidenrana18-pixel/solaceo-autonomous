@@ -197,3 +197,11 @@ def test_a_lost_backslash_is_put_back_and_a_sound_program_stays_as_it_is() -> No
     compile(repair_bench._rejoined(lost), "x", "exec")
     for same in ("f(1,\n  2)\n", "assert (1,\n 2)\n", "assert 1,\n\nprint(\n"):
         assert repair_bench._rejoined(same) == same
+
+
+def test_an_old_test_that_speaks_against_a_fix_that_does_what_the_report_says_leads_to_a_question(project: Project) -> None:
+    plain = [{**RIGHT[0], "new": "        value = int(text.replace(' ', '').replace('-', ''))"}]
+    result, _ = run(project, [SHOWS, OTHER], [plain, RIGHT])
+    assert result.status != "done"
+    assert "Which is right, that test or the report?" in " ".join(result.trace)
+    assert project.git("rev-list", "--count", "HEAD").strip() == "1"

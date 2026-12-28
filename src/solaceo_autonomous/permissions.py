@@ -199,8 +199,9 @@ def sandbox_gate(path: Path, tools: Iterable[Any], *, user: str = "sandbox", hou
                  clock: Callable[[], datetime] = lambda: datetime.now(UTC)) -> Gate:
     """Approve everything these tools can do, for a disposable copy only. Never use it for anything real."""
     book, now = ApprovalBook(path), clock()
+    known = {a.id for a in read_book(path).approvals}  # after a restart in the middle of the work the approvals stand as they were, also a revoked one
     for t in tools:
-        if not t.read_only:
+        if not t.read_only and f"sandbox-{t.name}" not in known:
             book.approve(f"sandbox-{t.name}", user=user, tool=t.name, arguments=dict.fromkeys(t.parameters.get("properties", {}), ANY),
                          starts=now, expires=now + timedelta(hours=hours), approved_by="sandbox setup")
     return Gate(path, user, clock)

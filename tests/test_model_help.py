@@ -8,7 +8,8 @@ import pytest
 
 from solaceo_autonomous import helped_lab, helped_sheets
 from solaceo_autonomous.model_help import TEXT, Helper, NoHelp, form
-from solaceo_autonomous.permissions import sandbox_gate
+from solaceo_autonomous.permissions import ApprovalBook, sandbox_gate
+from solaceo_autonomous.tool_reliability import Tool
 
 SHAPE = form(word=TEXT)
 
@@ -502,3 +503,40 @@ def test_moving_rows_or_columns_needs_all_that_moves_to_be_changeable(words: str
 @pytest.mark.parametrize("words", ["Insert the share in column B.", "Remove duplicates from column A.", "Double it for each row."])
 def test_words_about_what_goes_into_a_column_do_not_count_as_moving_it(words: str, tmp_path: Path) -> None:
     assert helped_sheets.carry_out(f"{words} The answer belongs in S!B1:B3.", Book(), answers("=A1*2", GOOD), tmp_path)["status"] == "done"
+
+
+def test_a_series_without_a_number_is_never_shown_to_be_complete() -> None:
+    record = [("focus on banana tree", "You focus on the banana tree.", "outside")]
+    said = [{"demand": 0, "quote": "You focus on the banana tree."}]
+    assert helped_lab._unshown(["focus on the life stages of the banana plant, starting from earliest to latest."], said, record, [])
+    assert not helped_lab._unshown(["focus on the banana tree."], said, record, [])
+
+
+def test_a_final_full_stop_does_not_make_a_quote_untrue() -> None:
+    record = [("look in red box", "Inside the red box is: \n\tnothing", "hall")]
+    assert not helped_lab._unshown(["look in the red box."], [{"demand": 0, "quote": "Inside the red box is: nothing."}], record, ["red box"])
+
+
+def test_a_restart_finds_the_approvals_as_they_were(tmp_path: Path) -> None:
+    house = Tool("do", dict, "Do it.", {"properties": {}})
+    path = tmp_path / "a.jsonl"
+    assert not sandbox_gate(path, [house]).why_not("do", {})
+    assert not sandbox_gate(path, [house]).why_not("do", {})
+    ApprovalBook(path).revoke("sandbox-do")
+    assert sandbox_gate(path, [house]).why_not("do", {})  # what was taken back stays so
+
+
+@pytest.mark.parametrize(("request_", "focused"), [("Focus on the thing that lives.", False), ("Focus on the flower pot.", True)])
+def test_what_only_holds_the_thing_is_not_focused_on(request_: str, focused: bool, tmp_path: Path) -> None:
+    class Greenhouse(House):
+        def __call__(self, tool: str, action: str = "") -> Any:
+            return str(super().__call__(tool, action)).replace("a red cup", "a flower pot (containing a cherry tree, soil)") if tool == "look" else super().__call__(tool, action)
+
+    house = Greenhouse()
+
+    def door(kind: str, prompt: str, schema: Any, tokens: int) -> dict[str, str]:
+        said = {"explained": ["it"]} if "explained" in schema["properties"] else {"thought": "", "thing": "flower pot", "known_well_enough": True} if "thing" in schema["properties"] else \
+            {"thought": "", "actions": ["focus on flower pot"], "finished": False, "evidence": []}
+        return {"text": json.dumps(said)}
+    helped_lab.carry_out(request_, house, Helper(door), lambda tools: sandbox_gate(tmp_path / "a.jsonl", tools))
+    assert ("focus on flower pot" in house.done) is focused

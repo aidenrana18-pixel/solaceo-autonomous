@@ -27,7 +27,7 @@ import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Any
+from typing import Any, Self
 
 HERE = Path(__file__).resolve().parent
 FIND_S, EXAMPLE_S, TESTS_S, ALL_TESTS_S = 100.0, 15.0, 45.0, 85.0
@@ -148,7 +148,7 @@ class Lab:
                     "MPLBACKEND": "agg"}
         self.names = {n for r in roots for n in _packages(r)}
 
-    def __enter__(self) -> Lab:
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, *_: object) -> None:
@@ -650,6 +650,8 @@ def try_edits(project: Path) -> dict[str, Any]:
         with ThreadPoolExecutor(2) as pool:
             before, after = pool.map(lambda x: x.tests(near), (old, lab))
         if broken := sorted(t for t, e in before.items() if e == "PASSED" and after.get(t) != "PASSED"):
+            with locked():
+                keep("rivals.json", json.dumps({"fixes": [*kept("rivals.json").get("fixes", []), {"edits": edits, "breaks": broken[0]}]}))
             return {"ok": False, "error": f"{len(broken)} tests that passed now fail, such as {broken[0]}"}
     with locked():
         if not kept("fix.json"):
@@ -672,7 +674,19 @@ def second(project: Path) -> dict[str, Any]:
         if _doubtful(before, old.names) and (now["kind"], now["message"]) == (before["kind"], before["message"]):
             return {"ok": False, "usable": False, "error": f"it ends with {now['kind']}: {now['message']} with and without the fix, so the program itself may be wrong"}
         return {"ok": False, "usable": True, "error": f"a second program for the report still fails: {now['kind']}: {now['message']}"}
-    return {"ok": True}
+    return {"ok": True, "rival": _rival(project, program)}
+
+
+def _rival(project: Path, program: str) -> str:
+    """The existing test that spoke against an earlier fix, if that fix does all that this program checks too.
+
+    The fix that was kept may then have been narrowed until the old test passed, and leave out just what the report asks for. In a real run it did: that test had to change."""
+    for other in kept("rivals.json").get("fixes", []):
+        with Lab(project) as lab:
+            git(lab.root, "checkout", "-q", "-f", start(), "--", ".")
+            if not _edit(lab.root, other["edits"]) and not lab.example(program)["kind"]:
+                return str(other["breaks"])
+    return ""
 
 
 # ------------------------------------------------------------------------------------ changing

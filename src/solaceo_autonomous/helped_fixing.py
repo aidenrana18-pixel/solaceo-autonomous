@@ -114,6 +114,8 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
             said = helper.ask(LANGUAGE, head() + ask_program + note, PROGRAM, 2000)
             tried = bench("second", program=said["program"])
             if tried["ok"]:
+                if tried.get("rival"):
+                    return _no(f"Another fix also does all that I can check of the report, but the existing test {tried['rival']} fails with it, so I changed less. Which is right, that test or the report?")
                 shell(f"mv {bug_fixing.BENCH}/tested.json {bug_fixing.BENCH}/checked.json")
                 return got
             why = tried["error"]

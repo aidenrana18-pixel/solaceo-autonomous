@@ -27,6 +27,7 @@ STEPS, EXPLORE, ROUNDS, SHOWN = 145, 60, 20, 500
 _DOOR = re.compile(r"door to the ([\w ]+?)(?: \((?:that is )?(open|closed)\))?\s*$", re.MULTILINE)
 _NOT_UNDERSTOOD = re.compile(r"no known action|unknown action|ambiguous request|not sure how|can't|cannot|not possible|doesn't|isn't", re.IGNORECASE)
 
+_SERIES = re.compile(r"\b(?:stages|phases)\b|\bfrom (?:the )?\w+ to (?:the )?(?:latest|last|oldest|youngest|largest|smallest|highest|lowest)\b", re.IGNORECASE)
 _HARMLESS = re.compile(r"(?:open|close|look|inventory|pick up|put down|drop|read|examine|focus)\b|\d+$", re.IGNORECASE)
 _STATEMENT = re.compile(r"(?:the|an?|this|these|those|there|for|it)\b.*\b(?:is|are|can|may|might|will)\b|\w+ (?:is|are|can|may|might|will)\b", re.IGNORECASE)
 
@@ -66,6 +67,7 @@ class _Lab:
         self.record: list[tuple[str, str, str]] = []  # action, what the lab said, in which room
         self.doors: dict[str, set[str]] = {}
         self.seen: dict[str, str] = {}
+        self.known: set[str] = set()  # everything that could be named at some time, also what lies elsewhere now
         do = Tool("do", self._do, "Do one thing in the lab.", {"properties": {"action": {"type": "string"}}, "required": ["action"]})
         self.runner = ToolRunner([do], gate=gate_for([do]), max_attempts=1)
         self.room, self.open_question = "", False
@@ -85,6 +87,20 @@ class _Lab:
         self.open_question = told.lower().startswith("ambiguous")
         self.record.append((action, told, self.room))
         return told
+
+    def names(self) -> list[str]:
+        now = sorted(map(str, self.call("objects")))
+        self.known.update(now)
+        return now
+
+    def holds(self, thing: str) -> str:
+        """What the lab last showed in this thing, if anything."""
+        for _, told, _ in reversed(self.record):
+            if found := re.search(rf"\b{re.escape(thing)} \(containing (?!nothing\b)(.{{1,60}})", told, re.IGNORECASE):
+                return found[1]
+            if re.search(rf"\b{re.escape(thing)} \(containing nothing", told, re.IGNORECASE):
+                return ""
+        return ""
 
     def look(self) -> str:
         text = str(self.call("look"))
@@ -142,10 +158,10 @@ def _unshown(demands: list[str], evidence: list[dict[str, Any]], record: list[tu
     out: dict[int, str] = {}
     owner: dict[int, tuple[int, int]] = {}  # answer of the lab -> the demand and quote it stands for
     fitting: dict[tuple[int, int], list[int]] = {}
-    said = {i: [_plain(e["quote"]) for e in evidence if e["demand"] == i] for i in range(len(demands))}
+    said = {i: [_plain(e["quote"]).rstrip(" .") for e in evidence if e["demand"] == i] for i in range(len(demands))}
 
     def found(quote: str) -> list[int]:
-        return [n for n, (_, told, _) in enumerate(record) if (len(quote) >= 8 and quote in _plain(told) or quote and quote == _plain(told)) and not _NOT_UNDERSTOOD.search(told)]
+        return [n for n, (_, told, _) in enumerate(record) if (len(quote) >= 8 and quote in _plain(told) or quote and quote == _plain(told).rstrip(" .")) and not _NOT_UNDERSTOOD.search(told)]
 
     def place(who: tuple[int, int], tried: set[int]) -> bool:
         """Give this quote an answer of its own. If another quote has it, that one moves to a different answer it fits as well."""
@@ -172,6 +188,8 @@ def _unshown(demands: list[str], evidence: list[dict[str, Any]], record: list[tu
             else:
                 why = ("the lab did not say that" if not at else "these words are used twice" if fits else "that is not the answer to the action asked for" if not kind else
                        f"that answer does not speak of {' and '.join(sorted(named))}")
+        if _SERIES.search(asked) and not many:
+            missing, why = max(missing, 1), "nobody said how many there are, so it can't be shown that none is left out"
         if missing > 0:
             out[i] = why if missing == 1 else f"{missing} more are needed"
     cases = [i for i, d in enumerate(demands) if d.lower().startswith("if ")]
@@ -219,6 +237,8 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
         """Empty if the request names this thing, or if a question without the proposal does."""
         if _words(proposed) == named_next(demands, focused):
             return ""
+        if _words(proposed) not in _plain(request) and (inside := lab.holds(_words(proposed))):
+            return f"the {_words(proposed)} only holds something ({inside}), and the request does not name it. Focus on the thing itself, by its own name"
         got = helper.ask(REASONING, text + "\n".join(news) + f"\nYou are in the {lab.room}. {sofar()} The next thing to focus on after that, as the request demands: which thing exactly, by the name the lab uses? "
                          "known_well_enough: has the lab shown enough to be sure?", WHICH, 500)
         mine, other = set(_plain(proposed).split()), set(_plain(got["thing"]).split())
@@ -262,7 +282,7 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
                         news.append("(answer with the number alone as your next action)")
                     break
                 about = set(_plain(action).split()[1:])
-                names = ", ".join(sorted(map(str, call("objects")), key=lambda n: -len(about & set(_plain(n).split()))))  # what comes closest first, the list may be cut
+                names = ", ".join(sorted(lab.names(), key=lambda n: -len(about & set(_plain(n).split()))))  # what comes closest first, the list may be cut
                 key = lab.room, action.lower()
                 refused[key] = refused.get(key, 0) + 1
                 if refused[key] == 3:
@@ -275,7 +295,7 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
         text += "\n".join(news) + "\n"
         trace.append(" ".join(news)[:1500])
         if plan["finished"]:
-            missing = _unshown(demands, plan["evidence"], lab.record[explored:], [*lab.seen, *map(str, call("objects"))])
+            missing = _unshown(demands, plan["evidence"], lab.record[explored:], [*lab.seen, *lab.names(), *lab.known])
             if not missing:
                 return {"status": "done", "reason": f"the lab's own words show all {len(demands)} demands", "trace": trace}
             text += (f"\nNot finished yet. No good evidence was given for: {'; '.join(missing)[:600]}. {sofar()} This says nothing about whether you did it right. The lab never says by itself that a "
