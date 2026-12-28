@@ -27,7 +27,7 @@ import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Any, Self
+from typing import Any
 
 HERE = Path(__file__).resolve().parent
 FIND_S, EXAMPLE_S, TESTS_S, ALL_TESTS_S = 100.0, 15.0, 45.0, 85.0
@@ -148,7 +148,7 @@ class Lab:
                     "MPLBACKEND": "agg"}
         self.names = {n for r in roots for n in _packages(r)}
 
-    def __enter__(self) -> Self:
+    def __enter__(self) -> Lab:
         return self
 
     def __exit__(self, *_: object) -> None:
