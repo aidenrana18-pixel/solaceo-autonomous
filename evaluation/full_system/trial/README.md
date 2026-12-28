@@ -14,5 +14,5 @@ Practice tasks only, never the sealed, reserve or baseline ones. It runs on GitH
 - `disturbed-1` (27 December, cap $0.70 for all its parts together, used once): what `plain-1` left out. The 48 usable new web pages undisturbed and once more with a dealt condition
   (`new_pages/conditions.py`), then the practice web pages, spreadsheets, bugs and lab interrupted, corrected and with renamed tools. `disturbed.sh` says in which order. With the $0.6693 spent before, it stays
   under $1.37 of the $1.50.
-  First push, 27 December 11:31Z (run 52102059507): GitHub did not start the job because of the account's billing or spending limit. Nothing ran and nothing was spent, so the stage is not used yet. To start it,
-  change `stage` by a line end (a re-run counts as a second attempt and does nothing).
+  **Used** on 28 December (run 52337166174): $0.5548, 246 tasks, the cap was not reached. An earlier push was refused by GitHub's billing and one failed while installing a browser; neither spent anything.
+  With it $1.2241 of the $1.50 is spent, about $0.276 is left. The repository was public for the run, because GitHub's machines are free only then.
