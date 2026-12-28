@@ -71,13 +71,20 @@ jobs:
           python3 evaluation/full_system/run.py --agent evaluation/full_system/agents/final --variants evaluation/full_system/variants/practice.json \
             --model claude --approved "Aiden, 26 Dec 2026 13:27Z: only for 1.50 dollars" --cap-usd 0.45 --condition plain \
             --kinds software spreadsheet research --split "$TRIAL/practice" --data "$TRIAL/data" --out out
+      - name: Does the machine's own Chrome open the web pages? (two pages without a model, free)
+        if: steps.stage.outputs.name == 'browser' || steps.stage.outputs.name == 'disturbed-1'
+        run: |
+          echo "TRACKS_CHROMIUM=$(command -v google-chrome)" >> "$GITHUB_ENV"; export TRACKS_CHROMIUM="$(command -v google-chrome)"; google-chrome --version
+          free="--agent evaluation/full_system/agents/final --variants evaluation/full_system/variants/practice.json --model none --condition plain"
+          python3 evaluation/full_system/new_pages/conditions.py out/pages $free --out try/new --only easy-00
+          python3 evaluation/full_system/run.py $free --split "$TRIAL/practice" --data "$TRIAL/data" --out try/old --kinds browser --only click-pie:895025 enter-password:645974
+          python3 -c 'import json; n = len(json.load(open("out/pages/browser.tasks.json"))); print(n, "pages can be used"); assert n >= 44'
+          grep -q '"right": true' try/old/computer-operation.jsonl
       - name: Practice with interruptions, corrections, renamed tools and web pages, at most $0.70 (Aiden, 26 Dec 2026)
         if: steps.stage.outputs.name == 'disturbed-1' && github.run_attempt == 1
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
-          python3 -m playwright install --with-deps chromium > /dev/null
-          export TRACKS_CHROMIUM="$(python3 -c 'from playwright.sync_api import sync_playwright as s; p = s().start(); print(p.chromium.executable_path); p.stop()')"
           "$TRIAL/disturbed.sh" out --model claude --approved "Aiden, 26 Dec 2026 13:27Z: only for 1.50 dollars" --cap-usd 0.70
       - name: Totals and records
         if: always() && steps.stage.outputs.name != 'key'
