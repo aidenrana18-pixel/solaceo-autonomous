@@ -76,6 +76,7 @@ _ENDS = re.compile(r"connect (.+?) (anode|cathode|terminal \d) to (.+?) (anode|c
 _APART = re.compile(r"^disconnect (?:the )?(.+?)(?: (?:anode|cathode|terminal \d))?(?: (?:from|and) .+)?$", re.IGNORECASE)
 _CONDUCTS = re.compile(r"(?:test|check|determine|find out) (?:whether|if) (?:the |an? )?(.+?) (?:conducts(?: electricity)?|is (?:an? )?(?:electrically )?conducti(?:ve|ng))[.!]?$", re.IGNORECASE)
 _NOT_CONDUCTING = re.compile(r"\bnon-?conducti|\bnot (?:electrically )?conducti|\binsulat", re.IGNORECASE)
+_AGE = re.compile(r"\b(?:hatchling|baby|juvenile|young|adult|old) (?=\w)", re.IGNORECASE)
 _UNTIL = re.compile(r"wait until (?:the |an? )?(.+?)(?: (?:changes?|has changed|is different))?$", re.IGNORECASE)
 
 
@@ -147,6 +148,8 @@ class _Lab:
         held = _BY_CONTENT.search(action)
         if held and _NOT_UNDERSTOOD.search(told) and not self.open_question:  # the lab may know the thing only without what it holds
             told = self.do(action[:held.start()] + held[1] + action[held.end():])
+        if _NOT_UNDERSTOOD.search(told) and not self.open_question and _AGE.search(action):  # it has grown since it was named
+            told = self.do(_AGE.sub("", action))
         if _NOT_UNDERSTOOD.search(told) and not self.open_question and (ends := _ENDS.fullmatch(action)):
             again = f"connect {self.full(_words(ends[1]))} {ends[2]} to {self.full(_words(ends[3]))} {ends[4]}"
             told = self.do(again) if again.lower() != action.lower() else told
@@ -164,6 +167,9 @@ class _Lab:
             thing = [o for o in options if re.match(r"[^()]*\(in inventory", o[1])]
             if thing and not held and len({re.sub(r"^([^()]*)\([^()]*\)", r"\1", t) for _, t in options}) == 1:  # they differ only in where the first thing is: what was picked up is meant
                 options = thing
+            hands = max((t.count("(in inventory") for _, t in options), default=0)
+            if hands and len({re.sub(r"\([^()]*\)", "", t) for _, t in options}) == 1:  # the cup to pour into is the one in the hand, too
+                options = [o for o in options if o[1].count("(in inventory") == hands]
         chosen: int | None = None
         name = held[1] if held else re.split(r"\b(?:in|into|to|on|onto|with|from)\b", re.sub(r"^(?:pick up|look in|look at|\w+) ", "", action))[0].strip()
         inside = {_plain(what) for x, what in _HOLDS.findall(self.see()) if name.lower() in x.lower()}

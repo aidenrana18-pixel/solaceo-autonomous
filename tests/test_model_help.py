@@ -878,3 +878,17 @@ def test_what_was_seen_in_another_room_is_gone_to(tmp_path: Path) -> None:
     l.explore()
     assert "seen in the kitchen" in l.fetch("pick up the thermometer") and l.room == "kitchen"
     assert [l.fetch(a) for a in ("focus on thermometer", "pick up saw", "focus on unicorn", "wait")] == [""] * 4
+
+
+def test_the_cup_in_the_hand_is_meant_and_animals_grow_up(tmp_path: Path) -> None:
+    question = ("Ambiguous request: Please enter the number for the action you intended (or blank to cancel):\n0:\tpour jar (in inventory, in agent) in cup (in table, in kitchen)\n"
+                "1:\tpour jar (in inventory, in agent) in cup (in inventory, in agent)\n")
+
+    def room(tool: str, action: str = "") -> Any:
+        if tool != "do":
+            return "This room is called the kitchen. You see:\n\ta table" if tool == "look" else ""
+        return {"pour jar in cup": question, "1": "You pour it.", "move dove to box": "You move the dove to the box."}.get(action, "No known action matches that input.")
+
+    l = helped_lab._Lab(room, lambda tools: sandbox_gate(tmp_path / "a.jsonl", tools))
+    assert l.act("pour jar in cup")[0] == "You pour it."
+    assert l.act("move hatchling dove to box")[0] == "You move the dove to the box."
