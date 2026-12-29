@@ -683,8 +683,6 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
                 trace.append(f"held back: {action}: {why}")
                 news.append(f"> {action}\nheld back by the planner's own check, the lab was not asked: {why}")
                 break
-            if went := lab.fetch(action):
-                news.append(f"({went})")
             chose = ""
             if action.lower() == "look around":
                 told = lab.look()
@@ -696,10 +694,12 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
                 told = lab.conducts(_words(tested[1]))
             elif until := _UNTIL.match(action):
                 told = lab.wait_until(until[1])
-            elif action.lower().startswith("focus on"):
-                told = lab.do(action)
             else:
-                told, chose = lab.act(action)
+                once = (lambda a: (lab.do(a), "")) if action.lower().startswith("focus on") else lab.act
+                told, chose = once(action)
+                if _NOT_UNDERSTOOD.search(told) and not lab.open_question and (went := lab.fetch(action)):
+                    news.append(f"({went})")
+                    told, chose = once(action)
                 if (laid := re.match(r"(?:put down|drop) (?:the )?(.+)", action, re.IGNORECASE)) and told.startswith("You move"):
                     chose = f"it lies on the floor now, not in anything; \"move {laid[1]} to CONTAINER\" puts it into something"
                 if (mixed := re.match(r"mix (?:the )?(.+)", action, re.IGNORECASE)) and "anything new" in told:
