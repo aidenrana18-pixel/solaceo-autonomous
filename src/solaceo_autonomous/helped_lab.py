@@ -197,6 +197,17 @@ class _Lab:
             self.shown[where] = now
         return "\n".join(out)[:900]
 
+    def read_recipes(self) -> None:
+        """What is written down somewhere about making things is read before anything is planned."""
+        start = self.room
+        for room in [r for r, text in self.seen.items() if re.search(r"\brecipe\b", text, re.IGNORECASE)]:
+            if room == self.room or self.go(room).startswith("now"):
+                told = self.do("read recipe")
+                if not _NOT_UNDERSTOOD.search(told) and not self.open_question:
+                    self.inside[room] = f"{self.inside.get(room, '')}\n\t(read there: {re.sub(chr(92) + 's+', ' ', told).strip()[:600]})"
+        if self.room != start:
+            self.go(start)
+
     def circuit(self, things: list[str]) -> str:
         """Connect things into one closed loop, the source first. The lab's current leaves a source by its anode, enters a bulb, motor or switch by its cathode and leaves it by its anode.
         Wires and plain things have two terminals that are alike."""
@@ -456,6 +467,8 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
     if hidden := [t for t in wanted(parts(request), set()) if not re.search(rf"\b{re.escape(t)}\b", seen)]:
         lab.search(hidden)
         trace.append(f"looked into closed things for {hidden}")
+    if any(_MADE.search(d) for d in parts(request)):
+        lab.read_recipes()
     forms = "; ".join(f for f in call("actions") if "reset" not in f)
     explored = len(lab.record)
     demands = parts(request)

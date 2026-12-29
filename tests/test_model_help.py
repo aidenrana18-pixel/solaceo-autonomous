@@ -774,3 +774,14 @@ def test_the_same_thing_is_not_focused_on_twice() -> None:
     again = {"actions": ["focus on red cup"], "finished": False}
     house, _ = lab([{"actions": ["go to kitchen"], "finished": False}, again, again, again])
     assert house.done.count("focus on red cup") == 1
+
+
+def test_a_recipe_is_read_before_anything_is_planned(tmp_path: Path) -> None:
+    def room(tool: str, action: str = "") -> Any:
+        if tool == "look":
+            return "This room is called the kitchen. You see:\n\tA recipe titled how to make punch"
+        return ("The recipe reads:\nMix juice, tea." if action == "read recipe" else "ok") if tool == "do" else []
+
+    l = helped_lab._Lab(room, lambda tools: sandbox_gate(tmp_path / "a.jsonl", tools))
+    l.read_recipes()
+    assert "The recipe reads: Mix juice, tea." in l.inside["kitchen"]
