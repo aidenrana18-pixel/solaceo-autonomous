@@ -854,6 +854,13 @@ def test_whether_a_thing_conducts_is_tried_with_and_without_it(tmp_path: Path, g
     demands = helped_lab.parts("Your task is to determine if metal fork is electrically conductive. First, focus on the metal fork. If it is electrically conductive, place it in the red box. "
                                "If it is electrically nonconductive, place it in the green box.")
     put = [(f"move metal fork to {box} box", f"You move the metal fork to the {box} box.", "workshop") for box in ("red", "green")]
-    assert helped_lab._untested(demands, l.record + [put[not good]]) == []
-    assert "does not belong" in helped_lab._untested(demands, l.record + [put[good]])[0]
-    assert "never part" in helped_lab._untested(demands, [("circuit battery, red wire, lamp", "All are connected in one loop: battery, red wire, lamp", "workshop")])[0]
+    assert helped_lab._tested(demands, l.record + [put[not good]]) == ({0, 2, 3}, [])
+    met, against = helped_lab._tested(demands, l.record + [put[good]])
+    assert met == {0} and "does not belong" in against[0]
+    assert "never part" in helped_lab._tested(demands, [("circuit battery, red wire, lamp", "All are connected in one loop: battery, red wire, lamp", "workshop")])[1][0]
+
+
+def test_nothing_more_is_focused_on_than_the_request_wants() -> None:
+    house, end = lab([{"actions": ["go to the kitchen", "focus on red cup", "focus on cupboard"], "finished": False}, PROOF])
+    assert end["status"] == "done"
+    assert "focus on cupboard" not in house.done

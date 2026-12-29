@@ -424,19 +424,26 @@ def unchanged(demands: list[str], record: list[tuple[str, str, str]]) -> str:
     return f"the lab has shown the {substance} only as {', then '.join(seen) or 'nothing'}, so no {'change of state' if way.startswith('change') else way + 'ing'} was seen"
 
 
-def _untested(demands: list[str], record: list[tuple[str, str, str]]) -> list[str]:
-    """Where the work asks whether a thing conducts: what speaks against it, whatever words were picked. A lit bulb says nothing about a thing that is not in the loop."""
-    out = []
-    for thing in [_words(m[1]) for d in demands if (m := _CONDUCTS.match(d))]:
+def _tested(demands: list[str], record: list[tuple[str, str, str]]) -> tuple[set[int], list[str]]:
+    """Where the work asks whether a thing conducts: the demands Solaceo has seen met with its own test, and what speaks against the work, whatever words were picked.
+    A lit bulb says nothing about a thing that is not in the loop."""
+    met, against = set[int](), list[str]()
+    for i, thing in [(i, _words(m[1])) for i, d in enumerate(demands) if (m := _CONDUCTS.match(d))]:
         if not any("connected" in told and thing in _plain(told) for _, told, _ in record):
-            out.append(f"{thing} was never part of a circuit, so nothing is known about it")
-        result = next((not told.startswith(f"{thing} does not") for action, told, _ in reversed(record) if action == f"test whether {thing} conducts" and " conduct" in told.split(":")[0]
-                       and not told.startswith("nothing")), None)
-        put = next((m[1] for action, told, _ in reversed(record) if "You move" in told and (m := re.match(rf"move (?:the )?{re.escape(thing)}(?: in inventory)? to (?:the )?(.+)", action, re.IGNORECASE))), "")
-        for d in demands:
-            if result is not None and put and d.lower().startswith("if ") and "conducti" in d.lower() and _words(put) in _plain(d) and bool(_NOT_CONDUCTING.search(d)) == result:
-                out.append(f"{thing} {'conducts' if result else 'does not conduct'}, so it does not belong in the {_words(put)}")
-    return out
+            against.append(f"{thing} was never part of a circuit, so nothing is known about it")
+        told = next((told for action, told, _ in reversed(record) if action == f"test whether {thing} conducts" and told.startswith(thing)), "")
+        if not told:
+            continue
+        met.add(i)
+        result = not told.startswith(f"{thing} does not")
+        put = next((_words(m[1]) for action, said, _ in reversed(record) if "You move" in said and (m := re.match(rf"move (?:the )?{re.escape(thing)}(?: in inventory)? to (?:the )?(.+)", action, re.IGNORECASE))), "")
+        cases = {k: bool(_NOT_CONDUCTING.search(d)) != result for k, d in enumerate(demands) if d.lower().startswith("if ") and "conducti" in d.lower()}
+        there = [k for k in cases if put and put in _plain(demands[k])]
+        if any(cases[k] for k in there):
+            met |= set(cases)
+        elif there:
+            against.append(f"{thing} {'conducts' if result else 'does not conduct'}, so it does not belong in the {put}")
+    return met, against
 
 
 def _unshown(demands: list[str], evidence: list[dict[str, Any]], record: list[tuple[str, str, str]], names: list[str]) -> list[str]:
@@ -517,6 +524,8 @@ def _unshown(demands: list[str], evidence: list[dict[str, Any]], record: list[tu
             missing, why = max(missing, 1), "nobody said how many there are, so it can't be shown that none is left out"
         if missing > 0:
             out[i] = why if missing == 1 else f"{missing} more are needed"
+    met, against = _tested(demands, record)
+    out = {i: why for i, why in out.items() if i not in met}
     extra = strays(record)
     cases = [i for i, d in enumerate(demands) if d.lower().startswith("if ")]
     if any(i not in out for i in cases):  # the other cases did not arise
@@ -524,7 +533,7 @@ def _unshown(demands: list[str], evidence: list[dict[str, Any]], record: list[tu
     # "Find the oldest one. Focus on the oldest one.": what was found is what was focused on, the lab has no other words for it.
     if any("focus on" in d.lower() and i not in out for i, d in enumerate(demands)):
         out = {i: why for i, why in out.items() if not (demands[i].lower().startswith("find ") and "focus on" in " ".join(demands[i + 1:i + 2]).lower())}
-    return [f"{demands[i]} ({why})" for i, why in out.items()] + [f"nothing else may be focused on, but {x} was, which is final" for x in extra] + _untested(demands, record)
+    return [f"{demands[i]} ({why})" for i, why in out.items()] + [f"nothing else may be focused on, but {x} was, which is final" for x in extra] + against
 
 
 def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list[Tool]], Gate]) -> dict[str, Any]:
@@ -568,8 +577,13 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
     def sofar() -> str:
         return f"Focused on until now, in this order: {', then '.join(focused) or 'nothing'}."
 
+    focuses = [d for d in demands if "focus on" in d.lower()]
+    most = 0 if any(_SERIES.search(d) or re.search(r"\b(?:the|all) [2-9]\b|\bfocus on\b.*\b(?:and|then|each|every|all|both)\b", d, re.IGNORECASE) for d in focuses) else sum(not d.lower().startswith("if ") for d in focuses) + any(d.lower().startswith("if ") for d in focuses)
+
     def which(proposed: str, news: list[str]) -> str:
         """Empty if the request names this thing, or if a question without the proposal does."""
+        if most and len(focused) >= most:
+            return "everything the request wants to be focused on was focused on already, and one more would spoil the work"
         if _words(proposed) == named_next(demands, focused):
             return ""
         if _words(proposed) not in _plain(request) and (inside := lab.holds(_words(proposed))):
