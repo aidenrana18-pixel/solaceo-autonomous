@@ -40,8 +40,19 @@ NO_COVERAGE = ["--no-cov"] if importlib.util.find_spec("pytest_cov") else []  # 
 USUAL = {"np": "import numpy as np", "pd": "import pandas as pd", "plt": "import matplotlib.pyplot as plt"}
 # Runs one program and tells how it ended. The project's files are told apart by their folder.
 RUNNER = r"""
-import json, sys, traceback
+import ast, json, sys, traceback
 root, program, out = sys.argv[1], open(sys.argv[2]).read(), sys.argv[3]
+def values(frame, line):
+    # what stood on both sides of the assert that failed: its own words often leave that out
+    test = [n.test for n in ast.walk(ast.parse(program)) if isinstance(n, ast.Assert) and n.lineno <= line <= max(getattr(m, "lineno", 0) for m in ast.walk(n))][-1]
+    while isinstance(test, ast.UnaryOp) or isinstance(test, ast.BoolOp):
+        test = test.operand if isinstance(test, ast.UnaryOp) else [v for v in test.values if not value(v, frame)][0]
+    parts = [test.left] + test.comparators if isinstance(test, ast.Compare) else test.args if isinstance(test, ast.Call) else [test]
+    parts = [p.generators[0].iter if isinstance(p, (ast.GeneratorExp, ast.ListComp)) else p for p in parts]
+    return "; ".join(["not true: %s" % ast.unparse(test)[:200]] + [
+        "%s = %s" % (ast.unparse(p)[:80], repr(value(p, frame))[:160]) for p in parts if not isinstance(p, ast.Constant)])
+def value(node, frame):
+    return eval(compile(ast.Expression(node), "<example>", "eval"), frame.f_globals, frame.f_locals)
 end = {"kind": "", "message": "", "frames": []}
 if sys.argv[4]:
     import watch_returns
@@ -51,6 +62,11 @@ except BaseException as exc:
     frames = [(f.f_code.co_filename, line) for f, line in traceback.walk_tb(exc.__traceback__)]
     end = {"kind": type(exc).__name__, "message": str(exc)[:500],
            "frames": [(f[len(root) + 1:], line) for f, line in frames if f.startswith(root + "/")]}
+    if end["kind"] == "AssertionError":
+        try:
+            end["values"] = values(*[(f, line) for f, line in traceback.walk_tb(exc.__traceback__) if f.f_code.co_filename == "<example>"][-1])
+        except BaseException:
+            pass
 end["from"] = sorted({str(getattr(m, "__file__", "") or "") for n, m in list(sys.modules.items()) if "." not in n})
 json.dump(end, open(out, "w"))
 """
@@ -273,7 +289,8 @@ def reproduce(project: Path) -> dict[str, Any]:
             ours = end["frames"] or end["kind"] == "AssertionError" or program.endswith(OWN_CLASS)
             if end["kind"] and re.search(rf"\b{end['kind']}\b", job["report"]) and ours:
                 if len(shown := _reported(job["report"])) > 1:
-                    return {"ok": False, "error": f"The report shows {len(shown)} different errors and I can only follow one. I saw {end['kind']}"}
+                    return {"ok": False, "error": f"The report shows {len(shown)} different errors and I can only follow one. I saw {end['kind']}",
+                            "fails": program, "with": f"{end['kind']}: {end['message']}"}
                 keep("reproduced.json", json.dumps({"ok": True, "program": program, "error": end}, indent=1))
                 return {"ok": True, "saw": f"{end['kind']}: {end['message']}"}
             seen.append(f"{end['kind']}: {end['message']}"[:160] if end["kind"] else "no error")
@@ -643,7 +660,7 @@ def try_edits(project: Path) -> dict[str, Any]:
         if end["kind"]:
             where = "; ".join(f"{f} line {n}" for f, n in end["frames"][-3:])
             unmoved = bool(_doubtful(end, old.names)) and (not end["frames"] or (end["kind"], end["message"]) == (bug["error"]["kind"], bug["error"]["message"]))
-            return {"ok": False, "unmoved": f"{end['kind']}: {end['message']}" if unmoved else "", "error": f"the program still fails: {end['kind']}: {end['message']} {where}"}
+            return {"ok": False, "unmoved": f"{end['kind']}: {end['message']}" if unmoved else "", "error": f"the program still fails: {end['kind']}: {end['message']} {end.get('values', '')} {where}"}
         files = [e["file"] for e in edits]
         names = {n for f in files for n in re.findall(r"def (\w+)", diff)} | {Path(f).stem for f in files}
         near = _near(old.root, files, names)
@@ -673,7 +690,7 @@ def second(project: Path) -> dict[str, Any]:
     if now["kind"]:
         if _doubtful(before, old.names) and (now["kind"], now["message"]) == (before["kind"], before["message"]):
             return {"ok": False, "usable": False, "error": f"it ends with {now['kind']}: {now['message']} with and without the fix, so the program itself may be wrong"}
-        return {"ok": False, "usable": True, "error": f"a second program for the report still fails: {now['kind']}: {now['message']}"}
+        return {"ok": False, "usable": True, "error": f"a second program for the report still fails: {now['kind']}: {now['message']} {now.get('values', '')}".strip()}
     return {"ok": True, "rival": _rival(project, program)}
 
 

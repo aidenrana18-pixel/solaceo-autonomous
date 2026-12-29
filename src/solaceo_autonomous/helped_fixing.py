@@ -61,6 +61,9 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
     def reproduce(project: str) -> dict[str, Any]:
         got = bench("reproduce")
         note, why, doubted = "", got.get("error", ""), list[str]()
+        if "fails" in got:  # leaving out a line of it that looks needless is how most tries went wrong
+            note = (f"\n\nThis program of the report does fail here, with {got['with'][:400]}:\n{got['fails'][:2500]}\nThe report also shows other errors. Start from this program, keep "
+                    "every line of it that calls the project, also those that seem to have nothing to do with it, and add the asserts and the other cases.")
         for _ in range(0 if got["ok"] else PROGRAMS):
             said = helper.ask(LANGUAGE, head() + ask_program + note, PROGRAM, 2000)
             got = bench("try_program", program=said["program"], doubted=doubted)
@@ -78,7 +81,7 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
         shown = json.loads(shell(f"cat {bug_fixing.BENCH}/reproduced.json")[1])
         note, tried, unmoved = "", list[dict[str, Any]](), list[str]()
         for _ in range(FIXES):
-            said = helper.ask(REASONING, head() + f"This program shows the bug:\n{shown['program']}\nIt ends with {shown['error']['kind']}: {shown['error']['message']}\n\n"
+            said = helper.ask(REASONING, head() + f"This program shows the bug:\n{shown['program']}\nIt ends with {shown['error']['kind']}: {shown['error']['message']} {shown['error'].get('values', '')}\n\n"
                               "Fix the cause in the project, for every case the report describes and not only for this program. Give each edit as file, old text and "
                               "new text. The old text is copied exactly from the code above, with its indentation: only the lines that change, at most ten, never a whole "
                               "function, but enough to stand there only once. Think in the cause, briefly. The new text is finished code without notes to yourself. "

@@ -1,12 +1,13 @@
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from solaceo_autonomous import helped_lab, helped_sheets, second_look
+from solaceo_autonomous import helped_lab, helped_sheets, repair_bench, second_look
 from solaceo_autonomous.model_help import TEXT, Helper, NoHelp, form
 from solaceo_autonomous.permissions import ApprovalBook, sandbox_gate
 from solaceo_autonomous.tool_reliability import Tool
@@ -917,3 +918,33 @@ def test_water_elsewhere_is_not_the_ice_that_melted() -> None:
     record += [("move ice to metal pot", "You move the ice to the metal pot.", "kitchen"), ("(look)", "a metal pot (containing a substance called ice)", "kitchen")]
     assert helped_lab.unchanged(demands, record)
     assert not helped_lab.unchanged(demands, [*record, ("(look)", "a metal pot (containing a substance called water)", "kitchen")])
+
+
+@pytest.mark.parametrize(("content", "kept"), [
+    ('=IFERROR(MAXIFS(A1:A2,B1:B2,"IFS("),0)', '=IFERROR(_xlfn.MAXIFS(A1:A2,B1:B2,"IFS("),0)'), ("=_xlfn.IFS(A1,1)+COUNTIFS(A1,1)", "=_xlfn.IFS(A1,1)+COUNTIFS(A1,1)"),
+    ("=STDEV.S(A1:A3)+STDEV(A1:A3)+'DAYS('!A1", "=_xlfn.STDEV.S(A1:A3)+STDEV(A1:A3)+'DAYS('!A1"), ('=WEBSERVICE("x")', '=WEBSERVICE("x")'), ("IFS(a) as text", "IFS(a) as text")])
+def test_newer_functions_get_the_name_that_a_workbook_file_needs(content: str, kept: str) -> None:
+    assert helped_sheets.filled([{"range": "C1", "content": content}]) == {"C1": kept}
+
+
+@pytest.mark.parametrize(("words", "status"), [("", "done"), (" Please no array formulas.", "ask")])
+def test_a_formula_that_needs_whole_ranges_is_tried_as_an_array_formula(words: str, status: str, tmp_path: Path) -> None:
+    class Ranges(Book):
+        def value(self, cell: str) -> Any:
+            v = str(self.cells.get(cell))
+            return self.cells[v[2:4]] * 2 if v.startswith("{=") else "#VALUE!" if v.startswith("=") else self.cells.get(cell)
+
+    end = helped_sheets.carry_out(words + REQUEST, Ranges(), answers("=A1*2", GOOD), tmp_path)
+    assert end["status"] == status, end
+
+
+@pytest.mark.parametrize(("program", "seen"), [
+    ("x = [1, 2]\nassert len(x) == 3", "len(x) = 2"), ("def f(a):\n    assert a and sum(a) == 9, 'no'\nf([1, 2])", "sum(a) = 3"),
+    ("x = [4]\nassert all(v == 1 for v in x)", "x = [4]"), ("raise AssertionError('no')", "")])
+def test_a_failed_assert_tells_what_the_values_were(program: str, seen: str, tmp_path: Path) -> None:
+    run, source, out = (tmp_path / n for n in ("run.py", "example.py", "end.json"))
+    run.write_text(repair_bench.RUNNER)
+    source.write_text(program)
+    subprocess.run([sys.executable, str(run), "/nowhere", str(source), str(out), ""], check=True)
+    end = json.loads(out.read_text())
+    assert end["kind"] == "AssertionError" and seen in end.get("values", "")
