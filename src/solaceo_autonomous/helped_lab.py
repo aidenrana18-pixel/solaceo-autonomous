@@ -483,8 +483,6 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
         """Empty if the request names this thing, or if a question without the proposal does."""
         if _words(proposed) == named_next(demands, focused):
             return ""
-        if (held_by := _BY_CONTENT.search(proposed)) and held_by[1].split()[-1] not in _plain(request).split():
-            return f"that is the {held_by[1]}, not what it holds. Focus on the thing itself, by its own name: \"focus on {held_by[2]}\""
         if _words(proposed) not in _plain(request) and (inside := lab.holds(_words(proposed))):
             return f"the {_words(proposed)} only holds something ({inside}), and the request does not name it. Focus on the thing itself, by its own name"
         got = helper.ask(REASONING, text + "\n".join(news) + f"\nYou are in the {lab.room}. {sofar()} The next thing to focus on after that, as the request demands: which thing exactly, by the name the lab uses? "
@@ -531,6 +529,11 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
                 news.append(f"> {action}\nheld back by the planner's own check, the lab was not asked: the request says to focus first, so find that thing and focus on it before "
                             "anything is changed")
                 break
+            if action.lower().startswith("focus on") and (held_by := _BY_CONTENT.search(action[8:])) and held_by[1].split()[-1] not in _plain(request).split():
+                action = f"focus on {held_by[2]}"  # not the cup, what is in it
+            if action.lower().startswith("focus on") and _words(action[8:]) in map(_words, focused):
+                news.append(f"> {action}\n(not done again: that was focused on already, and once is enough. {sofar()} If the request wants another focus, it is on another thing)")
+                continue
             if action.lower().startswith("focus on") and (why := which(action[8:], news[1:])):
                 trace.append(f"held back: {action}: {why}")
                 news.append(f"> {action}\nheld back by the planner's own check, the lab was not asked: {why}")

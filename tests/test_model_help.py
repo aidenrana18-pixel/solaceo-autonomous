@@ -751,7 +751,7 @@ def test_a_cup_is_not_what_it_holds() -> None:
         assert any("focus" in x for x in helped_lab._unshown(demands, [{"demand": 1, "quote": record[-1][1]}], record, names))
     assert not any("focus" in x for x in helped_lab._unshown(demands, [{"demand": 1, "quote": juice[1]}], [juice], names))
     house, _ = lab([{"actions": ["focus on tin cup containing red paint"], "finished": False}], request="Focus on the red paint.")
-    assert not any(a.startswith("focus") for a in house.done)
+    assert [a for a in house.done if a.startswith("focus")] == ["focus on red paint"]
 
 
 def test_the_same_plan_again_is_pointed_out_and_things_are_not_walked_to(tmp_path: Path) -> None:
@@ -765,3 +765,9 @@ def test_the_same_plan_again_is_pointed_out_and_things_are_not_walked_to(tmp_pat
     helped_lab.carry_out("Focus on the red cup.", house, Helper(door), lambda tools: sandbox_gate(tmp_path / "a.jsonl", tools))
     assert "same actions as in the last turn" not in prompts[2]
     assert "same actions as in the last turn" in prompts[3]
+
+
+def test_the_same_thing_is_not_focused_on_twice() -> None:
+    again = {"actions": ["focus on red cup"], "finished": False}
+    house, _ = lab([{"actions": ["go to kitchen"], "finished": False}, again, again, again])
+    assert house.done.count("focus on red cup") == 1
