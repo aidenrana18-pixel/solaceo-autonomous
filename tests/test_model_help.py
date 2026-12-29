@@ -905,3 +905,5 @@ def test_what_the_request_names_next_is_focused_on_and_nothing_else() -> None:
     house, end = lab([{"actions": ["go to the kitchen", "focus on purple box", "focus on red cup"], "finished": False}, {"actions": ["focus on red cup"], "finished": False}, PROOF], thing="purple box")
     assert end["status"] == "done"
     assert "focus on purple box" not in house.done
+    house, end = lab([{"actions": ["go to the kitchen", "focus on red cup"], "finished": False}, PROOF], request="Focus on the substance.")
+    assert "focus on red cup" in house.done

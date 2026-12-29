@@ -613,7 +613,7 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
         if _words(proposed) == named_next(demands, focused):
             return ""
         due = named_next(demands, focused)
-        if due and re.search(rf"\b{re.escape(due)}\b", _plain(" ".join([*lab.seen.values(), *lab.inside.values()]))) and not set(due.split()) <= set(re.split(r"[ -]", _words(proposed))):
+        if set(due.split()) - _ANY - _KINDS and re.search(rf"\b{re.escape(due)}\b", _plain(" ".join([*lab.seen.values(), *lab.inside.values()]))) and not set(due.split()) <= set(re.split(r"[ -]", _words(proposed))):
             return f"what the request wants to be focused on next is the {due}"
         if _words(proposed) not in _plain(request) and (inside := lab.holds(_words(proposed))):
             return f"the {_words(proposed)} only holds something ({inside}), and the request does not name it. Focus on the thing itself, by its own name"
