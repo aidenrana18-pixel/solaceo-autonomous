@@ -26,14 +26,17 @@ from .second_look import objection
 from .tool_reliability import Tool, ToolRunner
 
 Call = Callable[..., Any]
-STEPS, CALLS, EXPLORE, ROUNDS, SHOWN = 145, 235, 60, 20, 500
+STEPS, CALLS, EXPLORE, SEARCH, ROUNDS, SHOWN = 145, 235, 60, 25, 20, 500
 _DOOR = re.compile(r"door to the ([\w ]+?)(?: \((?:that is )?(open|closed)\))?\s*$", re.MULTILINE)
+_SHUT = re.compile(r"\bThe ([\w ]+?) door is closed", re.IGNORECASE)
+_NAMED = re.compile(r"\b(?:focus on|boil|melt|freeze|change the state of matter of|melting point of|temperature of|determine if) (?:the |an? |some )?([\w ]+?)(?: is\b.*|,.*| in .*| with .*| to .*)?[.!]?$", re.IGNORECASE)
 _NOT_UNDERSTOOD = re.compile(r"no known action|unknown action|ambiguous request|not sure how|can't|cannot|not possible|doesn't|isn't", re.IGNORECASE)
 
 _SERIES = re.compile(r"\b(?:stages|phases)\b|\bfrom (?:the )?\w+ to (?:the )?(?:latest|last|oldest|youngest|largest|smallest|highest|lowest)\b", re.IGNORECASE)
 _CHANGE = re.compile(r"(boil|melt|freeze|change the state of matter of) (?:the |some )?(.+?)[.!]?$", re.IGNORECASE)
 _MADE = re.compile(r"\b(?:create|make|mix) (?:the substance )?(?:the |an? |some )?['\"]?([\w -]+?)['\"]?[.!]?$", re.IGNORECASE)
 _ANY = {"the", "a", "an", "substance", "thing", "object", "one", "it", "grown", "new", "final", "right"}  # words that name nothing
+_KINDS = {"living", "non-living", "nonliving", "plant", "animal", "life", "stage", "baby", "adult", "paint", "color", "intermediate", "with", "inclined", "plane", "fruit", "grown", "seed", "seeds", "that", "which"}
 _HARMLESS = re.compile(r"(?:open|close|look|inventory|pick up|put down|drop|read|examine|focus)\b|\d+$", re.IGNORECASE)
 _STATEMENT = re.compile(r"(?:the|an?|this|these|those|there|for|it)\b.*\b(?:is|are|can|may|might|will)\b|\w+ (?:is|are|can|may|might|will)\b", re.IGNORECASE)
 
@@ -70,6 +73,13 @@ def _words(thing: str) -> str:
     return re.sub(r"^(?:the|an?) | in inventory$", "", _plain(thing))
 
 
+def wanted(demands: list[str], known: set[str]) -> list[str]:
+    """Things that the request calls by a name of their own and that must be somewhere. Not kinds ("a living thing") and not what is yet to be made."""
+    found = [_words(m[1]) for d in demands if not d.lower().startswith("if ") for m in [_NAMED.search(d)] if m]
+    made = [_words(m[1]) for d in demands if (m := _MADE.search(d))]
+    return [t for t in dict.fromkeys(found) if t and t not in made and not set(t.split()) <= _ANY and not set(t.split()) & _KINDS and not any(set(t.split()) & set(m.split()) for m in made) and t not in known]
+
+
 def named_next(demands: list[str], focused: list[str]) -> str:
     """The thing that the request tells to focus on next, by its own words. Empty if it does not say so without an "if"."""
     told = [m[1] for d in demands if (m := re.match(r"focus on (.+?)[.!]?$", d, re.IGNORECASE))]
@@ -89,6 +99,7 @@ class _Lab:
         self.doors: dict[str, set[str]] = {}
         self.seen: dict[str, str] = {}
         self.shown: dict[str, list[str]] = {}  # what the model was last shown of a room and of the hands
+        self.inside: dict[str, str] = {}  # what closed things in a room held when they were opened for a look
         self.told = 0  # how much of the record the model has been shown the outcome of
         self.known: set[str] = set()  # everything that could be named at some time, also what lies elsewhere now
         do = Tool("do", self._do, "Do one thing in the lab.", {"properties": {"action": {"type": "string"}}, "required": ["action"]})
@@ -199,8 +210,8 @@ class _Lab:
         return now
 
     def holds(self, thing: str) -> str:
-        """What the lab last showed in this thing, if anything."""
-        for _, told, _ in reversed(self.record):
+        """What the lab now shows in this thing, if anything."""
+        for told in (self.see(), *(told for _, told, _ in reversed(self.record))):
             if found := re.search(rf"\b{re.escape(thing)} \(containing (?!nothing\b)(.{{1,60}})", told, re.IGNORECASE):
                 return found[1]
             if re.search(rf"\b{re.escape(thing)} \(containing nothing", told, re.IGNORECASE):
@@ -259,6 +270,27 @@ class _Lab:
             nearest = min(new, key=lambda r: (len(self.way(r)) or 99, r))
             if not self.go(nearest).startswith("now"):
                 self.seen.setdefault(nearest, "could not be entered")
+        self.go(start)
+
+    def search(self, things: list[str]) -> None:
+        """What the request names but no room shows may be shut away: open what is closed, first where much is closed nearby, and close it again (what lies in a freezer melts otherwise)."""
+        start, shut = self.room, {room: _SHUT.findall(text) for room, text in self.seen.items()}
+
+        def missing() -> bool:
+            shown = _plain(" ".join([*self.seen.values(), *self.inside.values()]))
+            return any(not re.search(rf"\b{re.escape(t)}\b", shown) for t in things)
+
+        for room in sorted((r for r in shut if shut[r]), key=lambda r: (len(self.way(r)) - 2 * len(shut[r]), r)):
+            if not missing() or self.steps >= EXPLORE + SEARCH:
+                break
+            if room != self.room and not self.go(room).startswith("now"):
+                continue
+            for thing in shut[room]:
+                self.do(f"open {thing}")
+                if found := next((line.strip() for line in self.look().splitlines() if f"{thing} door is open" in line), ""):
+                    self.inside[room] = f"{self.inside.get(room, '')}\n\t(seen in it when it was opened, now closed again: {found})"
+                self.do(f"close {thing}")
+                self.look()
         self.go(start)
 
 
@@ -329,6 +361,21 @@ def _unshown(demands: list[str], evidence: list[dict[str, Any]], record: list[tu
             return [whole]
         return [w for w in whole.split() if w in known and w not in _ANY]
 
+    def is_product(asked: str, action: str) -> bool:
+        """"Create green-blue paint. When done, focus on the green paint": the thing that was to be made, under its full name, is what a shorter name for it means."""
+        short, thing = re.search(r"\bfocus on (?:the )?([\w -]+?)[.!]?$", asked, re.IGNORECASE), re.match(r"focus on (.+)", action, re.IGNORECASE)
+        return bool(short and thing and _words(thing[1]) in map(_words, made) and set(_words(short[1]).split()) < set(re.split(r"[ -]", _words(thing[1]))))
+
+    def strays(record: list[tuple[str, str, str]]) -> list[str]:
+        """What was focused on without fitting any sentence that asks for a focus. That can't be taken back, so the work is not done, whatever came after."""
+        asked = [d for d in demands if "focus on" in d.lower()]
+        out = []
+        for action, told, _ in record:
+            if re.match(r"focus on ", action, re.IGNORECASE) and told.lower().startswith("you focus on") and asked and not any(
+                    all(re.search(rf"(?<![\w-]){re.escape(x)}(?![\w-])", _plain(f"{action} {told}")) for x in focus_names(d)) or is_product(d, action) for d in asked):
+                out.append(action[9:])
+        return list(dict.fromkeys(out))
+
     for i, demand in enumerate(demands):
         asked = demand.partition(", ")[2] if demand.lower().startswith("if ") else re.sub(r", which .*", "", demand)
         named = [n for n in {_plain(n) for n in names} if len(n) > 2 and re.search(rf"\b{re.escape(n)}\b", _plain(asked))]
@@ -338,7 +385,7 @@ def _unshown(demands: list[str], evidence: list[dict[str, Any]], record: list[tu
         for q, quote in enumerate(said[i]):
             at = found(quote)
             kind = [n for n in at if record[n][0].lower().startswith("focus on") == ("focus on" in asked.lower())]
-            fits = [n for n in kind if all(x in _plain(" ".join(record[n])) for x in named)]
+            fits = [n for n in kind if all(re.search(rf"(?<![\w-]){re.escape(x)}(?![\w-])", _plain(" ".join(record[n]))) for x in named) or is_product(asked, record[n][0])]
             fitting[i, q] = fits
             if fits and place((i, q), set()):
                 missing -= 1
@@ -351,19 +398,24 @@ def _unshown(demands: list[str], evidence: list[dict[str, Any]], record: list[tu
             missing, why = max(missing, 1), "nobody said how many there are, so it can't be shown that none is left out"
         if missing > 0:
             out[i] = why if missing == 1 else f"{missing} more are needed"
+    extra = strays(record)
     cases = [i for i, d in enumerate(demands) if d.lower().startswith("if ")]
     if any(i not in out for i in cases):  # the other cases did not arise
         out = {i: why for i, why in out.items() if i not in cases or not any(map(found, said[i]))}
     # "Find the oldest one. Focus on the oldest one.": what was found is what was focused on, the lab has no other words for it.
     if any("focus on" in d.lower() and i not in out for i, d in enumerate(demands)):
         out = {i: why for i, why in out.items() if not (demands[i].lower().startswith("find ") and "focus on" in " ".join(demands[i + 1:i + 2]).lower())}
-    return [f"{demands[i]} ({why})" for i, why in out.items()]
+    return [f"{demands[i]} ({why})" for i, why in out.items()] + [f"nothing else may be focused on, but {x} was, which is final" for x in extra]
 
 
 def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list[Tool]], Gate]) -> dict[str, Any]:
     lab = _Lab(call, gate_for)
     trace: list[str] = []
     lab.explore()
+    seen = _plain("\n".join(lab.seen.values()))
+    if hidden := [t for t in wanted(parts(request), set()) if not re.search(rf"\b{re.escape(t)}\b", seen)]:
+        lab.search(hidden)
+        trace.append(f"looked into closed things for {hidden}")
     forms = "; ".join(f for f in call("actions") if "reset" not in f)
     explored = len(lab.record)
     demands = parts(request)
@@ -374,7 +426,7 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
                       "to be met, what must be done or known before it, and what \"it\" or \"the thing\" refers to. Do not add anything of your own.", MEANT, 1000)
     trace.append(f"explained: {said['explained']}")
     listed = "\n".join(f"{i}. {d}" + (f" ({said['explained'][i]})" if i < len(said["explained"]) else "") for i, d in enumerate(demands))
-    house = "\n".join(f"[{room}] {re.sub(chr(9), '  ', text)}" for room, text in lab.seen.items())
+    house = "\n".join(f"[{room}] {re.sub(chr(9), '  ', text + lab.inside.get(room, ''))}" for room, text in lab.seen.items())
     text = (f"You plan experiments in a simulated lab.\n\nThe request:\n{request}\n\nWhat it demands:\n{listed}\n\nEvery room, as first seen:\n{house[:16000]}\n\n"
             f"Forms of an action (OBJ is a thing by name): {forms}. \"go to ROOM\" works for any room, the doors are opened for you. Carry things by picking them "
             "up. \"look around\" shows the room again, \"look in OBJ\" what is in a thing, \"wait\" lets ten moments pass, \"wait until OBJ changes\" waits until the lab shows OBJ differently. After your actions you are shown what has changed "
@@ -386,6 +438,7 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
             "give the words that show so. Keep thoughts short.\n")
 
     focused: list[str] = []
+    held = 0  # how often the wish to focus first held something back: what is nowhere to be found may have to be made
     objected = False
     refused: dict[tuple[str, str], int] = {}  # (room, action) -> how often the lab did not take it
     focus_first = bool(re.search(r"\bfirst,? focus on\b", request, re.IGNORECASE))
@@ -432,7 +485,8 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
             if action.lower().startswith("reset"):
                 news.append(f"> {action}\nnot allowed")
                 break
-            if focus_first and not focused and not _HARMLESS.match(action):
+            if focus_first and not focused and not _HARMLESS.match(action) and (held < 3 or named_next(demands, focused) in {_plain(n) for n in lab.names()}):
+                held += 1
                 news.append(f"> {action}\nheld back by the planner's own check, the lab was not asked: the request says to focus first, so find that thing and focus on it before "
                             "anything is changed")
                 break

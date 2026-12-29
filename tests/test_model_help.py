@@ -674,3 +674,47 @@ def test_when_the_labs_time_runs_out_what_was_done_can_still_be_shown(monkeypatc
     assert len(house.done) <= 8
     _, end = lab([focus, *[{"actions": ["wait"], "finished": False}] * 9])
     assert end["status"] == "ask"
+
+
+@pytest.mark.parametrize(("thing", "good"), [("green-blue paint", True), ("green paint", True), ("blue paint", False), ("yellow-green paint", False)])
+def test_a_shorter_name_for_the_thing_that_was_to_be_made_means_that_thing(thing: str, good: bool) -> None:
+    said = f"You focus on the {thing}."
+    left = helped_lab._unshown(["When you are completely done, focus on the green paint.", "create green-blue paint."], [{"demand": 0, "quote": said}], [(f"focus on {thing}", said, "studio")],
+                               ["green paint", "green-blue paint", "blue paint"])
+    assert (not any("completely done" in x for x in left)) is good
+
+
+def test_nothing_is_done_if_something_was_focused_on_that_nobody_asked_for() -> None:
+    demands = ["use chemistry to create green paint.", "When you are done, focus on the green paint."]
+    cup, paint = ("focus on glass cup", "You focus on the glass cup.", "studio"), ("focus on green paint", "You focus on the green paint.", "studio")
+    mixed = ("mix glass cup", "Blue and yellow paint mix to produce green paint.", "studio")
+    evidence = [{"demand": 0, "quote": mixed[1]}, {"demand": 1, "quote": paint[1]}]
+    names = ["glass cup", "green paint", "blue paint"]
+    assert helped_lab._unshown(demands, evidence, [mixed, paint], names) == []
+    assert "glass cup" in helped_lab._unshown(demands, evidence, [mixed, cup, paint], names)[0]
+
+
+@pytest.mark.parametrize(("request_", "things"), [
+    ("Your task is to boil orange juice. First, focus on the substance.", ["orange juice"]), ("Your task is to grow a apple. To complete the task, focus on the grown apple.", []),
+    ("Your task is to find a(n) living thing. First, focus on the thing.", []), ("Your task is to use chemistry to create orange paint. When you are done, focus on the orange paint.", []),
+    ("Your task is to determine if metal fork is electrically conductive. First, focus on the metal fork.", ["metal fork"])])
+def test_only_things_with_a_name_of_their_own_are_searched_for(request_: str, things: list[str]) -> None:
+    assert helped_lab.wanted(helped_lab.parts(request_), set()) == things
+
+
+def test_what_is_shut_away_is_found_and_shut_again(tmp_path: Path) -> None:
+    done, opened = list[str](), [False]
+
+    def room(tool: str, action: str = "") -> Any:
+        if tool != "do":
+            return "This room is called the kitchen. You see:\n\ta fridge. The fridge door is " + ("open. In the fridge is: a cup (containing orange juice)." if opened[0] else "closed.") if tool == "look" else []
+        done.append(action)
+        opened[0] = action.startswith("open")
+        return "ok"
+
+    l = helped_lab._Lab(room, lambda tools: sandbox_gate(tmp_path / "a.jsonl", tools))
+    l.search(["orange juice"])
+    assert done == ["open fridge", "close fridge"]
+    assert "orange juice" in l.inside["kitchen"]
+    l.search(["orange juice"])
+    assert len(done) == 2

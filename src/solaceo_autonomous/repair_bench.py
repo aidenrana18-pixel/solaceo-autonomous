@@ -32,7 +32,7 @@ from typing import Any
 HERE = Path(__file__).resolve().parent
 FIND_S, EXAMPLE_S, TESTS_S, ALL_TESTS_S = 100.0, 15.0, 45.0, 85.0
 MAX_TEST_FILES = 3
-PARTS = 4  # a test suite that is too long for one command is run in so many
+PARTS = 7  # a test suite that is too long for one command is run in so many, which with ALL_TESTS_S stays under eleven minutes
 MIN_RETURNS = 3  # fewer say little about what a function usually gives back
 OWN_CLASS = "  # a class of this project\n"
 SKIP = {".git", "node_modules", "build", "dist", "docs", "doc", "examples", "benchmarks", ".tox", ".venv", "venv"}
