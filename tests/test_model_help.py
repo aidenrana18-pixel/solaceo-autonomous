@@ -6,12 +6,17 @@ from typing import Any
 
 import pytest
 
-from solaceo_autonomous import helped_lab, helped_sheets
+from solaceo_autonomous import helped_lab, helped_sheets, second_look
 from solaceo_autonomous.model_help import TEXT, Helper, NoHelp, form
 from solaceo_autonomous.permissions import ApprovalBook, sandbox_gate
 from solaceo_autonomous.tool_reliability import Tool
 
 SHAPE = form(word=TEXT)
+FINE = {"text": json.dumps({"complete_job_shows": "", "sentences": [], "wrong_or_missing": "", "everything_met": True})}  # the second look has nothing against it
+
+
+def bad(why: str) -> dict[str, str]:
+    return {"text": json.dumps({"complete_job_shows": "", "sentences": [], "wrong_or_missing": why, "everything_met": False})}
 
 
 def test_a_wrong_form_is_asked_once_more_and_then_given_up() -> None:
@@ -78,10 +83,12 @@ class Book:
         return "saved"
 
 
-def answers(formula: str, *programs: str) -> Helper:
+def answers(formula: str, *programs: str, look: dict[str, str] = FINE) -> Helper:
     left = list(programs)
 
     def door(kind: str, prompt: str, schema: Any, tokens: int) -> dict[str, str]:
+        if "everything_met" in schema["properties"]:
+            return look
         if "open_question" in schema["properties"]:
             return {"text": json.dumps({"request_in_plain_words": "double it", "open_question": ""})}
         if "fills" in schema["properties"]:
@@ -203,11 +210,13 @@ class House:
         return {"focus": f"You focus on the {action[9:]}."}.get(action.split()[0], "The door is now open." if "open" in action else "You move.")
 
 
-def lab(steps: list[dict[str, Any]], thing: str = "red cup", request: str = "Focus on the red cup.") -> tuple[House, dict[str, Any]]:
-    house, left = House(), list(steps)
+def lab(steps: list[dict[str, Any]], thing: str = "red cup", request: str = "Focus on the red cup.", look: Any = ()) -> tuple[House, dict[str, Any]]:
+    house, left, looks = House(), list(steps), list(look)
 
     def door(kind: str, prompt: str, schema: Any, tokens: int) -> dict[str, str]:
         keys = schema["properties"]
+        if "everything_met" in keys:
+            return looks.pop(0) if looks else FINE
         if "explained" in keys:
             return {"text": json.dumps({"explained": ["the cup in the kitchen"]})}
         if "thing" in keys:
@@ -540,3 +549,21 @@ def test_what_only_holds_the_thing_is_not_focused_on(request_: str, focused: boo
         return {"text": json.dumps(said)}
     helped_lab.carry_out(request_, house, Helper(door), lambda tools: sandbox_gate(tmp_path / "a.jsonl", tools))
     assert ("focus on flower pot" in house.done) is focused
+
+
+def test_a_second_look_can_only_take_a_done_away(tmp_path: Path) -> None:
+    book, before = Book(), dict(Book().cells)
+    end = helped_sheets.carry_out(REQUEST, book, answers("=A1*2", GOOD, look=bad("B2 should be 7")), tmp_path)
+    assert end["status"] == "ask" and "B2 should be 7" in end["reason"]
+    assert {k: v for k, v in book.cells.items() if v is not None} == before
+    begin = {"actions": ["go to the kitchen", "focus on red cup"], "finished": False}
+    more = {"actions": ["pet dog"], "finished": False}
+    assert lab([begin, PROOF, more, PROOF], look=[bad("a cup is missing")])[1]["status"] == "done"  # something was done about it, and it is looked at again
+    assert lab([begin, PROOF, PROOF], look=[bad("a cup is missing")])[1]["status"] == "ask"  # nothing was done about it
+    assert lab([begin, PROOF, PROOF], look=[bad("a cup is missing")] * 2)[1]["status"] == "ask"
+    assert lab([begin, {"evidence": []}, {"evidence": []}])[1]["status"] == "ask"  # its yes is no evidence
+
+
+def test_a_yes_with_an_unmet_sentence_is_a_no() -> None:
+    said = {"complete_job_shows": "", "sentences": [{"sentence": "all three", "shown_by": "", "met": False}], "wrong_or_missing": "", "everything_met": True}
+    assert second_look.objection(Helper(lambda *a: {"text": json.dumps(said)}), "x", "y", "z") == "all three"

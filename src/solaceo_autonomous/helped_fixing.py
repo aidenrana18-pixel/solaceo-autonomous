@@ -17,6 +17,7 @@ from typing import Any
 
 from . import bug_fixing
 from .model_help import LANGUAGE, REASONING, TEXT, Helper, form, rows
+from .second_look import objection
 from .tool_reliability import Tool
 
 PROGRAMS, FIXES, SECONDS, REPORT, SLICE = 3, 4, 2, 10_000, 8000
@@ -116,6 +117,10 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
             if tried["ok"]:
                 if tried.get("rival"):
                     return _no(f"Another fix also does all that I can check of the report, but the existing test {tried['rival']} fails with it, so I changed less. Which is right, that test or the report?")
+                diff = shell(f"cd {project} && git diff $(cat {bug_fixing.BENCH}/start) | head -c {SLICE}")[1]
+                if against := objection(helper, report[:REPORT], diff, "The change that was made to the project",
+                                        "The project's tests pass. Look for cases of the report that the change leaves out, treats specially or gets wrong, and for changes nobody asked for. That no test was added is right."):
+                    return _no(f"The fix is in the project and the tests pass, but a second look says: {against}")
                 shell(f"mv {bug_fixing.BENCH}/tested.json {bug_fixing.BENCH}/checked.json")
                 return got
             why = tried["error"]

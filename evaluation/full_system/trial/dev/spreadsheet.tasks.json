@@ -1,0 +1,202 @@
+{
+ "10660": {
+  "file": "first/spreadsheet/10660/1_10660_input.xlsx",
+  "instruction": "How can I count the number of unique names in Column C that correspond with a specific date in Column B (as shown in H1) and match a given Code type in Column D? The results should reflect the unique count in cells H2:H5 as per the attached sample file. The answer belongs in H2:H5."
+ },
+ "14625": {
+  "file": "first/spreadsheet/14625/1_14625_input.xlsx",
+  "instruction": "How can I correct an 'average if' function in Excel that is returning an incorrect value? Attached is a file with the sample data for reference.\nMy wrong answer : AVERAGEIF(I2:I19,I2,B2:E2) The answer belongs in J2:J19."
+ },
+ "17047": {
+  "file": "first/spreadsheet/17047/1_17047_input.xlsx",
+  "instruction": "How can I find the minimum value in a specific range within an Excel spreadsheet, and what are some of the formulaic solutions to achieve this, such as non-array formulas? The answer belongs in B2:B50."
+ },
+ "172-10": {
+  "file": "first/spreadsheet/172-10/1_172-10_input.xlsx",
+  "instruction": "How can I write a VBA script to filter and split data in an Excel spreadsheet where data from Column T equals \"New York\" and data from Column U equals \"Albany\", then move these filtered data to another sheet named NY_Data? After the data is moved, it should be deleted from the original sheet called T_Data. The answer belongs in 'T_Data!A1:AB700','NY_Data!A1:AB30'."
+ },
+ "175-10": {
+  "file": "first/spreadsheet/175-10/1_175-10_input.xlsx",
+  "instruction": "How can I copy columns A:F in Excel and delete rows where the 'BUYING' & 'SELLING' columns do not contain either zero or empty values, ensuring that the 'BUYING' & 'SELLING' columns are dynamically selected as the last instances of these columns in a sheet where new instances may be inserted? Additionally, how can rows where column B contains 'S.AG' be ignored in this process? The answer belongs in 'EXPECTED'!A1:I12."
+ },
+ "184-6": {
+  "file": "first/spreadsheet/184-6/1_184-6_input.xlsx",
+  "instruction": "I need a macro code that counts the number of dates listed in each row from Column E to the end of each row in the 'Rawdata' worksheet and displays the count in a separate worksheet named 'Output'. I have included a workbook named 'Date Count.xlsx' which contains the 'Rawdata' and 'Output' worksheets. The 'Output' worksheet shows the format in which I'd like the results to be displayed. The answer belongs in 'RAWDATA!'A1:P6,'OUTPUT!'A1:P6'."
+ },
+ "211-13": {
+  "file": "first/spreadsheet/211-13/1_211-13_input.xlsx",
+  "instruction": "I have a column starting at cell A8, extending to the last populated row in the column, that contains numbers with incorrect formatting; specifically, leading, trailing, and internal spaces have been introduced within these cells. I attempted to create a VBA macro to rectify this by removing all spaces from these cells, but I haven't succeeded. Could you provide a solution to eliminate all types of spaces from these cells using VBA? The answer belongs in 'customer numbers'!A8:A12."
+ },
+ "282-45": {
+  "file": "first/spreadsheet/282-45/1_282-45_input.xlsx",
+  "instruction": "How can I modify my VBA macro to delete all rows in column A from the top of the sheet up to one row before the row where the word 'Serial' first appears in 'Imported Data' sheet? The answer belongs in A1:A22."
+ },
+ "291-23": {
+  "file": "first/spreadsheet/291-23/1_291-23_input.xlsx",
+  "instruction": "How can I create a macro in Excel that performs the action I have manually done on columns J to Q, which involves inserting rows according to certain criteria based on sets of vowels in a specific column, exemplified by 'AAA' then 'AAE' and so on? The answer belongs in A1:H30."
+ },
+ "3048": {
+  "file": "first/spreadsheet/3048/1_3048_input.xlsx",
+  "instruction": "I need assistance with a simple formula to perform a VLOOKUP on data in another table, which is highlighted in yellow. Currently, I am using individual VLOOKUPs for each lookup. How can I do this process more efficiently?\nHow to lookup/fill in data form another table, just simple way not vlookup one by one as per column ? Because I do one by one formula as per column C in DATA 1 sheet. Kindly help to fill in simple formula in yellow column. \nPlease help me correct the formula in the table : VLOOKUP(B4,'DATA 1'!$A$4:$C$9,3,0). And get the correct answer. The answer belongs in 'SUB'!D4:D27."
+ },
+ "321-9": {
+  "file": "first/spreadsheet/321-9/1_321-9_input.xlsx",
+  "instruction": "How can I create a VBA code to run in an active workbook named 'Data 1', which can identify and delete paired rows where the values in columns A, D, F, and K match, and the values in column J are opposite numbers (one positive and one negative)? The code should work when saved in a personal workbook rather than the workbook 'Data 1' itself, which may contain over 30,000 rows.Delete row if columns A, D, F, K match and row have an oppposite value.For example, rows 3 and 5 would be deleted because the columns match and row 5  (-79,998.03) have the opposite of row 3 (79,998.03). By same logic row 4 will not be deleted. \nOther rows that would be deleted:  12 and 13,14 and 17,etc.... The answer belongs in 'Sheet1'!A3:M70."
+ },
+ "330-23": {
+  "file": "first/spreadsheet/330-23/1_330-23_input.xlsx",
+  "instruction": "I need a VB (Visual Basic) code that can sort my Excel data by the Date column. The oldest dates should be at the top, and the newest dates should be at the bottom. The details of my data structure can be found in the attached file 'Filter.xlsx'. The answer belongs in 'Sheet1'!C3:F13."
+ },
+ "340-2": {
+  "file": "first/spreadsheet/340-2/1_340-2_input.xlsx",
+  "instruction": "I am looking for a VB (Visual Basic) Code that can process my Payroll data in Excel. The code should iterate through the 'Num' column (Column C) and delete all extra occurrences of data, leaving only the first instance for each unique 'Num'. An example of the rows to be deleted is highlighted in the attached Excel file, 'Delete unwanted.xlsx'. The answer belongs in 'Sheet1'!A2:F20."
+ },
+ "342-46": {
+  "file": "first/spreadsheet/342-46/1_342-46_input.xlsx",
+  "instruction": "How can I create a macro that will extract data from columns B and C on a sheet named 'Imported Data', starting from row 2, and paste this data into a corresponding sheet that matches the branch code listed in column D, starting from row 1 for each respective sheet? The sheet for each branch is named according to the branch codes in column D. The answer belongs in 'BRE'!A1:D10,'BRP'!A1:D10,'BRV'!A1:D10."
+ },
+ "34469": {
+  "file": "first/spreadsheet/34469/1_34469_input.xlsx",
+  "instruction": "My formula in cell AH6 is not working to calculate the number of leave days when a month is selected. What should I do to fix this?IF(AND($C$6:$AF$6=\"0,5\",$C$6:$AF$6=\"1\"),SUM($C$6:$AF$6),0) The answer belongs in AH6."
+ },
+ "36170": {
+  "file": "first/spreadsheet/36170/1_36170_input.xlsx",
+  "instruction": "How can I extract multiple matching records, such as dates and hours of services provided to clients, from our service record spreadsheet and input them into the preformatted spreadsheet provided by the funding body? I have attempted to use VLOOKUP, but it only returns the first match, and my effort with INDEX and MATCH doesn't work dynamically when dragged across different lookup values. For demonstration, I've consolidated the data onto a single sheet in an example spreadsheet. The column E should reflect the appointment date of Client_ID claim. The current formula I use is @IF(ISERROR(@INDEX($B$2:$C$13,SMALL(IF(@$B$2:$B$13=D2,@ROW($B$2:$B$13)),@ROW(1:1)),2)),\"\",INDEX($B$2:$C$13,SMALL(IF(@$B$2:$B$13=D2,@ROW($B$2:$B$13)),@ROW(1:1)),2)) The answer belongs in E2:E13."
+ },
+ "368-44": {
+  "file": "first/spreadsheet/368-44/1_368-44_input.xlsx",
+  "instruction": "I need a VB (Visual Basic) Code that will extract the Date, Employee Name, Clock In, and Clock Out times from my employees' Clock In-Out data, currently displayed in columns A to C of my Excel file. The extracted data should be formatted and displayed in columns G through J. Additionally, the format for the Clock In and Out times in the output should exclude colons, so times like 10:14 should appear as 1014, and 12:59 as 1259. Also, the code should be able to handle cases where an employee clocks in and out multiple times within the same day, as the initial code provided seems to only account for one clock in and out per day, as indicated by 'STEP 5' in the code. Please find the attached file named 'ClockInOut.xlsb' (and a subsequent version 'ClockInOut (2).xlsb') for reference. The answer belongs in 'Sheet1'!G2:J10."
+ },
+ "40510": {
+  "file": "first/spreadsheet/40510/1_40510_input.xlsx",
+  "instruction": "How do I calculate the interest value using a formula that takes into account multiple criteria from other columns in my Excel spreadsheet? I have provided an attachment with the sample Excel file for reference. The answer belongs in J4:J6."
+ },
+ "40943": {
+  "file": "first/spreadsheet/40943/1_40943_input.xlsx",
+  "instruction": "How can I count the number of non-blank items in Column B that are associated with a specific account number, 6327008, listed in Column A using the COUNTIFS function? The formula I tried is =COUNTIFS(A1:A9,H1,B1:B9,\"<>\") but it doesn't seem to work. I need assistance to fix this issue.   The answer belongs in I1."
+ },
+ "4225": {
+  "file": "first/spreadsheet/4225/1_4225_input.xlsx",
+  "instruction": "In an Excel worksheet, I have two columns. Column A contains text strings, each including a color name such as 'Green', 'Orange', or 'Amber'. I want to differentiate these entries in Column B based on the color mentioned in the text of Column A. Entries with 'Green' should be labeled as 'Green', while entries with 'Amber' or 'Orange' should be labeled as 'Non Green'. How can I set up a formula to do this?\nI have two columns , column A and column B . Column A has some text along with color name, Namely Green, Orange and Amber like \"Supplementary Green, Complementary Orange etc. Now what i want in column B, those rows which have text along with color Name Amber and Orange as \"Non Green\" and which have text along with Green should come as \"Green\". For eg.\n\nBGC Status Color Coding\nSupplementery Green Green\nUmesh Amber Non Green\nRiya Orange Non Green\nComplementery Green \nUmesh Orange \nRiya Green \nRiya Amber \nSupplementery Orange \nComplementery Orange. The answer belongs in B2:B10."
+ },
+ "42378": {
+  "file": "first/spreadsheet/42378/1_42378_input.xlsx",
+  "instruction": "How can I apply a formula in Excel that will return a value of 1 only when a cell in column C is blank and its adjacent cell in column B is not blank, with the condition that the value in column C appears only in the first cell for the same order numbers in column A? The formula needs to consider order numbers as identical when returning results, such that if the first cell in column C for a specific order number is not blank, all cells corresponding to that order number should return 0, since the initial condition to return 1 is not met. The answer belongs in D2:D52."
+ },
+ "42897": {
+  "file": "first/spreadsheet/42897/1_42897_input.xlsx",
+  "instruction": "How can I devise an Excel formula to calculate the amount of time that has elapsed between two timestamps listed in Column A and Column B? Please fill in the answer in column C. The answer belongs in C2:C8."
+ },
+ "44278": {
+  "file": "first/spreadsheet/44278/1_44278_input.xlsx",
+  "instruction": "I have two columns in Excel, with the first column containing street names and cities and the second column containing zip codes and cities. The city names are duplicated because the first column includes both street names and city names while the second column also contains city names, each along with the corresponding zip code. How can I remove the duplicate city names from the first column using the information in the second column? The answer belongs in C2:C4."
+ },
+ "45194": {
+  "file": "first/spreadsheet/45194/1_45194_input.xlsx",
+  "instruction": "How can I optimize a complex Excel formula that involves IF statements and lookups, to handle large datasets (over 70K rows) without significantly reducing performance? The current formula in column F calculates values based on criteria and sometimes looks up account numbers in column J to return a value of 150 if there's a match, or 120 if not. A 90 that would also be evaluated differently. I'm trying to avoid using VLOOKUP or XLOOKUP due to the time it takes to process the file.I try IF(AND(E2=\"YEA\",OR(C2=\"RJ\",C2=\"T7\",C2=\"T6\"),D2=\"No\",B2<100),90,IF(AND(E2=\"NAH\",OR(C2=\"RJ\",C2=\"T7\",C2=\"T6\"),D2=\"No\"),120,0))\nMy current formula is: IF(AND(E2=\"YEA\",OR(C2=\"RJ\",C2=\"T7\",C2=\"T6\"),D2=\"No\",B2<100),90,IF(AND(E2=\"NAH\",OR(C2=\"RJ\",C2=\"T7\",C2=\"T6\"),D2=\"No\"),120,0)) The answer belongs in F2:F10."
+ },
+ "453-49": {
+  "file": "first/spreadsheet/453-49/1_453-49_input.xlsx",
+  "instruction": "How can I split a quantity listed on Sheet1 into batches based on available inventory by batch on Sheet2, using the first-in-first-out (FIFO) method, where the total quantity consumed must not exceed the quantity required? Specifically, if the required quantity on Sheet1 exceeds what is available in the oldest batch on Sheet2, the remainder must be taken from the next oldest batch and so on until the required quantity is reached. Additionally, this should work even if the entire quantity can come from one batch, and the split quantities should be reflected in a results tab with the corresponding batch numbers. The answer belongs in 'Result'!A2:C7."
+ },
+ "46058": {
+  "file": "first/spreadsheet/46058/1_46058_input.xlsx",
+  "instruction": "How do I create a formula in Excel that appends an 'S' from cells in column B to the corresponding cells in column A and places the result in column C, but excludes any action if column B is blank or does not contain an 'S'? For example, given the values 'BALADIN', 'PALADIN', 'LANIARD', 'NADIRAL' in column A and 'es', 's', 's', '' in column B, the expected results in column C should be 'BALADINS', 'PALADINS', 'LANIARDS', and no result for the fourth row because column B is blank for that row. The position of the 'S' in column B may vary. The answer belongs in C1:C4."
+ },
+ "47484": {
+  "file": "first/spreadsheet/47484/1_47484_input.xlsx",
+  "instruction": "How can I create a formula in Excel that generates a sequential number in column C, starting from 01, based on the corresponding entries in columns A and B? The values in column A may not be in sequential order, and the same report number with the same version number could appear multiple times, not necessarily adjacent to each other. The answer belongs in C2:C8."
+ },
+ "48354": {
+  "file": "first/spreadsheet/48354/1_48354_input.xlsx",
+  "instruction": "How can I look up text in a column in Excel and return one of three specific values based on the content of the cell? I want to return 'D' if the cell contains 'domestic', 'I' if it contains 'international', and 'N/A' for all other cases. I've tried using an IF statement with SEARCH, but I'm getting a #NAME error. What is the correct formula to achieve this?My current formula is : IF(B2=\"domestic\",\u201cD\u201d,IF(B2=\"international\",\u201cI\u201d,\u201cN/A\u201d)) The answer belongs in D2:D6."
+ },
+ "49455": {
+  "file": "first/spreadsheet/49455/1_49455_input.xlsx",
+  "instruction": "How can I construct a formula in cell H3 that will count the number of times a range of values (K1:K9) appears in column D, but only if there is a corresponding date (in any date format) next to it in Column H? Not sure if counta or countif works best or its a question of merging the statements together? The answer belongs in H3."
+ },
+ "49490": {
+  "file": "first/spreadsheet/49490/1_49490_input.xlsx",
+  "instruction": "In my Excel file, I have a vlookup formula that I am trying to apply within the 'PRICE LIST' sheet, specifically ranging from cells I2 to L9 that should return values into another sheet within the range E2 to F. However, this vlookup encounters issues whenever 'nakshi' or 'new nakshi' is entered in column E with different corresponding names, such as seen in cell E6, where it throws an error. For my specific requirement, I need the formula to do the following: if column E contains either 'nakshi' or 'new nakshi' and column F is 'bedcover', then return the value from column E (either 'nakshi' or 'new nakshi' as per the actual content). If column E contains 'nakshi' or 'new nakshi' but column F has a value other than 'bedcover', then return the value 'single'. If column E has a value other than 'nakshi' & 'new nakshi', then also return 'single', irrespective of what is in column F; and if column E is empty, the result should also be empty. I am not able to add all the possible different names within the vlookup criteria range as they are not specific and numerous.\n\nMy current formula is:\nVLOOKUP(E3&F3,'PRICE LIST'!$I$2:$L1001,4,0) The answer belongs in Sheet1'!H3:H58."
+ },
+ "50630": {
+  "file": "first/spreadsheet/50630/1_50630_input.xlsx",
+  "instruction": "How can I split a sentence into three parts using 'ADDED' and 'DUE' as common words that indicate where to divide the sentence? I have provided an Excel sheet for better understanding. NOTE: name is always before added. DATE WILL BE ALWAYS BE 2021.  The answer belongs in C5:E6."
+ },
+ "51313": {
+  "file": "first/spreadsheet/51313/1_51313_input.xlsx",
+  "instruction": "How can I adjust my INDEX MATCH formula in Excel to list all names corresponding to a particular status (e.g., 'A' for absent or 'P' for present) when I input a specific date, considering that my current formula only returns the first matched name and doesn't automatically find the date across the corresponding column in the attendance database?\n   \nMy current formula is:\n@INDEX(Attendance!A:A,MATCH(Sheet5!$B$3,Attendance!D:D,0)) The answer belongs in 'Sheet5'!B4:B6."
+ },
+ "51741": {
+  "file": "first/spreadsheet/51741/1_51741_input.xlsx",
+  "instruction": "How can I generate a sequence of continuous numbers in column C for the IDs listed in column A, taking into account the number of times each ID should be repeated as specified in column B? I attempted using a COUNTIF formula that concatenates C2 with a count of C2's occurrences in the range C$2:C2, but this formula did not achieve the desired result of assigning continuous numbers. How can I solve this issue? Additionally, please refer to the attached Excel file for a more detailed understanding of my data and the problem. The answer belongs in C2:C11."
+ },
+ "51811": {
+  "file": "first/spreadsheet/51811/1_51811_input.xlsx",
+  "instruction": "I need a formula that can scan a range B2:Y2 in a sheet called HERE and return a value into column H2 on a sheet named Dash, but only if five specific conditions laid out in cells B2:F2 are met. My preference is for a solution that doesn't require an array formula. I've provided a sample file for reference. The answer belongs in 'Dash'!H2."
+ },
+ "51859": {
+  "file": "first/spreadsheet/51859/1_51859_input.xlsx",
+  "instruction": "How can I calculate the total hours each employee has spent on each category by summing the values from column H when column L matches the corresponding employee's name in column A and the category matches with row 4? The answer belongs in M5:U8."
+ },
+ "51958": {
+  "file": "first/spreadsheet/51958/1_51958_input.xlsx",
+  "instruction": "How can I convert a date and time from a format such as '9th Aug 10:08' to a more standardized form like '09/08/21 10:08' in Excel, in order to facilitate data processing and analysis? The standardized format needs to include a transformed date representation in the form of 'dd/mm/yy' and the original time. An example spreadsheet has been provided with the current data format. The answer belongs in B2."
+ },
+ "52640": {
+  "file": "first/spreadsheet/52640/1_52640_input.xlsx",
+  "instruction": "I need to filter out all the rows in Column G of the 'RAW' tab in my Excel sheet where the value is greater than 0 and return not only the filtered results from Column G but also the data from additional columns. I have a unique identifier in Column A, which I initially didn't show, that might eliminate the need for a helper column; however, I'm open to using a helper column if necessary. How can I accomplish this task?\n My current formula is:IFERROR(INDEX(RAW!$A:$U,AGGREGATE(15,6,ROW(RAW!$G$2:$G$50)/(RAW!$G$2:$G$50>0),ROWS(A$8:A8)),MATCH(A$6,RAW!$A$1:$U$1,0)),\"\") The answer belongs in 'Sheet2'!A8:H25."
+ },
+ "528-20": {
+  "file": "first/spreadsheet/528-20/1_528-20_input.xlsx",
+  "instruction": "I have data in Excel starting from A3 to K6, followed by 5 rows of data that I don't need (from Row 7 to Row 11), and then some additional important data below those rows. The location of these extra rows may vary in different instances, as this is just sample data. I need to delete these unnecessary rows using VBA. The solution needs to be dynamic, as the extra rows won't always be in the same place; for example, next time they could be from A18 to A22. How can I write a VBA code that automatically identifies and deletes the five rows following the last row of my useful data? The answer belongs in 'Sheet1'!A3:K15."
+ },
+ "53280": {
+  "file": "first/spreadsheet/53280/1_53280_input.xlsx",
+  "instruction": "How can I create a formula in Excel that will extract the text in column A that appears after the second backslash and before the underscore? For instance, given a cell value in column A like 'C:\\Extract\\BR 995201_2021621.csv', I want to extract 'BR 995201' into column B. I have provided sample data where the desired result is shown in column B. The answer belongs in B2:B3."
+ },
+ "54205": {
+  "file": "first/spreadsheet/54205/1_54205_input.xlsx",
+  "instruction": "I am working with strings representing 'ACCT-PROG-LOC' that I want to combine into a single string in various ways. The specific example I provided is highlighted in orange in the attached excel (B5:B8). There are strings with different formats that need to be combined appropriately. For one format, the provided VBA solution works, but it doesn't work for the scenario represented by C5, where some strings have a different location but are in the same grouping. Additionally, I realized that my account number can also come in different forms. I'm asking for a formula that will handle these different string formats and still achieve the desired outcome. The answer belongs in B5:B8."
+ },
+ "55224": {
+  "file": "first/spreadsheet/55224/1_55224_input.xlsx",
+  "instruction": "\u00a0 The answer belongs in F2:F10."
+ },
+ "55515": {
+  "file": "first/spreadsheet/55515/1_55515_input.xlsx",
+  "instruction": "In my Excel workbook, I have two tabs. On the first tab, named 'Main', I need to count specific occurrences of an ID, for example, the number 780 in column D, but only when there is a corresponding non-empty value (such as 'reviewer_does_not_have_product') in column H. I want the count to be displayed on a second tab, Sheet1, in a specific cell, G19. This count should reflect the number of times ID 780 appears in column D and has an associated final decision in column H of the 'Main' tab. My current formula is:COUNTIFS(Main!H:H,A2,Main!D:D,\"<>\") The answer belongs in 'Sheet1'!B2:M20."
+ },
+ "55794": {
+  "file": "first/spreadsheet/55794/1_55794_input.xlsx",
+  "instruction": "I have an Excel table with the status of various projects and I want to extract and display the status of these projects quarter-wise without using Pivot Tables. How can I achieve this? I've included an Excel file with the relevant data. The answer belongs in 'Sheet1'!B20:E24."
+ },
+ "55931": {
+  "file": "first/spreadsheet/55931/1_55931_input.xlsx",
+  "instruction": "I need to know how to compare the chart positions of the Top 50 songs on a week-by-week basis.   In my spreadsheet, column A contains the song names (with 'song name' as the heading in A1 and songs from A2 to A51), and column B lists their corresponding chart positions from 1 to 50 (with 'number' as the heading in B1 and positions from B2 to B51), forming table 1.   Table 2, which can be in the same or a different worksheet, lists next week's chart with song names from C2 to C51 and positions from D2 to D51.   I want to calculate the difference in positions for each song from table 1 to table 2.   Songs may not match exactly between weeks as some drop out and others enter the charts;   I can adjust these manually\u3002 The answer belongs in E3:E52."
+ },
+ "57866": {
+  "file": "first/spreadsheet/57866/1_57866_input.xlsx",
+  "instruction": "How do I create a formula in Excel where, if a value in column C on Sheet2 matches a value in column A on Sheet1, the corresponding amount from column B on Sheet2 is added to the relevant cell in column B on Sheet1? For example, if 'Sheet2' cells C2 and C3 both match 'Sheet1' cell A2, I would like to add the amounts from 'Sheet2' cells B2 and B3 into 'Sheet1' cell B2. The answer belongs in 'Sheet1'!B2:B3."
+ },
+ "59185": {
+  "file": "first/spreadsheet/59185/1_59185_input.xlsx",
+  "instruction": "In my Excel spreadsheet, I have alternating rows of names and numbers. I've been using an HLOOKUP formula to search for a value in a row, sum it up for each row, and add any further instances of that name in the row. However, the issue I'm encountering is that the formula only captures the first instance of the name and ignores any subsequent occurrences. I'm seeking a method, possibly a different formula or even VBA code, that can successfully sum all instances of a name in a row. For example, in the attached 'Mill Inventory.xlsx' spreadsheet, the value for 'WBNB' in cell O2 does not sum correctly, and this problem persists throughout the spreadsheet. Could someone please provide a solution that addresses this problem?\n \nMy current formula is:\nSUM(IFNA(HLOOKUP(N2,$A$2:$L$3,2,),0),IFNA(HLOOKUP(N2,$A$4:$L$5,2,),0),IFNA(HLOOKUP(N2,$A$6:$L$7,2,),0),IFNA(HLOOKUP(N2,$A$8:$L$9,2,),0),IFNA(HLOOKUP(N2,$A$10:$L$11,2,),0),IFNA(HLOOKUP(N2,$A$12:$L$13,2,),0),IFNA(HLOOKUP(N2,$A$14:$L$15,2,),0),IFNA(HLOOKUP(N2,$A$16:$L$17,2,),0),IFNA(HLOOKUP(N2,$A$18:$L$19,2,),0),IFNA(HLOOKUP(N2,$A$20:$L$21,2,),0)) The answer belongs in O2:O19."
+ },
+ "59259": {
+  "file": "first/spreadsheet/59259/1_59259_input.xlsx",
+  "instruction": "How can I create an interactive Excel formula that will calculate the sum of year-to-date amounts based on a selected month, and how can this formula be modified to include an additional requirement, such as an asset category?\n   if select Jan, YTD asset for machinery acquired is 100, other assets catory is zero.\n   if select Apr, YTD asset for machinery acquired is 100, other asset is zero\n   If select Jun, YTD asset acquired for furniture is 250, computer zero and machinery is 100.\nThe formula data output result may be \"-\" The answer belongs in J5:L16."
+ },
+ "59654": {
+  "file": "first/spreadsheet/59654/1_59654_input.xlsx",
+  "instruction": "How can I calculate the patients who returned to the emergency room within 24 hours after their previous discharge using an Excel formula? If they did, input a \"Yes\", vice versa, \"No\". The answer belongs in E2:E38."
+ },
+ "59969": {
+  "file": "first/spreadsheet/59969/1_59969_input.xlsx",
+  "instruction": "How can I sum monetary data in Excel by matching a specific text in the header row and a term in column M, and then get the sum of monetary amounts for the corresponding rows that meet these criteria? I attempted using the formulas =SUMPRODUCT((D5:K5=D5)*(M6:M22=G23)*(D6:K22)) and =SUMIFS($D$6:$D$22,$M$6:$M$22,G24,$D$5:$K$5,D5)+SUMIFS($H$6:$H$22,$M$6:$M$22,G24,$D$5:$K$5,H5)+SUMIFS($I$6:$I$22,$M$6:$M$22,G24,$D$5:$K$5,I5), but they are returning #VALUE errors.\n   SUMPRODUCT((D5:K5=D5)*(M6:M22=G23)*(D6:K22)),\n \nMy current formula is:  SUMIFS($D$6:$D$22,$M$6:$M$22,G24,$D$5:$K$5,D5)+SUMIFS($H$6:$H$22,$M$6:$M$22,G24,$D$5:$K$5,H5)+SUMIFS($I$6:$I$22,$M$6:$M$22,G24,$D$5:$K$5,I5) The answer belongs in 'Form'!H23:H24."
+ },
+ "99-3": {
+  "file": "first/spreadsheet/99-3/1_99-3_input.xlsx",
+  "instruction": "How can I modify my VBA code, which currently deletes rows containing the text 'Matched' across certain cells in a range from columns Z to AC, to ensure that it only deletes a row if the text 'Matched' appears in all cells within that row's range from Z to AC? The answer belongs in 'Sheet1'!Z2:AC23."
+ }
+}

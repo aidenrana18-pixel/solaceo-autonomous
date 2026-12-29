@@ -20,6 +20,7 @@ from typing import Any
 
 from .model_help import LANGUAGE, REASONING, TEXT, Helper, form, rows
 from .permissions import Gate
+from .second_look import objection
 from .tool_reliability import Tool, ToolRunner
 
 Call = Callable[..., Any]
@@ -28,6 +29,9 @@ _DOOR = re.compile(r"door to the ([\w ]+?)(?: \((?:that is )?(open|closed)\))?\s
 _NOT_UNDERSTOOD = re.compile(r"no known action|unknown action|ambiguous request|not sure how|can't|cannot|not possible|doesn't|isn't", re.IGNORECASE)
 
 _SERIES = re.compile(r"\b(?:stages|phases)\b|\bfrom (?:the )?\w+ to (?:the )?(?:latest|last|oldest|youngest|largest|smallest|highest|lowest)\b", re.IGNORECASE)
+_CHANGE = re.compile(r"(boil|melt|freeze|change the state of matter of) (?:the |some )?(.+?)[.!]?$", re.IGNORECASE)
+_MADE = re.compile(r"\b(?:create|make|mix) (?:the substance )?(?:the |an? |some )?['\"]?([\w -]+?)['\"]?[.!]?$", re.IGNORECASE)
+_ANY = {"the", "a", "an", "substance", "thing", "object", "one", "it", "grown", "new", "final", "right"}  # words that name nothing
 _HARMLESS = re.compile(r"(?:open|close|look|inventory|pick up|put down|drop|read|examine|focus)\b|\d+$", re.IGNORECASE)
 _STATEMENT = re.compile(r"(?:the|an?|this|these|those|there|for|it)\b.*\b(?:is|are|can|may|might|will)\b|\w+ (?:is|are|can|may|might|will)\b", re.IGNORECASE)
 
@@ -36,6 +40,8 @@ ABOUT = ("About this lab: it shows things by their own name and never says what 
          "to be connected point by point, for example \"connect red wire terminal 1 to battery anode\". Batteries and bulbs have an anode and a cathode; wires, and any solid thing to be tested, "
          "have a terminal 1 and a terminal 2, even if the lab does not show them. A bulb lights in one direction only: if it stays off after a \"wait\", swap its anode and "
          "cathode before you conclude anything. If the lab asks which of several things you mean, answer with the number alone. Some devices are broken: then use another.")
+SPEAKS = ("How this lab speaks: \"focus on X\" hands X in as the answer and is final. It shows things by name and never says what kind they are (a tree is a plant, a frog is an animal). "
+          "What stands in brackets lies in the thing before it. It never says that a task is done.")
 MEANT = form(explained=rows(TEXT, 12))
 NEXT = form(thought=TEXT, actions=rows(TEXT, 10), finished={"type": "boolean"}, evidence=rows(form(demand={"type": "integer"}, quote=TEXT), 12))
 WHICH = form(thought=TEXT, thing=TEXT, known_well_enough={"type": "boolean"})
@@ -102,6 +108,10 @@ class _Lab:
                 return ""
         return ""
 
+    def work(self, since: int) -> str:
+        """What was done and what the lab answered, without the walking about."""
+        return "\n".join(f"> {action}\n{told.strip()[:300]}" for action, told, _ in self.record[since:] if not re.match(r"\(look\)|open door|go to|\s*$", action))
+
     def look(self) -> str:
         text = str(self.call("look"))
         if name := re.search(r"(?:room is called|outside location is called|location is called) the ([\w ]+)", text):
@@ -153,6 +163,36 @@ class _Lab:
         self.go(start)
 
 
+def _state(substance: str, told: str) -> str:
+    """In which state an answer shows this substance: solid, liquid, gaseous, plain (its bare name) or empty."""
+    if _words(substance) in ("water", "ice", "steam"):
+        found = re.search(r"\b(ice|steam|water)\b(?! (?:cream|cube))", told, re.IGNORECASE)
+        return {"ice": "solid", "steam": "gaseous", "water": "liquid"}[found[1].lower()] if found else ""
+    named = re.search(rf"\b(?:(solid|frozen|liquid|molten|gaseous) )?{re.escape(_words(substance))}\b", told, re.IGNORECASE)
+    return "" if not named else {"frozen": "solid", "molten": "liquid"}.get((named[1] or "plain").lower(), (named[1] or "plain").lower())
+
+
+def unchanged(demands: list[str], record: list[tuple[str, str, str]]) -> str:
+    """Why the change of state that the request asks for was not seen to happen. The bare name says nothing about the state, only that it is another one than before."""
+    asked = next((m for d in demands if (m := _CHANGE.match(d))), None)
+    if not asked:
+        return ""
+    way, substance = asked[1].lower(), asked[2]
+    seen: list[str] = []
+    for action, told, _ in record:
+        # Only looking shows a state. "You focus on the water" or "you pour the water" just repeats the name.
+        state = _state(substance, told) if re.match(r"\(look\)|look|examine|inventory", action, re.IGNORECASE) else ""
+        if not state and not _NOT_UNDERSTOOD.search(told) and (named := _state(substance, action)) not in ("", "plain") and _words(substance) not in ("water", "ice", "steam"):
+            state = named  # "use thermometer on gaseous orange juice" was taken, so there is some
+        if state and state != (seen or [""])[-1]:
+            seen.append(state)
+    last = seen[-1] if len(seen) > 1 else ""
+    wanted = {"boil": {"gaseous"}, "melt": {"liquid", "plain"} if "solid" in seen[:-1] else {"liquid"}, "freeze": {"solid", "plain"} if "liquid" in seen[:-1] else {"solid"}}
+    if last and last in wanted.get(way, {last}):
+        return ""
+    return f"the lab has shown the {substance} only as {', then '.join(seen) or 'nothing'}, so no {'change of state' if way.startswith('change') else way + 'ing'} was seen"
+
+
 def _unshown(demands: list[str], evidence: list[dict[str, Any]], record: list[tuple[str, str, str]], names: list[str]) -> list[str]:
     """The demands without evidence of their own, each with the reason."""
     out: dict[int, str] = {}
@@ -173,9 +213,27 @@ def _unshown(demands: list[str], evidence: list[dict[str, Any]], record: list[tu
                     return True
         return False
 
+    made = [m[1] for d in demands if (m := _MADE.search(d))]
+    changed = next((m[2] for d in demands if (m := _CHANGE.match(d))), "")
+    known = {w for n in names for w in _plain(n).split()}
+    still = unchanged(demands, record)
+
+    def focus_names(asked: str) -> list[str]:
+        """What a thing that was focused on has to be called, as far as the request says so."""
+        what = re.search(r"\bfocus on (.+?)(?: (?:of|with|in|that|which|you)\b.*)?[.!]?$", asked, re.IGNORECASE)
+        if not what:
+            return []
+        whole = _words(what[1])
+        if changed and whole in ("substance", "thing"):
+            return [] if _words(changed) in ("water", "ice", "steam") else [_words(changed)]
+        if whole in map(_words, made):
+            return [whole]
+        return [w for w in whole.split() if w in known and w not in _ANY]
+
     for i, demand in enumerate(demands):
         asked = demand.partition(", ")[2] if demand.lower().startswith("if ") else re.sub(r", which .*", "", demand)
         named = [n for n in {_plain(n) for n in names} if len(n) > 2 and re.search(rf"\b{re.escape(n)}\b", _plain(asked))]
+        named += [n for n in focus_names(asked) if n not in named]
         many = re.search(r"\b(?:the|all) ([2-9])\b", asked)
         missing, why = int(many[1]) if many else 1, "no words of the lab were given"
         for q, quote in enumerate(said[i]):
@@ -188,6 +246,8 @@ def _unshown(demands: list[str], evidence: list[dict[str, Any]], record: list[tu
             else:
                 why = ("the lab did not say that" if not at else "these words are used twice" if fits else "that is not the answer to the action asked for" if not kind else
                        f"that answer does not speak of {' and '.join(sorted(named))}")
+        if still and (_CHANGE.match(demand) or "state of matter" in demand):
+            missing, why = max(missing, 1), still
         if _SERIES.search(asked) and not many:
             missing, why = max(missing, 1), "nobody said how many there are, so it can't be shown that none is left out"
         if missing > 0:
@@ -226,6 +286,7 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
             "give the words that show so. Keep thoughts short.\n")
 
     focused: list[str] = []
+    objected = False
     refused: dict[tuple[str, str], int] = {}  # (room, action) -> how often the lab did not take it
     focus_first = bool(re.search(r"\bfirst,? focus on\b", request, re.IGNORECASE))
     unsure = any(re.match(r"if\b.*\bfocus on\b", d, re.IGNORECASE) for d in demands)
@@ -296,6 +357,15 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
         trace.append(" ".join(news)[:1500])
         if plan["finished"]:
             missing = _unshown(demands, plan["evidence"], lab.record[explored:], [*lab.seen, *lab.names(), *lab.known])
+            against = "" if missing else objection(helper, request, lab.work(explored), "What was done in the lab, in order, with the lab's answers", SPEAKS)
+            if against:
+                trace.append(f"second look: {against}")
+                if objected:
+                    return {"status": "ask", "reason": f"I think it is done, but a second look says: {against} Is it?", "trace": trace}
+                objected = True
+                text += (f"\nNot finished yet. Somebody who inspected the work says: {against} If that is right, do what is missing. If it is wrong, change nothing, and set finished again with the "
+                         f"same evidence. {sofar()}\n")
+                continue
             if not missing:
                 return {"status": "done", "reason": f"the lab's own words show all {len(demands)} demands", "trace": trace}
             text += (f"\nNot finished yet. No good evidence was given for: {'; '.join(missing)[:600]}. {sofar()} This says nothing about whether you did it right. The lab never says by itself that a "

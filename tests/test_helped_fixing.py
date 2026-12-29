@@ -28,10 +28,13 @@ def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Project:
     return Project(tmp_path, monkeypatch)
 
 
-def run(project: Project, programs: list[Any], edits: list[Any]) -> tuple[Result, list[str]]:
+def run(project: Project, programs: list[Any], edits: list[Any], against: str = "") -> tuple[Result, list[str]]:
     prompts: list[str] = []
 
     def door(kind: str, prompt: str, schema: Any, tokens: int) -> dict[str, str]:
+        if "everything_met" in schema["properties"]:
+            assert "value = " in prompt  # it sees the change itself
+            return {"text": json.dumps({"complete_job_shows": "", "sentences": [], "wrong_or_missing": against, "everything_met": not against})}
         prompts.append(prompt)
         left = programs if "program" in schema["properties"] else edits
         if not left:
@@ -204,4 +207,11 @@ def test_an_old_test_that_speaks_against_a_fix_that_does_what_the_report_says_le
     result, _ = run(project, [SHOWS, OTHER], [plain, RIGHT])
     assert result.status != "done"
     assert "Which is right, that test or the report?" in " ".join(result.trace)
+    assert project.git("rev-list", "--count", "HEAD").strip() == "1"
+
+
+def test_a_second_look_at_the_change_keeps_it_from_being_claimed(project: Project) -> None:
+    result, _ = run(project, [SHOWS, OTHER], [RIGHT], against="tabs are left out")
+    assert result.status != "done"
+    assert "tabs are left out" in " ".join(result.trace)
     assert project.git("rev-list", "--count", "HEAD").strip() == "1"

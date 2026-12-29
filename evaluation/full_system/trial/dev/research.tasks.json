@@ -1,0 +1,218 @@
+{
+ "boil:13": {
+  "kind": "boil",
+  "variation": 13
+ },
+ "boil:7": {
+  "kind": "boil",
+  "variation": 7
+ },
+ "change-the-state-of-matter-of:13": {
+  "kind": "change-the-state-of-matter-of",
+  "variation": 13
+ },
+ "change-the-state-of-matter-of:4": {
+  "kind": "change-the-state-of-matter-of",
+  "variation": 4
+ },
+ "chemistry-mix-paint-secondary-color:10": {
+  "kind": "chemistry-mix-paint-secondary-color",
+  "variation": 10
+ },
+ "chemistry-mix-paint-secondary-color:9": {
+  "kind": "chemistry-mix-paint-secondary-color",
+  "variation": 9
+ },
+ "chemistry-mix-paint-tertiary-color:1": {
+  "kind": "chemistry-mix-paint-tertiary-color",
+  "variation": 1
+ },
+ "chemistry-mix-paint-tertiary-color:3": {
+  "kind": "chemistry-mix-paint-tertiary-color",
+  "variation": 3
+ },
+ "chemistry-mix:0": {
+  "kind": "chemistry-mix",
+  "variation": 0
+ },
+ "chemistry-mix:2": {
+  "kind": "chemistry-mix",
+  "variation": 2
+ },
+ "find-animal:127": {
+  "kind": "find-animal",
+  "variation": 127
+ },
+ "find-animal:89": {
+  "kind": "find-animal",
+  "variation": 89
+ },
+ "find-living-thing:1": {
+  "kind": "find-living-thing",
+  "variation": 1
+ },
+ "find-living-thing:26": {
+  "kind": "find-living-thing",
+  "variation": 26
+ },
+ "find-non-living-thing:112": {
+  "kind": "find-non-living-thing",
+  "variation": 112
+ },
+ "find-non-living-thing:99": {
+  "kind": "find-non-living-thing",
+  "variation": 99
+ },
+ "find-plant:13": {
+  "kind": "find-plant",
+  "variation": 13
+ },
+ "find-plant:61": {
+  "kind": "find-plant",
+  "variation": 61
+ },
+ "freeze:3": {
+  "kind": "freeze",
+  "variation": 3
+ },
+ "freeze:8": {
+  "kind": "freeze",
+  "variation": 8
+ },
+ "grow-fruit:25": {
+  "kind": "grow-fruit",
+  "variation": 25
+ },
+ "grow-fruit:29": {
+  "kind": "grow-fruit",
+  "variation": 29
+ },
+ "grow-plant:2": {
+  "kind": "grow-plant",
+  "variation": 2
+ },
+ "grow-plant:50": {
+  "kind": "grow-plant",
+  "variation": 50
+ },
+ "inclined-plane-determine-angle:19": {
+  "kind": "inclined-plane-determine-angle",
+  "variation": 19
+ },
+ "inclined-plane-determine-angle:44": {
+  "kind": "inclined-plane-determine-angle",
+  "variation": 44
+ },
+ "inclined-plane-friction-named-surfaces:239": {
+  "kind": "inclined-plane-friction-named-surfaces",
+  "variation": 239
+ },
+ "inclined-plane-friction-named-surfaces:471": {
+  "kind": "inclined-plane-friction-named-surfaces",
+  "variation": 471
+ },
+ "inclined-plane-friction-unnamed-surfaces:35": {
+  "kind": "inclined-plane-friction-unnamed-surfaces",
+  "variation": 35
+ },
+ "inclined-plane-friction-unnamed-surfaces:52": {
+  "kind": "inclined-plane-friction-unnamed-surfaces",
+  "variation": 52
+ },
+ "lifespan-longest-lived-then-shortest-lived:16": {
+  "kind": "lifespan-longest-lived-then-shortest-lived",
+  "variation": 16
+ },
+ "lifespan-longest-lived-then-shortest-lived:18": {
+  "kind": "lifespan-longest-lived-then-shortest-lived",
+  "variation": 18
+ },
+ "lifespan-longest-lived:10": {
+  "kind": "lifespan-longest-lived",
+  "variation": 10
+ },
+ "lifespan-longest-lived:47": {
+  "kind": "lifespan-longest-lived",
+  "variation": 47
+ },
+ "lifespan-shortest-lived:16": {
+  "kind": "lifespan-shortest-lived",
+  "variation": 16
+ },
+ "lifespan-shortest-lived:47": {
+  "kind": "lifespan-shortest-lived",
+  "variation": 47
+ },
+ "measure-melting-point-known-substance:124": {
+  "kind": "measure-melting-point-known-substance",
+  "variation": 124
+ },
+ "measure-melting-point-known-substance:174": {
+  "kind": "measure-melting-point-known-substance",
+  "variation": 174
+ },
+ "measure-melting-point-unknown-substance:16": {
+  "kind": "measure-melting-point-unknown-substance",
+  "variation": 16
+ },
+ "measure-melting-point-unknown-substance:65": {
+  "kind": "measure-melting-point-unknown-substance",
+  "variation": 65
+ },
+ "melt:3": {
+  "kind": "melt",
+  "variation": 3
+ },
+ "melt:7": {
+  "kind": "melt",
+  "variation": 7
+ },
+ "mendelian-genetics-known-plant:35": {
+  "kind": "mendelian-genetics-known-plant",
+  "variation": 35
+ },
+ "mendelian-genetics-known-plant:43": {
+  "kind": "mendelian-genetics-known-plant",
+  "variation": 43
+ },
+ "mendelian-genetics-unknown-plant:164": {
+  "kind": "mendelian-genetics-unknown-plant",
+  "variation": 164
+ },
+ "mendelian-genetics-unknown-plant:9": {
+  "kind": "mendelian-genetics-unknown-plant",
+  "variation": 9
+ },
+ "power-component-renewable-vs-nonrenewable-energy:6": {
+  "kind": "power-component-renewable-vs-nonrenewable-energy",
+  "variation": 6
+ },
+ "power-component:7": {
+  "kind": "power-component",
+  "variation": 7
+ },
+ "test-conductivity-of-unknown-substances:15": {
+  "kind": "test-conductivity-of-unknown-substances",
+  "variation": 15
+ },
+ "test-conductivity-of-unknown-substances:207": {
+  "kind": "test-conductivity-of-unknown-substances",
+  "variation": 207
+ },
+ "test-conductivity:226": {
+  "kind": "test-conductivity",
+  "variation": 226
+ },
+ "test-conductivity:74": {
+  "kind": "test-conductivity",
+  "variation": 74
+ },
+ "use-thermometer:143": {
+  "kind": "use-thermometer",
+  "variation": 143
+ },
+ "use-thermometer:39": {
+  "kind": "use-thermometer",
+  "variation": 39
+ }
+}

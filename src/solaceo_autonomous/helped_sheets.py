@@ -23,6 +23,7 @@ from typing import Any
 
 from .model_help import LANGUAGE, REASONING, TEXT, Helper, form, rows
 from .permissions import ANY, ApprovalBook, Gate
+from .second_look import objection
 from .tool_reliability import Tool, ToolRunner
 
 Call = Callable[..., Any]  # the workbook's own tools: call("read", sheet=..., range=...)
@@ -263,6 +264,19 @@ class _Work:
         values = read_all(self.call)[self.sheet]["values"]
         return {c: values.get(c) for c in self.cells}
 
+    def result(self, got: Cells) -> str:
+        """The rows of the answer as they stand now, the first, some from the middle and the last, with all that stands beside them."""
+        values = self.book[self.sheet]["values"] | {c: v for c, v in got.items() if v is not None}
+        lines: dict[int, list[str]] = {}
+        for cell, value in values.items():
+            m = re.fullmatch(r"([A-Z]+)(\d+)", cell)
+            assert m
+            if value not in (None, ""):
+                lines.setdefault(int(m[2]), []).append(f"{number(m[1]):05d}{cell}={json.dumps(value, ensure_ascii=False)[:60]}" + " (filled in)" * (cell in got and not same(value, self.book[self.sheet]["values"].get(cell))))
+        asked = sorted({int(re.sub(r"\D", "", c)) for c in got})
+        shown = asked if len(asked) <= 24 else asked[:10] + asked[len(asked) // 2 - 2:len(asked) // 2 + 2] + asked[-10:]
+        return "\n".join(" | ".join(x[5:] for x in sorted(lines.get(r, []))) or f"row {r} is empty" for r in shown)
+
     def head(self, words: str) -> str:
         area = f"{self.cells[0]}:{self.cells[-1]}"
         return (f"A person asks for something in a workbook.\n\nThe request:\n{words}\n\nThe workbook:\n{preview(self.book)}\n\n"
@@ -368,6 +382,11 @@ def carry_out(request: str, call: Call, helper: Helper, folder: Path) -> dict[st
                         if left := _differ(w.now(), got):
                             w.trace.append(f"the workbook does not show the result in {left[0]}")
                             continue
+                        if against := objection(helper, request, w.result(got), f"The workbook before the work:\n{preview(w.book)}\n\nThe rows of the answer on sheet {json.dumps(w.sheet)} after the work",
+                                                f"Only {w.cells[0]}:{w.cells[-1]} was to be filled. Work out two or three of the filled-in cells yourself from the data and compare."):
+                            w.trace.append(f"second look: {against}")
+                            w.put(w.before)
+                            return {"status": "ask", "reason": f"I have an answer, but a second look says: {against} Shall I fill it in all the same?", "trace": w.trace}
                         return {"status": "done", "reason": f"{other} and {name} agree on all {len(w.cells)} cells" + ", also those that were filled in as examples" * twice, "trace": w.trace}
                     w.trace.append(f"{other} and {name} differ in {len(off)} cells, first {off[0]}: {result[off[0]]!r} and {got[off[0]]!r}")
                 ways[name] = got

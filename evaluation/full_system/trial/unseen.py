@@ -1,4 +1,4 @@
-"""Practice tasks that nobody here has seen, from outside every existing set: python unseen.py draw|check --data DIR [--kinds KIND...]
+"""Practice tasks that nobody here has seen, from outside every existing set: python unseen.py draw|check --data DIR [--kinds KIND...] [--set dev]
 
 The rule, written before the draw. The baseline, the reserve and the sealed sets are neither used nor opened, and nothing drawn here can be in them:
 
@@ -9,6 +9,8 @@ The rule, written before the draw. The baseline, the reserve and the sealed sets
 - Lab: ScienceWorld variations of the training part that are in no list of ours, one for each kind of experiment. The sealed sets come from its test part.
 
 The order is fixed by SEED. The first that can be graded here are kept; a dropped one is replaced by the next. No text of a task is printed. Whoever changes Solaceo does not read a task before it was run.
+``--set dev`` draws, by the same rule and from what is left, tasks to work on: they are read, run with a free model and built on. The unseen ones are never among them.
+
 Web pages come from ../new_pages/write.py with another model than before, see README.md.
 """
 from __future__ import annotations
@@ -18,7 +20,9 @@ import json
 import os
 import random
 import shutil
+import signal
 import sys
+from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import Any
@@ -28,9 +32,15 @@ TRACKS = HERE.parents[1] / "three_tracks"
 sys.path.insert(0, str(TRACKS))
 import draw as phase1
 
+SIZES = {"unseen": {"software": 12, "spreadsheet": 20, "research": 30}, "dev": {"software": 12, "spreadsheet": 50, "research": 60}}
+SPARES = {"unseen": {"software": 40, "spreadsheet": 80, "research": 3}, "dev": {"software": 40, "spreadsheet": 200, "research": 6}}
+SET = "unseen"
 SEED = "unseen-1"
-SIZE = {"software": 12, "spreadsheet": 20, "research": 30}
-SPARE = {"software": 40, "spreadsheet": 80}
+
+
+def before(kind: str) -> set[str]:
+    """What the unseen set drew, kept or not: another set leaves all of it alone."""
+    return set() if SET == "unseen" else set(json.loads((HERE / "unseen/ids.json").read_text())[kind])
 
 
 def listed(split: str) -> dict[str, list[str]]:
@@ -45,30 +55,32 @@ def software(data: Path, rng: random.Random) -> list[str]:
         if (row["language"] == "python" and row["license"] and judged.get("code") == "A" and (judged.get("confidence") or 0) >= 0.9
                 and judged.get("intent_completeness") == "complete" and row["repo"].split("/")[1].lower() not in phase1.USED_PROJECTS):
             by_repo.setdefault(row["repo"].lower(), []).append((row["created_at"], row["instance_id"]))
-    picks = [rng.choice(sorted(rows))[1] for _, rows in sorted(by_repo.items()) if max(rows)[0] < phase1.PROTOCOL["software"]["created_from"]]
+    taken = before("software")
+    picks = [rng.choice(sorted(rows))[1] for _, rows in sorted(by_repo.items())
+             if max(rows)[0] < phase1.PROTOCOL["software"]["created_from"] and not taken & {i for _, i in rows}]
     rng.shuffle(picks)
-    return picks[:SPARE["software"]]
+    return picks[:SPARES[SET]["software"]]
 
 
 def spreadsheet(data: Path, rng: random.Random) -> list[str]:
     used = set(json.loads((TRACKS / "tasks/practice.used.json").read_text())["spreadsheet"])
-    left = [i for i in listed("practice")["spreadsheet"] if i not in used]
+    left = [i for i in listed("practice")["spreadsheet"] if i not in used and SET == "unseen"]
     checked = {str(r["id"]).split("-")[0] for r in json.loads((data / "spreadsheetbench/dataset.json").read_text())}
     threads = {i.split("-")[0]: i for i in sorted(str(r["id"]) for r in json.loads((data / "first/dataset.json").read_text()))}
-    others = sorted(i for thread, i in threads.items() if thread not in checked)
+    others = sorted(i for thread, i in threads.items() if thread not in checked and thread not in {i.split("-")[0] for i in before("spreadsheet")})
     rng.shuffle(others)
-    return left + others[:SPARE["spreadsheet"]]
+    return left + others[:SPARES[SET]["spreadsheet"]]
 
 
 def research(rng: random.Random) -> list[str]:
     from scienceworld import ScienceWorldEnv
-    known = {i for split in ("practice", "baseline") for i in listed(split)["research"]}
+    known = {i for split in ("practice", "baseline") for i in listed(split)["research"]} | before("research")
     lab, out = ScienceWorldEnv(""), []
     for kind in lab.get_task_names():
         lab.load(kind, 0, "")
         pool = [f"{kind}:{v}" for v in lab.get_variations_train() if f"{kind}:{v}" not in known]
         rng.shuffle(pool)
-        out += pool[:3]
+        out += pool[:SPARES[SET]["research"]]
     lab.close()
     return out
 
@@ -88,9 +100,13 @@ def first_edition(ids: list[str], data: Path) -> tuple[dict[str, Any], dict[str,
 
 def _check(job: tuple[str, str, Any, Any, list[Any]]) -> tuple[str, str]:
     kind, i, task, label, others = job
+    if SET == "dev" and kind == "spreadsheet":  # a workbook that takes minutes to compare only holds everything up
+        signal.signal(signal.SIGALRM, lambda *_: (_ for _ in ()).throw(TimeoutError("too large to compare in time")))
+        signal.alarm(120)
     for task_, label_ in ((task, label), *others):
         if why := phase1._check((kind, i, task_, label_))[1]:
             return i, why
+    signal.alarm(0)
     return i, ""
 
 
@@ -103,17 +119,18 @@ def check(kind: str, ids: list[str], data: Path) -> None:
         tasks, labels, others = {**tasks, **more[0]}, {**labels, **more[1]}, more[2]
     else:
         tasks, labels = phase1.build(kind, ids, data)
+    size, share = SIZES[SET][kind], SIZES[SET][kind] // 30
     kept: list[str] = []
     dropped: dict[str, str] = {}
     waiting = [i for i in ids if i in tasks]
     with ProcessPoolExecutor(3) as pool:
-        while waiting and len(kept) < SIZE[kind]:
-            done = {i.split(":")[0] for i in kept}
-            if kind == "research":  # one for each kind of experiment
-                waiting = [i for i in waiting if i.split(":")[0] not in done]
+        while waiting and len(kept) < size:
+            if kind == "research":  # as many for each kind of experiment
+                done = Counter(i.split(":")[0] for i in kept)
+                waiting = [i for i in waiting if done[i.split(":")[0]] < share]
                 batch = list({i.split(":")[0]: i for i in reversed(waiting)}.values())
             else:
-                batch = waiting[:SIZE[kind] - len(kept)]
+                batch = waiting[:size - len(kept)]
             waiting = [i for i in waiting if i not in batch]
             for i, why in pool.map(_check, [(kind, i, tasks[i], labels[i], others.get(i, [])) for i in batch]):
                 if why:
@@ -123,8 +140,8 @@ def check(kind: str, ids: list[str], data: Path) -> None:
             print(f"{kind}: {len(kept)} kept, {len(dropped)} dropped", flush=True)
     kept.sort(key=ids.index)
     for name, what in (("tasks", {i: tasks[i] for i in kept}), ("labels", {i: labels[i] for i in kept}), ("dropped", dropped)):
-        phase1.write(HERE / f"unseen/{kind}.{name}.json", what)
-    if kind == "spreadsheet":  # the workbooks go along, because the paid machine has no other source
+        phase1.write(HERE / f"{SET}/{kind}.{name}.json", what)
+    if kind == "spreadsheet" and SET == "unseen":  # the workbooks go along, because the paid machine has no other source
         for i in kept:
             for file in (tasks[i]["file"], labels[i]["golden"]):
                 (HERE / "data" / file).parent.mkdir(parents=True, exist_ok=True)
@@ -132,14 +149,17 @@ def check(kind: str, ids: list[str], data: Path) -> None:
 
 
 def main() -> None:
+    global SET, SEED
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("step", choices=("draw", "check"))
     parser.add_argument("--data", type=Path, required=True, help="swe-rebench-v2.parquet, spreadsheetbench (the checked edition) and first (the first edition)")
-    parser.add_argument("--kinds", nargs="+", default=list(SIZE), choices=list(SIZE))
+    parser.add_argument("--kinds", nargs="+", default=list(SIZES["unseen"]), choices=list(SIZES["unseen"]))
+    parser.add_argument("--set", default="unseen", choices=list(SIZES))
     a = parser.parse_args()
+    SET, SEED = a.set, f"{a.set}-1"
     data = a.data.resolve()
     os.environ["TRACKS_DATA"] = str(data)
-    file = HERE / "unseen/ids.json"
+    file = HERE / SET / "ids.json"
     if a.step == "draw":
         if file.exists():
             raise SystemExit("already drawn")
