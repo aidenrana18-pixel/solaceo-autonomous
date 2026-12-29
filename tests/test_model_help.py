@@ -849,6 +849,7 @@ def test_whether_a_thing_conducts_is_tried_with_and_without_it(tmp_path: Path, g
 
     l = helped_lab._Lab(bench, lambda tools: sandbox_gate(tmp_path / "a.jsonl", tools))
     assert l.conducts("metal fork").startswith("metal fork conducts" if good else "metal fork does not conduct")
+    assert l.work(0).count("> ") == 1 and l.work(0).startswith("> test whether metal fork conducts")
     n = len(l.record)
     assert l.conducts("metal fork").startswith("tested already: metal fork") and not any(a.startswith("connect") for a, _, _ in l.record[n:])
     demands = helped_lab.parts("Your task is to determine if metal fork is electrically conductive. First, focus on the metal fork. If it is electrically conductive, place it in the red box. "

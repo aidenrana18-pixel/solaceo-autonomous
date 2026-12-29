@@ -24,7 +24,7 @@ def objection(helper: Helper, request: str, work: str, what: str, know: str = ""
         work = work[:MOST // 3] + "\n... (left out here) ...\n" + work[-2 * MOST // 3:]
     said = helper.ask(REASONING, f"Somebody was asked for this:\n{request}\n\n{what}:\n{work}\n\n{know}\nYou inspect the work. Nobody has said that it is finished, and it may be wrong, incomplete or done to the wrong thing. "
                       "complete_job_shows: from the request alone, what a complete and right job would show, with every item if there are several, in one or two sentences. "
-                      "sentences: for each sentence of the request that asks for something, what shows that it was met, in a few words, and whether it was met. "
+                      "sentences: for each sentence of the request that asks for something, what shows that it was met, in a few words, and whether it was met; what is asked only for a case (\"if ...\") that did not arise counts as met. "
                       "wrong_or_missing: what is wrong or missing, in one sentence, or empty. everything_met: true only if a complete and right job was done.", CHECK, 1200)
     if said["everything_met"] and all(s["met"] for s in said["sentences"]):
         return ""

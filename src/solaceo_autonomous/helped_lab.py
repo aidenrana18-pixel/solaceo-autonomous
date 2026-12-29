@@ -320,7 +320,14 @@ class _Lab:
 
     def work(self, since: int) -> str:
         """What was done and what the lab answered, without the walking about."""
-        return "\n".join(f"> {action}\n{told.strip()[:300]}" for action, told, _ in self.record[since:] if not re.match(r"\(look\)|open door|go to|\s*$", action))
+        done = list[tuple[str, str]]()
+        for action, told, _ in self.record[since:]:
+            if re.match(r"\(look\)|open door|go to|\s*$", action):
+                continue
+            while done and (action.startswith("circuit ") and re.match(r"(?:dis)?connect |activate |wait1$", done[-1][0]) or action.startswith("test whether ") and done[-1][0].startswith("circuit ")):
+                done.pop()  # the single steps of what is told as one
+            done.append((action, told.strip()[:300]))
+        return "\n".join(f"> {action}\n{told}" for action, told in done)
 
     def look(self) -> str:
         text = str(self.call("look"))
