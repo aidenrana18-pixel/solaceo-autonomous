@@ -33,6 +33,14 @@ _WHERE = re.compile(r"The answer belongs in (.+?)\.?\s*$", re.DOTALL)
 _ONLY = re.compile(r"\bonly\s+(?:write|fill|change|put|edit|enter|add|update)\b[^.\n]{0,40}?\b(?:in|into|to)\s+(?:the\s+)?(?:cells?\s+|range\s+)?(\$?[A-Z]{1,3}\$?\d+(?::\$?[A-Z]{1,3}\$?\d+)?)\b", re.IGNORECASE)
 _ROWS = re.compile(r"\b(?:delet|remov|insert)\w*\b(?:(?!\b(?:in|into|to|from|at|for)\b)[^.\n]){0,40}?\b(rows?|columns?)\b", re.IGNORECASE)
 _FROM_THE_START = re.compile(r"\s*(?:\w+\s+){0,2}?(?:above|before|left of)\b", re.IGNORECASE)
+# Functions younger than the file format: a workbook has to name them _xlfn.NAME, or every program that opens it answers #NAME?. WEBSERVICE is left out on purpose.
+_YOUNG = re.compile(r"(?<![\w.])((?:ACOTH?|AGGREGATE|ARABIC|BASE|BETA\.(?:DIST|INV)|BINOM\.(?:DIST|INV)|BIT(?:AND|X?OR|[LR]SHIFT)|(?:CEILING|FLOOR)\.(?:MATH|PRECISE)|"
+                    r"CHISQ\.(?:(?:DIST|INV)(?:\.RT)?|TEST)|COMBINA|CONCAT|CONFIDENCE\.(?:NORM|T)|COTH?|COVARIANCE\.[PS]|CSCH?|DAYS|DECIMAL|ERFC?\.PRECISE|EXPON\.DIST|"
+                    r"F\.(?:(?:DIST|INV)(?:\.RT)?|TEST)|FORECAST\.(?:LINEAR|ETS(?:\.\w+)?)|FORMULATEXT|GAMMA(?:\.DIST|\.INV|LN\.PRECISE)?|GAUSS|HYPGEOM\.DIST|IFNA|IFS|ISFORMULA|ISOWEEKNUM|"
+                    r"LET|LOGNORM\.(?:DIST|INV)|MAXIFS|MINIFS|MODE\.(?:MULT|SNGL)|MUNIT|NEGBINOM\.DIST|NORM\.(?:S\.)?(?:DIST|INV)|NUMBERVALUE|PDURATION|PERCENTILE\.(?:EXC|INC)|"
+                    r"PERCENTRANK\.(?:EXC|INC)|PERMUTATIONA|PHI|POISSON\.DIST|QUARTILE\.(?:EXC|INC)|RANK\.(?:AVG|EQ)|RRI|SECH?|SHEETS?|SKEW\.P|STDEV\.[PS]|SWITCH|T\.(?:DIST(?:\.2T|\.RT)?|INV(?:\.2T)?|TEST)|"
+                    r"TEXTJOIN|UNICHAR|UNICODE|UNIQUE|VAR\.[PS]|WEIBULL\.DIST|XLOOKUP|XMATCH|XOR|Z\.TEST)\()", re.IGNORECASE)
+_NO_ARRAYS = re.compile(r"\barray\b|\bcse\b|ctrl", re.IGNORECASE)
 EXAMPLES = 3  # so many typed cells of the answer have to come out right before they count as evidence
 
 RUN = """
@@ -84,11 +92,17 @@ def moved(formula: str, start: str, to: str) -> str:
     return "".join(p if i % 2 else _REF.sub(shift, p) for i, p in enumerate(parts))
 
 
+def stored(formula: str) -> str:
+    """A formula the way a workbook file has to name its functions."""
+    parts = re.split(r"(\"[^\"]*\"|'[^']*')", formula)
+    return "".join(p if i % 2 else _YOUNG.sub(r"_xlfn.\1", p) for i, p in enumerate(parts))
+
+
 def filled(fills: list[Mapping[str, Any]]) -> Cells:
     """What the model wants in each cell. A formula is written as for the first cell of its range."""
     out: Cells = {}
     for f in fills:
-        content = f["content"]
+        content = stored(f["content"]) if f["content"].startswith(("=", "{=")) else f["content"]
         area = cells_of(f["range"])
         for cell in area:
             out[cell] = moved(content, area[0], cell) if content.startswith(("=", "{=")) else plain(content)
@@ -172,7 +186,7 @@ def preview(book: Mapping[str, Mapping[str, Cells]]) -> str:
         for cell, value in sheet["values"].items() | {(c, None) for c in sheet["formulas"] if c not in sheet["values"]}:
             m = re.fullmatch(r"([A-Z]+)(\d+)", cell)
             assert m
-            formula = str(sheet["formulas"].get(cell, ""))
+            formula = str(sheet["formulas"].get(cell, "")).replace("_xlfn.", "")
             shown = f"{cell}={json.dumps(value, ensure_ascii=False)[:60]}" + (f" (formula {formula[:80]})" if formula.startswith(("=", "{=")) else "")
             lines.setdefault(int(m[2]), []).append(f"{number(m[1]):05d}{shown}")
         text = ""
@@ -277,9 +291,18 @@ class _Work:
         want = filled(said["fills"])
         if not want:
             raise ValueError("nothing was filled in")
+        def failed(got: Cells) -> str | None:
+            return next((c for c in self.cells if re.match(r"#|Err:", str(got[c]))), None)
+
         self.put({**self.before, **want})
         got = self.now()
-        if bad := next((c for c in self.cells if re.match(r"#|Err:", str(got[c]))), None):
+        if (bad := failed(got)) and not _NO_ARRAYS.search(self.request):  # today's Excel reckons with whole ranges by itself, LibreOffice only in an array formula
+            self.put({**self.before, **{c: f"{{{v}}}" if isinstance(v, str) and v.startswith("=") else v for c, v in want.items()}})
+            again = self.now()
+            if not failed(again):
+                self.trace.append("as array formulas")
+                return again
+        if bad:
             raise ValueError(f"{bad} gives {got[bad]}")
         return got
 
