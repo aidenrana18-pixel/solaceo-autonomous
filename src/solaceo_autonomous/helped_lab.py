@@ -51,7 +51,8 @@ ABOUT = ("About this lab: it shows things by their own name and never says what 
          "What is liquid already must be frozen first before it can be melted, and what is solid melted before it can be frozen. "
          "Seeds grow in a pot with soil and water, need water again and again, and only bear fruit if bees can fly from flower to flower. Every turn counts: give all the actions you are sure of at once.")
 SPEAKS = ("How this lab speaks: \"focus on X\" hands X in as the answer and is final. It shows things by name and never says what kind they are (a tree is a plant, a frog is an animal). "
-          "What stands in brackets lies in the thing before it. It never says that a task is done.")
+          "What stands in brackets lies in the thing before it. It never says that a task is done. It is a simple simulation: judge by its own words and not by what a real laboratory would need. "
+          "Putting ingredients together and mixing them is its chemistry, a bulb that is on has a working circuit, and a thing that was picked up or focused on has been found.")
 MEANT = form(explained=rows(TEXT, 12))
 NEXT = form(thought=TEXT, actions=rows(TEXT, 10), finished={"type": "boolean"}, evidence=rows(form(demand={"type": "integer"}, quote=TEXT), 12))
 WHICH = form(thought=TEXT, thing=TEXT, known_well_enough={"type": "boolean"})
@@ -68,6 +69,8 @@ _HOLDS = re.compile(r"\b((?:[\w-]+ )?[\w-]+) \(containing ([^()]+)\)")
 _BY_CONTENT = re.compile(r"\b([\w-]+(?: [\w-]+)?) containing (?:an? |the |some )?([\w-]+(?: [\w-]+){0,2}?)(?= (?:in|into|to|on|onto|with|from)\b|$)", re.IGNORECASE)
 _LOOP = re.compile(r"circuit(?: of| with)?:? (.+,.+)$", re.IGNORECASE)
 _PUT = re.compile(r"^(?:put(?: down)?|place|insert) (?:the )?(.+?) (?:in|into|inside|on|onto|on top of) (?:the )?(.+)$", re.IGNORECASE)
+_ENDS = re.compile(r"connect (.+?) (anode|cathode|terminal \d) to (.+?) (anode|cathode|terminal \d)", re.IGNORECASE)
+_APART = re.compile(r"^disconnect (?:the )?(.+?)(?: (?:anode|cathode|terminal \d))?(?: (?:from|and) .+)?$", re.IGNORECASE)
 _UNTIL = re.compile(r"wait until (?:the |an? )?(.+?)(?: (?:changes?|has changed|is different))?$", re.IGNORECASE)
 
 
@@ -139,6 +142,9 @@ class _Lab:
         held = _BY_CONTENT.search(action)
         if held and _NOT_UNDERSTOOD.search(told) and not self.open_question:  # the lab may know the thing only without what it holds
             told = self.do(action[:held.start()] + held[1] + action[held.end():])
+        if _NOT_UNDERSTOOD.search(told) and not self.open_question and (ends := _ENDS.fullmatch(action)):
+            again = f"connect {self.full(_words(ends[1]))} {ends[2]} to {self.full(_words(ends[3]))} {ends[4]}"
+            told = self.do(again) if again.lower() != action.lower() else told
         if (shut := re.search(r"\b(?:the )?([\w ]+?) isn't open", told, re.IGNORECASE)) and "now open" in self.do(f"open {_words(shut[1].rpartition('because ')[2] or shut[1])}"):
             again, remark = self.act(action)
             return again, "it was closed and had to be opened first" + (f"; {remark}" if remark else "")
@@ -217,6 +223,12 @@ class _Lab:
     def circuit(self, things: list[str]) -> str:
         """Connect things into one closed loop, the source first. The lab's current leaves a source by its anode, enters a bulb, motor or switch by its cathode and leaves it by its anode.
         Wires and plain things have two terminals that are alike."""
+        things = [self.full(t) for t in things]
+        if twice := sorted({t for t in things if things.count(t) > 1}):
+            wires = sorted(set(re.findall(r"\b[\w-]+ wire\b", _plain(self.see()))) - set(things))
+            return f"no loop, nothing was connected: {', '.join(twice)} can only be in one place of the loop. Take another one there. Other wires here: {', '.join(wires) or 'none'}"
+        if (at := next((k for k, t in enumerate(things) if t.endswith("switch")), 0)) and any(re.search(r"(?:bulb|buzzer|motor)$", t) for t in things[at:]):
+            things = things[:1] + things[:0:-1]  # this lab's current does not get past a switch to what comes after it
         joined = " ".join(told for action, told, _ in self.record if action.startswith("connect "))
         for thing in things:
             if thing in joined.lower():
@@ -237,6 +249,11 @@ class _Lab:
         self.do("wait1")
         shown = [line.strip() for line in self.see().splitlines() if any(_words(t) in _plain(line) for t in things)]
         return "All are connected in one loop: " + ", ".join(things) + f". One moment later: {'; '.join(shown)}"
+
+    def full(self, thing: str) -> str:
+        """The lab's own name for a thing that was named too shortly ("buzzer" for the only electric buzzer), if there is no doubt."""
+        shown = {_words(x) for x in re.findall(rf"\b(?:an?|the) ((?:[\w-]+ ){{0,2}}{re.escape(thing)})\b", self.see(), re.IGNORECASE)}
+        return next(iter(shown)) if len(shown) == 1 else thing
 
     def wait_until(self, thing: str) -> str:
         """Let time pass until what is shown of this thing changes, at most ten times ten moments."""
@@ -542,7 +559,7 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
         for action in [] if over or again else plan["actions"]:
             action = re.sub(r"\((containing (?!nothing\b)[\w -]+)\)", r" \1 ", action)
             action = re.sub(r"\s+", " ", re.sub(r"\([^()]*\)", " ", action)).strip().rstrip(".")  # what the lab shows in brackets is never part of a name
-            action = _PUT.sub(r"move \1 to \2", action)  # the lab knows this only by that name
+            action = _APART.sub(r"disconnect \1", _PUT.sub(r"move \1 to \2", action))  # the lab knows these only by such names
             if re.match(r"finished\b|\d+\.? \w", action.lower()):  # a remark or a claim among the actions, nothing the lab could do
                 continue
             if lab.steps >= STEPS - 1 or lab.asked >= CALLS - 1:  # settling a question takes two
@@ -589,6 +606,8 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
                 if (mixed := re.match(r"mix (?:the )?(.+)", action, re.IGNORECASE)) and "anything new" in told:
                     chose = (f"{mixed[1]} now holds: {lab.holds(_words(mixed[1])) or 'nothing'}. Something new only comes of the right ingredients with nothing else among them. If anything else is in "
                              f"there, move the ingredients to an empty container and mix that. Empty here: {', '.join(lab.empty()) or 'none'}")
+            if action.lower().startswith("connect") and "is now connected" not in told:
+                chose = "one action does all of this and connects the right ends: \"circuit SOURCE, WIRE, THING, WIRE, ...\", with every wire named once"
             news.append(f"> {action}\n{told[:SHOWN if action.lower() != 'look around' else 1500]}" + (f"\n({chose})" if chose else ""))
             if told.lower().startswith("you focus on"):
                 focused.append(action[8:].strip())

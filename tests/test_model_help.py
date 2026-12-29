@@ -799,3 +799,23 @@ def test_what_was_to_be_made_is_named_by_the_request() -> None:
                                              ("pour cup in jug", "pour cup in jug")])
 def test_putting_is_moving(said: str, known: str) -> None:
     assert helped_lab._PUT.sub(r"move \1 to \2", said) == known
+
+
+def test_a_circuit_takes_each_thing_once_by_the_labs_name_with_switches_last(tmp_path: Path) -> None:
+    def bench(tool: str, action: str = "") -> Any:
+        if tool != "do":
+            return "This room is called the workshop. You see:\n\ta electric buzzer, which is off\n\ta red wire, a blue wire, a switch, a battery" if tool == "look" else [] if tool == "objects" else ""
+        if not action.startswith("connect "):
+            return "ok"
+        one, other = action[8:].split(" to ")
+        if ("wire" in other) != ("terminal" in other) or "buzzer" in other and "electric" not in other:
+            return "No known action matches that input."
+        return f"{one} is now connected to {other}"
+
+    l = helped_lab._Lab(bench, lambda tools: sandbox_gate(tmp_path / "a.jsonl", tools))
+    told = l.circuit(["battery", "red wire", "buzzer", "red wire"])
+    assert "nothing was connected" in told and "blue wire" in told and not l.record
+    assert "battery, blue wire, electric buzzer, red wire, switch" in l.circuit(["battery", "switch", "red wire", "buzzer", "blue wire"])
+    assert "now connected" in l.act("connect red wire terminal 2 to buzzer cathode")[0]
+    assert helped_lab._APART.sub(r"disconnect \1", "disconnect red wire terminal 1 from battery anode") == "disconnect red wire"
+    assert helped_lab._APART.sub(r"disconnect \1", "disconnect battery") == "disconnect battery"
