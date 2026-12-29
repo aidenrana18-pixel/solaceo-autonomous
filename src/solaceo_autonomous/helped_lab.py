@@ -436,6 +436,11 @@ def unchanged(demands: list[str], record: list[tuple[str, str, str]]) -> str:
         return ""
     way, substance = asked[1].lower(), asked[2]
     seen: list[str] = []
+    at = next((n for n, (action, told, _) in enumerate(record) if action.lower().startswith("focus on") and told.lower().startswith("you focus")), -1)
+    if at >= 0 and _words(substance) in ("water", "ice", "steam"):  # there is water in many places: what counts is how it was where it was focused on, and what came of it after something was done
+        if not any(re.match(r"(?:move|pick up|put down|pour|activate|mix|use)\b", action, re.IGNORECASE) and not _NOT_UNDERSTOOD.search(told) for action, told, _ in record[at + 1:]):
+            return f"nothing was done with the {substance} after it was focused on"
+        record = [r for r in record[:at] if r[2] == record[at][2] and _state(substance, r[1])][-1:] + record[at:]
     for action, told, _ in record:
         # Only looking shows a state. "You focus on the water" or "you pour the water" just repeats the name.
         state = _state(substance, told) if re.match(r"\(look\)|look|examine|inventory", action, re.IGNORECASE) else ""

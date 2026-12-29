@@ -907,3 +907,13 @@ def test_what_the_request_names_next_is_focused_on_and_nothing_else() -> None:
     assert "focus on purple box" not in house.done
     house, end = lab([{"actions": ["go to the kitchen", "focus on red cup"], "finished": False}, PROOF], request="Focus on the substance.")
     assert "focus on red cup" in house.done
+
+
+def test_water_elsewhere_is_not_the_ice_that_melted() -> None:
+    demands = helped_lab.parts("Your task is to change the state of matter of ice. First, focus on the substance.")
+    record = [("(look)", "a toilet. In the toilet is: a substance called water", "bathroom"), ("(look)", "a freezer. In the freezer is: a substance called ice", "kitchen"),
+              ("focus on ice", "You focus on the ice.", "kitchen")]
+    assert "nothing was done" in helped_lab.unchanged(demands, record)
+    record += [("move ice to metal pot", "You move the ice to the metal pot.", "kitchen"), ("(look)", "a metal pot (containing a substance called ice)", "kitchen")]
+    assert helped_lab.unchanged(demands, record)
+    assert not helped_lab.unchanged(demands, [*record, ("(look)", "a metal pot (containing a substance called water)", "kitchen")])
