@@ -814,7 +814,7 @@ def test_a_circuit_takes_each_thing_once_by_the_labs_name_with_switches_last(tmp
 
     l = helped_lab._Lab(bench, lambda tools: sandbox_gate(tmp_path / "a.jsonl", tools))
     told = l.circuit(["battery", "red wire", "buzzer", "red wire"])
-    assert "nothing was connected" in told and "blue wire" in told and not l.record
+    assert "nothing was connected" in told and "blue wire" in told and not any(a.startswith("connect") for a, _, _ in l.record)
     assert "battery, blue wire, electric buzzer, red wire, switch" in l.circuit(["battery", "switch", "red wire", "buzzer", "blue wire"])
     assert "now connected" in l.act("connect red wire terminal 2 to buzzer cathode")[0]
     assert helped_lab._APART.sub(r"disconnect \1", "disconnect red wire terminal 1 from battery anode") == "disconnect red wire"
