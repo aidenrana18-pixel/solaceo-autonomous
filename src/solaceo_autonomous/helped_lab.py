@@ -450,7 +450,7 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
         return {"status": "ask", "reason": "What exactly should be done?", "trace": trace}
     numbered = "\n".join(f"{i}. {d}" for i, d in enumerate(demands))
     said = helper.ask(LANGUAGE, f"A request for a simulated lab, sentence by sentence:\n{numbered}\n\nExplain each sentence in the same order: what has to be true in the lab for it "
-                      "to be met, what must be done or known before it, and what \"it\" or \"the thing\" refers to. Do not add anything of your own.", MEANT, 1000)
+                      "to be met, what must be done or known before it, and what \"it\" or \"the thing\" refers to. At most 25 words for each, and nothing of your own.", MEANT, 1000)
     trace.append(f"explained: {said['explained']}")
     listed = "\n".join(f"{i}. {d}" + (f" ({said['explained'][i]})" if i < len(said["explained"]) else "") for i, d in enumerate(demands))
     house = "\n".join(f"[{room}] {re.sub(chr(9), '  ', text + lab.inside.get(room, ''))}" for room, text in lab.seen.items())
