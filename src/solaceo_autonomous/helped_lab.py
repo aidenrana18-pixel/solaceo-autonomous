@@ -240,7 +240,7 @@ class _Lab:
     def holds(self, thing: str) -> str:
         """What the lab now shows in this thing, if anything."""
         for told in (self.see(), *(told for _, told, _ in reversed(self.record))):
-            if found := re.search(rf"\b{re.escape(thing)} \(containing (?!nothing\b)(.{{1,60}})", told, re.IGNORECASE):
+            if found := re.search(rf"\b{re.escape(thing)} \(containing (?!nothing\b)([^()\n]{{1,200}})", told, re.IGNORECASE):
                 return found[1]
             if re.search(rf"\b{re.escape(thing)} \(containing nothing", told, re.IGNORECASE):
                 return ""
@@ -549,6 +549,9 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
                 told = lab.do(action)
             else:
                 told, chose = lab.act(action)
+                if (mixed := re.match(r"mix (?:the )?(.+)", action, re.IGNORECASE)) and "anything new" in told:
+                    chose = (f"{mixed[1]} now holds: {lab.holds(_words(mixed[1])) or 'nothing'}. Something new only comes of the right ingredients with nothing else among them. If anything else is in "
+                             "there, move the ingredients to an empty container and mix that")
             news.append(f"> {action}\n{told[:SHOWN if action.lower() != 'look around' else 1500]}" + (f"\n({chose})" if chose else ""))
             if told.lower().startswith("you focus on"):
                 focused.append(action[8:].strip())
