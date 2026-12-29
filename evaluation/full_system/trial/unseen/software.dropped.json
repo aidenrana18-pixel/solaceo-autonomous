@@ -1,0 +1,5 @@
+{
+ "conda-incubator__grayskull-365": "the project's own fix does not pass here: 2 of 3 target tests pass, 40 of 88 others broken",
+ "geopy__geopy-339": "the project's own fix does not pass here: 19 of 22 target tests pass, 0 of 0 others broken",
+ "kevin1024__vcrpy-510": "the project's own fix does not pass here: 80 of 81 target tests pass, 0 of 0 others broken"
+}

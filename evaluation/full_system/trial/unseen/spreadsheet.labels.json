@@ -1,0 +1,102 @@
+{
+ "115-31": {
+  "answer_position": "'CS!'B1:B8,'S!'B1:B8",
+  "answer_sheet": "CS,S",
+  "golden": "first/spreadsheet/115-31/1_115-31_answer.xlsx"
+ },
+ "15829": {
+  "answer_position": "B3",
+  "answer_sheet": null,
+  "golden": "first/spreadsheet/15829/1_15829_answer.xlsx"
+ },
+ "17251": {
+  "answer_position": "C2:C11",
+  "answer_sheet": null,
+  "golden": "first/spreadsheet/17251/1_17251_answer.xlsx"
+ },
+ "275-49": {
+  "answer_position": "A1:I7",
+  "answer_sheet": "SPLIT",
+  "golden": "first/spreadsheet/275-49/1_275-49_answer.xlsx"
+ },
+ "34365": {
+  "answer_position": "G3:G22",
+  "answer_sheet": null,
+  "golden": "first/spreadsheet/34365/1_34365_answer.xlsx"
+ },
+ "35742": {
+  "answer_position": "O4:O7",
+  "answer_sheet": null,
+  "golden": "spreadsheetbench/spreadsheet/35742/1_35742_golden.xlsx"
+ },
+ "39432": {
+  "answer_position": "M2:M5",
+  "answer_sheet": null,
+  "golden": "spreadsheetbench/spreadsheet/39432/1_39432_golden.xlsx"
+ },
+ "40959": {
+  "answer_position": "C2:C7",
+  "answer_sheet": null,
+  "golden": "spreadsheetbench/spreadsheet/40959/1_40959_golden.xlsx"
+ },
+ "448-11": {
+  "answer_position": "'Sheet1'!A2:J16",
+  "answer_sheet": "Sheet1",
+  "golden": "spreadsheetbench/spreadsheet/448-11/1_448-11_golden.xlsx"
+ },
+ "470-22": {
+  "answer_position": "'Extract Acc Non Zero'!A1:B28",
+  "answer_sheet": "Extract Acc Non Zero",
+  "golden": "first/spreadsheet/470-22/1_470-22_answer.xlsx"
+ },
+ "48034": {
+  "answer_position": "C2:C7",
+  "answer_sheet": null,
+  "golden": "first/spreadsheet/48034/1_48034_answer.xlsx"
+ },
+ "49859": {
+  "answer_position": "D12:Q23",
+  "answer_sheet": null,
+  "golden": "first/spreadsheet/49859/1_49859_answer.xlsx"
+ },
+ "50232": {
+  "answer_position": "H5:I5",
+  "answer_sheet": null,
+  "golden": "first/spreadsheet/50232/1_50232_answer.xlsx"
+ },
+ "57771": {
+  "answer_position": "K4",
+  "answer_sheet": null,
+  "golden": "first/spreadsheet/57771/1_57771_answer.xlsx"
+ },
+ "57928": {
+  "answer_position": "B1:B5",
+  "answer_sheet": null,
+  "golden": "first/spreadsheet/57928/1_57928_answer.xlsx"
+ },
+ "59196": {
+  "answer_position": "H3:H5",
+  "answer_sheet": null,
+  "golden": "spreadsheetbench/spreadsheet/59196/1_59196_golden.xlsx"
+ },
+ "59279": {
+  "answer_position": "B1:B2",
+  "answer_sheet": null,
+  "golden": "first/spreadsheet/59279/1_59279_answer.xlsx"
+ },
+ "59743": {
+  "answer_position": "G3:G5",
+  "answer_sheet": null,
+  "golden": "first/spreadsheet/59743/1_59743_answer.xlsx"
+ },
+ "59791": {
+  "answer_position": "D2:D4",
+  "answer_sheet": null,
+  "golden": "first/spreadsheet/59791/1_59791_answer.xlsx"
+ },
+ "598-46": {
+  "answer_position": "'Sheet3'!A2:D8",
+  "answer_sheet": "Sheet3",
+  "golden": "first/spreadsheet/598-46/1_598-46_answer.xlsx"
+ }
+}

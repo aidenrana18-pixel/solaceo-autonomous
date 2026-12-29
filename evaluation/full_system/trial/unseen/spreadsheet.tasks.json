@@ -1,0 +1,82 @@
+{
+ "115-31": {
+  "file": "first/spreadsheet/115-31/1_115-31_input.xlsx",
+  "instruction": "How can I transfer data from the 'CS' sheet to the 'S' sheet and remove the brackets from the values using VBA code, ensuring that the 'CS' sheet remains unaffected? The answer belongs in 'CS!'B1:B8,'S!'B1:B8."
+ },
+ "15829": {
+  "file": "first/spreadsheet/15829/1_15829_input.xlsx",
+  "instruction": "How can I create an Excel formula to look up a tariff from a selection and cross reference it with a usage value to calculate the corresponding monthly fee from a table? I have tried using IF functions and a long formula for one tariff, but I'm looking for a more efficient solution that can handle multiple tariffs and usage scenarios. The answer belongs in B3."
+ },
+ "17251": {
+  "file": "first/spreadsheet/17251/1_17251_input.xlsx",
+  "instruction": "How can I use an Excel formula to sort a list of parts in column A by their respective prices in column B so that after applying the formula in column C, it will show the parts ranked based on their prices? The answer belongs in C2:C11."
+ },
+ "275-49": {
+  "file": "first/spreadsheet/275-49/1_275-49_input.xlsx",
+  "instruction": "How do I create A macro in Excel that will merge columns B, C, and D into a single column, with the result referenced to column G:I, and produce the result in columns A, B, and C The answer belongs in A1:I7."
+ },
+ "34365": {
+  "file": "first/spreadsheet/34365/1_34365_input.xlsx",
+  "instruction": "How can I create a formula in Excel that sums up the annual values from Column B based on dates from Column A, but only if the criteria in Column C is TRUE, and then display the sum in Column G? The formula must look at column A and C and add up the corresponding data in column B and give me column G for example. So basically I need to get annual sum only when my Criterial is TRUE\u3002 The answer belongs in G3:G22."
+ },
+ "35742": {
+  "file": "spreadsheetbench/spreadsheet/35742/1_35742_init.xlsx",
+  "instruction": "I've created a spreadsheet to record the results of an upcoming horse show, which involves multiple sections and aggregate awards that need to be calculated. My IF functions seem to be working correctly, but I'm struggling to sum the scores at the end of the row. I've tried using the =VALUE, =SUM, and =SUMPRODUCT functions but haven't been successful. In my spreadsheet, I'm trying to add the results shown in the blue cells across to a green cell where I've manually entered the total. How can I correctly sum these values? The answer belongs in O4:O7."
+ },
+ "39432": {
+  "file": "spreadsheetbench/spreadsheet/39432/1_39432_init.xlsx",
+  "instruction": "How do I create an automated formula in Excel for column M to calculate the per unit cost of an item based on FIFO method, where Column A lists items, Column B shows the beginning inventory level, Column C gives cost per item from B, subsequent columns show units received and costs from multiple purchase orders, Column L shows current inventory on hand, and Column M needs to show the per unit cost which could be based on the last purchase order if L is less or would need an average from multiple orders if L is higher? The answer belongs in M2:M5."
+ },
+ "40959": {
+  "file": "spreadsheetbench/spreadsheet/40959/1_40959_init.xlsx",
+  "instruction": "Is there a way to create a formula in Excel that acts like an 'If UNLESS' condition? Specifically, I have a spreadsheet with two columns: Column A, which contains the values 'Sales' or 'Sales-Marketing', and Column B, which is either empty or contains the word 'General'. The requirement is to have a third column, Column C, display 'Sales' if Column A is 'Sales' and Column B is empty, 'Marketing' if Column A is 'Sales-Marketing' and Column B is empty, and 'Marketing' if Column A is 'Sales' and Column B contains 'General'. I am finding it challenging to construct a formula when there is a value in Column B.\n   I want cell C6 to show \"Marketing\" when sub-dept = \"General\" and name is \"Sales\"\n   My current formula is:IF(A2=\"\",\"\",IF(ISERROR(SEARCH(\"-\",A2,1)),\"Sales\",\"Marketing\"))\nApply new formula. The answer belongs in C2:C7."
+ },
+ "448-11": {
+  "file": "spreadsheetbench/spreadsheet/448-11/1_448-11_init.xlsx",
+  "instruction": "I found a code in this forum that highlights and deletes duplicate rows within the current region in Excel, using the entire row content for comparison. The existing code successfully identifies and highlights entire rows that are duplicates and then deletes them. However, I need to modify the code so that it deletes duplicate rows based only on the data in Column A, ignoring whether the other columns from B to the last column match or not. How can this be achieved? The answer belongs in 'Sheet1'!A2:J16."
+ },
+ "470-22": {
+  "file": "first/spreadsheet/470-22/1_470-22_input.xlsx",
+  "instruction": "I need to amend my code to extract account numbers from the 'Acc Numbers' sheet to the 'Extract Acc Non Zero' sheet, specifically only copying those account numbers whose corresponding values in Column B are not zero. My current macro clears the 'Extract Acc Non Zero' sheet, copies the entire range of account numbers from the 'Acc Numbers' sheet starting at A2 to the last row, and pastes the values in the 'Extract Acc Non Zero' sheet starting at cell A1. However, it does not filter out the account numbers where the value in Column B is zero, which is a capability I require. The answer belongs in 'Extract Acc Non Zero'!A1:B28."
+ },
+ "48034": {
+  "file": "first/spreadsheet/48034/1_48034_input.xlsx",
+  "instruction": "How can I calculate the average of data that is in a 'Years/Months' format (e.g., 7/5 for 7 years and 5 months) in Excel, ensuring that the result is in the same format and that blank cells are ignored? I am using Excel 2016. The answer belongs in C2:C7."
+ },
+ "49859": {
+  "file": "first/spreadsheet/49859/1_49859_input.xlsx",
+  "instruction": "How can I create a formula that will allocate a series of month numbers in column C across a range of period columns (D to Q), each marked by a period of months either using date ranges in rows 4 and 5 or month numbers in rows 8 and 9? Specifically, the formula needs to place a '1' in any column where the month number from column C falls within its corresponding period, as manually indicated by examples I've put in the spreadsheet. The answer belongs in D12:Q23."
+ },
+ "50232": {
+  "file": "first/spreadsheet/50232/1_50232_input.xlsx",
+  "instruction": "I need to track rest days for NHL teams during the 2021-2022 season using an Excel spreadsheet I've attached. Specifically, for any given day, I want to enter the games scheduled for that day and determine the number of rest days for both the home and away teams before their game on that day. How can I calculate this in Excel? I'm looking for the formula to calculate rest days for the home and away team. The answer belongs in H5:I5."
+ },
+ "57771": {
+  "file": "first/spreadsheet/57771/1_57771_input.xlsx",
+  "instruction": "How do I determine in Excel that if a value from one row array matches a reference cell value, then the result should be the corresponding value from a second row array, but if it doesn't match, the result should be a different specified cell value? The precise scenario and table are provided in the attached spreadsheet.\u00a0\u00a0 Matching cells in row arays, under specific condition\u00a0\u00a0\u00a0 If one of the values in the row aray [F3:J3] is equal to the core number in D3 Then the result is the matching value in [F7:J7] if none of the values in the row aray [F3:J3] is equal to the core number in D3 then the result is D7 In the table hereabove, J3 = D3, therefore the resul is J7\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0 Comment \uff1ayes, I3 - D3\u00a0 matching value is I7 The answer belongs in K4."
+ },
+ "57928": {
+  "file": "first/spreadsheet/57928/1_57928_input.xlsx",
+  "instruction": "How can I automatically remove the outdated article numbers from each cell in a column of product descriptions in an Excel spreadsheet, considering that the descriptions contain a varying number of article numbers, which can be separated by spaces or commas? My initial attempt using an IF formula with RIGHT, LEFT, and LEN functions was unsuccessful. The data set includes over 2000+ descriptions, making manual deletion impractical.\n\nMy current formula is:\nIF(RIGHT(A1,1)=\" \", \"0\", \"1\", \"2\", \"3\", \"4\", \"5\", \"6\", \"7\", \"8\", \"9\", \",\",LEFT(A1,LEN(A1)-1),A1) The answer belongs in B1:B5."
+ },
+ "59196": {
+  "file": "spreadsheetbench/spreadsheet/59196/1_59196_init.xlsx",
+  "instruction": "I need a formula to determine which column contains the highest value in a row, and then return the heading of that column. My Excel sheet example is attached. The answer belongs in H3:H5."
+ },
+ "59279": {
+  "file": "first/spreadsheet/59279/1_59279_input.xlsx",
+  "instruction": "How can I create a formula in Excel to extract a date of birth from a string, where the first six characters represent the date starting from right to left, with the first two characters being the year in two-digit format, the next two characters being the month, and the last two the day? For example, '840723008147' should result in '1984/7/23' and '200120305195' should result in '2020/1/20'. The formula should interpret the two-digit year and convert it into a four-digit year, considering dates as far back as 1930.\n\nMy current formula is:   MID(A1,5,2)&\"/\"&MID(A1,3,2)&\"/\"&LEFT(A1,2)&\"\" The answer belongs in B1:B2."
+ },
+ "59743": {
+  "file": "first/spreadsheet/59743/1_59743_input.xlsx",
+  "instruction": "I need to modify the formula in column G of my Excel spreadsheet so that it calculates the difference between F and J if M is blank, and switches to calculating the difference between F and M when a value is entered in M. Additionally, if both J and M are blank, I would like G to display the value of F instead of showing a #VALUE! error. In my current scenario, even when J appears to be blank because it contains a formula that returns an empty string, the error occurs. I've attached my spreadsheet for reference. If i have no cost in J or M, G shows #VALUE! \nWhat i would like to see is the value of F if J and M are blank.My current formula is: =IF(F3>=0,F3-M3,\"\") The answer belongs in G3:G5."
+ },
+ "59791": {
+  "file": "first/spreadsheet/59791/1_59791_input.xlsx",
+  "instruction": "How can I modify the formula in column D of my Excel workbook to remove decimal points from the numbers without rounding them, effectively transforming a number such as 132.38 into 13238, to ensure the Current Profit/Loss is calculated correctly in column E? Additionally, the formula needs to handle cells without decimals. Moreover, in cases where cell K (Status) is either blank or contains 'RF', the formula in cell D should perform the calculation, but if cell K contains 'Closed - Profit', 'Closed - Loss', or 'Closed - RF', cell D should display 'NA - Closed Position'.\n\nMy current formula is:\nIF(LEN(K2)>2,\"NA - Closed Position\",IF(I2=\"Long\",C2-A2,A2-C2)) The answer belongs in D2:D4."
+ },
+ "598-46": {
+  "file": "first/spreadsheet/598-46/1_598-46_input.xlsx",
+  "instruction": "I need a VBA macro that can be used in an Excel workbook to delete any row where the data in column B does not have any duplicates. For example, in the provided sample file, the third row should be deleted because its value in column B is not duplicated anywhere else in that column. The answer belongs in 'Sheet3'!A2:D8."
+ }
+}

@@ -1,0 +1,114 @@
+{
+ "boil:11": {
+  "kind": "boil",
+  "variation": 11
+ },
+ "change-the-state-of-matter-of:6": {
+  "kind": "change-the-state-of-matter-of",
+  "variation": 6
+ },
+ "chemistry-mix-paint-secondary-color:11": {
+  "kind": "chemistry-mix-paint-secondary-color",
+  "variation": 11
+ },
+ "chemistry-mix-paint-tertiary-color:6": {
+  "kind": "chemistry-mix-paint-tertiary-color",
+  "variation": 6
+ },
+ "chemistry-mix:13": {
+  "kind": "chemistry-mix",
+  "variation": 13
+ },
+ "find-animal:138": {
+  "kind": "find-animal",
+  "variation": 138
+ },
+ "find-living-thing:123": {
+  "kind": "find-living-thing",
+  "variation": 123
+ },
+ "find-non-living-thing:17": {
+  "kind": "find-non-living-thing",
+  "variation": 17
+ },
+ "find-plant:82": {
+  "kind": "find-plant",
+  "variation": 82
+ },
+ "freeze:0": {
+  "kind": "freeze",
+  "variation": 0
+ },
+ "grow-fruit:59": {
+  "kind": "grow-fruit",
+  "variation": 59
+ },
+ "grow-plant:28": {
+  "kind": "grow-plant",
+  "variation": 28
+ },
+ "inclined-plane-determine-angle:33": {
+  "kind": "inclined-plane-determine-angle",
+  "variation": 33
+ },
+ "inclined-plane-friction-named-surfaces:216": {
+  "kind": "inclined-plane-friction-named-surfaces",
+  "variation": 216
+ },
+ "inclined-plane-friction-unnamed-surfaces:78": {
+  "kind": "inclined-plane-friction-unnamed-surfaces",
+  "variation": 78
+ },
+ "lifespan-longest-lived-then-shortest-lived:41": {
+  "kind": "lifespan-longest-lived-then-shortest-lived",
+  "variation": 41
+ },
+ "lifespan-longest-lived:28": {
+  "kind": "lifespan-longest-lived",
+  "variation": 28
+ },
+ "lifespan-shortest-lived:23": {
+  "kind": "lifespan-shortest-lived",
+  "variation": 23
+ },
+ "measure-melting-point-known-substance:166": {
+  "kind": "measure-melting-point-known-substance",
+  "variation": 166
+ },
+ "measure-melting-point-unknown-substance:61": {
+  "kind": "measure-melting-point-unknown-substance",
+  "variation": 61
+ },
+ "melt:10": {
+  "kind": "melt",
+  "variation": 10
+ },
+ "mendelian-genetics-known-plant:31": {
+  "kind": "mendelian-genetics-known-plant",
+  "variation": 31
+ },
+ "mendelian-genetics-unknown-plant:85": {
+  "kind": "mendelian-genetics-unknown-plant",
+  "variation": 85
+ },
+ "power-component-renewable-vs-nonrenewable-energy:3": {
+  "kind": "power-component-renewable-vs-nonrenewable-energy",
+  "variation": 3
+ },
+ "power-component:5": {
+  "kind": "power-component",
+  "variation": 5
+ },
+ "test-conductivity-of-unknown-substances:38": {
+  "kind": "test-conductivity-of-unknown-substances",
+  "variation": 38
+ },
+ "test-conductivity:140": {
+  "kind": "test-conductivity",
+  "variation": 140
+ },
+ "use-thermometer:250": {
+  "kind": "use-thermometer",
+  "variation": 250
+ }
+}
