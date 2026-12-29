@@ -462,7 +462,7 @@ def test_a_whole_short_answer_counts_and_a_find_is_shown_by_its_focus() -> None:
     assert left(three, (0, "an ax"), (1, "You focus on the axe")) == 1  # the move is not shown
     assert left(["find the oldest animal.", "Focus on the oldest animal."], (0, "You focus on the axe"), (1, "You focus on the axe")) == 0
     assert left(["find the oldest animal.", "Focus on the oldest animal."], (0, "an axe")) == 1
-    assert left(["determine if the axe conducts.", "focus on the axe."], (0, "You focus on the axe"), (1, "You focus on the axe")) == 1  # a measurement is still needed
+    assert left(["determine if the axe conducts.", "focus on the axe."], (0, "You focus on the axe"), (1, "You focus on the axe")) == 2  # a measurement is still needed, and the axe was in no circuit
 
 
 def test_an_unusable_answer_is_asked_for_again_in_other_words_and_an_outage_in_the_same() -> None:
@@ -827,3 +827,31 @@ def test_who_only_repeats_what_was_done_is_checked_as_finished() -> None:
     assert end["status"] == "done"
     _, end = lab([{**same, "actions": ["go to the kitchen", "open cupboard"]}, {**same, **PROOF, "actions": ["go to the kitchen", "open cupboard"]}] + [{**same, **PROOF, "actions": ["look around"]}] * 9)
     assert end["status"] == "ask"
+
+
+@pytest.mark.parametrize("good", [True, False])
+def test_whether_a_thing_conducts_is_tried_with_and_without_it(tmp_path: Path, good: bool) -> None:
+    joined = set[str]()
+
+    def bench(tool: str, action: str = "") -> Any:
+        lit = len(joined) > 2 and (good or "fork" not in " ".join(joined))
+        if tool != "do":
+            return f"This room is called the workshop. You see:\n\ta metal fork\n\ta battery, a red wire, a blue wire\n\ta green light bulb, which is {'on' if lit else 'off'}" if tool == "look" else [] if tool == "objects" else ""
+        if action.startswith("disconnect"):
+            joined.clear()
+        if not action.startswith("connect "):
+            return "ok"
+        one, other = action[8:].split(" to ")
+        if ("wire" in other or "fork" in other) != ("terminal" in other):
+            return "No known action matches that input."
+        joined.add(action)
+        return f"{one} is now connected to {other}"
+
+    l = helped_lab._Lab(bench, lambda tools: sandbox_gate(tmp_path / "a.jsonl", tools))
+    assert l.conducts("metal fork").startswith("metal fork conducts" if good else "metal fork does not conduct")
+    demands = helped_lab.parts("Your task is to determine if metal fork is electrically conductive. First, focus on the metal fork. If it is electrically conductive, place it in the red box. "
+                               "If it is electrically nonconductive, place it in the green box.")
+    put = [(f"move metal fork to {box} box", f"You move the metal fork to the {box} box.", "workshop") for box in ("red", "green")]
+    assert helped_lab._untested(demands, l.record + [put[not good]]) == []
+    assert "does not belong" in helped_lab._untested(demands, l.record + [put[good]])[0]
+    assert "never part" in helped_lab._untested(demands, [("circuit battery, red wire, lamp", "All are connected in one loop: battery, red wire, lamp", "workshop")])[0]

@@ -43,8 +43,8 @@ _STATEMENT = re.compile(r"(?:the|an?|this|these|those|there|for|it)\b.*\b(?:is|a
 ABOUT = ("About this lab: it shows things by their own name and never says what kind of thing they are (a tree is a plant, a frog is an animal). If several things fit the request and it "
          "does not tell them apart, any one of them will do: take one. What the lab cannot show (which animal lives longest) you decide from general knowledge. Meet the demands in the order given, and focus on a thing the request names as soon as you have found it. For electricity use the action \"circuit "
          "SOURCE, THING, THING, ...\", for example \"circuit battery, red wire, buzzer, blue wire\": it frees these things from earlier connections, connects them in a closed loop in the right "
-         "direction and shows whether they are on. Put a wire between any two things. To find out whether a thing conducts, first make the loop without it, to see that the bulb lights, then again with it "
-         "and one more wire in between. Single connections go like \"connect red wire terminal 1 to battery anode\", and only whole things can be disconnected. Tell things of the same name apart by what they hold, for example \"pour cup containing salt in jug\". "
+         "direction and shows whether they are on. Put a wire between any two things. To find out whether a thing conducts, pick it up, go where a battery and wires are and say \"test whether THING conducts\": that makes a loop "
+         "with it and one without it and tells the result. Single connections go like \"connect red wire terminal 1 to battery anode\", and only whole things can be disconnected. Tell things of the same name apart by what they hold, for example \"pour cup containing salt in jug\". "
          "If the lab asks which of several things you mean, answer with the number alone. Some devices are broken: then use another, "
          "also in another room. Making something new is simple here: pour or move the ingredients into one empty container, then \"mix CONTAINER\" (blue and yellow "
          "paint give green); a recipe may lie about to be read. To put a thing into or onto another say \"move THING to PLACE\"; \"put down\" leaves it on the floor. To heat a thing, put it in a metal pot on a stove that is on, or in an oven or a furnace that is on (a furnace is the hottest); to cool it, put it in a freezer. "
@@ -72,6 +72,8 @@ _LOOP = re.compile(r"circuit(?: of| with)?:? (.+,.+)$", re.IGNORECASE)
 _PUT = re.compile(r"^(?:put(?: down)?|place|insert) (?:the )?(.+?) (?:in|into|inside|on|onto|on top of) (?:the )?(.+)$", re.IGNORECASE)
 _ENDS = re.compile(r"connect (.+?) (anode|cathode|terminal \d) to (.+?) (anode|cathode|terminal \d)", re.IGNORECASE)
 _APART = re.compile(r"^disconnect (?:the )?(.+?)(?: (?:anode|cathode|terminal \d))?(?: (?:from|and) .+)?$", re.IGNORECASE)
+_CONDUCTS = re.compile(r"(?:test|check|determine|find out) (?:whether|if) (?:the |an? )?(.+?) (?:conducts(?: electricity)?|is (?:an? )?(?:electrically )?conducti(?:ve|ng))[.!]?$", re.IGNORECASE)
+_NOT_CONDUCTING = re.compile(r"\bnon-?conducti|\bnot (?:electrically )?conducti|\binsulat", re.IGNORECASE)
 _UNTIL = re.compile(r"wait until (?:the |an? )?(.+?)(?: (?:changes?|has changed|is different))?$", re.IGNORECASE)
 
 
@@ -249,7 +251,29 @@ class _Lab:
                 self.do(f"activate {thing}")
         self.do("wait1")
         shown = [line.strip() for line in self.see().splitlines() if any(_words(t) in _plain(line) for t in things)]
-        return "All are connected in one loop: " + ", ".join(things) + f". One moment later: {'; '.join(shown)}"
+        told = "All are connected in one loop: " + ", ".join(things) + f". One moment later: {'; '.join(shown)}"
+        self.record.append(("circuit " + ", ".join(things), told, self.room))
+        return told
+
+    def conducts(self, thing: str) -> str:
+        """A loop with the thing, and if nothing lights, the same loop without it: only if that one works, the thing is what stops the current."""
+        thing, here = self.full(thing), _plain(self.see())
+        wires = list(dict.fromkeys(re.findall(r"\b[a-z]+ wire\b", here)))
+        shows = next((m[0] for kind in ("light bulb", "buzzer", "motor") for m in re.finditer(rf"\b(?:(?!an?\b)[a-z]+ )?{kind}\b", here)), "")
+        if not re.search(rf"\b{re.escape(thing)}\b", here) or "battery" not in here or len(wires) < 2 or not shows:
+            return f"not tested: needed here are {thing}, a battery, two wires and a bulb, a buzzer or a motor"
+        told = self.circuit(["battery", wires[0], shows, wires[1], thing])  # last: in this lab a wire that was once in a lit loop still feeds what comes after it
+        if not told.startswith("All"):
+            return told
+        on = re.compile(rf"\b{re.escape(shows)}, which is on\b", re.IGNORECASE)
+        if on.search(told):
+            end = f"{thing} conducts: with it in the loop the {shows} is on"
+        else:
+            without = self.circuit(["battery", wires[0], shows, wires[1]])
+            end = (f"{thing} does not conduct: with it in the loop the {shows} is off, without it the {shows} is on" if on.search(without) else
+                   f"nothing is known about {thing} yet: the {shows} is off with it and also without it, so use another battery, bulb or wire")
+        self.record.append((f"test whether {thing} conducts", end, self.room))
+        return end
 
     def full(self, thing: str) -> str:
         """The lab's own name for a thing that was named too shortly ("buzzer" for the only electric buzzer), if there is no doubt."""
@@ -395,6 +419,21 @@ def unchanged(demands: list[str], record: list[tuple[str, str, str]]) -> str:
     return f"the lab has shown the {substance} only as {', then '.join(seen) or 'nothing'}, so no {'change of state' if way.startswith('change') else way + 'ing'} was seen"
 
 
+def _untested(demands: list[str], record: list[tuple[str, str, str]]) -> list[str]:
+    """Where the work asks whether a thing conducts: what speaks against it, whatever words were picked. A lit bulb says nothing about a thing that is not in the loop."""
+    out = []
+    for thing in [_words(m[1]) for d in demands if (m := _CONDUCTS.match(d))]:
+        if not any("connected" in told and thing in _plain(told) for _, told, _ in record):
+            out.append(f"{thing} was never part of a circuit, so nothing is known about it")
+        result = next((not told.startswith(f"{thing} does not") for action, told, _ in reversed(record) if action == f"test whether {thing} conducts" and " conduct" in told.split(":")[0]
+                       and not told.startswith("nothing")), None)
+        put = next((m[1] for action, told, _ in reversed(record) if "You move" in told and (m := re.match(rf"move (?:the )?{re.escape(thing)}(?: in inventory)? to (?:the )?(.+)", action, re.IGNORECASE))), "")
+        for d in demands:
+            if result is not None and put and d.lower().startswith("if ") and "conducti" in d.lower() and _words(put) in _plain(d) and bool(_NOT_CONDUCTING.search(d)) == result:
+                out.append(f"{thing} {'conducts' if result else 'does not conduct'}, so it does not belong in the {_words(put)}")
+    return out
+
+
 def _unshown(demands: list[str], evidence: list[dict[str, Any]], record: list[tuple[str, str, str]], names: list[str]) -> list[str]:
     """The demands without evidence of their own, each with the reason."""
     out: dict[int, str] = {}
@@ -480,7 +519,7 @@ def _unshown(demands: list[str], evidence: list[dict[str, Any]], record: list[tu
     # "Find the oldest one. Focus on the oldest one.": what was found is what was focused on, the lab has no other words for it.
     if any("focus on" in d.lower() and i not in out for i, d in enumerate(demands)):
         out = {i: why for i, why in out.items() if not (demands[i].lower().startswith("find ") and "focus on" in " ".join(demands[i + 1:i + 2]).lower())}
-    return [f"{demands[i]} ({why})" for i, why in out.items()] + [f"nothing else may be focused on, but {x} was, which is final" for x in extra]
+    return [f"{demands[i]} ({why})" for i, why in out.items()] + [f"nothing else may be focused on, but {x} was, which is final" for x in extra] + _untested(demands, record)
 
 
 def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list[Tool]], Gate]) -> dict[str, Any]:
@@ -596,6 +635,8 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
                 told = lab.look()
             elif loop := _LOOP.match(action):
                 told = lab.circuit([_words(t) for t in re.split(r",| and ", loop[1]) if t.strip()])
+            elif tested := _CONDUCTS.match(action):
+                told = lab.conducts(_words(tested[1]))
             elif until := _UNTIL.match(action):
                 told = lab.wait_until(until[1])
             elif action.lower().startswith("focus on"):
