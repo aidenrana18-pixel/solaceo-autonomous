@@ -26,6 +26,40 @@ GitHub run 52087107079, all 48 tasks, undisturbed, 540 questions to Claude Haiku
 - Spent so far with phase 8: $0.6693 of the $1.50 allowed.
 - Records: project files, `patches/full-system-20261225/paid-1`.
 
+## After paid run 2 (29 December): made to go wrong offline, $0
+
+Aiden asked for Solaceo to be corrected offline before any further paid test. The known mistakes were repaired before; this part looks for what they have in common.
+
+**The common cause.** The same model does the work and says which words show that it is done. One misreading passes both. The rules caught what the paid runs had shown, not the kind of mistake.
+
+**Test ground.** `trial/dev`: 12 bugs, 50 spreadsheets and 54 lab tasks, none of them from the paid runs, the unseen set or the sealed sets. The unseen set was not opened.
+
+**Work done wrong on purpose** (`evaluation/full_system/devil.py`, no model). The lab's own solution is spoiled in five ways and everything the lab said is offered as evidence. The question is whether the rules
+alone would let it be called done. Before: 13 of 156 wrong ones could be claimed (that count did not reach all 54 tasks). With the final rules, all 54 tasks: 3 of 223. In all
+three another thing was focused on than the right one (`grow-plant:50`, `lifespan-shortest-lived:16` and `:47`): which animal lives shortest is knowledge that no rule here checks, so only the second look stands there.
+Of 101 attempts that ended right, 62 could be claimed and 39 not, though every sentence of the lab was offered as evidence.
+What changed: a change of state has to be seen by looking, the thing focused on has to bear the name that was asked for, and in spreadsheets two ways that agree on nothing, on zeros or on one value
+throughout lead to a question.
+
+**The second look** (`second_look.py`): before "done" the work is shown as somebody else's, without reasons, and the question is what is missing or wrong. It can only take a "done" away. Measured with a small free model:
+
+| Shown to it | Right work let through | Wrong work stopped |
+|---|---|---|
+| lab, recorded paid answers | 7 of 14 | 14 of 15 |
+| bug fixes, new tasks, half of the fix taken away | 6 of 6 | 5 of 5 |
+| bug fixes, recorded paid answers | 5 of 5 | 0 of 2 (the same mistake twice) |
+| spreadsheets, new tasks, after correcting its text | 0 of 7 | 7 of 7 |
+
+It is used for the lab and for bugs. For spreadsheets it refused everything, which is no judgement, so it was taken out there. In the lab it costs right answers. In bugs it does not see what it doesn't understand either:
+the subtle mistake of the paid run is stopped by another rule (a question when an old test contradicts the fix), not by this. Wordings were chosen on these same lab records, so those numbers are flattering.
+
+**Recorded answers of paid run 2, lab, played again:** 0 of 90 wrong ones called done; 86 end as before, 4 right ones no longer finish because the recorded answers run out.
+
+**Not shown.** No whole new task was solved often enough with the free model to give a success rate: only one spreadsheet task ended, with a question. How a stronger model judges in the second look is not measured. So there is evidence that fewer
+wrong answers are called done, none that more tasks are solved, and right work will be asked about more often.
+
+The complete tests passed on 29 December: 3,524 passed, 5 skipped, without `test_leap.py` (needs PyTorch).
+
 ## The trial on practice tasks
 
 Solaceo on the branch claude/project-thread-lxn1e8 with Gemma 4 26B A4B on 4 processor cores, $0. The tasks are open practice tasks that earlier phases were built on, so they flatter
