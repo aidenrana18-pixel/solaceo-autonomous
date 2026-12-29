@@ -76,6 +76,8 @@ _ENDS = re.compile(r"connect (.+?) (anode|cathode|terminal \d) to (.+?) (anode|c
 _APART = re.compile(r"^disconnect (?:the )?(.+?)(?: (?:anode|cathode|terminal \d))?(?: (?:from|and) .+)?$", re.IGNORECASE)
 _CONDUCTS = re.compile(r"(?:test|check|determine|find out) (?:whether|if) (?:the |an? )?(.+?) (?:conducts(?: electricity)?|is (?:an? )?(?:electrically )?conducti(?:ve|ng))[.!]?$", re.IGNORECASE)
 _NOT_CONDUCTING = re.compile(r"\bnon-?conducti|\bnot (?:electrically )?conducti|\binsulat", re.IGNORECASE)
+_CONTENTS = re.compile(r"\b(?:the )?(?:contents?|everything) (?:of|in) (?:the )?(?=\w)", re.IGNORECASE)
+_MIX_IN = re.compile(r"^mix (?!.*\bcontents?\b).+? (?:in|inside) (?:the )?(?=\w)", re.IGNORECASE)  # the lab mixes what a container holds and wants the container named
 _AGE = re.compile(r"\b(?:hatchling|baby|juvenile|young|adult|old) (?=\w)", re.IGNORECASE)
 _UNTIL = re.compile(r"wait until (?:the |an? )?(.+?)(?: (?:changes?|has changed|is different))?$", re.IGNORECASE)
 
@@ -148,6 +150,8 @@ class _Lab:
         held = _BY_CONTENT.search(action)
         if held and _NOT_UNDERSTOOD.search(told) and not self.open_question:  # the lab may know the thing only without what it holds
             told = self.do(action[:held.start()] + held[1] + action[held.end():])
+        if _NOT_UNDERSTOOD.search(told) and not self.open_question and (plainer := _CONTENTS.sub("", _MIX_IN.sub("mix ", action))) != action:
+            told = self.do(plainer)
         if _NOT_UNDERSTOOD.search(told) and not self.open_question and _AGE.search(action):  # it has grown since it was named
             told = self.do(_AGE.sub("", action))
         if _NOT_UNDERSTOOD.search(told) and not self.open_question and (ends := _ENDS.fullmatch(action)):
@@ -676,6 +680,8 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
                 break
             if action.lower().startswith("focus on") and (held_by := _BY_CONTENT.search(action[8:])) and held_by[1].split()[-1] not in _plain(request).split():
                 action = f"focus on {held_by[2]}"  # not the cup, what is in it
+            if action.lower().startswith("focus on") and (inside := lab.holds(_words(action[8:]))) and "," not in inside and _words(action[8:]) not in _plain(request):
+                action = f"focus on {_words(inside.removeprefix('a substance called '))}"  # the bowl only holds what is meant, and nothing else is in it
             if action.lower().startswith("focus on") and _words(action[8:]) in map(_words, focused):
                 news.append(f"> {action}\n(not done again: that was focused on already, and once is enough. {sofar()} If the request wants another focus, it is on another thing)")
                 continue

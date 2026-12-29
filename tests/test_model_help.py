@@ -888,11 +888,12 @@ def test_the_cup_in_the_hand_is_meant_and_animals_grow_up(tmp_path: Path) -> Non
     def room(tool: str, action: str = "") -> Any:
         if tool != "do":
             return "This room is called the kitchen. You see:\n\ta table" if tool == "look" else ""
-        return {"pour jar in cup": question, "1": "You pour it.", "move dove to box": "You move the dove to the box."}.get(action, "No known action matches that input.")
+        return {"pour jar in cup": question, "1": "You pour it.", "move dove to box": "You move the dove to the box.", "mix bowl": "It mixes."}.get(action, "No known action matches that input.")
 
     l = helped_lab._Lab(room, lambda tools: sandbox_gate(tmp_path / "a.jsonl", tools))
     assert l.act("pour jar in cup")[0] == "You pour it."
     assert l.act("move hatchling dove to box")[0] == "You move the dove to the box."
+    assert {l.act(f"mix {x}")[0] for x in ("the contents of the bowl", "contents of bowl", "blue and red paint in the bowl", "everything in the bowl")} == {"It mixes."}
 
 
 def test_the_right_words_for_the_sentence_beside_it_count() -> None:
@@ -948,3 +949,21 @@ def test_a_failed_assert_tells_what_the_values_were(program: str, seen: str, tmp
     subprocess.run([sys.executable, str(run), "/nowhere", str(source), str(out), ""], check=True)
     end = json.loads(out.read_text())
     assert end["kind"] == "AssertionError" and seen in end.get("values", "")
+
+
+@pytest.mark.parametrize(("content", "focus"), [("green paint", ["focus on green paint"]), ("a substance called soap", ["focus on soap"]), ("green paint, soap", [])])
+def test_a_focus_on_what_holds_one_thing_only_means_that_thing(content: str, focus: list[str], tmp_path: Path) -> None:
+    class Studio(House):
+        def __call__(self, tool: str, action: str = "") -> Any:
+            got = super().__call__(tool, action)
+            return str(got).replace("a red cup", f"a bowl (containing {content})") if tool == "look" else got
+
+    house = Studio()
+
+    def door(kind: str, prompt: str, schema: Any, tokens: int) -> dict[str, str]:
+        keys = schema["properties"]
+        return {"text": json.dumps({"explained": ["it"]} if "explained" in keys else {"thought": "", "thing": focus[0][9:] if focus else "bowl", "known_well_enough": True} if "thing" in keys else
+                                   {"thought": "", "actions": ["focus on bowl"], "finished": False, "evidence": []})}
+
+    helped_lab.carry_out("Focus on the product you made.", house, Helper(door), lambda tools: sandbox_gate(tmp_path / "a.jsonl", tools))
+    assert [a for a in house.done if a.startswith("focus")] == focus
