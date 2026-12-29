@@ -43,7 +43,7 @@ _STATEMENT = re.compile(r"(?:the|an?|this|these|those|there|for|it)\b.*\b(?:is|a
 ABOUT = ("About this lab: it shows things by their own name and never says what kind of thing they are (a tree is a plant, a frog is an animal). If several things fit the request and it "
          "does not tell them apart, any one of them will do: take one. What the lab cannot show (which animal lives longest) you decide from general knowledge. Meet the demands in the order given, and focus on a thing the request names as soon as you have found it. For electricity use the action \"circuit "
          "SOURCE, THING, THING, ...\", for example \"circuit battery, red wire, buzzer, blue wire\": it frees these things from earlier connections, connects them in a closed loop in the right "
-         "direction and shows whether they are on. Put a wire between any two things. To find out whether a thing conducts, pick it up, go where a battery and wires are and say \"test whether THING conducts\": that makes a loop "
+         "direction and shows whether they are on. \"compare the inclined planes\" lets the same block down each of them and tells where it goes quickest. Put a wire between any two things. To find out whether a thing conducts, pick it up, go where a battery and wires are and say \"test whether THING conducts\": that makes a loop "
          "with it and one without it and tells the result. Single connections go like \"connect red wire terminal 1 to battery anode\", and only whole things can be disconnected. Tell things of the same name apart by what they hold, for example \"pour cup containing salt in jug\". "
          "If the lab asks which of several things you mean, answer with the number alone. Some devices are broken: then use another, "
          "also in another room. Making something new is simple here: pour or move the ingredients into one empty container, then \"mix CONTAINER\" (blue and yellow "
@@ -80,6 +80,11 @@ _CONTENTS = re.compile(r"\b(?:the )?(?:contents?|everything) (?:of|in) (?:the )?
 _MIX_IN = re.compile(r"^mix (?!.*\bcontents?\b).+? (?:in|inside) (?:the )?(?=\w)", re.IGNORECASE)  # the lab mixes what a container holds and wants the container named
 _AGE = re.compile(r"\b(?:hatchling|baby|juvenile|young|adult|old) (?=\w)", re.IGNORECASE)
 _UNTIL = re.compile(r"wait until (?:the |an? )?(.+?)(?: (?:changes?|has changed|is different))?$", re.IGNORECASE)
+
+
+_SLOPE = re.compile(r"\binclined planes?\b", re.IGNORECASE)
+_QUICKEST = re.compile(r"\b(?:least|lowest|smallest|less|lower) friction|\b(?:steepest|steeper|(?:largest|greatest|highest|biggest) angle)", re.IGNORECASE)
+_SLOWEST = re.compile(r"\b(?:most|highest|greatest|largest|more|higher) friction|\b(?:shallowest|shallower|least steep|flattest|(?:smallest|lowest|least) angle)", re.IGNORECASE)
 
 
 def _plain(text: str) -> str:
@@ -304,6 +309,41 @@ class _Lab:
         self.record.append((f"test whether {thing} conducts", end, self.room))
         return end
 
+    def slopes(self) -> str:
+        """The same block down every inclined plane here, with the same time on each. Says on which it is the quickest, or that nothing is known."""
+        if known := next((told for action, told, _ in reversed(self.record) if action == "compare the inclined planes" and told.startswith("Quickest")), ""):
+            return known
+        planes = list(dict.fromkeys(re.sub(r" with an? ", " with ", _words(x)) for x in re.findall(r"\b(?:an?|the) (inclined plane(?: with an? [\w -]+? surface| [\w-]+)?)(?=[,.\n]|$)", self.look(), re.IGNORECASE)))
+        shown = _plain(f"{self.see()} {self.call('inventory')}")
+        block = next((m[0] for m in re.finditer(r"\b(?:(?!an?\b)[a-z]+ )?(?:block|brick)\b", shown)), "").removeprefix("a ")
+        if len(planes) < 2 or not block:
+            return "not compared: needed here are two inclined planes and a block or a brick"
+        far = dict[str, list[int]]()  # where the block is after each moment, in percent
+        for plane in planes:
+            if self.steps > STEPS - 25 or self.asked > CALLS - 50:
+                return "not compared: too little time is left in the lab"
+            told, _ = self.act(f"pick up {block}")
+            told, _ = self.act(f"move {block} to {plane}")
+            if not told.startswith("You move"):
+                return f"not compared: the {block} could not be put on the {plane} ({told[:150]})"
+            far[plane], name = [], re.escape(plane).replace(r"with\ ", r"with\ (?:an?\ )?")
+            while len(far[plane]) < 18 and 100 not in far[plane]:
+                at = re.search(rf"{name}\b[^\n]*\n?[^\n]*?{re.escape(block)}[^\n]*?(?:(\d+)% down|(at the bottom)|(at the top))", str(self.call("look")), re.IGNORECASE)
+                if not at:
+                    return f"not compared: the lab does not show where the {block} is on the {plane}"
+                far[plane].append(int(at[1]) if at[1] else 100 if at[2] else 0)
+                self.do("wait1")
+        moment = min(map(len, far.values())) - 1
+        order = sorted(planes, key=lambda p: -far[p][moment])
+        ways = ", ".join(f"{far[p][moment]}% down the {p}" for p in order)
+        if len({far[p][moment] for p in order}) < len(order):
+            end = f"No difference seen: after {moment} moments the {block} was {ways}"
+        else:
+            end = (f"Quickest on the {order[0]}, slowest on the {order[-1]}: after {moment} moments the {block} was {ways}. "
+                   "The same block goes down quicker where there is less friction or a steeper angle")
+        self.record.append(("compare the inclined planes", end, self.room))
+        return end
+
     def full(self, thing: str) -> str:
         """The lab's own name for a thing that was named too shortly ("buzzer" for the only electric buzzer), if there is no doubt."""
         shown = {_words(x) for x in re.findall(rf"\b(?:an?|the) ((?:[\w-]+ ){{0,2}}{re.escape(thing)})\b", self.see(), re.IGNORECASE)}
@@ -349,7 +389,8 @@ class _Lab:
         for action, told, room in self.record[since:]:
             if re.match(r"\(look\)|open door|go to|\s*$", action):
                 continue
-            while done and (action.startswith("circuit ") and re.match(r"(?:dis)?connect |activate |wait1$", done[-1][0]) or action.startswith("test whether ") and done[-1][0].startswith("circuit ")):
+            while done and (action.startswith("circuit ") and re.match(r"(?:dis)?connect |activate |wait1$", done[-1][0]) or action.startswith("test whether ") and done[-1][0].startswith("circuit ")
+                            or action.startswith("compare the inclined") and re.match(r"wait1$|pick up|move ", done[-1][0])):
                 done.pop()  # the single steps of what is told as one
             done.append((action, (f"(in the {room}) " if room != at else "") + told.strip()[:300]))
             at = room
@@ -662,14 +703,28 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
             return f"what the request wants to be focused on next is the {due}"
         if _words(proposed) not in _plain(request) and (inside := lab.holds(_words(proposed))):
             return f"the {_words(proposed)} only holds something ({inside}), and the request does not name it. Focus on the thing itself, by its own name"
-        got = helper.ask(REASONING, text + "\n".join(news) + f"\nYou are in the {lab.room}. {sofar()} The next thing to focus on after that, as the request demands: which thing exactly, by the name the lab uses? "
-                         "known_well_enough: has the lab shown enough to be sure?", WHICH, 500)
+        ask = (text + "\n".join(news) + f"\nYou are in the {lab.room}. {sofar()} The next thing to focus on after that, as the request demands: which thing exactly, by the name the lab uses? "
+               "known_well_enough: has the lab shown enough to be sure?")
+        got = helper.ask(REASONING, ask, WHICH, 500)
+        if _words(got["thing"]) in map(_words, focused) and _words(proposed) not in map(_words, focused):  # that one is done, the question was for the next
+            got = helper.ask(REASONING, f"{ask} It is not {got['thing'][:60]}, that was focused on already: which one comes after it?", WHICH, 500)
         mine, other = set(_plain(proposed).split()), set(_plain(got["thing"]).split())
         if unsure and not got["known_well_enough"]:
             return "not enough is known yet"
         if mine and re.search(rf"\b{re.escape(_words(proposed))}\b", _plain(lab.holds(_words(got["thing"])))):
             return ""  # it named the cup, the proposal what is in it
         return "" if mine and other and (mine <= other or other <= mine) else f"a second look names another thing ({got['thing'][:60]})"
+
+    def by_slope(proposed: str) -> tuple[str, str] | None:
+        """For the slope with most or least friction, or the steepest: Solaceo compares them itself. What it saw, and what speaks against the proposal."""
+        due = next(iter(focuses), "")
+        if len(focuses) != 1 or focused or not _SLOPE.search(due) or bool(_QUICKEST.search(due)) == bool(_SLOWEST.search(due)) or not _SLOPE.search(proposed):
+            return None
+        told = lab.slopes()
+        if not (seen := re.match(r"Quickest on the (.+?), slowest on the (.+?):", told)):
+            return told, "" if told.startswith("not compared") else "the lab has shown no difference between them yet"
+        right = seen[1] if _QUICKEST.search(due) else seen[2]
+        return told, "" if re.sub(r" with an? ", " with ", _words(proposed)) == right else f"by this comparison the request means the {right}"
 
     before, stuck = list[str](), 0
     over = 0  # rounds since the lab's time ran out: what was done may still be shown, nothing more can be done
@@ -721,7 +776,13 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
             if action.lower().startswith("focus on") and _words(action[8:]) in map(_words, focused):
                 news.append(f"> {action}\n(not done again: that was focused on already, and once is enough. {sofar()} If the request wants another focus, it is on another thing)")
                 continue
-            if action.lower().startswith("focus on") and (why := which(action[8:], news[1:])):
+            slope = by_slope(action[8:]) if action.lower().startswith("focus on") else None
+            if slope:
+                news.append(f"(the planner compared them itself: {slope[0]})")
+                if slope[1]:
+                    news.append(f"> {action}\nheld back by the planner's own check, the lab was not asked: {slope[1]}")
+                    break
+            if action.lower().startswith("focus on") and not (slope and slope[0].startswith("Quickest")) and (why := which(action[8:], news[1:])):
                 trace.append(f"held back: {action}: {why}")
                 news.append(f"> {action}\nheld back by the planner's own check, the lab was not asked: {why}")
                 break
@@ -735,6 +796,8 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
                 told = lab.circuit([_words(t) for t in re.split(r",| and ", loop[1]) if t.strip()]) if lab.asked < CALLS - 25 else "no loop: too little time is left in the lab"
                 if apart := [t for d in demands if (m := _CONDUCTS.match(d)) and (t := _words(m[1])) not in told.split(". One moment")[0]]:
                     chose = f"{apart[0]} is not in this loop, so this says nothing about it. Say \"test whether {apart[0]} conducts\""
+            elif re.match(r"compare\b.*\binclined planes", action, re.IGNORECASE):
+                told = lab.slopes()
             elif tested := _CONDUCTS.match(action):
                 told = lab.conducts(_words(tested[1]))
             elif until := _UNTIL.match(action):

@@ -1013,3 +1013,59 @@ def test_what_the_lab_refuses_twice_is_left_out_and_the_rest_goes_on() -> None:
     house, end = lab([*again, {"actions": ["go to the kitchen", "focus on red cup"], "finished": False}, PROOF])
     assert end["status"] == "done"
     assert house.done.count("pet kitten") == 2
+
+
+class Slopes(House):
+    """Two slopes. The block goes down one quicker than the other."""
+
+    speed = {"b": 9, "h": 4}
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.on, self.far = "", 0
+
+    def __call__(self, tool: str, action: str = "") -> Any:
+        if tool == "look":
+            at = f", with:\n\ta brick approximately {self.far}% down the plane"
+            return "This room is called the hall. You see:\n" + "".join(f"\tan inclined plane {n.upper()}{at if self.on == n else ''}\n" for n in self.speed) + ("" if self.on else "\ta brick\n")
+        if tool == "do" and action.startswith("move brick to inclined plane "):
+            self.on, self.far = action[-1], 0
+        if tool == "do" and action == "wait1":
+            self.far = min(99, self.far + self.speed[self.on])
+        return super().__call__(tool, action)
+
+
+def slopes(wish: str, first: str, monkeypatch: Any) -> tuple[House, dict[str, Any]]:
+    monkeypatch.setattr(sys.modules[__name__], "House", Slopes)
+    steps = [{"actions": [f"focus on inclined plane {n}"], "finished": False} for n in (first, "b" if first == "h" else "h")]
+    return lab([*steps, {}], request=f"Determine which of the two inclined planes (B, H) has the {wish}. After completing your experiment, focus on the inclined plane with the {wish}.", thing="something else")
+
+
+def test_slopes_are_compared_by_solaceo_and_not_guessed(monkeypatch: Any) -> None:
+    for wish, right, wrong in (("steepest angle", "b", "h"), ("least friction", "b", "h"), ("most friction", "h", "b"), ("shallowest angle", "h", "b")):
+        for first in (right, wrong):
+            house, end = slopes(wish, first, monkeypatch)
+            assert [d for d in house.done if d.startswith("focus")] == [f"focus on inclined plane {right}"], (wish, first)
+            assert end["status"] == "done", end
+
+
+def test_slopes_that_do_not_differ_are_not_told_apart(monkeypatch: Any) -> None:
+    monkeypatch.setattr(Slopes, "speed", {"b": 5, "h": 5})
+    house, end = slopes("steepest angle", "b", monkeypatch)
+    assert not [d for d in house.done if d.startswith("focus")]
+    assert end["status"] == "ask"
+
+
+def test_if_the_second_look_names_what_is_done_already_it_is_asked_for_the_next(tmp_path: Path) -> None:
+    house = House()
+
+    def door(kind: str, prompt: str, schema: Any, tokens: int) -> dict[str, str]:
+        keys = schema["properties"]
+        if "explained" in keys:
+            return {"text": json.dumps({"explained": []})}
+        if "thing" in keys:
+            return {"text": json.dumps({"thought": "", "thing": "young cup" if "It is not old cup" in prompt else "old cup", "known_well_enough": True})}
+        return {"text": json.dumps({"thought": "", "actions": ["focus on old cup", "focus on young cup"], "finished": False, "evidence": []})}
+
+    helped_lab.carry_out("Focus on the cup that is the oldest. Focus on the cup that is the youngest.", house, Helper(door), lambda tools: sandbox_gate(tmp_path / "a.jsonl", tools))
+    assert [d for d in house.done if d.startswith("focus")] == ["focus on old cup", "focus on young cup"]
