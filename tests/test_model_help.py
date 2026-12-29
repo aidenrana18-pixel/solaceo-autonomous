@@ -663,3 +663,14 @@ def test_waiting_ends_when_the_thing_changes(tmp_path: Path) -> None:
     l.news()
     assert l.news() == ""
     assert "10 times" in l.wait_until("wood cup")
+
+
+def test_when_the_labs_time_runs_out_what_was_done_can_still_be_shown(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(helped_lab, "STEPS", 8)
+    focus = {"actions": ["focus on red cup", *["wait"] * 9], "finished": False}
+    claim = {"actions": ["wait"], "finished": True, "evidence": [{"demand": 0, "quote": "You focus on the red cup"}]}
+    house, end = lab([{"actions": ["go to kitchen"], "finished": False}, focus, claim])
+    assert end["status"] == "done"
+    assert len(house.done) <= 8
+    _, end = lab([focus, *[{"actions": ["wait"], "finished": False}] * 9])
+    assert end["status"] == "ask"

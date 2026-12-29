@@ -26,7 +26,7 @@ from .second_look import objection
 from .tool_reliability import Tool, ToolRunner
 
 Call = Callable[..., Any]
-STEPS, EXPLORE, ROUNDS, SHOWN = 145, 60, 20, 500
+STEPS, CALLS, EXPLORE, ROUNDS, SHOWN = 145, 235, 60, 20, 500
 _DOOR = re.compile(r"door to the ([\w ]+?)(?: \((?:that is )?(open|closed)\))?\s*$", re.MULTILINE)
 _NOT_UNDERSTOOD = re.compile(r"no known action|unknown action|ambiguous request|not sure how|can't|cannot|not possible|doesn't|isn't", re.IGNORECASE)
 
@@ -78,11 +78,18 @@ def named_next(demands: list[str], focused: list[str]) -> str:
 
 class _Lab:
     def __init__(self, call: Call, gate_for: Callable[[list[Tool]], Gate]) -> None:
-        self.call, self.steps = call, 0
+        self.asked, self.steps = 0, 0
+
+        def counted(tool: str, **args: Any) -> Any:
+            self.asked += 1
+            return call(tool, **args)
+
+        self.call = counted
         self.record: list[tuple[str, str, str]] = []  # action, what the lab said, in which room
         self.doors: dict[str, set[str]] = {}
         self.seen: dict[str, str] = {}
         self.shown: dict[str, list[str]] = {}  # what the model was last shown of a room and of the hands
+        self.told = 0  # how much of the record the model has been shown the outcome of
         self.known: set[str] = set()  # everything that could be named at some time, also what lies elsewhere now
         do = Tool("do", self._do, "Do one thing in the lab.", {"properties": {"action": {"type": "string"}}, "required": ["action"]})
         self.runner = ToolRunner([do], gate=gate_for([do]), max_attempts=1)
@@ -93,8 +100,8 @@ class _Lab:
         return {"told": str(self.call("do", action=action))}
 
     def do(self, action: str) -> str:
-        if self.steps >= STEPS:
-            raise TimeoutError("no steps are left")
+        if self.steps >= STEPS or self.asked >= CALLS:
+            return "no steps are left, so this can't be done"
         if self.open_question and not action.isdigit():
             self._do(" ")  # drop the question, or the lab takes the action for an answer to it
         self.steps += 1
@@ -154,10 +161,14 @@ class _Lab:
 
     def news(self) -> str:
         """What is different in this room or in the hands since they were last shown."""
-        out = []
-        for where, text in ((self.room, self.look()), ("(hands)", str(self.call("inventory")))):
-            if where == "(hands)":
-                self.record.append(("(look)", text, self.room))
+        out, places = [], []
+        if self.asked < CALLS:
+            places.append((self.room, self.look()))
+        if any(re.match(r"pick|take|put|drop|move|pour|mix|use|eat|dunk", a, re.IGNORECASE) for a, _, _ in self.record[self.told:]) and self.asked < CALLS:
+            places.append(("(hands)", str(self.call("inventory"))))
+            self.record.append(("(look)", places[-1][1], self.room))
+        self.told = len(self.record)
+        for where, text in places:
             now = [line.strip() for line in text.splitlines() if line.strip()]
             before = self.shown.get(where, now if where == self.room else [])
             new, gone = list((Counter(now) - Counter(before)).elements()), list((Counter(before) - Counter(now)).elements())
@@ -169,8 +180,10 @@ class _Lab:
 
     def wait_until(self, thing: str) -> str:
         """Let time pass until what is shown of this thing changes, at most ten times ten moments."""
+        carried = _words(thing) not in _plain(self.look())
+
         def about() -> list[str]:
-            return [line.strip() for line in self.see().splitlines() if _words(thing) in _plain(line)]
+            return [line.strip() for line in str(self.call("inventory" if carried else "look")).splitlines() if _words(thing) in _plain(line)]
         before, told = about(), ""
         for n in range(1, 11):
             told = self.do("wait")
@@ -394,14 +407,23 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
             return "not enough is known yet"
         return "" if mine and other and (mine <= other or other <= mine) else f"a second look names another thing ({got['thing'][:60]})"
 
+    over = 0  # rounds since the lab's time ran out: what was done may still be shown, nothing more can be done
     for _ in range(ROUNDS):
+        if over > 2:
+            break
         plan = helper.ask(REASONING, text + f"\nYou are in the {lab.room}. {STEPS - lab.steps} steps are left. What next?", NEXT, 1500)
         news = [f"\nYour thought: {plan['thought'][:300]}"]
-        for action in plan["actions"]:
+        if lab.steps >= STEPS or lab.asked >= CALLS:
+            over += 1
+            news.append("(No time is left in the lab, nothing more can be done there. If every demand has been met, set finished and give the evidence.)")
+        for action in [] if over else plan["actions"]:
             action = re.sub(r"\((containing (?!nothing\b)[\w -]+)\)", r" \1 ", action)
             action = re.sub(r"\s+", " ", re.sub(r"\([^()]*\)", " ", action)).strip().rstrip(".")  # what the lab shows in brackets is never part of a name
             if re.match(r"finished\b|\d+\.? \w", action.lower()):  # a remark or a claim among the actions, nothing the lab could do
                 continue
+            if lab.steps >= STEPS - 1 or lab.asked >= CALLS - 1:  # settling a question takes two
+                lab.steps = STEPS
+                break
             where = re.fullmatch(r"(?:go|move|walk)(?: to)?(?: the)? ([\w ]+)", action.lower())
             if where and where[1] in lab.seen:
                 told = lab.go(where[1])
