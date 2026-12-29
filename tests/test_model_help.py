@@ -785,3 +785,11 @@ def test_a_recipe_is_read_before_anything_is_planned(tmp_path: Path) -> None:
     l = helped_lab._Lab(room, lambda tools: sandbox_gate(tmp_path / "a.jsonl", tools))
     l.read_recipes()
     assert "The recipe reads: Mix juice, tea." in l.inside["kitchen"]
+
+
+def test_what_was_to_be_made_is_named_by_the_request() -> None:
+    demands = helped_lab.parts("Your task is to use chemistry to create the substance 'mixed nuts'. When you are done, focus on the mixed nuts.")
+    assert helped_lab.named_next(demands, []) == "mixed nuts"
+    demands = helped_lab.parts("Your task is to use chemistry to create green-blue paint. When you are part-way done, focus on the intermediate paint you created. When you are completely done, focus on the green-blue paint.")
+    assert helped_lab.named_next(demands, []) == ""
+    assert helped_lab.named_next(demands, ["green paint"]) == "green-blue paint"

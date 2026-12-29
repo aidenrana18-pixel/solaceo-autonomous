@@ -86,9 +86,14 @@ def wanted(demands: list[str], known: set[str]) -> list[str]:
 
 
 def named_next(demands: list[str], focused: list[str]) -> str:
-    """The thing that the request tells to focus on next, by its own words. Empty if it does not say so without an "if"."""
+    """The thing that the request tells to focus on next, by its own words. Empty if it does not say so without an "if". "When you are done, focus on the green paint" says so
+    if green paint is what was to be made: before that the lab does not know the name."""
     told = [m[1] for d in demands if (m := re.match(r"focus on (.+?)[.!]?$", d, re.IGNORECASE))]
-    return _words(told[len(focused)]) if len(focused) < len(told) else ""
+    if len(focused) < len(told):
+        return _words(told[len(focused)])
+    made = {_words(m[1]) for d in demands if (m := _MADE.search(d))}
+    late = [_words(m[1]) for d in demands if (m := re.search(r"\bfocus on (.+?)[.!]?$", d, re.IGNORECASE))]
+    return late[len(focused)] if len(focused) < len(late) and late[len(focused)] in made else ""
 
 
 class _Lab:
@@ -511,6 +516,8 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
         mine, other = set(_plain(proposed).split()), set(_plain(got["thing"]).split())
         if unsure and not got["known_well_enough"]:
             return "not enough is known yet"
+        if mine and re.search(rf"\b{re.escape(_words(proposed))}\b", _plain(lab.holds(_words(got["thing"])))):
+            return ""  # it named the cup, the proposal what is in it
         return "" if mine and other and (mine <= other or other <= mine) else f"a second look names another thing ({got['thing'][:60]})"
 
     before, stuck = list[str](), 0
