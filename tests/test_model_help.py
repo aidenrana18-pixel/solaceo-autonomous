@@ -793,3 +793,9 @@ def test_what_was_to_be_made_is_named_by_the_request() -> None:
     demands = helped_lab.parts("Your task is to use chemistry to create green-blue paint. When you are part-way done, focus on the intermediate paint you created. When you are completely done, focus on the green-blue paint.")
     assert helped_lab.named_next(demands, []) == ""
     assert helped_lab.named_next(demands, ["green paint"]) == "green-blue paint"
+
+
+@pytest.mark.parametrize(("said", "known"), [("put down wood cup containing tea in oven", "move wood cup containing tea to oven"), ("place the fork on the table", "move fork to table"), ("put down cup", "put down cup"),
+                                             ("pour cup in jug", "pour cup in jug")])
+def test_putting_is_moving(said: str, known: str) -> None:
+    assert helped_lab._PUT.sub(r"move \1 to \2", said) == known

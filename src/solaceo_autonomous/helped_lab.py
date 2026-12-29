@@ -67,6 +67,7 @@ _OPTION = re.compile(r"^\s*(\d+):\s*(.+?)\s*$", re.MULTILINE)
 _HOLDS = re.compile(r"\b((?:[\w-]+ )?[\w-]+) \(containing ([^()]+)\)")
 _BY_CONTENT = re.compile(r"\b([\w-]+(?: [\w-]+)?) containing (?:an? |the |some )?([\w-]+(?: [\w-]+){0,2}?)(?= (?:in|into|to|on|onto|with|from)\b|$)", re.IGNORECASE)
 _LOOP = re.compile(r"circuit(?: of| with)?:? (.+,.+)$", re.IGNORECASE)
+_PUT = re.compile(r"^(?:put(?: down)?|place|insert) (?:the )?(.+?) (?:in|into|inside|on|onto|on top of) (?:the )?(.+)$", re.IGNORECASE)
 _UNTIL = re.compile(r"wait until (?:the |an? )?(.+?)(?: (?:changes?|has changed|is different))?$", re.IGNORECASE)
 
 
@@ -541,6 +542,7 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
         for action in [] if over or again else plan["actions"]:
             action = re.sub(r"\((containing (?!nothing\b)[\w -]+)\)", r" \1 ", action)
             action = re.sub(r"\s+", " ", re.sub(r"\([^()]*\)", " ", action)).strip().rstrip(".")  # what the lab shows in brackets is never part of a name
+            action = _PUT.sub(r"move \1 to \2", action)  # the lab knows this only by that name
             if re.match(r"finished\b|\d+\.? \w", action.lower()):  # a remark or a claim among the actions, nothing the lab could do
                 continue
             if lab.steps >= STEPS - 1 or lab.asked >= CALLS - 1:  # settling a question takes two
