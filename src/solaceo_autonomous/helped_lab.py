@@ -46,7 +46,8 @@ ABOUT = ("About this lab: it shows things by their own name and never says what 
          "direction and shows whether they are on. Put a wire between any two things. To find out whether a thing conducts, first make the loop without it, to see that the bulb lights, then again with it "
          "and one more wire in between. Single connections go like \"connect red wire terminal 1 to battery anode\", and only whole things can be disconnected. Tell things of the same name apart by what they hold, for example \"pour cup containing salt in jug\". "
          "If the lab asks which of several things you mean, answer with the number alone. Some devices are broken: then use another, "
-         "also in another room. To put a thing into or onto another say \"move THING to PLACE\"; \"put down\" leaves it on the floor. To heat a thing, put it in a metal pot on a stove that is on, or in an oven or a furnace that is on (a furnace is the hottest); to cool it, put it in a freezer. "
+         "also in another room. Making something new is simple here: pour or move the ingredients into one empty container, then \"mix CONTAINER\" (blue and yellow "
+         "paint give green); a recipe may lie about to be read. To put a thing into or onto another say \"move THING to PLACE\"; \"put down\" leaves it on the floor. To heat a thing, put it in a metal pot on a stove that is on, or in an oven or a furnace that is on (a furnace is the hottest); to cool it, put it in a freezer. "
          "Seeds grow in a pot with soil and water, need water again and again, and only bear fruit if bees can fly from flower to flower. Every turn counts: give all the actions you are sure of at once.")
 SPEAKS = ("How this lab speaks: \"focus on X\" hands X in as the answer and is final. It shows things by name and never says what kind they are (a tree is a plant, a frog is an animal). "
           "What stands in brackets lies in the thing before it. It never says that a task is done.")
@@ -453,7 +454,7 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
     if not demands:
         return {"status": "ask", "reason": "What exactly should be done?", "trace": trace}
     numbered = "\n".join(f"{i}. {d}" for i, d in enumerate(demands))
-    said = helper.ask(LANGUAGE, f"A request for a simulated lab, sentence by sentence:\n{numbered}\n\nExplain each sentence in the same order: what has to be true in the lab for it "
+    said = helper.ask(LANGUAGE, f"{ABOUT}\n\nA request for this lab, sentence by sentence:\n{numbered}\n\nExplain each sentence in the same order: what has to be true in the lab for it "
                       "to be met, what must be done or known before it, and what \"it\" or \"the thing\" refers to. At most 25 words for each, and nothing of your own.", MEANT, 1000)
     trace.append(f"explained: {said['explained']}")
     listed = "\n".join(f"{i}. {d}" + (f" ({said['explained'][i]})" if i < len(said["explained"]) else "") for i, d in enumerate(demands))
