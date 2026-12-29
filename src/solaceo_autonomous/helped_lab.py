@@ -813,6 +813,9 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
                 if (mixed := re.match(r"mix (?:the )?(.+)", action, re.IGNORECASE)) and "anything new" in told:
                     chose = (f"{mixed[1]} now holds: {lab.holds(_words(mixed[1])) or 'nothing'}. Something new only comes of the right ingredients with nothing else among them. If anything else is in "
                              f"there, move the ingredients to an empty container and mix that. Empty here: {', '.join(lab.empty()) or 'none'}")
+            if "melting point" in request.lower() and action.lower().startswith("use thermometer") and "measures a temperature" in told:
+                chose = ("that is only how warm it is now. The lab shows its melting point only by melting it: put it in an oven, on a stove or in a furnace that is on, wait a moment, look whether it is solid or liquid and "
+                         "measure, again and again. Its melting point lies between the last measurement while it was solid and the first while it was liquid")
             if action.lower().startswith("connect") and "is now connected" not in told:
                 chose = "one action does all of this and connects the right ends: \"circuit SOURCE, WIRE, THING, WIRE, ...\", with every wire named once"
             news.append(f"> {action}\n{told[:SHOWN if action.lower() != 'look around' else 1500]}" + (f"\n({chose})" if chose else ""))

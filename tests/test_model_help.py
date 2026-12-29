@@ -1069,3 +1069,15 @@ def test_if_the_second_look_names_what_is_done_already_it_is_asked_for_the_next(
 
     helped_lab.carry_out("Focus on the cup that is the oldest. Focus on the cup that is the youngest.", house, Helper(door), lambda tools: sandbox_gate(tmp_path / "a.jsonl", tools))
     assert [d for d in house.done if d.startswith("focus")] == ["focus on old cup", "focus on young cup"]
+
+
+def test_a_measured_temperature_is_not_taken_for_the_melting_point(monkeypatch: Any) -> None:
+    class Warm(House):
+        def __call__(self, tool: str, action: str = "") -> Any:
+            told = super().__call__(tool, action)
+            return "the thermometer measures a temperature of 10 degrees celsius" if action.startswith("use thermometer") else told
+
+    monkeypatch.setattr(sys.modules[__name__], "House", Warm)
+    steps = [{"actions": ["use thermometer on red cup"], "finished": False}]
+    assert "only how warm it is now" in " ".join(lab(steps, request="Measure the melting point of the red cup.")[1]["trace"])
+    assert "only how warm it is now" not in " ".join(lab(steps, request="Measure the temperature of the red cup.")[1]["trace"])
