@@ -83,12 +83,10 @@ class Book:
         return "saved"
 
 
-def answers(formula: str, *programs: str, look: dict[str, str] = FINE) -> Helper:
+def answers(formula: str, *programs: str) -> Helper:
     left = list(programs)
 
     def door(kind: str, prompt: str, schema: Any, tokens: int) -> dict[str, str]:
-        if "everything_met" in schema["properties"]:
-            return look
         if "open_question" in schema["properties"]:
             return {"text": json.dumps({"request_in_plain_words": "double it", "open_question": ""})}
         if "fills" in schema["properties"]:
@@ -551,11 +549,7 @@ def test_what_only_holds_the_thing_is_not_focused_on(request_: str, focused: boo
     assert ("focus on flower pot" in house.done) is focused
 
 
-def test_a_second_look_can_only_take_a_done_away(tmp_path: Path) -> None:
-    book, before = Book(), dict(Book().cells)
-    end = helped_sheets.carry_out(REQUEST, book, answers("=A1*2", GOOD, look=bad("B2 should be 7")), tmp_path)
-    assert end["status"] == "ask" and "B2 should be 7" in end["reason"]
-    assert {k: v for k, v in book.cells.items() if v is not None} == before
+def test_a_second_look_can_only_take_a_done_away() -> None:
     begin = {"actions": ["go to the kitchen", "focus on red cup"], "finished": False}
     more = {"actions": ["pet dog"], "finished": False}
     assert lab([begin, PROOF, more, PROOF], look=[bad("a cup is missing")])[1]["status"] == "done"  # something was done about it, and it is looked at again

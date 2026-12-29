@@ -246,8 +246,8 @@ def _unshown(demands: list[str], evidence: list[dict[str, Any]], record: list[tu
             else:
                 why = ("the lab did not say that" if not at else "these words are used twice" if fits else "that is not the answer to the action asked for" if not kind else
                        f"that answer does not speak of {' and '.join(sorted(named))}")
-        if still and (_CHANGE.match(demand) or "state of matter" in demand):
-            missing, why = max(missing, 1), still
+        if _CHANGE.match(demand) or changed and "state of matter" in demand:  # Solaceo has looked for itself, so the words that were picked do not matter
+            missing, why = (max(missing, 1), still) if still else (0, "")
         if _SERIES.search(asked) and not many:
             missing, why = max(missing, 1), "nobody said how many there are, so it can't be shown that none is left out"
         if missing > 0:

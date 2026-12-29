@@ -5,6 +5,10 @@ the question is what a complete job would have to show and what is missing or wr
 
 The strict wording is meant so. On 29 recorded lab jobs, with a small free model as the inspector, it stopped 14 of 15 wrong ones and 7 of 14 right ones; milder wordings let more right work
 through and most of the wrong work too.
+
+Not used for spreadsheets: shown 7 right and 7 spoiled answers, the same model refused all 14. There two separate ways have to agree on every cell instead.
+
+On bug fixes it let all 11 right ones through and stopped all 5 half-finished ones, but passed the same subtle mistake of a real run twice: what the inspector doesn't understand either, it doesn't see.
 """
 from __future__ import annotations
 
