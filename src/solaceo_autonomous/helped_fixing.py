@@ -69,6 +69,7 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
             got = bench("try_program", program=said["program"], doubted=doubted)
             doubted += [got["doubt"]] if "doubt" in got else []
             if got["ok"]:
+                seen.pop("code", None)  # now it is known which code the error passes through
                 return got
             note += f"\n\nAn earlier try:\n{said['program'][:1500]}\nIt was no use: {got['error'][:400]}"
         return got if got["ok"] else _no(f"{why}. {got['error']}")
@@ -92,6 +93,8 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
             got = bench("try_edits", edits=said["edits"], words=said["cause"])
             if got["ok"]:
                 return got
+            if got.get("moved"):  # another error came to light, in code that may not have been shown yet
+                seen.pop("code", None)
             unmoved += [got["unmoved"]] if got.get("unmoved") else []
             if len(unmoved) == 2 and unmoved[0] == unmoved[1]:  # an error that the report does not know, whatever is changed: the program is what is wrong
                 other = helper.ask(LANGUAGE, head() + ask_program + f"\n\nAn earlier try:\n{shown['program'][:1500]}\nIt was no use: whatever is changed in the project, it ends with "

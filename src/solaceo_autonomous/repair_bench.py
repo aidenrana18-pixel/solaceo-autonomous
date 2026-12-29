@@ -425,7 +425,7 @@ def context(project: Path) -> dict[str, Any]:
     """The parts of the code that the report most likely speaks of: whole functions that share its rarer names. Kept in a file, as an answer can be cut off."""
     report, bug = kept("job.json")["report"], kept("reproduced.json")
     words = set(re.findall(r"[A-Za-z_]\w{2,}", report))
-    frames = [(f, line) for f, line in bug.get("error", {}).get("frames", [])]
+    frames = [(f, line) for f, line in bug.get("error", {}).get("frames", []) + kept("still.json").get("frames", [])]  # where it fails now counts most
     sources = {n: s for n, s in _sources(project).items() if not _is_test(n) and "/_vendor/" not in n}
     pieces, common = [], dict.fromkeys(words, 0)
     for name, source in sources.items():
@@ -659,8 +659,12 @@ def try_edits(project: Path) -> dict[str, Any]:
         end = lab.example(bug["program"])
         if end["kind"]:
             where = "; ".join(f"{f} line {n}" for f, n in end["frames"][-3:])
+            moved = [f for f, _ in end["frames"][-3:]] != [f for f, _ in bug["error"]["frames"][-3:]] or end["message"] != bug["error"]["message"]
+            if moved:
+                with locked():
+                    keep("still.json", json.dumps({"frames": end["frames"]}))
             unmoved = bool(_doubtful(end, old.names)) and (not end["frames"] or (end["kind"], end["message"]) == (bug["error"]["kind"], bug["error"]["message"]))
-            return {"ok": False, "unmoved": f"{end['kind']}: {end['message']}" if unmoved else "", "error": f"the program still fails: {end['kind']}: {end['message']} {end.get('values', '')} {where}"}
+            return {"ok": False, "moved": moved, "unmoved": f"{end['kind']}: {end['message']}" if unmoved else "", "error": f"the program still fails: {end['kind']}: {end['message']} {end.get('values', '')} {where}"}
         files = [e["file"] for e in edits]
         names = {n for f in files for n in re.findall(r"def (\w+)", diff)} | {Path(f).stem for f in files}
         near = _near(old.root, files, names)

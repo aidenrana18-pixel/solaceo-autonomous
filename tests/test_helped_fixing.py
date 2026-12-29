@@ -215,3 +215,25 @@ def test_a_second_look_at_the_change_keeps_it_from_being_claimed(project: Projec
     assert result.status != "done"
     assert "tabs are left out" in " ".join(result.trace)
     assert project.git("rev-list", "--count", "HEAD").strip() == "1"
+
+
+def test_the_code_shown_follows_the_error(project: Project, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The report says nothing of the function where it goes wrong. Once a program shows the error, that function is among what the model sees."""
+    (project.root / "shelf/deep.py").write_text(f"def hidden(q):\n    x = {'0 + ' * 70}0\n    return q[7 + x]\n")
+    (project.root / "shelf/outer.py").write_text("from .deep import hidden\n\ndef number_of(q):\n    return hidden(q)\n")
+    project.git("add", "-A")
+    project.git("commit", "-qm", "more")
+    monkeypatch.setattr(repair_bench, "CONTEXT", 400)
+    _, prompts = run(project, ["from shelf.outer import number_of\nassert number_of([1]) == 1"] * 2, [RIGHT])
+    assert "def hidden" not in prompts[0] and "def hidden" in prompts[-1]
+
+
+def test_with_two_errors_in_a_report_the_model_starts_from_the_program_that_fails(project: Project) -> None:
+    error = "Traceback (most recent call last):\n  File \"x.py\", line 1, in <module>\n{}\n"
+    report = ("```\nfrom shelf import number\nnumber('1 2')\n```\n" + error.format("ValueError: invalid literal") + "and also\n" + error.format("KeyError: 'x'"))
+    bug_fixing.set_up(project.shell, str(project.root), report)
+    prompts: list[str] = []
+    tool = helped_fixing.tools(project.shell, str(project.root), report, lambda text: {"ok": True}, list,
+                               Helper(lambda k, prompt, s, t: prompts.append(prompt) or {"text": json.dumps({"expected": "", "program": SHOWS})}))
+    assert next(t for t in tool if t.name == "reproduce_bug").run(str(project.root))["ok"]
+    assert "does fail here, with ValueError" in prompts[0]
