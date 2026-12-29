@@ -198,6 +198,8 @@ class House:
         if tool == "look":
             other = {"hall": "kitchen", "kitchen": "hall"}[self.room]
             return f"This room is called the {self.room}. You see:\n\ta red cup\nYou also see:\n\tA door to the {other} (that is closed)"
+        if tool == "inventory":
+            return "In your inventory, you see:"
         if tool in ("actions", "objects"):
             return ["focus on OBJ"]
         self.done.append(action)
@@ -263,7 +265,7 @@ def test_the_second_opinion_knows_what_was_focused_on_a_moment_ago(tmp_path: Pat
 
 
 def test_what_stands_in_brackets_is_not_part_of_a_name() -> None:
-    house, _ = lab([{"actions": ["pick up tin cup (containing yellow paint)"], "finished": False}])
+    house, _ = lab([{"actions": ["pick up tin cup (in the kitchen)"], "finished": False}])
     assert "pick up tin cup" in house.done
 
 
@@ -593,3 +595,71 @@ def test_a_focus_has_to_bear_the_name_that_the_request_gives(demands: list[str],
     record = [(f"focus on {told}", f"You focus on the {told}.", "kitchen")]
     missing = helped_lab._unshown(demands, [{"demand": 1, "quote": record[0][1]}], record, ["pea seed", "axe", "sink", "stove"])
     assert any(demands[1] in m for m in missing) is not shown
+
+
+class Cups:
+    """A room with three wood cups that the lab tells apart only by asking, and a pot that boils after three waits."""
+
+    def __init__(self, holds: list[str]) -> None:
+        self.holds, self.carried, self.asked, self.waited, self.done = holds, set[int](), "", 0, list[str]()
+
+    def __call__(self, tool: str, action: str = "") -> Any:
+        if tool in ("look", "inventory"):
+            mine = tool == "inventory"
+            return ("Your inventory:" if mine else "This room is called the studio. You see:\n\ta pot of " + ("steam" if self.waited >= 3 else "water")) + "".join(
+                f"\n\ta wood cup (containing {h})" for n, h in enumerate(self.holds) if (n in self.carried) == mine)
+        if tool in ("objects", "actions"):
+            return []
+        if action == "wait":
+            self.waited += 1
+            return "You wait."
+        order = sorted(range(len(self.holds)), key=lambda n: n not in self.carried)
+        if self.asked:
+            asked, self.asked = self.asked, ""
+            if not action.isdigit():
+                return "Cancelled."
+            n = order[int(action)]
+            if asked.startswith("look in"):
+                return f"Inside the wood cup is: {self.holds[n]}"
+            self.done.append(f"{asked.split()[0]} {self.holds[n]}")
+            self.carried |= {n} if asked.startswith("pick") else set()
+            return "You did it."
+        if "containing" in action or "wood cup" not in action:
+            return "No known action matches that input."
+        self.asked = action
+        return "Ambiguous request: Please enter the number:\n" + "\n".join(f"{k}:\t{action} (in {'inventory, in agent' if n in self.carried else 'studio'})" for k, n in enumerate(order))
+
+
+def cups(tmp_path: Path, *holds: str) -> tuple[Cups, Any]:
+    room = Cups(list(holds))
+    return room, helped_lab._Lab(room, lambda tools: sandbox_gate(tmp_path / "a.jsonl", tools))
+
+
+def test_things_that_are_alike_are_not_asked_about(tmp_path: Path) -> None:
+    room, l = cups(tmp_path, "nothing", "nothing", "nothing")
+    assert l.act("pick up wood cup")[0] == "You did it."
+    assert l.act("pick up wood cup")[0] == "You did it."
+    assert len(room.carried) == 2  # not the one that is in the hands already
+    assert not l.open_question
+    assert [r[0] for r in l.record if r[0] != "(look)"] == ["pick up wood cup"] * 2
+
+
+def test_things_of_one_name_are_told_apart_by_what_they_hold(tmp_path: Path) -> None:
+    room, l = cups(tmp_path, "red paint", "blue paint", "yellow paint")
+    assert l.act("pick up wood cup containing blue paint")[0] == "You did it."
+    assert room.done == ["pick blue paint"]
+    told, remark = l.act("pick up wood cup")
+    assert "red paint" in remark
+    assert "yellow paint" in remark
+    assert "Ambiguous" in told
+    assert room.done == ["pick blue paint"]
+    assert "pour" in l.act("pour wood cup")[1] or room.done[-1] == "pour blue paint"  # what was picked up is meant
+
+
+def test_waiting_ends_when_the_thing_changes(tmp_path: Path) -> None:
+    room, l = cups(tmp_path, "red paint")
+    assert l.wait_until("pot").startswith("after waiting 3 times: a pot of steam")
+    assert room.waited == 3
+    l.news()
+    assert l.news() == ""
+    assert "10 times" in l.wait_until("wood cup")

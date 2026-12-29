@@ -5,7 +5,9 @@
 * Focusing on a thing is final: a wrong one cannot be taken back. If the request itself says which thing is next, by the very name, that decides and no model is asked. Otherwise a
   second, separate question, which does not show the proposal, has to name the same thing. Where the request says "if", it also has to say that enough is known.
 * If the request says "First, focus on", nothing that changes the lab is done before that: a thing changed too early is no longer the thing asked for.
-* When the lab asks which of several things is meant, the model chooses. For a focus the question is dropped and an exact name is needed.
+* When the lab asks which of several things is meant, Solaceo answers by itself if they are alike, if the action named what the thing holds, or if one of them is in its hands. Otherwise
+  the model chooses. For a focus the question is dropped and an exact name is needed.
+* After every round Solaceo shows what has changed in the room and in its hands. Looking costs no time in the lab. "wait until THING changes" stops as soon as it does.
 * "Done" needs, for every sentence of the request, words that the lab really said in answer to an action of its own. Solaceo splits the request itself and
   looks the words up in its own record, so a model that forgets a demand or makes up evidence does not get through. Of several sentences with "if", one has to be
   carried out in full; for the others any words of the lab do. Whether true words really show what the sentence asks for is only checked by the names in it. That
@@ -14,7 +16,7 @@
 from __future__ import annotations
 
 import re
-from collections import deque
+from collections import Counter, deque
 from collections.abc import Callable
 from typing import Any
 
@@ -39,7 +41,8 @@ ABOUT = ("About this lab: it shows things by their own name and never says what 
          "does not tell them apart, any one of them will do: take one. What the lab cannot show (which animal lives longest) you decide from general knowledge. Meet the demands in the order given, and focus on a thing the request names as soon as you have found it. Things have "
          "to be connected point by point, for example \"connect red wire terminal 1 to battery anode\". Batteries and bulbs have an anode and a cathode; wires, and any solid thing to be tested, "
          "have a terminal 1 and a terminal 2, even if the lab does not show them. A bulb lights in one direction only: if it stays off after a \"wait\", swap its anode and "
-         "cathode before you conclude anything. If the lab asks which of several things you mean, answer with the number alone. Some devices are broken: then use another.")
+         "cathode before you conclude anything. Tell things of the same name apart by what they hold, for example \"pour cup containing salt in jug\". "
+         "If the lab asks which of several things you mean, answer with the number alone. Some devices are broken: then use another.")
 SPEAKS = ("How this lab speaks: \"focus on X\" hands X in as the answer and is final. It shows things by name and never says what kind they are (a tree is a plant, a frog is an animal). "
           "What stands in brackets lies in the thing before it. It never says that a task is done.")
 MEANT = form(explained=rows(TEXT, 12))
@@ -51,6 +54,12 @@ def parts(request: str) -> list[str]:
     """The sentences of a request that ask for something, by rule. Conditions stay in, they need evidence too. A mere statement ("Seeds are in the kitchen") does not."""
     said = [re.sub(r"^(your task is to|first|then|next|finally|lastly)\b[, ]*", "", s.strip(), flags=re.IGNORECASE) for s in re.split(r"(?<=[.!?])\s+|\n+", request)]
     return [s for s in said if len(s.split()) > 1 and not _STATEMENT.match(s)]
+
+
+_OPTION = re.compile(r"^\s*(\d+):\s*(.+?)\s*$", re.MULTILINE)
+_HOLDS = re.compile(r"\b((?:[\w-]+ )?[\w-]+) \(containing ([^()]+)\)")
+_BY_CONTENT = re.compile(r"\b([\w-]+(?: [\w-]+)?) containing (?:an? |the |some )?([\w-]+(?: [\w-]+){0,2}?)(?= (?:in|into|to|on|onto|with|from)\b|$)", re.IGNORECASE)
+_UNTIL = re.compile(r"wait until (?:the |an? )?(.+?)(?: (?:changes?|has changed|is different))?$", re.IGNORECASE)
 
 
 def _plain(text: str) -> str:
@@ -73,6 +82,7 @@ class _Lab:
         self.record: list[tuple[str, str, str]] = []  # action, what the lab said, in which room
         self.doors: dict[str, set[str]] = {}
         self.seen: dict[str, str] = {}
+        self.shown: dict[str, list[str]] = {}  # what the model was last shown of a room and of the hands
         self.known: set[str] = set()  # everything that could be named at some time, also what lies elsewhere now
         do = Tool("do", self._do, "Do one thing in the lab.", {"properties": {"action": {"type": "string"}}, "required": ["action"]})
         self.runner = ToolRunner([do], gate=gate_for([do]), max_attempts=1)
@@ -93,6 +103,82 @@ class _Lab:
         self.open_question = told.lower().startswith("ambiguous")
         self.record.append((action, told, self.room))
         return told
+
+    def act(self, action: str) -> tuple[str, str]:
+        """Do one thing, and settle the lab's question which of several is meant where that needs no judgement. Gives the answer and a remark on what was chosen."""
+        told = self.do(action)
+        held = _BY_CONTENT.search(action)
+        if held and _NOT_UNDERSTOOD.search(told) and not self.open_question:  # the lab may know the thing only without what it holds
+            told = self.do(action[:held.start()] + held[1] + action[held.end():])
+        if not self.open_question:
+            return told, ""
+        asked = len(self.record) - 1
+        options = [(int(n), re.sub(r"\s+", " ", t)) for n, t in _OPTION.findall(told)]
+        verb = action.split()[0].lower()
+        if verb in ("pick", "take"):
+            options = [o for o in options if "(in inventory" not in o[1]]
+        else:
+            thing = [o for o in options if re.match(r"[^()]*\(in inventory", o[1])]
+            if thing and not held and len({re.sub(r"^([^()]*)\([^()]*\)", r"\1", t) for _, t in options}) == 1:  # they differ only in where the first thing is: what was picked up is meant
+                options = thing
+        chosen: int | None = None
+        name = held[1] if held else re.split(r"\b(?:in|into|to|on|onto|with|from)\b", re.sub(r"^(?:pick up|look in|look at|\w+) ", "", action))[0].strip()
+        inside = {_plain(what) for x, what in _HOLDS.findall(self.see()) if name.lower() in x.lower()}
+        if options and len({t for _, t in options}) == 1 and len(inside) < 2:
+            chosen = options[0][0]
+        elif options and (held or len(inside) > 1 and len({t for _, t in options}) == 1):
+            found: dict[int, str] = {}
+            for n, _ in options:
+                if len(_OPTION.findall(self.do(f"look in {name}"))) != len(_OPTION.findall(told)):  # other things to choose from, so the numbers would mean something else
+                    break
+                found[n] = _plain(self.do(str(n)).partition(":")[2]) or "nothing"
+            if held and (fits := [n for n, what in found.items() if _plain(held[2]) in what]):
+                chosen = fits[0]
+            elif found:
+                self.record = [r for k, r in enumerate(self.record) if k != asked]
+                return told, "these hold: " + "; ".join(f"{n}: {what}" for n, what in found.items()) + f". Say which by what it holds, for example \"{verb} ... {name} containing {next(iter(found.values()))} ...\""
+        if chosen is None:
+            return told, ""
+        if not self.open_question:
+            self.do(self.record[asked][0])
+            if not self.open_question:
+                return self.record[-1][1], ""
+        said = self.do(str(chosen))
+        self.record = [r for k, r in enumerate(self.record) if k != asked]
+        self.record[-1] = (action, said, self.room)  # what was meant, not the number
+        return said, f"several fitted, taken: {dict(options)[chosen]}"
+
+    def see(self) -> str:
+        """The room and what is carried. Costs no time in the lab."""
+        return f"{self.call('look')}\n{self.call('inventory')}"
+
+    def news(self) -> str:
+        """What is different in this room or in the hands since they were last shown."""
+        out = []
+        for where, text in ((self.room, self.look()), ("(hands)", str(self.call("inventory")))):
+            if where == "(hands)":
+                self.record.append(("(look)", text, self.room))
+            now = [line.strip() for line in text.splitlines() if line.strip()]
+            before = self.shown.get(where, now if where == self.room else [])
+            new, gone = list((Counter(now) - Counter(before)).elements()), list((Counter(before) - Counter(now)).elements())
+            gone = [x for x in gone if re.split(r"[(,.]", x)[0] not in {re.split(r"[(,.]", y)[0] for y in new}]  # shown anew, only different
+            if new or gone:
+                out.append(("In your hands" if where == "(hands)" else f"In the {where}") + (f" now: {'; '.join(new)}" if new else "") + (f" no longer: {'; '.join(gone)}" if gone else ""))
+            self.shown[where] = now
+        return "\n".join(out)[:900]
+
+    def wait_until(self, thing: str) -> str:
+        """Let time pass until what is shown of this thing changes, at most ten times ten moments."""
+        def about() -> list[str]:
+            return [line.strip() for line in self.see().splitlines() if _words(thing) in _plain(line)]
+        before, told = about(), ""
+        for n in range(1, 11):
+            told = self.do("wait")
+            if _NOT_UNDERSTOOD.search(told):
+                return told
+            if (now := about()) != before:
+                return f"after waiting {n} times: {'; '.join(now) or thing + ' is no longer shown here'}"
+        return f"waited 10 times, nothing about {thing} has changed: {'; '.join(before) or 'it is not shown here'}"
 
     def names(self) -> list[str]:
         now = sorted(map(str, self.call("objects")))
@@ -278,7 +364,8 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
     house = "\n".join(f"[{room}] {re.sub(chr(9), '  ', text)}" for room, text in lab.seen.items())
     text = (f"You plan experiments in a simulated lab.\n\nThe request:\n{request}\n\nWhat it demands:\n{listed}\n\nEvery room, as first seen:\n{house[:16000]}\n\n"
             f"Forms of an action (OBJ is a thing by name): {forms}. \"go to ROOM\" works for any room, the doors are opened for you. Carry things by picking them "
-            "up. \"look around\" shows the room again, \"look in OBJ\" what is in a thing, \"wait\" lets ten moments pass. \"focus on OBJ\" is final: a wrong thing "
+            "up. \"look around\" shows the room again, \"look in OBJ\" what is in a thing, \"wait\" lets ten moments pass, \"wait until OBJ changes\" waits until the lab shows OBJ differently. After your actions you are shown what has changed "
+            "in the room and in your hands, so don't look just for that. \"focus on OBJ\" is final: a wrong thing "
             "fails the task, so do it only when it is asked for and you know the right thing.\n"
             f"{ABOUT}\n"
             "Give up to 10 actions at a time. When the lab has shown that every demand is met, set finished and give for each demand its number and the "
@@ -311,6 +398,7 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
         plan = helper.ask(REASONING, text + f"\nYou are in the {lab.room}. {STEPS - lab.steps} steps are left. What next?", NEXT, 1500)
         news = [f"\nYour thought: {plan['thought'][:300]}"]
         for action in plan["actions"]:
+            action = re.sub(r"\((containing (?!nothing\b)[\w -]+)\)", r" \1 ", action)
             action = re.sub(r"\s+", " ", re.sub(r"\([^()]*\)", " ", action)).strip().rstrip(".")  # what the lab shows in brackets is never part of a name
             if re.match(r"finished\b|\d+\.? \w", action.lower()):  # a remark or a claim among the actions, nothing the lab could do
                 continue
@@ -330,8 +418,16 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
                 trace.append(f"held back: {action}: {why}")
                 news.append(f"> {action}\nheld back by the planner's own check, the lab was not asked: {why}")
                 break
-            told = lab.look() if action.lower() == "look around" else lab.do(action)
-            news.append(f"> {action}\n{told[:SHOWN if action.lower() != 'look around' else 1500]}")
+            chose = ""
+            if action.lower() == "look around":
+                told = lab.look()
+            elif until := _UNTIL.match(action):
+                told = lab.wait_until(until[1])
+            elif action.lower().startswith("focus on"):
+                told = lab.do(action)
+            else:
+                told, chose = lab.act(action)
+            news.append(f"> {action}\n{told[:SHOWN if action.lower() != 'look around' else 1500]}" + (f"\n({chose})" if chose else ""))
             if told.lower().startswith("you focus on"):
                 focused.append(action[8:].strip())
             if _NOT_UNDERSTOOD.search(told):
@@ -353,6 +449,8 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
                 news.append(f"The room as it is now, which counts more than what was first seen, because living things grow and others change with time:\n{lab.look()[:1200]}"
                             + (f"\n\"{action[:80]}\" was refused {refused[key]} times here. Never propose it here again." if refused[key] > 1 else ""))
                 break
+        if changed := lab.news():
+            news.append(f"What has changed:\n{changed}")
         text += "\n".join(news) + "\n"
         trace.append(" ".join(news)[:1500])
         if plan["finished"]:
