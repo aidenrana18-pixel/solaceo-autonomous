@@ -70,15 +70,13 @@ def attempt(task: dict[str, Any], way: str, seed: str) -> tuple[bool, int, str]:
             return {"text": json.dumps({"thought": "", "thing": focus[0], "known_well_enough": True})}
         if not left:
             return {"error": "nothing more"}
-        now = list[str]()  # up to ten actions a turn, as a model gives them: every turn costs looks, and they are limited
-        while left and len(now) < 10:
-            now.append(left.pop(0))
-            if now[-1].startswith("focus on "):
-                focus[0] = now[-1][9:]
-                break
-        return {"text": json.dumps({"thought": "", "actions": now, "finished": False, "evidence": []})}
+        now = left.pop(0)
+        if now.startswith("focus on "):
+            focus[0] = now[9:]
+        return {"text": json.dumps({"thought": "", "actions": [now], "finished": False, "evidence": []})}
 
     old, helped_lab._Lab, rounds, helped_lab.ROUNDS = helped_lab._Lab, Watched, helped_lab.ROUNDS, 400  # type: ignore[misc,assignment]
+    calls, helped_lab.CALLS = helped_lab.CALLS, 100_000  # one action a turn is easy to follow, but takes far more looks than a model's turns do
     try:
         with tempfile.TemporaryDirectory() as tmp:
             try:
@@ -93,7 +91,7 @@ def attempt(task: dict[str, Any], way: str, seed: str) -> tuple[bool, int, str]:
         missing = helped_lab._unshown(demands, offered, lab.record, [*lab.seen, *lab.names(), *lab.known])
         return not missing, env.answer(), "; ".join(missing)[:200]
     finally:
-        helped_lab._Lab, helped_lab.ROUNDS = old, rounds  # type: ignore[misc]
+        helped_lab._Lab, helped_lab.ROUNDS, helped_lab.CALLS = old, rounds, calls  # type: ignore[misc]
         env.close()
 
 
