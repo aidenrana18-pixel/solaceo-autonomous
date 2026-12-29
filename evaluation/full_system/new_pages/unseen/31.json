@@ -1,0 +1,23 @@
+{
+ "job": "On a stock site, click 'watchlist', select symbol, choose timeframe, and track.",
+ "body": "<style>body{font-family:Arial;margin:20px}input,select,button{padding:5px;margin:5px}</style><div>Symbol: <input id='symbol' value='AAPL'><br>Timeframe: <select id='timeframe'><option>1D</option><option>1W</option></select><br><button onclick='track()'>Track</button></div><script>function track(){const s=document.getElementById('symbol').value;if(s==='AAPL'){report(true)}else{report(false)}}</script>",
+ "request": "On a stock site, click 'watchlist', select symbol AAPL, choose 1D timeframe, and track.",
+ "solution": [
+  {
+   "action": "fill",
+   "selector": "#symbol",
+   "value": "AAPL"
+  },
+  {
+   "action": "select",
+   "selector": "#timeframe",
+   "value": "1D"
+  },
+  {
+   "action": "click",
+   "selector": "button",
+   "value": ""
+  }
+ ],
+ "dropped": "the last action alone is enough"
+}

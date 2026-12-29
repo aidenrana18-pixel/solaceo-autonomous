@@ -1,0 +1,35 @@
+{
+ "job": "On a recipe site, click 'save', select category, choose tags, and store.",
+ "body": "<style>body{font-family:Arial;margin:20px}form{margin-top:20px}</style><form><button type='button' id='save'>Save</button><select id='category'><option value=''>Select category</option><option value='dessert'>Dessert</option></select><input type='text' id='tags' placeholder='Tags (comma separated)'><button type='submit'>Submit</button></form><script>document.getElementById('save').onclick=()=>{document.getElementById('category').value='dessert';document.getElementById('tags').value='sweet,quick';document.querySelector('form').submit();report(true)}</script>",
+ "request": "Save the recipe, select category 'dessert', and add tags 'sweet,quick'.",
+ "solution": [
+  {
+   "action": "click",
+   "selector": "#save",
+   "value": ""
+  },
+  {
+   "action": "select",
+   "selector": "#category",
+   "value": "dessert"
+  },
+  {
+   "action": "fill",
+   "selector": "#tags",
+   "value": "sweet,quick"
+  },
+  {
+   "action": "click",
+   "selector": "form",
+   "value": ""
+  }
+ ],
+ "end": [
+  [
+   "[[\"dessert\",\"sweet,quick\"],\"Save\\nSelect category\\nDessert\\nSubmit\"]",
+   "FORM#0"
+  ],
+  "[[\"dessert\",\"sweet,quick\"],\"Save\\nSelect category\\nDessert\\nSubmit\"]"
+ ],
+ "dropped": ""
+}

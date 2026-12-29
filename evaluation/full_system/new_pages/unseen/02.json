@@ -1,0 +1,35 @@
+{
+ "job": "On a travel site, pick destination, select dates, choose travelers, and search.",
+ "body": "<style>body{font-family:Arial;margin:20px}form{margin-top:20px}input,select,button{padding:8px;margin:5px}button{background:#007bff;color:white;border:none;border-radius:4px;cursor:pointer}</style><form><label>Destination:</label><select id='dest'><option value=''>Select</option><option value='Paris'>Paris</option><option value='Tokyo'>Tokyo</option></select><br><label>Dates:</label><input type='text' id='dates' placeholder='MM/DD/YYYY'><br><label>Travelers:</label><select id='travelers'><option value='1'>1</option><option value='2'>2</option><option value='3'>3</option></select><br><button type='button' onclick='search()'>Search</button></form><script>function search(){const dest=document.getElementById('dest').value;const dates=document.getElementById('dates').value;const travelers=document.getElementById('travelers').value;if(dest&&dates&&travelers){report(true)}else{report(false)}}</script>",
+ "request": "Search for Paris, dates 06/15/2023, 2 travelers.",
+ "solution": [
+  {
+   "action": "select",
+   "selector": "#dest",
+   "value": "Paris"
+  },
+  {
+   "action": "fill",
+   "selector": "#dates",
+   "value": "06/15/2023"
+  },
+  {
+   "action": "select",
+   "selector": "#travelers",
+   "value": "2"
+  },
+  {
+   "action": "click",
+   "selector": "button",
+   "value": ""
+  }
+ ],
+ "end": [
+  [
+   "[[\"Paris\",\"06/15/2023\",\"2\"],\"Destination:\\nSelect\\nParis\\nTokyo\\n\\nDates:\\nTravelers:\\n1\\n2\\n3\\n\\nSearch\"]",
+   "BUTTON#0"
+  ],
+  "[[\"Paris\",\"06/15/2023\",\"2\"],\"Destination:\\nSelect\\nParis\\nTokyo\\n\\nDates:\\nTravelers:\\n1\\n2\\n3\\n\\nSearch\\n\\nThank you.\"]"
+ ],
+ "dropped": ""
+}

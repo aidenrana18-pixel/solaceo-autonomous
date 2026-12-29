@@ -1,0 +1,35 @@
+{
+ "job": "On a recipe site, click 'print', select format, choose size, and print.",
+ "body": "<style>body{font-family:Arial;margin:20px}button{padding:10px;margin:5px}</style><h1>Recipe</h1><p>Ingredients: flour, eggs, sugar</p><button id='printBtn'>Print</button><script>document.getElementById('printBtn').onclick=()=>{window.print();report(true)}</script>",
+ "request": "Click the print button, then select format 'A4', choose size 'large', and print.",
+ "solution": [
+  {
+   "action": "click",
+   "selector": "#printBtn",
+   "value": ""
+  },
+  {
+   "action": "click",
+   "selector": "body",
+   "value": ""
+  },
+  {
+   "action": "click",
+   "selector": "body",
+   "value": ""
+  },
+  {
+   "action": "click",
+   "selector": "body",
+   "value": ""
+  }
+ ],
+ "end": [
+  [
+   "[[],\"Recipe\\n\\nIngredients: flour, eggs, sugar\\n\\nPrint\\n\\nThank you.\"]",
+   "DIV#0"
+  ],
+  "[[],\"Recipe\\n\\nIngredients: flour, eggs, sugar\\n\\nPrint\\n\\nThank you.\"]"
+ ],
+ "dropped": ""
+}

@@ -1,0 +1,35 @@
+{
+ "job": "On a job site, click 'apply', select location, pick salary, and submit.",
+ "body": "<style>body{font-family:Arial;margin:20px}button{padding:10px;margin:5px}select,button{cursor:pointer}</style><div><button id='apply'>Apply</button><select id='location'><option value=''>Select location</option><option value='NY'>New York</option><option value='CA'>California</option></select><select id='salary'><option value=''>Select salary</option><option value='50k'>50k</option><option value='70k'>70k</option></select><button id='submit'>Submit</button></div><script>document.getElementById('apply').onclick=()=>{document.getElementById('location').value='NY';document.getElementById('salary').value='70k';document.getElementById('submit').click()};document.getElementById('submit').onclick=()=>{report(true)}</script>",
+ "request": "Click apply, select location New York, pick salary 70k, and submit.",
+ "solution": [
+  {
+   "action": "click",
+   "selector": "#apply",
+   "value": ""
+  },
+  {
+   "action": "select",
+   "selector": "#location",
+   "value": "NY"
+  },
+  {
+   "action": "select",
+   "selector": "#salary",
+   "value": "70k"
+  },
+  {
+   "action": "click",
+   "selector": "#submit",
+   "value": ""
+  }
+ ],
+ "end": [
+  [
+   "[[\"NY\",\"70k\"],\"Apply\\nSelect location\\nNew York\\nCalifornia\\nSelect salary\\n50k\\n70k\\nSubmit\\n\\nThank you.\"]",
+   "BUTTON#1"
+  ],
+  "[[\"NY\",\"70k\"],\"Apply\\nSelect location\\nNew York\\nCalifornia\\nSelect salary\\n50k\\n70k\\nSubmit\\n\\nThank you.\\n\\nThank you.\"]"
+ ],
+ "dropped": ""
+}

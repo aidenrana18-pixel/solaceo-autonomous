@@ -1,0 +1,28 @@
+{
+ "job": "On a hotel site, click 'book now', select dates, choose room, and confirm.",
+ "body": "<style>body{font-family:Arial;margin:20px}form{margin:20px 0}</style><form><label>Check-in: <input type='date' id='checkin'></label><br><label>Check-out: <input type='date' id='checkout'></label><br><label>Room Type: <select id='room'><option value=''>Select room</option><option value='deluxe'>Deluxe</option><option value='suite'>Suite</option></select></label><br><button type='button' id='book'>Book Now</button></form><script>function setup(){document.getElementById('checkin').value='2023-06-01';document.getElementById('checkout').value='2023-06-05';document.getElementById('room').value='deluxe';document.getElementById('book').click()}setup()</script>",
+ "request": "Book now for dates June 1 to June 5, select deluxe room.",
+ "solution": [
+  {
+   "action": "click",
+   "selector": "#book",
+   "value": ""
+  },
+  {
+   "action": "fill",
+   "selector": "#checkin",
+   "value": "2023-06-01"
+  },
+  {
+   "action": "fill",
+   "selector": "#checkout",
+   "value": "2023-06-05"
+  },
+  {
+   "action": "select",
+   "selector": "#room",
+   "value": "deluxe"
+  }
+ ],
+ "dropped": "the last action alone is enough"
+}

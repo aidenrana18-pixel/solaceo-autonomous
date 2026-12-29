@@ -1,0 +1,30 @@
+{
+ "job": "On a forum, click 'new post' button, type title, select category, and submit.",
+ "body": "<style>body{font-family:Arial;margin:20px}form{margin-top:20px}</style><form><input id='title' placeholder='Post title'><br><select id='category'><option value=''>Select category</option><option value='tech'>Technology</option><option value='sports'>Sports</option></select><br><button type='submit'>Submit</button></form><script>document.querySelector('form').addEventListener('submit',e=>{e.preventDefault();const t=document.getElementById('title').value,c=document.getElementById('category').value;if(t&&c){report(true)}else{report(false)}})</script>",
+ "request": "Create a new post with title 'My First Post' in the Technology category",
+ "solution": [
+  {
+   "action": "fill",
+   "selector": "#title",
+   "value": "My First Post"
+  },
+  {
+   "action": "select",
+   "selector": "#category",
+   "value": "tech"
+  },
+  {
+   "action": "click",
+   "selector": "button[type='submit']",
+   "value": ""
+  }
+ ],
+ "end": [
+  [
+   "[[\"My First Post\",\"tech\"],\"Select category\\nTechnology\\nSports\\n\\nSubmit\"]",
+   "BUTTON#0"
+  ],
+  "[[\"My First Post\",\"tech\"],\"Select category\\nTechnology\\nSports\\n\\nSubmit\\n\\nThank you.\"]"
+ ],
+ "dropped": ""
+}

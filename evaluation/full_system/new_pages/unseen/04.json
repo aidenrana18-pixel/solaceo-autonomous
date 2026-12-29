@@ -1,0 +1,28 @@
+{
+ "job": "On a music site, click 'shuffle' button, select playlist, choose artist, and play.",
+ "body": "<style>body{font-family:Arial;margin:20px}button,select{padding:8px;margin:5px}#shuffle{background:#ff6600;color:white;border:none;border-radius:4px;padding:10px}</style><button id='shuffle'>Shuffle</button><select id='playlist'><option value=''>Select playlist</option><option value='rock'>Rock</option><option value='pop'>Pop</option></select><select id='artist'><option value=''>Select artist</option><option value='queen'>Queen</option><option value='beatles'>The Beatles</option></select><button id='play'>Play</button><script>document.getElementById('shuffle').click();document.getElementById('playlist').value='rock';document.getElementById('artist').value='queen';document.getElementById('play').click();report(true)</script>",
+ "request": "Click shuffle, select playlist 'rock', choose artist 'queen', and play.",
+ "solution": [
+  {
+   "action": "click",
+   "selector": "#shuffle",
+   "value": ""
+  },
+  {
+   "action": "select",
+   "selector": "#playlist",
+   "value": "rock"
+  },
+  {
+   "action": "select",
+   "selector": "#artist",
+   "value": "queen"
+  },
+  {
+   "action": "click",
+   "selector": "#play",
+   "value": ""
+  }
+ ],
+ "dropped": "the last action alone is enough"
+}

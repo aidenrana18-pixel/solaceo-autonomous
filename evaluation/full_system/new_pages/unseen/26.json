@@ -1,0 +1,35 @@
+{
+ "job": "On a shopping site, click 'filter', select category, pick price, and sort.",
+ "body": "<style>body{font-family:Arial;margin:20px}select,button{padding:5px;margin:5px}</style><div>Filter: <select id='category'><option value=''>All</option><option value='electronics'>Electronics</option><option value='clothing'>Clothing</option></select><br>Price: <input type='number' id='price' placeholder='Max price'><br>Sort: <select id='sort'><option value=''>None</option><option value='price-asc'>Price: Low to High</option><option value='price-desc'>Price: High to Low</option></select><br><button onclick='applyFilters()'>Apply</button></div><script>function applyFilters(){const cat=document.getElementById('category').value;const price=document.getElementById('price').value;const sort=document.getElementById('sort').value;if(cat&&price&&sort){report(true)}else{report(false)}}function report(x){console.log(x?'success':'failure')}</script>",
+ "request": "Click filter, select category electronics, pick price 500, and sort by price high to low.",
+ "solution": [
+  {
+   "action": "click",
+   "selector": "button",
+   "value": ""
+  },
+  {
+   "action": "select",
+   "selector": "select#category",
+   "value": "electronics"
+  },
+  {
+   "action": "fill",
+   "selector": "input#price",
+   "value": "500"
+  },
+  {
+   "action": "select",
+   "selector": "select#sort",
+   "value": "price-desc"
+  }
+ ],
+ "end": [
+  [
+   "[[\"\",\"\",\"\"],\"Filter: \\nAll\\nElectronics\\nClothing\\n\\nPrice: \\nSort: \\nNone\\nPrice: Low to High\\nPrice: High to Low\\n\\nApply\"]",
+   "BUTTON#0"
+  ],
+  "[[\"electronics\",\"500\",\"price-desc\"],\"Filter: \\nAll\\nElectronics\\nClothing\\n\\nPrice: \\nSort: \\nNone\\nPrice: Low to High\\nPrice: High to Low\\n\\nApply\"]"
+ ],
+ "dropped": ""
+}

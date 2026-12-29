@@ -1,0 +1,30 @@
+{
+ "job": "On a forum, click 'report', select reason, choose post, and submit.",
+ "body": "<style>body{font-family:Arial;margin:20px}form{margin-top:20px}</style><form><select id='reason'><option value='spam'>Spam</option><option value='harassment'>Harassment</option></select><br><input type='text' id='post' placeholder='Post ID'><br><button type='button' onclick='submitReport()'>Report</button></form><script>function submitReport(){const reason=document.getElementById('reason').value;const post=document.getElementById('post').value;if(reason&&post){report(true)}else{report(false)}}</script>",
+ "request": "Report post 12345 for spam.",
+ "solution": [
+  {
+   "action": "select",
+   "selector": "#reason",
+   "value": "spam"
+  },
+  {
+   "action": "fill",
+   "selector": "#post",
+   "value": "12345"
+  },
+  {
+   "action": "click",
+   "selector": "button",
+   "value": ""
+  }
+ ],
+ "end": [
+  [
+   "[[\"spam\",\"12345\"],\"Spam\\nHarassment\\n\\n\\nReport\"]",
+   "BUTTON#0"
+  ],
+  "[[\"spam\",\"12345\"],\"Spam\\nHarassment\\n\\n\\nReport\\n\\nThank you.\"]"
+ ],
+ "dropped": ""
+}

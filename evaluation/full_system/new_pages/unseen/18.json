@@ -1,0 +1,35 @@
+{
+ "job": "On a real estate site, select property type, choose price, pick bedrooms, and search.",
+ "body": "<style>body{font-family:Arial;margin:20px}select,button{padding:8px;margin:5px}</style><select id='type'><option value=''>Select type</option><option value='house'>House</option><option value='apartment'>Apartment</option></select><input type='number' id='price' placeholder='Max price'><input type='number' id='bedrooms' placeholder='Bedrooms'><button id='search'>Search</button><script>document.getElementById('search').onclick=()=>{const t=document.getElementById('type').value,p=document.getElementById('price').value,b=document.getElementById('bedrooms').value;if(t==='house'&&p==='500000'&&b==='3')report(true);else report(false)}</script>",
+ "request": "Select house, set price to 500000, choose 3 bedrooms, and search.",
+ "solution": [
+  {
+   "action": "select",
+   "selector": "#type",
+   "value": "house"
+  },
+  {
+   "action": "fill",
+   "selector": "#price",
+   "value": "500000"
+  },
+  {
+   "action": "fill",
+   "selector": "#bedrooms",
+   "value": "3"
+  },
+  {
+   "action": "click",
+   "selector": "#search",
+   "value": ""
+  }
+ ],
+ "end": [
+  [
+   "[[\"house\",\"500000\",\"3\"],\"Select type\\nHouse\\nApartment\\nSearch\"]",
+   "BUTTON#0"
+  ],
+  "[[\"house\",\"500000\",\"3\"],\"Select type\\nHouse\\nApartment\\nSearch\\n\\nThank you.\"]"
+ ],
+ "dropped": ""
+}

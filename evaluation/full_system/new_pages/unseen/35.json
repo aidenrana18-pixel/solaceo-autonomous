@@ -1,0 +1,33 @@
+{
+ "job": "On a converter site, click 'swap', select units, type value, and convert.",
+ "body": "<style>body{font-family:Arial;margin:20px}select,button,input{padding:5px;margin:5px}</style><select id='fromUnit'><option value='m'>meters</option><option value='ft'>feet</option></select><button onclick='swapUnits()'>Swap</button><select id='toUnit'><option value='ft'>feet</option><option value='m'>meters</option></select><input type='number' id='value' placeholder='Enter value'><button onclick='convert()'>Convert</button><script>function swapUnits(){document.getElementById('fromUnit').selectedIndex=1;document.getElementById('toUnit').selectedIndex=0}function convert(){const val=document.getElementById('value').value;if(val){report(true)}}function report(){}</script>",
+ "request": "Swap meters and feet, select meters as from unit, feet as to unit, enter 5, click convert.",
+ "solution": [
+  {
+   "action": "click",
+   "selector": "button",
+   "value": "Swap"
+  },
+  {
+   "action": "select",
+   "selector": "#fromUnit",
+   "value": "m"
+  },
+  {
+   "action": "select",
+   "selector": "#toUnit",
+   "value": "ft"
+  },
+  {
+   "action": "fill",
+   "selector": "#value",
+   "value": "5"
+  },
+  {
+   "action": "click",
+   "selector": "button",
+   "value": "Convert"
+  }
+ ],
+ "dropped": "its own solution can't be carried out: Error"
+}

@@ -1,0 +1,40 @@
+{
+ "job": "On a pizza site, click 'customize', select crust, pick toppings, and order.",
+ "body": "<style>body{font-family:Arial;margin:20px}button,select{padding:8px;margin:5px}</style><h2>Customize Your Pizza</h2><button id='customize'>Customize</button><div id='options' style='display:none'><select id='crust'><option>Thin</option><option>Thick</option></select><br><input type='checkbox' id='pepperoni'><label for='pepperoni'>Pepperoni</label><br><input type='checkbox' id='mushrooms'><label for='mushrooms'>Mushrooms</label><br><button id='order'>Order</button></div><script>document.getElementById('customize').onclick=()=>{document.getElementById('options').style.display='block'};document.getElementById('order').onclick=()=>{report(true)};</script>",
+ "request": "Click customize, select thick crust, pick pepperoni and mushrooms, then order",
+ "solution": [
+  {
+   "action": "click",
+   "selector": "#customize",
+   "value": ""
+  },
+  {
+   "action": "select",
+   "selector": "#crust",
+   "value": "Thick"
+  },
+  {
+   "action": "check",
+   "selector": "#pepperoni",
+   "value": ""
+  },
+  {
+   "action": "check",
+   "selector": "#mushrooms",
+   "value": ""
+  },
+  {
+   "action": "click",
+   "selector": "#order",
+   "value": ""
+  }
+ ],
+ "end": [
+  [
+   "[[\"Thick\",true,true],\"Customize Your Pizza\\nCustomize\\nThin\\nThick\\n\\nPepperoni\\nMushrooms\\nOrder\"]",
+   "BUTTON#1"
+  ],
+  "[[\"Thick\",true,true],\"Customize Your Pizza\\nCustomize\\nThin\\nThick\\n\\nPepperoni\\nMushrooms\\nOrder\\n\\nThank you.\"]"
+ ],
+ "dropped": ""
+}

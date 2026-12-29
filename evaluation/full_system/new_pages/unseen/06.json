@@ -1,0 +1,28 @@
+{
+ "job": "On a dictionary site, type word, select pronunciation, choose meaning, and copy.",
+ "body": "<style>body{font-family:Arial;margin:20px}input,select,button{padding:5px;margin:5px}button{cursor:pointer}</style><input id='word' placeholder='Type word'><select id='pronunciation'><option value=''>Select pronunciation</option><option value='us'>US</option><option value='uk'>UK</option></select><select id='meaning'><option value=''>Choose meaning</option><option value='noun'>noun</option><option value='verb'>verb</option></select><button id='copy'>Copy</button><script>let word='hello',pron='us',mean='noun';document.getElementById('word').value=word;document.getElementById('pronunciation').value=pron;document.getElementById('meaning').value=mean;document.getElementById('copy').click();report(true)</script>",
+ "request": "On the dictionary site, type 'hello', select pronunciation 'us', choose meaning 'noun', and copy.",
+ "solution": [
+  {
+   "action": "fill",
+   "selector": "#word",
+   "value": "hello"
+  },
+  {
+   "action": "select",
+   "selector": "#pronunciation",
+   "value": "us"
+  },
+  {
+   "action": "select",
+   "selector": "#meaning",
+   "value": "noun"
+  },
+  {
+   "action": "click",
+   "selector": "#copy",
+   "value": ""
+  }
+ ],
+ "dropped": "the last action alone is enough"
+}

@@ -1,0 +1,30 @@
+{
+ "job": "On a forum, click 'search', type keyword, select date, and filter.",
+ "body": "<style>body{font-family:Arial;margin:20px}input,select,button{margin:5px;padding:5px}</style><form><input id='search' placeholder='Search...'><select id='date'><option value=''>Any date</option><option value='today'>Today</option><option value='week'>This week</option></select><button type='button' onclick='search()'>Search</button></form><script>function search(){const keyword=document.getElementById('search').value;const date=document.getElementById('date').value;if(keyword&&date){report(true)}else{report(false)}}</script>",
+ "request": "Search for 'javascript', select 'Today' for date, and click Search.",
+ "solution": [
+  {
+   "action": "fill",
+   "selector": "#search",
+   "value": "javascript"
+  },
+  {
+   "action": "select",
+   "selector": "#date",
+   "value": "today"
+  },
+  {
+   "action": "click",
+   "selector": "button",
+   "value": ""
+  }
+ ],
+ "end": [
+  [
+   "[[\"javascript\",\"today\"],\"Any date\\nToday\\nThis week\\nSearch\"]",
+   "BUTTON#0"
+  ],
+  "[[\"javascript\",\"today\"],\"Any date\\nToday\\nThis week\\nSearch\"]"
+ ],
+ "dropped": ""
+}

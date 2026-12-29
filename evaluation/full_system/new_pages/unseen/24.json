@@ -1,0 +1,30 @@
+{
+ "job": "On a news site, click 'share', select platform, copy link, and share.",
+ "body": "<style>body{font-family:Arial;margin:20px}button{padding:10px;margin:5px}select{margin:5px}</style><h2>Share Article</h2><button id='share'>Share</button><div id='platforms' style='display:none'><select id='platform'><option value=''>Select platform</option><option value='twitter'>Twitter</option><option value='facebook'>Facebook</option></select><button id='copy'>Copy Link</button></div><script>let step=0;document.getElementById('share').onclick=()=>{document.getElementById('platforms').style.display='block';step=1};document.getElementById('platform').onchange=()=>{step=2};document.getElementById('copy').onclick=()=>{step=3;if(step===3)report(true)};window.addEventListener('click',e=>{if(e.target.id==='platform')report(false)});</script>",
+ "request": "Click share, select twitter, copy link, and share.",
+ "solution": [
+  {
+   "action": "click",
+   "selector": "#share",
+   "value": ""
+  },
+  {
+   "action": "select",
+   "selector": "#platform",
+   "value": "twitter"
+  },
+  {
+   "action": "click",
+   "selector": "#copy",
+   "value": ""
+  }
+ ],
+ "end": [
+  [
+   "[[\"twitter\"],\"Share Article\\nShare\\nSelect platform\\nTwitter\\nFacebook\\nCopy Link\"]",
+   "BUTTON#1"
+  ],
+  "[[\"twitter\"],\"Share Article\\nShare\\nSelect platform\\nTwitter\\nFacebook\\nCopy Link\\n\\nThank you.\"]"
+ ],
+ "dropped": ""
+}

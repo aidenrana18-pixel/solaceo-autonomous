@@ -1,0 +1,28 @@
+{
+ "job": "On a dictionary site, click 'synonyms', select word, choose category, and view.",
+ "body": "<style>body{font-family:Arial;margin:20px}select,button,input{padding:5px;margin:5px}</style><div><input id='word' placeholder='Enter word'><select id='category'><option value=''>Select category</option><option value='noun'>Noun</option><option value='verb'>Verb</option></select><button id='synonyms'>Synonyms</button><div id='results'></div></div><script>let word='happy',category='adjective',action='click';function report(b){console.log(b?'success':'failure')}function simulate(){const w=document.getElementById('word');const c=document.getElementById('category');const b=document.getElementById('synonyms');const r=document.getElementById('results');w.value=word;c.value=category;b.click();r.innerHTML='Synonyms for '+word+' in '+category+' category';report(true)}simulate()</script>",
+ "request": "On a dictionary site, click 'synonyms', select word 'happy', choose category 'adjective', and view.",
+ "solution": [
+  {
+   "action": "fill",
+   "selector": "#word",
+   "value": "happy"
+  },
+  {
+   "action": "select",
+   "selector": "#category",
+   "value": "adjective"
+  },
+  {
+   "action": "click",
+   "selector": "#synonyms",
+   "value": ""
+  },
+  {
+   "action": "check",
+   "selector": "#results",
+   "value": "Synonyms for happy in adjective category"
+  }
+ ],
+ "dropped": "its own solution can't be carried out: IndexError"
+}

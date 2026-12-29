@@ -1,0 +1,23 @@
+{
+ "job": "On a video site, click 'download', select quality, choose format, and save.",
+ "body": "<style>body{font-family:Arial;margin:20px}button{padding:10px;margin:5px}select,button{cursor:pointer}</style><h2>Video Downloader</h2><button id='download'>Download</button><div id='quality'></div><div id='format'></div><script>let quality='HD',format='mp4';document.getElementById('download').onclick=()=>{document.getElementById('quality').innerHTML='<select><option>SD</option><option>HD</option><option>4K</option></select>';document.querySelector('select').onchange=()=>{quality=document.querySelector('select').value;document.getElementById('format').innerHTML='<select><option>mp4</option><option>webm</option><option>avi</option></select>';document.querySelector('select').onchange=()=>{format=document.querySelector('select').value;report(quality==='HD'&&format==='mp4)}}}</script>",
+ "request": "Click download, select HD quality, choose mp4 format, and save.",
+ "solution": [
+  {
+   "action": "click",
+   "selector": "#download",
+   "value": ""
+  },
+  {
+   "action": "select",
+   "selector": "select",
+   "value": "HD"
+  },
+  {
+   "action": "select",
+   "selector": "select",
+   "value": "mp4"
+  }
+ ],
+ "dropped": "its own solution can't be carried out: TimeoutError"
+}

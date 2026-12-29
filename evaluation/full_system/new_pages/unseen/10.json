@@ -1,0 +1,23 @@
+{
+ "job": "On a news site, click 'latest' tab, select category, pick article, and read.",
+ "body": "<style>body{font-family:Arial;margin:0;padding:20px;background:#f5f5f5}nav{background:white;padding:10px;margin-bottom:20px}nav a{margin-right:15px;padding:8px;cursor:pointer;border:1px solid #ddd}main{background:white;padding:20px}article{margin-bottom:20px;padding:15px;border:1px solid #eee}h2{margin-top:0}</style><nav><a id=\"latest\">Latest</a><a id=\"politics\">Politics</a><a id=\"tech\">Technology</a></nav><main id=\"content\"></main><script>function report(){}</script>",
+ "request": "Click 'latest' tab, select 'Technology' category, pick first article, and read.",
+ "solution": [
+  {
+   "action": "click",
+   "selector": "#latest",
+   "value": ""
+  },
+  {
+   "action": "click",
+   "selector": "#tech",
+   "value": ""
+  },
+  {
+   "action": "click",
+   "selector": "article",
+   "value": ""
+  }
+ ],
+ "dropped": "its own solution can't be carried out: TimeoutError"
+}

@@ -1,0 +1,40 @@
+{
+ "job": "On a survey site, select age group, pick gender, tick options, and submit.",
+ "body": "<style>body{font-family:Arial;margin:20px}form{margin-top:20px}</style><form><label>Age Group:</label><select id='age'><option>18-24</option><option>25-34</option><option>35-44</option></select><br><label>Gender:</label><input type='radio' name='gender' value='male'>Male<input type='radio' name='gender' value='female'>Female<br><label>Options:</label><input type='checkbox' id='opt1' value='option1'><label for='opt1'>Option 1</label><input type='checkbox' id='opt2' value='option2'><label for='opt2'>Option 2</label><br><button type='submit'>Submit</button></form><script>document.querySelector('form').addEventListener('submit',e=>{e.preventDefault();const age=document.getElementById('age').value;const gender=document.querySelector('input[name=\"gender\"]:checked')?.value;if(age==='18-24'&&gender==='male'&&document.getElementById('opt1').checked&&document.getElementById('opt2').checked)report(true);else report(false);});</script>",
+ "request": "Select age group 18-24, pick gender male, tick both options, and submit.",
+ "solution": [
+  {
+   "action": "select",
+   "selector": "#age",
+   "value": "18-24"
+  },
+  {
+   "action": "click",
+   "selector": "input[value='male']",
+   "value": ""
+  },
+  {
+   "action": "check",
+   "selector": "#opt1",
+   "value": ""
+  },
+  {
+   "action": "check",
+   "selector": "#opt2",
+   "value": ""
+  },
+  {
+   "action": "click",
+   "selector": "button[type='submit']",
+   "value": ""
+  }
+ ],
+ "end": [
+  [
+   "[[\"18-24\",true,false,true,true],\"Age Group:\\n18-24\\n25-34\\n35-44\\n\\nGender:MaleFemale\\nOptions:Option 1Option 2\\nSubmit\"]",
+   "BUTTON#0"
+  ],
+  "[[\"18-24\",true,false,true,true],\"Age Group:\\n18-24\\n25-34\\n35-44\\n\\nGender:MaleFemale\\nOptions:Option 1Option 2\\nSubmit\\n\\nThank you.\"]"
+ ],
+ "dropped": ""
+}

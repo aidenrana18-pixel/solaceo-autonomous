@@ -1,0 +1,28 @@
+{
+ "job": "On a blog, click 'read more', select tag, choose date, and read.",
+ "body": "<style>body{font-family:Arial;margin:20px}button{margin:5px;padding:5px}select{margin:5px;padding:5px}</style><div><button id='readmore'>Read more</button><select id='tag'><option value=''>Select tag</option><option value='tech'>Tech</option><option value='life'>Life</option></select><input type='date' id='date'><button id='read'>Read</button></div><script>document.getElementById('readmore').click();document.getElementById('tag').value='tech';document.getElementById('date').value='2023-01-01';document.getElementById('read').click();report(true)</script>",
+ "request": "Click 'read more', select tag 'tech', choose date '2023-01-01', and click 'read'.",
+ "solution": [
+  {
+   "action": "click",
+   "selector": "#readmore",
+   "value": ""
+  },
+  {
+   "action": "select",
+   "selector": "#tag",
+   "value": "tech"
+  },
+  {
+   "action": "fill",
+   "selector": "#date",
+   "value": "2023-01-01"
+  },
+  {
+   "action": "click",
+   "selector": "#read",
+   "value": ""
+  }
+ ],
+ "dropped": "the last action alone is enough"
+}

@@ -1,0 +1,35 @@
+{
+ "job": "On a stock site, type symbol, select chart type, pick timeframe, and view.",
+ "body": "<style>body{font-family:Arial;margin:20px}input,select{margin:5px;padding:5px}</style><input id='symbol' placeholder='Symbol'><select id='chartType'><option>Line</option><option>Bar</option></select><select id='timeframe'><option>1D</option><option>1W</option></select><button id='view'>View</button><script>document.getElementById('view').onclick=()=>{report(document.getElementById('symbol').value==='AAPL' && document.getElementById('chartType').value==='Line' && document.getElementById('timeframe').value==='1D')}</script>",
+ "request": "Enter AAPL, select Line chart, choose 1D timeframe, and click View.",
+ "solution": [
+  {
+   "action": "fill",
+   "selector": "#symbol",
+   "value": "AAPL"
+  },
+  {
+   "action": "select",
+   "selector": "#chartType",
+   "value": "Line"
+  },
+  {
+   "action": "select",
+   "selector": "#timeframe",
+   "value": "1D"
+  },
+  {
+   "action": "click",
+   "selector": "#view",
+   "value": ""
+  }
+ ],
+ "end": [
+  [
+   "[[\"AAPL\",\"Line\",\"1D\"],\"Line\\nBar\\n1D\\n1W\\nView\"]",
+   "BUTTON#0"
+  ],
+  "[[\"AAPL\",\"Line\",\"1D\"],\"Line\\nBar\\n1D\\n1W\\nView\\n\\nThank you.\"]"
+ ],
+ "dropped": ""
+}

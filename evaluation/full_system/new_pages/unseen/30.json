@@ -1,0 +1,35 @@
+{
+ "job": "On a travel site, click 'deals', select destination, pick dates, and view.",
+ "body": "<style>body{font-family:Arial;margin:20px}button,select,input{padding:5px;margin:5px}</style><button id='deals'>Deals</button><select id='destination'><option value=''>Select destination</option><option value='paris'>Paris</option><option value='tokyo'>Tokyo</option></select><input type='date' id='checkin'><input type='date' id='checkout'><div id='result'></div><script>document.getElementById('deals').click();document.getElementById('destination').value='paris';document.getElementById('destination').dispatchEvent(new Event('change'));document.getElementById('checkin').value='2023-06-01';document.getElementById('checkout').value='2023-06-10';report(true)</script>",
+ "request": "Click deals, select Paris as destination, pick June 1 to June 10, and view.",
+ "solution": [
+  {
+   "action": "click",
+   "selector": "#deals",
+   "value": ""
+  },
+  {
+   "action": "select",
+   "selector": "#destination",
+   "value": "paris"
+  },
+  {
+   "action": "fill",
+   "selector": "#checkin",
+   "value": "2023-06-01"
+  },
+  {
+   "action": "fill",
+   "selector": "#checkout",
+   "value": "2023-06-10"
+  }
+ ],
+ "end": [
+  [
+   "[[\"paris\",\"2023-06-01\",\"2023-06-10\"],\"Deals\\nSelect destination\\nParis\\nTokyo\\n\\nThank you.\"]",
+   "BUTTON#0"
+  ],
+  "[[\"paris\",\"2023-06-01\",\"2023-06-10\"],\"Deals\\nSelect destination\\nParis\\nTokyo\\n\\nThank you.\"]"
+ ],
+ "dropped": ""
+}

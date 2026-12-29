@@ -1,0 +1,30 @@
+{
+ "job": "On a weather site, click 'map', select region, choose layer, and view.",
+ "body": "<style>body{font-family:Arial;margin:20px}select,button{padding:5px;margin:5px}</style><select id='region'><option>North America</option><option>Europe</option></select><select id='layer'><option>Temperature</option><option>Precipitation</option></select><button id='map'>Map</button><script>document.getElementById('map').click();document.getElementById('region').value='North America';document.getElementById('layer').value='Temperature';report(true)</script>",
+ "request": "Click map, select region North America, choose layer Temperature, and view.",
+ "solution": [
+  {
+   "action": "click",
+   "selector": "#map",
+   "value": ""
+  },
+  {
+   "action": "select",
+   "selector": "#region",
+   "value": "North America"
+  },
+  {
+   "action": "select",
+   "selector": "#layer",
+   "value": "Temperature"
+  }
+ ],
+ "end": [
+  [
+   "[[\"North America\",\"Temperature\"],\"North America\\nEurope\\nTemperature\\nPrecipitation\\nMap\\n\\nThank you.\"]",
+   "BUTTON#0"
+  ],
+  "[[\"North America\",\"Temperature\"],\"North America\\nEurope\\nTemperature\\nPrecipitation\\nMap\\n\\nThank you.\"]"
+ ],
+ "dropped": ""
+}

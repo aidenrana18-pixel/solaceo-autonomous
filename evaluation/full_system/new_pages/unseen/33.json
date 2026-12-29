@@ -1,0 +1,30 @@
+{
+ "job": "On a map site, click 'directions', select start, pick end, and get route.",
+ "body": "<div style='width:100%;height:100px;border:1px solid #ccc;position:relative'><div style='position:absolute;top:10px;left:10px'>Start: <input id='start' value='Home'></div><div style='position:absolute;top:10px;left:100px'>End: <input id='end' value='Work'></div><div style='position:absolute;top:40px;left:10px'><button id='dir'>Directions</button></div></div><script>let s=document.getElementById('start'),e=document.getElementById('end'),b=document.getElementById('dir');b.onclick=()=>{s.value='Home';e.value='Work';report(true);}</script>",
+ "request": "Click directions, set start to Home, set end to Work, and get the route.",
+ "solution": [
+  {
+   "action": "click",
+   "selector": "#dir",
+   "value": ""
+  },
+  {
+   "action": "fill",
+   "selector": "#start",
+   "value": "Home"
+  },
+  {
+   "action": "fill",
+   "selector": "#end",
+   "value": "Work"
+  }
+ ],
+ "end": [
+  [
+   "[[\"Home\",\"Work\"],\"Start: \\nEnd: \\nDirections\"]",
+   "BUTTON#0"
+  ],
+  "[[\"Home\",\"Work\"],\"Start: \\nEnd: \\nDirections\\n\\nThank you.\"]"
+ ],
+ "dropped": ""
+}

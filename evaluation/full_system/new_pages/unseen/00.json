@@ -1,0 +1,35 @@
+{
+ "job": "On a recipe site, select category, choose difficulty, pick time, and view.",
+ "body": "<style>body{font-family:Arial;margin:20px}select,button{padding:8px;margin:5px}</style><select id='category'><option value=''>Select category</option><option value='dessert'>Dessert</option><option value='main'>Main Course</option></select><select id='difficulty'><option value=''>Select difficulty</option><option value='easy'>Easy</option><option value='medium'>Medium</option></select><select id='time'><option value=''>Select time</option><option value='30'>30 min</option><option value='60'>60 min</option></select><button id='view'>View Recipes</button><script>document.getElementById('view').onclick=()=>{const c=document.getElementById('category').value,d=document.getElementById('difficulty').value,t=document.getElementById('time').value;if(c&&d&&t)report(true);else report(false)}</script>",
+ "request": "Select dessert category, easy difficulty, 30 minutes time, and view recipes.",
+ "solution": [
+  {
+   "action": "select",
+   "selector": "#category",
+   "value": "dessert"
+  },
+  {
+   "action": "select",
+   "selector": "#difficulty",
+   "value": "easy"
+  },
+  {
+   "action": "select",
+   "selector": "#time",
+   "value": "30"
+  },
+  {
+   "action": "click",
+   "selector": "#view",
+   "value": ""
+  }
+ ],
+ "end": [
+  [
+   "[[\"dessert\",\"easy\",\"30\"],\"Select category\\nDessert\\nMain Course\\nSelect difficulty\\nEasy\\nMedium\\nSelect time\\n30 min\\n60 min\\nView Recipes\"]",
+   "BUTTON#0"
+  ],
+  "[[\"dessert\",\"easy\",\"30\"],\"Select category\\nDessert\\nMain Course\\nSelect difficulty\\nEasy\\nMedium\\nSelect time\\n30 min\\n60 min\\nView Recipes\\n\\nThank you.\"]"
+ ],
+ "dropped": ""
+}

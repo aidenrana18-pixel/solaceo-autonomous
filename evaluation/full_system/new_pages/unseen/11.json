@@ -1,0 +1,35 @@
+{
+ "job": "On a weather site, select city, choose day, pick time, and view forecast.",
+ "body": "<style>body{font-family:Arial;margin:20px}select,button{padding:5px;margin:5px}</style>\n<select id='city'><option>NYC</option><option>LA</option></select>\n<select id='day'><option>Today</option><option>Tomorrow</option></select>\n<select id='time'><option>9 AM</option><option>3 PM</option></select>\n<button onclick='report(true)'>View Forecast</button>",
+ "request": "Select NYC, choose Tomorrow, pick 3 PM, and click View Forecast.",
+ "solution": [
+  {
+   "action": "select",
+   "selector": "#city",
+   "value": "NYC"
+  },
+  {
+   "action": "select",
+   "selector": "#day",
+   "value": "Tomorrow"
+  },
+  {
+   "action": "select",
+   "selector": "#time",
+   "value": "3 PM"
+  },
+  {
+   "action": "click",
+   "selector": "button",
+   "value": ""
+  }
+ ],
+ "end": [
+  [
+   "[[\"NYC\",\"Tomorrow\",\"3 PM\"],\"NYC\\nLA\\n \\nToday\\nTomorrow\\n \\n9 AM\\n3 PM\\n View Forecast\"]",
+   "BUTTON#0"
+  ],
+  "[[\"NYC\",\"Tomorrow\",\"3 PM\"],\"NYC\\nLA\\n \\nToday\\nTomorrow\\n \\n9 AM\\n3 PM\\n View Forecast\\n\\nThank you.\"]"
+ ],
+ "dropped": ""
+}

@@ -1,0 +1,23 @@
+{
+ "job": "On a survey site, click 'start', select age, pick gender, and begin.",
+ "body": "<style>body{font-family:Arial;margin:20px}button,input,select{padding:8px;margin:5px}</style><button id='start'>Start</button><div id='age' style='display:none'><input type='number' placeholder='Age'></div><div id='gender' style='display:none'><select><option value=''>Select</option><option value='male'>Male</option><option value='female'>Female</option></select></div><script>let step=0;document.getElementById('start').onclick=()=>{step=1;document.getElementById('age').style.display='block'};document.querySelector('input').onchange=()=>{step=2;document.getElementById('gender').style.display='block'};document.querySelector('select').onchange=()=>{if(step===2)report(true);else report(false)};</script>",
+ "request": "Click start, enter age 25, select gender female",
+ "solution": [
+  {
+   "action": "click",
+   "selector": "#start",
+   "value": ""
+  },
+  {
+   "action": "fill",
+   "selector": "input",
+   "value": "25"
+  },
+  {
+   "action": "select",
+   "selector": "select",
+   "value": "female"
+  }
+ ],
+ "dropped": "its own solution can't be carried out: TimeoutError"
+}

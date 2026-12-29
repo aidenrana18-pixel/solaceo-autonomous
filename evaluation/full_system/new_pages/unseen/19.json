@@ -1,0 +1,23 @@
+{
+ "job": "On a car site, click 'compare', select make, pick model, and view.",
+ "body": "<body><select id='make'><option value=''>Select Make</option><option value='toyota'>Toyota</option><option value='honda'>Honda</option></select><select id='model'><option value=''>Select Model</option><option value='camry'>Camry</option><option value='civic'>Civic</option></select><button id='compare'>Compare</button><script>const actions = [\n  ['click', '#compare', ''],\n  ['select', '#make', 'toyota'],\n  ['select', '#model', 'camry']\n];\nlet current = 0;\nfunction run() {\n  if (current >= actions.length) return report(true);\n  const [action, selector, value] = actions[current];\n  if (action === 'click') document.querySelector(selector).click();\n  else if (action === 'select') document.querySelector(selector).value = value;\n  current++;\n  setTimeout(run, 100);\n}\nrun();</script></body>",
+ "request": "Click compare, select toyota as make, and camry as model.",
+ "solution": [
+  {
+   "action": "click",
+   "selector": "#compare",
+   "value": ""
+  },
+  {
+   "action": "select",
+   "selector": "#make",
+   "value": "toyota"
+  },
+  {
+   "action": "select",
+   "selector": "#model",
+   "value": "camry"
+  }
+ ],
+ "dropped": "the last action alone is enough"
+}

@@ -16,3 +16,18 @@ Practice tasks only, never the sealed, reserve or baseline ones. It runs on GitH
   under $1.37 of the $1.50.
   **Used** on 28 December (run 52337166174): $0.5548, 246 tasks, the cap was not reached. An earlier push was refused by GitHub's billing and one failed while installing a browser; neither spent anything.
   With it $1.2241 of the $1.50 is spent, about $0.276 is left. The repository was public for the run, because GitHub's machines are free only then.
+
+## Practice tasks nobody has seen (29 December)
+
+`plain-1` and `disturbed-1` used the same tasks, and Solaceo was changed after each, so their results no longer say much about new work. `unseen.py` draws others. Its rule was committed before the draw: nothing comes from the
+baseline, the reserve or the sealed sets, and nothing drawn can be in them.
+
+- `unseen/`: 12 bugs from projects that were in no earlier draw, 20 spreadsheets (5 drawn in phase 1 and never run, 15 from the first SpreadsheetBench), 28 lab tasks of 28 kinds. The published solution of each passes here.
+- The 15 spreadsheets come from requests that the checkers of the later edition did not take, some for faults. The published answers of all workbooks of each request pass, but a request may still be unclear. They are reported apart, and
+  a false "done" there is read before it counts.
+- `../new_pages/unseen/`: 25 usable web pages (of 40) by another writer than before (Qwen3-Coder 30B, 2-bit, free, `write.py` unchanged), for other jobs than the first pages. A small model's pages are still small and tidy.
+- Two kinds of lab experiments are left out, because their published solutions need more steps than the limit.
+- Whoever changes Solaceo does not read them before they were run. After a run that leads to a change they are used.
+- `unseen-1` (cap $0.27, **not started**): each task once, with the condition that the seed deals to it. By the prices of `disturbed-1` about $0.23. It needs Aiden's yes, and a public repository while it runs.
+- Rehearsed free with the published solutions: spreadsheets and lab end the same in all four conditions, except where a condition was not met (spreadsheets 13 of 20 right each; the others hold more cells than the model's form takes, or times). The lab drill stops early in many tasks,
+  on old practice tasks just as much before the last fixes as after them. This shows that the bench works, not how good Solaceo is. The bugs were not rehearsed beyond their published fixes.

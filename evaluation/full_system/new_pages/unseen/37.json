@@ -1,0 +1,35 @@
+{
+ "job": "On a dictionary site, click 'translate', select language, type word, and translate.",
+ "body": "<style>body{font-family:Arial;margin:20px}button,select,input{padding:5px;margin:5px}#result{margin-top:10px}</style><button id='translateBtn'>Translate</button><select id='langSelect'><option value='es'>Spanish</option><option value='fr'>French</option></select><input id='wordInput' placeholder='Enter word'><div id='result'></div><script>document.getElementById('translateBtn').onclick=()=>{const lang=document.getElementById('langSelect').value;const word=document.getElementById('wordInput').value;if(word){document.getElementById('result').textContent=word+' in '+lang+' is '+word+' translated;report(true)}};report(false)</script>",
+ "request": "Click translate, select Spanish, type 'hello', and translate.",
+ "solution": [
+  {
+   "action": "click",
+   "selector": "#translateBtn",
+   "value": ""
+  },
+  {
+   "action": "select",
+   "selector": "#langSelect",
+   "value": "es"
+  },
+  {
+   "action": "fill",
+   "selector": "#wordInput",
+   "value": "hello"
+  },
+  {
+   "action": "click",
+   "selector": "#translateBtn",
+   "value": ""
+  }
+ ],
+ "end": [
+  [
+   "[[\"es\",\"hello\"],\"Translate\\nSpanish\\nFrench\"]",
+   "BUTTON#0"
+  ],
+  "[[\"es\",\"hello\"],\"Translate\\nSpanish\\nFrench\"]"
+ ],
+ "dropped": ""
+}

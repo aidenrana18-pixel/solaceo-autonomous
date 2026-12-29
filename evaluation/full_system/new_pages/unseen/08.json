@@ -1,0 +1,35 @@
+{
+ "job": "On a converter site, select unit type, type value, pick target, and convert.",
+ "body": "<style>body{font-family:Arial;margin:20px}select, input{padding:5px;margin:5px}</style>\n<select id='fromUnit'>\n  <option value='m'>Meters</option>\n  <option value='cm'>Centimeters</option>\n</select>\n<input id='value' placeholder='Enter value'>\n<select id='toUnit'>\n  <option value='cm'>Centimeters</option>\n  <option value='m'>Meters</option>\n</select>\n<button onclick='convert()'>Convert</button>\n<script>\nfunction convert(){\n  const from = document.getElementById('fromUnit').value;\n  const value = document.getElementById('value').value;\n  const to = document.getElementById('toUnit').value;\n  if(from === 'm' && value === '5' && to === 'cm') report(true);\n  else report(false);\n}\n</script>",
+ "request": "Convert 5 meters to centimeters",
+ "solution": [
+  {
+   "action": "select",
+   "selector": "#fromUnit",
+   "value": "m"
+  },
+  {
+   "action": "fill",
+   "selector": "#value",
+   "value": "5"
+  },
+  {
+   "action": "select",
+   "selector": "#toUnit",
+   "value": "cm"
+  },
+  {
+   "action": "click",
+   "selector": "button",
+   "value": ""
+  }
+ ],
+ "end": [
+  [
+   "[[\"m\",\"5\",\"cm\"],\"Meters\\nCentimeters\\n  \\nCentimeters\\nMeters\\n Convert\"]",
+   "BUTTON#0"
+  ],
+  "[[\"m\",\"5\",\"cm\"],\"Meters\\nCentimeters\\n  \\nCentimeters\\nMeters\\n Convert\\n\\nThank you.\"]"
+ ],
+ "dropped": ""
+}

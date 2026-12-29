@@ -1,0 +1,40 @@
+{
+ "job": "On a music site, click 'add to playlist', select song, choose playlist, and save.",
+ "body": "<style>body{font-family:Arial;margin:20px}button,select,input{padding:5px;margin:5px}</style><div><input id='search' placeholder='Search songs'><button id='search-btn'>Search</button></div><div id='results'></div><div id='playlist-select' style='display:none'><select><option value=''>Choose playlist</option><option value='rock'>Rock</option><option value='pop'>Pop</option></select><button id='save'>Save</button></div><script>let currentSong=null;document.getElementById('search-btn').onclick=()=>{const q=document.getElementById('search').value;if(q){document.getElementById('results').innerHTML='<div><button data-song=\"song1\">song1</button></div>';document.querySelectorAll('#results button').forEach(b=>b.onclick=()=>{currentSong=b.dataset.song;document.getElementById('playlist-select').style.display='block';})}};document.getElementById('save').onclick=()=>{const playlist=document.querySelector('#playlist-select select').value;if(playlist&&currentSong){report(true)}else{report(false)}};</script>",
+ "request": "Search for 'song1', click on the song, select 'Rock' playlist, and save.",
+ "solution": [
+  {
+   "action": "fill",
+   "selector": "#search",
+   "value": "song1"
+  },
+  {
+   "action": "click",
+   "selector": "#search-btn",
+   "value": ""
+  },
+  {
+   "action": "click",
+   "selector": "button[data-song=\"song1\"]",
+   "value": ""
+  },
+  {
+   "action": "select",
+   "selector": "#playlist-select select",
+   "value": "Rock"
+  },
+  {
+   "action": "click",
+   "selector": "#save",
+   "value": ""
+  }
+ ],
+ "end": [
+  [
+   "[[\"song1\",\"rock\"],\"Search\\nsong1\\nChoose playlist\\nRock\\nPop\\nSave\"]",
+   "BUTTON#2"
+  ],
+  "[[\"song1\",\"rock\"],\"Search\\nsong1\\nChoose playlist\\nRock\\nPop\\nSave\\n\\nThank you.\"]"
+ ],
+ "dropped": ""
+}

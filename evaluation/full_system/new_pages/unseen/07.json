@@ -1,0 +1,40 @@
+{
+ "job": "On a calculator site, enter numbers, select operator, press equals, and copy.",
+ "body": "<style>body{font-family:Arial;margin:20px}input,select,button{padding:5px;margin:5px}#display{font-size:24px;border:1px solid #ccc;padding:10px;margin:10px 0}</style>\n<div>Number 1: <input id=\"num1\" type=\"number\" value=\"5\">\n<br>Operator: <select id=\"op\">\n<option value=\"+\">+</option><option value=\"-\">-</option>\n<option value=\"*\">*</option><option value=\"/\">/</option>\n</select>\n<br>Number 2: <input id=\"num2\" type=\"number\" value=\"3\">\n<br><button id=\"calc\">Calculate</button>\n<br>Result: <div id=\"display\">0</div>\n<br><button id=\"copy\">Copy Result</button></div>\n<script>\ndocument.getElementById('calc').onclick = function() {\n  const a = parseFloat(document.getElementById('num1').value);\n  const b = parseFloat(document.getElementById('num2').value);\n  const op = document.getElementById('op').value;\n  let result;\n  if (op === '+') result = a + b;\n  else if (op === '-') result = a - b;\n  else if (op === '*') result = a * b;\n  else if (op === '/') result = a / b;\n  document.getElementById('display').textContent = result;\n};\ndocument.getElementById('copy').onclick = function() {\n  const result = document.getElementById('display').textContent;\n  navigator.clipboard.writeText(result).then(() => {\n    report(true);\n  });\n};\n</script>",
+ "request": "Enter 5 in the first number field, select minus operator, enter 3 in the second number field, press calculate, then press copy result.",
+ "solution": [
+  {
+   "action": "fill",
+   "selector": "#num1",
+   "value": "5"
+  },
+  {
+   "action": "select",
+   "selector": "#op",
+   "value": "-"
+  },
+  {
+   "action": "fill",
+   "selector": "#num2",
+   "value": "3"
+  },
+  {
+   "action": "click",
+   "selector": "#calc",
+   "value": ""
+  },
+  {
+   "action": "click",
+   "selector": "#copy",
+   "value": ""
+  }
+ ],
+ "end": [
+  [
+   "[[\"5\",\"-\",\"3\"],\"Number 1: \\nOperator: \\n+\\n-\\n*\\n/\\n\\nNumber 2: \\nCalculate\\nResult:\\n2\\n\\nCopy Result\"]",
+   "BUTTON#1"
+  ],
+  "[[\"5\",\"-\",\"3\"],\"Number 1: \\nOperator: \\n+\\n-\\n*\\n/\\n\\nNumber 2: \\nCalculate\\nResult:\\n2\\n\\nCopy Result\\n\\nThank you.\"]"
+ ],
+ "dropped": ""
+}

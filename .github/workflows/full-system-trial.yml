@@ -72,7 +72,7 @@ jobs:
             --model claude --approved "Aiden, 26 Dec 2026 13:27Z: only for 1.50 dollars" --cap-usd 0.45 --condition plain \
             --kinds software spreadsheet research --split "$TRIAL/practice" --data "$TRIAL/data" --out out
       - name: Does the machine's own Chrome open the web pages? (two pages without a model, free)
-        if: steps.stage.outputs.name == 'browser' || steps.stage.outputs.name == 'disturbed-1'
+        if: steps.stage.outputs.name == 'browser' || steps.stage.outputs.name == 'disturbed-1' || steps.stage.outputs.name == 'unseen-1'
         run: |
           echo "TRACKS_CHROMIUM=$(command -v google-chrome)" >> "$GITHUB_ENV"; export TRACKS_CHROMIUM="$(command -v google-chrome)"; google-chrome --version
           free="--agent evaluation/full_system/agents/final --variants evaluation/full_system/variants/practice.json --model none --condition plain"
@@ -86,6 +86,12 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
           "$TRIAL/disturbed.sh" out --model claude --approved "Aiden, 26 Dec 2026 13:27Z: only for 1.50 dollars" --cap-usd 0.70
+      - name: Practice tasks that nobody has seen, once, each with a dealt condition, at most $0.27 (needs Aiden's yes before this stage is pushed)
+        if: steps.stage.outputs.name == 'unseen-1' && github.run_attempt == 1
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          "$TRIAL/unseen.sh" out --model claude --approved "Aiden, 26 Dec 2026 13:27Z: only for 1.50 dollars" --cap-usd 0.27
       - name: Totals and records
         if: always() && steps.stage.outputs.name != 'key'
         run: |

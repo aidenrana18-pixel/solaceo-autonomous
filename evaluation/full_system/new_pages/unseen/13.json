@@ -1,0 +1,35 @@
+{
+ "job": "On a video site, click 'play', select quality, choose subtitle, and watch.",
+ "body": "<style>body{font-family:Arial;margin:20px}button{padding:10px;margin:5px}select,button{cursor:pointer}</style><h2>Video Player</h2><button id='play'>Play</button><select id='quality'><option value='hd'>HD</option><option value='sd'>SD</option></select><select id='subtitles'><option value='none'>No subtitles</option><option value='en'>English</option><option value='es'>Spanish</option></select><div id='status'>Ready</div>",
+ "request": "Click play, select quality hd, choose english subtitles, and watch",
+ "solution": [
+  {
+   "action": "click",
+   "selector": "#play",
+   "value": ""
+  },
+  {
+   "action": "select",
+   "selector": "#quality",
+   "value": "hd"
+  },
+  {
+   "action": "select",
+   "selector": "#subtitles",
+   "value": "en"
+  },
+  {
+   "action": "click",
+   "selector": "#status",
+   "value": ""
+  }
+ ],
+ "end": [
+  [
+   "[[\"hd\",\"en\"],\"Video Player\\nPlay\\nHD\\nSD\\nNo subtitles\\nEnglish\\nSpanish\\nReady\"]",
+   "DIV#1"
+  ],
+  "[[\"hd\",\"en\"],\"Video Player\\nPlay\\nHD\\nSD\\nNo subtitles\\nEnglish\\nSpanish\\nReady\"]"
+ ],
+ "dropped": ""
+}

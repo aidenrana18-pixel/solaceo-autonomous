@@ -1,0 +1,33 @@
+{
+ "job": "On a calculator site, click 'clear', enter numbers, select operator, and calculate.",
+ "body": "<style>body{font-family:Arial;margin:20px}input,select,button{padding:5px;margin:5px}</style><input id='num1' type='number' placeholder='Number 1'><input id='num2' type='number' placeholder='Number 2'><select id='op'><option value='+'>+</option><option value='-'>-</option><option value='*'>*</option><option value='/'>/</option></select><button onclick='calculate()'>Calculate</button><button onclick='clearAll()'>Clear</button><script>function clearAll(){document.getElementById('num1').value='';document.getElementById('num2').value='';document.getElementById('op').value='+';report(false)}function calculate(){const n1=parseFloat(document.getElementById('num1').value);const n2=parseFloat(document.getElementById('num2').value);const op=document.getElementById('op').value;if(isNaN(n1)||isNaN(n2)){report(false);return}const result=eval(n1+op+n2);report(true)}</script>",
+ "request": "Clear the calculator, enter 15 and 3, select divide operator, and calculate.",
+ "solution": [
+  {
+   "action": "click",
+   "selector": "button",
+   "value": "Clear"
+  },
+  {
+   "action": "fill",
+   "selector": "#num1",
+   "value": "15"
+  },
+  {
+   "action": "fill",
+   "selector": "#num2",
+   "value": "3"
+  },
+  {
+   "action": "select",
+   "selector": "#op",
+   "value": "/"
+  },
+  {
+   "action": "click",
+   "selector": "button",
+   "value": "Calculate"
+  }
+ ],
+ "dropped": "its own solution can't be carried out: Error"
+}
