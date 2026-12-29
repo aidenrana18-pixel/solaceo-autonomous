@@ -48,6 +48,7 @@ ABOUT = ("About this lab: it shows things by their own name and never says what 
          "If the lab asks which of several things you mean, answer with the number alone. Some devices are broken: then use another, "
          "also in another room. Making something new is simple here: pour or move the ingredients into one empty container, then \"mix CONTAINER\" (blue and yellow "
          "paint give green); a recipe may lie about to be read. To put a thing into or onto another say \"move THING to PLACE\"; \"put down\" leaves it on the floor. To heat a thing, put it in a metal pot on a stove that is on, or in an oven or a furnace that is on (a furnace is the hottest); to cool it, put it in a freezer. "
+         "What is liquid already must be frozen first before it can be melted, and what is solid melted before it can be frozen. "
          "Seeds grow in a pot with soil and water, need water again and again, and only bear fruit if bees can fly from flower to flower. Every turn counts: give all the actions you are sure of at once.")
 SPEAKS = ("How this lab speaks: \"focus on X\" hands X in as the answer and is final. It shows things by name and never says what kind they are (a tree is a plant, a frog is an animal). "
           "What stands in brackets lies in the thing before it. It never says that a task is done.")
@@ -132,6 +133,9 @@ class _Lab:
         held = _BY_CONTENT.search(action)
         if held and _NOT_UNDERSTOOD.search(told) and not self.open_question:  # the lab may know the thing only without what it holds
             told = self.do(action[:held.start()] + held[1] + action[held.end():])
+        if (shut := re.search(r"\b(?:the )?([\w ]+?) isn't open", told, re.IGNORECASE)) and "now open" in self.do(f"open {_words(shut[1].rpartition('because ')[2] or shut[1])}"):
+            again, remark = self.act(action)
+            return again, "it was closed and had to be opened first" + (f"; {remark}" if remark else "")
         if not self.open_question:
             return told, ""
         asked = len(self.record) - 1
@@ -558,6 +562,8 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
                 told = lab.do(action)
             else:
                 told, chose = lab.act(action)
+                if (laid := re.match(r"(?:put down|drop) (?:the )?(.+)", action, re.IGNORECASE)) and told.startswith("You move"):
+                    chose = f"it lies on the floor now, not in anything; \"move {laid[1]} to CONTAINER\" puts it into something"
                 if (mixed := re.match(r"mix (?:the )?(.+)", action, re.IGNORECASE)) and "anything new" in told:
                     chose = (f"{mixed[1]} now holds: {lab.holds(_words(mixed[1])) or 'nothing'}. Something new only comes of the right ingredients with nothing else among them. If anything else is in "
                              f"there, move the ingredients to an empty container and mix that. Empty here: {', '.join(lab.empty()) or 'none'}")
