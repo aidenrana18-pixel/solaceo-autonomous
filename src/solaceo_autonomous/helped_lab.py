@@ -152,6 +152,8 @@ class _Lab:
             told = self.do(action[:held.start()] + held[1] + action[held.end():])
         if _NOT_UNDERSTOOD.search(told) and not self.open_question and (plainer := _CONTENTS.sub("", _MIX_IN.sub("mix ", action))) != action:
             told = self.do(plainer)
+        if _NOT_UNDERSTOOD.search(told) and not self.open_question and (now := self.turned_into(action)):  # a caterpillar in the hand is a pupa by now
+            told = self.do(now)
         if _NOT_UNDERSTOOD.search(told) and not self.open_question and _AGE.search(action):  # it has grown since it was named
             told = self.do(_AGE.sub("", action))
         if _NOT_UNDERSTOOD.search(told) and not self.open_question and (ends := _ENDS.fullmatch(action)):
@@ -200,6 +202,16 @@ class _Lab:
         self.record = [r for k, r in enumerate(self.record) if k != asked]
         self.record[-1] = (action, said, self.room)  # what was meant, not the number
         return said, f"several fitted, taken: {dict(options)[chosen]}"
+
+    def turned_into(self, action: str) -> str:
+        """The action with today's name of what was picked up under an older one, if the lab leaves no doubt. Its answer to picking up gives the lasting part of the name."""
+        inventory = [_words(x) for x in re.findall(r"^\s*(?:the|an?) (.+?)(?: \(.*)?$", str(self.call("inventory")), re.MULTILINE)]
+        for taken, told, _ in reversed(self.record):
+            thing, kind = re.match(r"(?:pick up|take) (?:the |an? )?(.+)", taken, re.IGNORECASE), re.match(r"You move the (.+?) to the inventory", told)
+            if thing and kind and _words(thing[1]) not in inventory and re.search(rf"\b{re.escape(thing[1])}\b", action, re.IGNORECASE):
+                fits = [x for x in inventory if set(_words(kind[1]).split()) <= set(x.split())]
+                return re.sub(rf"\b{re.escape(thing[1])}\b", fits[0], action, flags=re.IGNORECASE) if len(fits) == 1 else ""
+        return ""
 
     def see(self) -> str:
         """The room and what is carried. Costs no time in the lab."""
@@ -612,6 +624,15 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
     def sofar() -> str:
         return f"Focused on until now, in this order: {', then '.join(focused) or 'nothing'}."
 
+    def unshown(evidence: list[dict[str, Any]]) -> list[str]:
+        """What nothing shows yet. Words badly picked by the model don't count against work that is right: then every answer of the lab is looked at, under the same rules.
+        How often wrong work would pass if all of it is offered is measured in evaluation/full_system/devil.py."""
+        record, names = lab.record[explored:], [*lab.seen, *lab.names(), *lab.known]
+        if missing := _unshown(demands, evidence, record, names):
+            said = list(dict.fromkeys(told[:200] for action, told, _ in record if action != "(look)" and not re.match(r"open door|go to", action)))[-60:]
+            missing = missing if _unshown(demands, [{"demand": d, "quote": q} for d in range(len(demands)) for q in said], record, names) else []
+        return missing
+
     focuses = [d for d in demands if "focus on" in d.lower()]
     most = 0 if any(_SERIES.search(d) or re.search(r"\b(?:the|all) [2-9]\b|\bfocus on\b.*\b(?:and|then|each|every|all|both)\b", d, re.IGNORECASE) for d in focuses) else sum(not d.lower().startswith("if ") for d in focuses) + any(d.lower().startswith("if ") for d in focuses)
 
@@ -739,13 +760,13 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
             news.append(f"What has changed:\n{changed}")
         text += "\n".join(news) + "\n"
         trace.append(" ".join(news)[:1500])
-        if plan["finished"] or stuck and plan["evidence"]:  # who only repeats what was done has nothing left to do, so it is checked as if it were called finished
+        if plan["finished"] or stuck and (plan["evidence"] or not unshown([])):  # who only repeats what was done has nothing left to do, so it is checked as if it were called finished
             own = [d for d in range(len(demands)) if "focus on" in demands[d].lower() and not demands[d].lower().startswith("if ")]
             told_so = [told for action, told, _ in lab.record[explored:] if told.lower().startswith("you focus on")]
             quoted = {_plain(e["quote"]).rstrip(" .") for e in plan["evidence"]}
             if len(own) == len(told_so) and all(_plain(t).rstrip(" .") in quoted for t in told_so):  # the right words, perhaps given for the sentence beside it
                 plan["evidence"] = [*plan["evidence"], *({"demand": d, "quote": t} for d, t in zip(own, told_so, strict=True))]
-            missing = _unshown(demands, plan["evidence"], lab.record[explored:], [*lab.seen, *lab.names(), *lab.known])
+            missing = unshown(plan["evidence"])
             against = "" if missing else objection(helper, request, lab.work(explored), "What was done in the lab, in order, with the lab's answers", SPEAKS)
             if against:
                 trace.append(f"second look: {against}")
@@ -760,4 +781,8 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
             text += (f"\nNot finished yet. No good evidence was given for: {'; '.join(missing)[:600]}. {sofar()} This says nothing about whether you did it right. The lab never says by itself that a "
                      "demand is met. Do what is missing, or if it was done, copy the answer of the lab that shows it best, also an earlier one, and set finished again.\n")
             trace.append(f"not shown: {missing}")
+    if lab.asked < CALLS and not objected and not unshown([]):  # it went on for no reason
+        if not (against := objection(helper, request, lab.work(explored), "What was done in the lab, in order, with the lab's answers", SPEAKS)):
+            return {"status": "done", "reason": f"the lab's own words show all {len(demands)} demands", "trace": trace}
+        trace.append(f"second look: {against}")
     return {"status": "ask", "reason": "I could not show that everything asked for has happened", "trace": trace}

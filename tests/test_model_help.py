@@ -275,7 +275,8 @@ def test_what_stands_in_brackets_is_not_part_of_a_name() -> None:
 
 def test_claims_without_evidence_are_not_done() -> None:
     assert lab([PROOF])[1]["status"] == "ask"  # quoted, but it never happened
-    assert lab([{"actions": ["focus on red cup"], "finished": True}])[1]["status"] == "ask"  # happened, but not shown
+    assert lab([{"actions": ["focus on red cup"], "finished": True}])[1]["status"] == "done"  # it happened, and Solaceo finds the words that show it
+    assert lab([{"actions": ["focus on red cup"], "finished": True}], request="Focus on the red cup. Move the red cup to the kitchen.")[1]["status"] == "ask"
 
 
 def test_true_words_about_something_else_are_no_evidence() -> None:
@@ -548,6 +549,8 @@ def test_what_only_holds_the_thing_is_not_focused_on(request_: str, focused: boo
     house = Greenhouse()
 
     def door(kind: str, prompt: str, schema: Any, tokens: int) -> dict[str, str]:
+        if "everything_met" in schema["properties"]:
+            return FINE
         said = {"explained": ["it"]} if "explained" in schema["properties"] else {"thought": "", "thing": "flower pot", "known_well_enough": True} if "thing" in schema["properties"] else \
             {"thought": "", "actions": ["focus on flower pot"], "finished": False, "evidence": []}
         return {"text": json.dumps(said)}
@@ -561,7 +564,7 @@ def test_a_second_look_can_only_take_a_done_away() -> None:
     assert lab([begin, PROOF, more, PROOF], look=[bad("a cup is missing")])[1]["status"] == "done"  # something was done about it, and it is looked at again
     assert lab([begin, PROOF, PROOF], look=[bad("a cup is missing")])[1]["status"] == "ask"  # nothing was done about it
     assert lab([begin, PROOF, PROOF], look=[bad("a cup is missing")] * 2)[1]["status"] == "ask"
-    assert lab([begin, {"evidence": []}, {"evidence": []}])[1]["status"] == "ask"  # its yes is no evidence
+    assert lab([{"actions": ["go to the kitchen"], "finished": False}, {"evidence": []}, {"evidence": []}])[1]["status"] == "ask"  # its yes is no evidence
 
 
 def test_a_yes_with_an_unmet_sentence_is_a_no() -> None:
@@ -676,7 +679,7 @@ def test_when_the_labs_time_runs_out_what_was_done_can_still_be_shown(monkeypatc
     house, end = lab([{"actions": ["go to kitchen"], "finished": False}, focus, claim])
     assert end["status"] == "done"
     assert len(house.done) <= 8
-    _, end = lab([focus, *[{"actions": ["wait"], "finished": False}] * 9])
+    _, end = lab([{"actions": ["wait"] * 9, "finished": False}, *[{"actions": ["wait"], "finished": False}] * 9])
     assert end["status"] == "ask"
 
 
@@ -900,7 +903,7 @@ def test_the_right_words_for_the_sentence_beside_it_count() -> None:
     ask = "Your task is to find the oldest cup. Focus on the oldest cup."
     begin = {"actions": ["go to the kitchen", "focus on red cup"], "finished": False}
     assert lab([begin, PROOF], request=ask)[1]["status"] == "done"
-    assert lab([begin, {"evidence": []}, {"evidence": []}], request=ask)[1]["status"] == "ask"
+    assert lab([{"actions": ["go to the kitchen"], "finished": False}, {"evidence": []}, {"evidence": []}], request=ask)[1]["status"] == "ask"
 
 
 def test_what_the_request_names_next_is_focused_on_and_nothing_else() -> None:
@@ -962,8 +965,35 @@ def test_a_focus_on_what_holds_one_thing_only_means_that_thing(content: str, foc
 
     def door(kind: str, prompt: str, schema: Any, tokens: int) -> dict[str, str]:
         keys = schema["properties"]
+        if "everything_met" in keys:
+            return FINE
         return {"text": json.dumps({"explained": ["it"]} if "explained" in keys else {"thought": "", "thing": focus[0][9:] if focus else "bowl", "known_well_enough": True} if "thing" in keys else
                                    {"thought": "", "actions": ["focus on bowl"], "finished": False, "evidence": []})}
 
     helped_lab.carry_out("Focus on the product you made.", house, Helper(door), lambda tools: sandbox_gate(tmp_path / "a.jsonl", tools))
     assert [a for a in house.done if a.startswith("focus")] == focus
+
+
+def test_right_work_counts_also_if_the_model_quotes_the_wrong_line_or_goes_on_for_ever() -> None:
+    begin = {"actions": ["go to the kitchen", "focus on red cup"], "finished": False}
+    assert lab([begin, {"evidence": [{"demand": 0, "quote": "The door is now open."}]}])[1]["status"] == "done"
+    onwards = [{"actions": [f"look at red cup {n}"], "finished": False} for n in range(helped_lab.ROUNDS)]
+    assert lab([begin, *onwards])[1]["status"] == "done"
+    assert lab([begin, *onwards], look=[bad("The cup is blue.")])[1]["status"] == "ask"
+    assert lab([{"actions": ["go to the kitchen"], "finished": False}, *onwards])[1]["status"] == "ask"  # nothing was focused on
+
+
+def test_what_changed_its_name_in_the_hand_is_still_known(tmp_path: Path) -> None:
+    hands = ["an orange", "a butterfly pupa"]
+
+    def room(tool: str, action: str = "") -> Any:
+        if tool != "do":
+            return {"look": "This room is called the kitchen. You see:\n\ta table", "inventory": "In your inventory, you see:\n\t" + "\n\t".join(hands)}.get(tool, "")
+        return {"pick up caterpillar": "You move the butterfly to the inventory.", "move butterfly pupa to box": "You move the butterfly to the box."}.get(action, "No known action matches that input.")
+
+    l = helped_lab._Lab(room, lambda tools: sandbox_gate(tmp_path / "a.jsonl", tools))
+    assert "No known" in l.act("move caterpillar to box")[0]  # it was never picked up
+    l.act("pick up caterpillar")
+    assert l.act("move caterpillar to box")[0] == "You move the butterfly to the box."
+    hands.append("a butterfly egg")
+    assert "No known" in l.act("move caterpillar to box")[0]  # two could be meant
