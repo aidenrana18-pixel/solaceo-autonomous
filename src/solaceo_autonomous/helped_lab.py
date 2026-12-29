@@ -53,7 +53,8 @@ ABOUT = ("About this lab: it shows things by their own name and never says what 
 SPEAKS = ("How this lab speaks: \"focus on X\" hands X in as the answer and is final. It shows things by name and never says what kind they are (a tree is a plant, a frog is an animal). "
           "What stands in brackets lies in the thing before it. It never says that a task is done. It is a simple simulation: judge by its own words and not by what a real laboratory would need. "
           "Putting ingredients together and mixing them is its chemistry, a bulb that is on has a working circuit, and a thing that was picked up or focused on has been found. "
-          "An attempt that did not work and was then done in the right way is no fault.")
+          "An attempt that did not work and was then done in the right way is no fault. It draws no conclusions either: which animal lives longest, or what is alive, you check with what you know yourself, "
+          "and that the lab does not say so is no fault.")
 MEANT = form(explained=rows(TEXT, 12))
 NEXT = form(thought=TEXT, actions=rows(TEXT, 10), finished={"type": "boolean"}, evidence=rows(form(demand={"type": "integer"}, quote=TEXT), 12))
 WHICH = form(thought=TEXT, thing=TEXT, known_well_enough={"type": "boolean"})
