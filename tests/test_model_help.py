@@ -567,3 +567,35 @@ def test_a_second_look_can_only_take_a_done_away(tmp_path: Path) -> None:
 def test_a_yes_with_an_unmet_sentence_is_a_no() -> None:
     said = {"complete_job_shows": "", "sentences": [{"sentence": "all three", "shown_by": "", "met": False}], "wrong_or_missing": "", "everything_met": True}
     assert second_look.objection(Helper(lambda *a: {"text": json.dumps(said)}), "x", "y", "z") == "all three"
+
+
+@pytest.mark.parametrize(("got", "empty"), [({"A1": ""}, True), ({"A1": 0}, True), ({"A1": 0, "A2": None, "A3": 0.0}, True), ({"A1": "no", "A2": "no", "A3": "no"}, True), ({"A1": 7}, False),
+                                            ({"A1": 1, "A2": 0, "A3": 0}, False)])
+def test_two_ways_that_find_nothing_do_not_agree_on_anything(got: dict[str, Any], empty: bool) -> None:
+    assert bool(helped_sheets.empty_answer(got)) is empty
+
+
+def test_a_change_of_state_has_to_be_seen() -> None:
+    boil = ["boil water.", "focus on the substance.", "take actions that will cause it to change its state of matter."]
+    begin = [("focus on water", "You focus on the water.", "kitchen"), ("look in pot", "Inside the pot is: a substance called water", "kitchen")]
+    said = [{"demand": 0, "quote": "Inside the pot is: a substance called water"}, {"demand": 1, "quote": "You focus on the water."}, {"demand": 2, "quote": "the stove is now activated"}]
+    begin.append(("activate stove", "The stove is now activated.", "kitchen"))
+    assert len(helped_lab._unshown(boil, said, begin, ["water"])) == 2
+    end = [*begin, ("examine pot", "a pot (containing a substance called steam)", "kitchen")]
+    assert not helped_lab._unshown(boil, [*said[1:], {"demand": 0, "quote": "a substance called steam"}], end, ["water"])
+    juice = [("look in cup", "orange juice", "x"), ("look in cup", "solid orange juice", "x")]
+    assert helped_lab.unchanged(["melt orange juice."], juice)
+    assert not helped_lab.unchanged(["melt orange juice."], [*juice, ("look in cup", "orange juice", "x")])
+    assert not helped_lab.unchanged(["boil orange juice."], [juice[0], ("use thermometer on gaseous orange juice", "it measures 126 degrees", "x")])
+
+
+@pytest.mark.parametrize(("demands", "told", "shown"), [
+    (["use chemistry to create the substance 'salt water'.", "When you are done, focus on the salt water."], "salt water", True),
+    (["use chemistry to create the substance 'salt water'.", "When you are done, focus on the salt water."], "sink", False),
+    (["boil tin.", "focus on the substance."], "stove", False),
+    (["grow a pea plant from seed.", "focus on a seed."], "pea seed", True),
+    (["grow a pea plant from seed.", "focus on a seed."], "axe", False)])
+def test_a_focus_has_to_bear_the_name_that_the_request_gives(demands: list[str], told: str, shown: bool) -> None:
+    record = [(f"focus on {told}", f"You focus on the {told}.", "kitchen")]
+    missing = helped_lab._unshown(demands, [{"demand": 1, "quote": record[0][1]}], record, ["pea seed", "axe", "sink", "stove"])
+    assert any(demands[1] in m for m in missing) is not shown

@@ -333,6 +333,16 @@ def _differ(a: Cells, b: Cells) -> list[str]:
     return [c for c in a if not same(a[c], b[c])]
 
 
+def empty_answer(got: Cells) -> str:
+    """Two ways that look in the wrong place find the same nothing. Among 60 checked answers of real requests only one was empty, none was all zeros and none had one value throughout."""
+    values = {str(plain(v)) for v in got.values() if v not in (None, "")}
+    if not values:
+        return "nothing in any cell"
+    if values <= {"0", "0.0", "False"} or len(values) == 1 and len(got) >= EXAMPLES:
+        return f"{next(iter(values))} in every cell that is filled"
+    return ""
+
+
 def carry_out(request: str, call: Call, helper: Helper, folder: Path) -> dict[str, Any]:
     """"done" only if two ways agree on every asked-for cell and the workbook shows it. Otherwise the cells are as they were."""
     try:
@@ -382,6 +392,9 @@ def carry_out(request: str, call: Call, helper: Helper, folder: Path) -> dict[st
                         if left := _differ(w.now(), got):
                             w.trace.append(f"the workbook does not show the result in {left[0]}")
                             continue
+                        if nothing := empty_answer(got):
+                            w.put(w.before)
+                            return {"status": "ask", "reason": f"My answer would be {nothing}. Is that what you expect, or do I look in the wrong place?", "trace": w.trace}
                         if against := objection(helper, request, w.result(got), f"The workbook before the work:\n{preview(w.book)}\n\nThe rows of the answer on sheet {json.dumps(w.sheet)} after the work",
                                                 f"Only {w.cells[0]}:{w.cells[-1]} was to be filled. Work out two or three of the filled-in cells yourself from the data and compare."):
                             w.trace.append(f"second look: {against}")
