@@ -978,8 +978,9 @@ def test_right_work_counts_also_if_the_model_quotes_the_wrong_line_or_goes_on_fo
     begin = {"actions": ["go to the kitchen", "focus on red cup"], "finished": False}
     assert lab([begin, {"evidence": [{"demand": 0, "quote": "The door is now open."}]}])[1]["status"] == "done"
     onwards = [{"actions": [f"look at red cup {n}"], "finished": False} for n in range(helped_lab.ROUNDS)]
-    assert lab([begin, *onwards])[1]["status"] == "done"
-    assert lab([begin, *onwards], look=[bad("The cup is blue.")])[1]["status"] == "ask"
+    assert lab([{"evidence": []}, begin, *onwards])[1]["status"] == "done"
+    assert lab([begin, *onwards])[1]["status"] == "ask"  # the model never thought it was done
+    assert lab([{"evidence": []}, begin, *onwards], look=[bad("The cup is blue.")])[1]["status"] == "ask"
     assert lab([{"actions": ["go to the kitchen"], "finished": False}, *onwards])[1]["status"] == "ask"  # nothing was focused on
 
 
@@ -997,3 +998,11 @@ def test_what_changed_its_name_in_the_hand_is_still_known(tmp_path: Path) -> Non
     assert l.act("move caterpillar to box")[0] == "You move the butterfly to the box."
     hands.append("a butterfly egg")
     assert "No known" in l.act("move caterpillar to box")[0]  # two could be meant
+
+
+@pytest.mark.parametrize(("told", "missing"), [(["a green light bulb, which is on"], 0), (["a green light bulb, which is on", "a green light bulb, which is off"], 1), (["The switch is now activated."], 1)])
+def test_what_should_be_on_has_to_be_on(told: list[str], missing: int) -> None:
+    demands = ["turn on the green light bulb by powering it using a renewable power source.", "focus on the green light bulb."]
+    record = [("focus on green light bulb", "You focus on the green light bulb.", "workshop"), *(("look at green light bulb", t, "workshop") for t in told)]
+    proof = [{"demand": d, "quote": t} for d in (0, 1) for _, t, _ in record]
+    assert len([m for m in helped_lab._unshown(demands, proof, record, ["green light bulb"]) if " off, as" in m or "not shown yet" in m]) == missing

@@ -493,6 +493,19 @@ def _tested(demands: list[str], record: list[tuple[str, str, str]]) -> tuple[set
     return met, against
 
 
+def _dark(demands: list[str], record: list[tuple[str, str, str]]) -> str:
+    """Whatever was wired up: what the request wants to be on has to be on, by the lab's last word about it. Empty if it is, or if nothing is asked to be."""
+    for thing in [_words(m[1]) for d in demands if (m := re.match(r"(?:turn on|switch on|power|light up) (.+?)(?: by\b.*| using\b.*| with\b.*)?[.!]?$", d, re.IGNORECASE))]:
+        for _, told, _ in reversed(record):
+            if seen := re.findall(rf"\b{re.escape(thing)}(?: \([^()]*\))?,? which is (on|off)\b", told, re.IGNORECASE):
+                if seen[-1].lower() == "on":
+                    break
+                return f"the {thing} is off, as the lab showed it last"
+        else:
+            return f"the lab has not shown yet that the {thing} is on: look at it"
+    return ""
+
+
 def _unshown(demands: list[str], evidence: list[dict[str, Any]], record: list[tuple[str, str, str]], names: list[str]) -> list[str]:
     """The demands without evidence of their own, each with the reason."""
     out: dict[int, str] = {}
@@ -572,6 +585,7 @@ def _unshown(demands: list[str], evidence: list[dict[str, Any]], record: list[tu
         if missing > 0:
             out[i] = why if missing == 1 else f"{missing} more are needed"
     met, against = _tested(demands, record)
+    against += [dark] if (dark := _dark(demands, record)) else []
     out = {i: why for i, why in out.items() if i not in met}
     extra = strays(record)
     cases = [i for i, d in enumerate(demands) if d.lower().startswith("if ")]
@@ -616,7 +630,7 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
 
     focused: list[str] = []
     held = 0  # how often the wish to focus first held something back: what is nowhere to be found may have to be made
-    objected = False
+    objected = claimed = False
     refused: dict[tuple[str, str], int] = {}  # (room, action) -> how often the lab did not take it
     focus_first = bool(re.search(r"\bfirst,? focus on\b", request, re.IGNORECASE))
     unsure = any(re.match(r"if\b.*\bfocus on\b", d, re.IGNORECASE) for d in demands)
@@ -760,7 +774,8 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
             news.append(f"What has changed:\n{changed}")
         text += "\n".join(news) + "\n"
         trace.append(" ".join(news)[:1500])
-        if plan["finished"] or stuck and (plan["evidence"] or not unshown([])):  # who only repeats what was done has nothing left to do, so it is checked as if it were called finished
+        claimed = claimed or plan["finished"]
+        if plan["finished"] or stuck and (plan["evidence"] or claimed and not unshown([])):  # who only repeats what was done has nothing left to do, so it is checked as if it were called finished
             own = [d for d in range(len(demands)) if "focus on" in demands[d].lower() and not demands[d].lower().startswith("if ")]
             told_so = [told for action, told, _ in lab.record[explored:] if told.lower().startswith("you focus on")]
             quoted = {_plain(e["quote"]).rstrip(" .") for e in plan["evidence"]}
@@ -781,7 +796,7 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
             text += (f"\nNot finished yet. No good evidence was given for: {'; '.join(missing)[:600]}. {sofar()} This says nothing about whether you did it right. The lab never says by itself that a "
                      "demand is met. Do what is missing, or if it was done, copy the answer of the lab that shows it best, also an earlier one, and set finished again.\n")
             trace.append(f"not shown: {missing}")
-    if lab.asked < CALLS and not objected and not unshown([]):  # it went on for no reason
+    if claimed and lab.asked < CALLS and not objected and not unshown([]):  # it was called finished once and then gone on with for no reason
         if not (against := objection(helper, request, lab.work(explored), "What was done in the lab, in order, with the lab's answers", SPEAKS)):
             return {"status": "done", "reason": f"the lab's own words show all {len(demands)} demands", "trace": trace}
         trace.append(f"second look: {against}")
