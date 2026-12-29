@@ -60,6 +60,42 @@ wrong answers are called done, none that more tasks are solved, and right work w
 
 The complete tests passed on 29 December: 3,524 passed, 5 skipped, without `test_leap.py` (needs PyTorch).
 
+## Second offline round (29 December, afternoon and evening): solving more, $0
+
+**Where the paid runs lost tasks.** The lab lost most: 41 of 90, nearly always because its 20 turns ran out. 90 turns went to the lab's question "which of these do you mean?". Of the unsolved
+spreadsheets most ended with a fair question about an unclear request; nothing general was found to repair there.
+
+**What the lab part does by itself now.** It settles "which one?" where that needs no judgement, opens closed things on the way, reads recipes before planning, says what changed after each turn, waits until something changes,
+goes to where a thing was seen, connects a whole circuit in one action, and tests whether a thing conducts with a loop with it and one without it. It hands in no more than the request asks for.
+
+**What this lab does that nobody had told Solaceo,** found by trying by hand: a bulb lights only if the current enters by its cathode; a switch must come after the bulb; a wire that was once in a lit loop keeps feeding what
+comes after it, so that an orange seems to conduct.
+
+**Free model (Qwen3-Coder-30B, 2 bit), tasks from `trial/dev`:**
+
+| | Tasks | Right and called done | 100 of 100 points, but a question | Not solved | False "done" with the last version |
+|---|---:|---:|---:|---:|---:|
+| repaired in between, some run up to six times | 9 | 6 | 1 | 2 | 0 |
+| no repair made for them, one run, nothing changed in between | 8 | 2 | 3 | 3 | 0 |
+
+The first row flatters: the repairs were made for these tasks. The second row is the fair one, and it is small. On the way there was one false "done" (the cup was handed in instead of the paint in it); that is repaired. The six faults that
+the fair check showed were repaired afterwards, and no whole task was run with the free model since. One of its three unsolved tasks ended at -100 points because a wrong thing was handed in; Solaceo did not call it done.
+
+**Checks with the final version.**
+
+* Recorded answers of paid run 2, lab, played again: no false "done" (2 when they were recorded), 47 of 49 right ones stay right, 1 more is now called done. In the 2 others the recorded answers run out.
+* Work done wrong on purpose, 54 tasks: 3 of 218 wrong ones could be claimed by the rules alone, the same 3 as before. 63 of 106 right ones could be claimed. The first pass had shown a new hole (water seen in another room passed for ice that had melted);
+  it is closed. `devil.py` now runs without the limit on looks, because one action a turn takes far more of them than a model's turns do.
+* Second look, the same 29 recorded lab jobs: a first new wording let 8 of 14 right ones through (7 before) and stopped 13 of 15 wrong ones (14 before). After one more sentence 13 of the 29 jobs were shown again: 3 more right ones passed, no
+  further wrong one. The wording was chosen on these jobs, so this flatters too.
+
+**Tried and taken back.** Two right fixes of one bug (qutip) were not called done because the project's tests did not all finish. Seven smaller parts instead of four: 5 of 5 parts watched still did not finish, and the playback ended with the
+same question after 761 of the 900 seconds. That suite is too long for the time limit, so Solaceo goes on asking there.
+
+**Not done.** Subtle bug mistakes: the recorded runs hold one such mistake, in two runs, and another rule already stops it. One example is too little to build a new check on and to prove it.
+
+**Not shown.** How often a stronger model solves whole new lab tasks with these changes. The 85 unseen tasks were not opened.
+
 ## The trial on practice tasks
 
 Solaceo on the branch claude/project-thread-lxn1e8 with Gemma 4 26B A4B on 4 processor cores, $0. The tasks are open practice tasks that earlier phases were built on, so they flatter
