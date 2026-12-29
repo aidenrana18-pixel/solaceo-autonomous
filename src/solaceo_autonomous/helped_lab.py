@@ -53,7 +53,7 @@ ABOUT = ("About this lab: it shows things by their own name and never says what 
          "Seeds grow in a pot with soil and water, need water again and again, and only bear fruit if bees can fly from flower to flower. Every turn counts: give all the actions you are sure of at once.")
 SPEAKS = ("How this lab speaks: \"focus on X\" hands X in as the answer and is final. It shows things by name and never says what kind they are (a tree is a plant, a frog is an animal). "
           "What stands in brackets lies in the thing before it. It never says that a task is done. It is a simple simulation: judge by its own words and not by what a real laboratory would need. "
-          "Putting ingredients together and mixing them is its chemistry, a bulb that is on has a working circuit, and a thing that was picked up or focused on has been found. "
+          "Putting ingredients together and mixing them is its chemistry, a bulb that is on has a working circuit, and a thing that was picked up or focused on has been found. What stands in a pot or box goes wherever that is moved. "
           "An attempt that did not work and was then done in the right way is no fault. It draws no conclusions either: which animal lives longest, or what is alive, you check with what you know yourself, "
           "and that the lab does not say so is no fault.")
 MEANT = form(explained=rows(TEXT, 12))
@@ -632,6 +632,7 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
     held = 0  # how often the wish to focus first held something back: what is nowhere to be found may have to be made
     objected = claimed = False
     refused: dict[tuple[str, str], int] = {}  # (room, action) -> how often the lab did not take it
+    around: dict[tuple[str, str], set[str]] = {}  # and what could be named there then
     focus_first = bool(re.search(r"\bfirst,? focus on\b", request, re.IGNORECASE))
     unsure = any(re.match(r"if\b.*\bfocus on\b", d, re.IGNORECASE) for d in demands)
 
@@ -724,6 +725,9 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
                 trace.append(f"held back: {action}: {why}")
                 news.append(f"> {action}\nheld back by the planner's own check, the lab was not asked: {why}")
                 break
+            if refused.get(at := (lab.room, action.lower()), 0) > 1 and set(lab.names()) <= around[at]:  # nothing new is here, so the answer would be the same: on with the rest
+                news.append(f"> {action}\n(not tried again: the lab has refused this {refused[at]} times here and nothing new is here. Do without it, or reach the same in another way)")
+                continue
             chose = ""
             if action.lower() == "look around":
                 told = lab.look()
@@ -763,9 +767,7 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
                 names = ", ".join(sorted(lab.names(), key=lambda n: -len(about & set(_plain(n).split()))))  # what comes closest first, the list may be cut
                 key = lab.room, action.lower()
                 refused[key] = refused.get(key, 0) + 1
-                if refused[key] == 3:
-                    trace.append(" ".join(news)[:1500])
-                    return {"status": "ask", "reason": f"The lab does not take \"{action[:80]}\", also not at the third time. What else could be done?", "trace": trace}
+                around[key] = set(lab.names())
                 news.append(f"(stopped there; things that can be named here: {names[:900]})")
                 news.append(f"The room as it is now, which counts more than what was first seen, because living things grow and others change with time:\n{lab.look()[:1200]}"
                             + (f"\n\"{action[:80]}\" was refused {refused[key]} times here. Never propose it here again." if refused[key] > 1 else ""))

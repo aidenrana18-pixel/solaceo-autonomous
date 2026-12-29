@@ -242,7 +242,7 @@ def test_a_thing_that_is_no_longer_there_is_looked_for_again_and_not_asked_for_f
     again = {"actions": ["pet kitten"], "finished": False}
     house, end = lab([again, {**again, "actions": ["pet kitten", "wait"]}] * 3)
     assert end["status"] == "ask"
-    assert house.done.count("pet kitten") == 3
+    assert house.done.count("pet kitten") == 2
     house, same = lab([again] * 6)
     assert "keep coming back" in same["reason"]
     assert house.done.count("pet kitten") == 1
@@ -1006,3 +1006,10 @@ def test_what_should_be_on_has_to_be_on(told: list[str], missing: int) -> None:
     record = [("focus on green light bulb", "You focus on the green light bulb.", "workshop"), *(("look at green light bulb", t, "workshop") for t in told)]
     proof = [{"demand": d, "quote": t} for d in (0, 1) for _, t, _ in record]
     assert len([m for m in helped_lab._unshown(demands, proof, record, ["green light bulb"]) if " off, as" in m or "not shown yet" in m]) == missing
+
+
+def test_what_the_lab_refuses_twice_is_left_out_and_the_rest_goes_on() -> None:
+    again = [{"actions": ["pet kitten", f"look at red cup {n}"], "finished": False} for n in range(4)]
+    house, end = lab([*again, {"actions": ["go to the kitchen", "focus on red cup"], "finished": False}, PROOF])
+    assert end["status"] == "done"
+    assert house.done.count("pet kitten") == 2
