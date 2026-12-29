@@ -56,11 +56,31 @@ def programs(report: str) -> list[str]:
 def set_up(shell: Shell, project: str, report: str) -> None:
     """Put the bench next to the project. The code as it is now is what every change is measured against."""
     job = {"report": report, "programs": programs(report)}
-    files = {"job.json": json.dumps(job), **{n: (HERE / n).read_text(encoding="utf-8") for n in ("repair_bench.py", "repair_ideas.py")}}
+    files = {"job.json": json.dumps(job), "repair_bench.py": LAUNCHER, "bench_itself.py": (HERE / "repair_bench.py").read_text(encoding="utf-8"),
+             "repair_ideas.py": (HERE / "repair_ideas.py").read_text(encoding="utf-8")}
     for name, text in files.items():
         packed = base64.b64encode(text.encode()).decode()
         _must(shell(f"mkdir -p {BENCH} && echo {packed} | base64 -d > {BENCH}/{name}"))
     _must(shell(f"cd {project} && git rev-parse HEAD > {BENCH}/start"))
+
+
+# Written so that any Python can read it: the bench needs 3.9, and the project's own Python, which runs the project's code and tests, may be older.
+LAUNCHER = r"""
+import glob, os, subprocess, sys
+here = os.path.dirname(os.path.abspath(__file__))
+found = [sys.executable] if sys.version_info >= (3, 9) else []
+if not found:
+    tried = [os.path.join(d, "python3.%d" % n) for n in range(20, 8, -1) for d in os.environ.get("PATH", "").split(os.pathsep)]
+    tried += [f for p in ("/usr/bin/python3", "/usr/local/bin/python3", "/opt/*/bin/python3", "/opt/*/envs/*/bin/python") for f in sorted(glob.glob(p))]
+    for python in tried:
+        if os.path.exists(python) and not subprocess.call([python, "-c", "import sys; sys.exit(sys.version_info < (3, 9))"]):
+            found = [python]
+            break
+if not found:
+    sys.exit("this project uses Python %d.%d and no Python from 3.9 on is here to work with" % sys.version_info[:2])
+os.environ["REPAIR_PYTHON"] = sys.executable
+os.execv(found[0], [found[0], os.path.join(here, "bench_itself.py")] + sys.argv[1:])
+"""
 
 
 def _must(got: tuple[int, str]) -> None:

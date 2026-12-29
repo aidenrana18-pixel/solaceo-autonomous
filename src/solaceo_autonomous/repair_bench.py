@@ -36,7 +36,9 @@ PARTS = 4  # a test suite that is too long for one command is run in so many
 MIN_RETURNS = 3  # fewer say little about what a function usually gives back
 OWN_CLASS = "  # a class of this project\n"
 SKIP = {".git", "node_modules", "build", "dist", "docs", "doc", "examples", "benchmarks", ".tox", ".venv", "venv"}
-NO_COVERAGE = ["--no-cov"] if importlib.util.find_spec("pytest_cov") else []  # measuring it takes the place of the watcher
+PYTHON = os.environ.get("REPAIR_PYTHON") or sys.executable  # the project's own. It may be too old for this file, see bug_fixing.LAUNCHER
+_MEASURED = bool(importlib.util.find_spec("pytest_cov")) if PYTHON == sys.executable else not subprocess.run([PYTHON, "-c", "import pytest_cov"], capture_output=True, check=False).returncode
+NO_COVERAGE = ["--no-cov"] if _MEASURED else []  # measuring it takes the place of the watcher
 USUAL = {"np": "import numpy as np", "pd": "import pandas as pd", "plt": "import matplotlib.pyplot as plt"}
 # Runs one program and tells how it ended. The project's files are told apart by their folder.
 RUNNER = r"""
@@ -184,7 +186,7 @@ class Lab:
         out.unlink(missing_ok=True)
         env, returns = self._watch(watch or [])
         try:
-            subprocess.run([sys.executable, str(run), str(self.root), str(source), str(out), "watch" if watch else ""], cwd=self.folder, env=env,
+            subprocess.run([PYTHON, str(run), str(self.root), str(source), str(out), "watch" if watch else ""], cwd=self.folder, env=env,
                            capture_output=True, timeout=EXAMPLE_S, check=False)
         except subprocess.TimeoutExpired:
             return {"kind": "TimeoutExpired", "message": "", "frames": []}
@@ -202,7 +204,7 @@ class Lab:
         env, out = self._watch(watch)
         if files and watch:
             with contextlib.suppress(subprocess.TimeoutExpired):
-                subprocess.run([sys.executable, "-m", "pytest", "-q", "--tb=no", "-p", "no:cacheprovider", "-p", "watch_returns", *NO_COVERAGE, *files],
+                subprocess.run([PYTHON, "-m", "pytest", "-q", "--tb=no", "-p", "no:cacheprovider", "-p", "watch_returns", *NO_COVERAGE, *files],
                                cwd=self.root, env=env, capture_output=True, timeout=TESTS_S, check=False)
         return json.loads(out.read_text()) if out.exists() else {}
 
@@ -212,7 +214,7 @@ class Lab:
         if not files:
             return {}
         try:  # one test file that can't be loaded here must not keep all others from running
-            log = subprocess.run([sys.executable, "-m", "pytest", "-rA", "-q", "--tb=no", "--color=no", "-p", "no:cacheprovider", "--continue-on-collection-errors", *NO_COVERAGE, *files],
+            log = subprocess.run([PYTHON, "-m", "pytest", "-rA", "-q", "--tb=no", "--color=no", "-p", "no:cacheprovider", "--continue-on-collection-errors", *NO_COVERAGE, *files],
                                  cwd=self.root, env=self.env, capture_output=True, text=True, timeout=seconds, check=False).stdout
         except subprocess.TimeoutExpired:
             self.finished = False
@@ -570,7 +572,8 @@ def _shows_a_bug(end: dict[str, Any], program: str, names: set[str]) -> str:
         return f"the program itself does not work: {end['kind']}: {end['message']}"
     if not end["frames"] and end["kind"] != "AssertionError" and not _asked_for(end, names):
         return f"the program fails before it reaches the project: {end['kind']}: {end['message']}"
-    if "assert" not in program:
+    named = end["frames"] and re.search(rf"\b{re.escape(end['kind'])}\b", kept("job.json").get("report", ""))
+    if "assert" not in program and not named:  # the very error that the report names, raised inside the project, needs no assert
         return "it has no assert that says what is right"
     return ""
 

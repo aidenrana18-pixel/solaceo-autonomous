@@ -1,9 +1,11 @@
 """The bug-fixing track on a tiny real project: real git, real pytest, in a folder instead of a container."""
 from __future__ import annotations
 
+import ast
 import io
 import json
 import subprocess
+import sys
 from contextlib import redirect_stdout
 from pathlib import Path
 from textwrap import dedent
@@ -219,3 +221,25 @@ def test_a_shell_without_a_usable_answer():
             bug_fixing._bench(lambda command, code=code: (code, ""), "state", "/p")
     with pytest.raises(RuntimeError, match="could not be prepared"):
         bug_fixing.set_up(lambda command: (1, "no"), "/p", "")
+
+
+def test_a_project_with_an_old_python_is_worked_on_with_a_newer_one(tmp_path: Path) -> None:
+    ast.parse(bug_fixing.LAUNCHER, feature_version=(3, 5))
+    old, new = tmp_path / "old", tmp_path / "bin"
+    new.mkdir()
+    (new / "python3.12").symlink_to(sys.executable)
+    (tmp_path / "repair_bench.py").write_text(bug_fixing.LAUNCHER.replace("sys.version_info >= (3, 9)", "False"))
+    (tmp_path / "bench_itself.py").write_text("import json, os, sys\nprint(json.dumps([sys.executable, os.environ['REPAIR_PYTHON'], sys.argv[1:]]))")
+    old.symlink_to(sys.executable)
+    got = subprocess.run([str(old), str(tmp_path / "repair_bench.py"), "state", "/project"], env={"PATH": str(new)}, capture_output=True, text=True, check=False)
+    ran, project, args = json.loads(got.stdout)
+    assert ran == str(new / "python3.12") and project == str(old) and args == ["state", "/project"]
+
+
+def test_the_error_that_the_report_names_needs_no_assert(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(repair_bench, "HERE", tmp_path)
+    (tmp_path / "job.json").write_text(json.dumps({"report": "`AssertionError: Past end?` on a class with no args"}))
+    program, end = "from shop import fix\nfix('x')", {"kind": "AssertionError", "message": "Past end?", "frames": [["shop.py", 3]]}
+    assert repair_bench._shows_a_bug(end, program, {"shop"}) == ""
+    assert "no assert" in repair_bench._shows_a_bug({**end, "frames": []}, program, {"shop"})
+    assert "no assert" in repair_bench._shows_a_bug({**end, "kind": "KeyError"}, program, {"shop"})
