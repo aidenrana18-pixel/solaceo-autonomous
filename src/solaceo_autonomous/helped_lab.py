@@ -52,7 +52,8 @@ ABOUT = ("About this lab: it shows things by their own name and never says what 
          "Seeds grow in a pot with soil and water, need water again and again, and only bear fruit if bees can fly from flower to flower. Every turn counts: give all the actions you are sure of at once.")
 SPEAKS = ("How this lab speaks: \"focus on X\" hands X in as the answer and is final. It shows things by name and never says what kind they are (a tree is a plant, a frog is an animal). "
           "What stands in brackets lies in the thing before it. It never says that a task is done. It is a simple simulation: judge by its own words and not by what a real laboratory would need. "
-          "Putting ingredients together and mixing them is its chemistry, a bulb that is on has a working circuit, and a thing that was picked up or focused on has been found.")
+          "Putting ingredients together and mixing them is its chemistry, a bulb that is on has a working circuit, and a thing that was picked up or focused on has been found. "
+          "An attempt that did not work and was then done in the right way is no fault.")
 MEANT = form(explained=rows(TEXT, 12))
 NEXT = form(thought=TEXT, actions=rows(TEXT, 10), finished={"type": "boolean"}, evidence=rows(form(demand={"type": "integer"}, quote=TEXT), 12))
 WHICH = form(thought=TEXT, thing=TEXT, known_well_enough={"type": "boolean"})
@@ -634,7 +635,7 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
             news.append(f"What has changed:\n{changed}")
         text += "\n".join(news) + "\n"
         trace.append(" ".join(news)[:1500])
-        if plan["finished"]:
+        if plan["finished"] or stuck and plan["evidence"]:  # who only repeats what was done has nothing left to do, so it is checked as if it were called finished
             missing = _unshown(demands, plan["evidence"], lab.record[explored:], [*lab.seen, *lab.names(), *lab.known])
             against = "" if missing else objection(helper, request, lab.work(explored), "What was done in the lab, in order, with the lab's answers", SPEAKS)
             if against:

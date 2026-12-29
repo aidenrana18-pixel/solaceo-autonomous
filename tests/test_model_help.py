@@ -819,3 +819,11 @@ def test_a_circuit_takes_each_thing_once_by_the_labs_name_with_switches_last(tmp
     assert "now connected" in l.act("connect red wire terminal 2 to buzzer cathode")[0]
     assert helped_lab._APART.sub(r"disconnect \1", "disconnect red wire terminal 1 from battery anode") == "disconnect red wire"
     assert helped_lab._APART.sub(r"disconnect \1", "disconnect battery") == "disconnect battery"
+
+
+def test_who_only_repeats_what_was_done_is_checked_as_finished() -> None:
+    same = {"actions": ["go to the kitchen", "focus on red cup"], "finished": False}
+    _, end = lab([same, {**same, **PROOF}])
+    assert end["status"] == "done"
+    _, end = lab([{**same, "actions": ["go to the kitchen", "open cupboard"]}, {**same, **PROOF, "actions": ["go to the kitchen", "open cupboard"]}] + [{**same, **PROOF, "actions": ["look around"]}] * 9)
+    assert end["status"] == "ask"
