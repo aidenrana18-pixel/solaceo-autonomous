@@ -865,3 +865,16 @@ def test_nothing_more_is_focused_on_than_the_request_wants() -> None:
     house, end = lab([{"actions": ["go to the kitchen", "focus on red cup", "focus on cupboard"], "finished": False}, PROOF])
     assert end["status"] == "done"
     assert "focus on cupboard" not in house.done
+
+
+def test_what_was_seen_in_another_room_is_gone_to(tmp_path: Path) -> None:
+    class Two(House):
+        def __call__(self, tool: str, action: str = "") -> Any:
+            told = super().__call__(tool, action)
+            return told.replace("a red cup", "a saw" if self.room == "hall" else "a thermometer, a saw") if tool == "look" else told
+
+    house = Two()
+    l = helped_lab._Lab(house, lambda tools: sandbox_gate(tmp_path / "a.jsonl", tools))
+    l.explore()
+    assert "seen in the kitchen" in l.fetch("pick up the thermometer") and l.room == "kitchen"
+    assert [l.fetch(a) for a in ("focus on thermometer", "pick up saw", "focus on unicorn", "wait")] == [""] * 4

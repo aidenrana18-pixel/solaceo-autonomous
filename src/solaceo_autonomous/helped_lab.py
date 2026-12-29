@@ -49,6 +49,7 @@ ABOUT = ("About this lab: it shows things by their own name and never says what 
          "also in another room. Making something new is simple here: pour or move the ingredients into one empty container, then \"mix CONTAINER\" (blue and yellow "
          "paint give green); a recipe may lie about to be read. To put a thing into or onto another say \"move THING to PLACE\"; \"put down\" leaves it on the floor. To heat a thing, put it in a metal pot on a stove that is on, or in an oven or a furnace that is on (a furnace is the hottest); to cool it, put it in a freezer. "
          "What is liquid already must be frozen first before it can be melted, and what is solid melted before it can be frozen. "
+         "To measure a temperature pick up the thermometer, go to the thing and say \"use thermometer on THING\". "
          "Seeds grow in a pot with soil and water, need water again and again, and only bear fruit if bees can fly from flower to flower. Every turn counts: give all the actions you are sure of at once.")
 SPEAKS = ("How this lab speaks: \"focus on X\" hands X in as the answer and is final. It shows things by name and never says what kind they are (a tree is a plant, a frog is an animal). "
           "What stands in brackets lies in the thing before it. It never says that a task is done. It is a simple simulation: judge by its own words and not by what a real laboratory would need. "
@@ -368,6 +369,15 @@ class _Lab:
                 return f"I could not get from {self.room} to {room}."
         return f"now in the {to}"
 
+    def fetch(self, action: str) -> str:
+        """Go where the thing is that this action needs, if it is not here and was seen in one other room only."""
+        m = re.match(r"(?:focus on|pick up|take|look at|read|examine) (?:the )?(.+)", action, re.IGNORECASE)
+        name = _words(m[1]) if m else ""
+        if not name or re.search(rf"\b{re.escape(name)}\b", _plain(self.see())):
+            return ""
+        where = [r for r in self.seen if r != self.room and re.search(rf"\b{re.escape(name)}\b", _plain(f"{self.seen[r]} {self.inside.get(r, '')}"))]
+        return f"{name} was seen in the {where[0]}, so you went there first: {self.go(where[0])}" if len(where) == 1 else ""
+
     def explore(self) -> None:
         """Look into every room once, the nearest first, and come back."""
         start = self.room
@@ -657,6 +667,8 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
                 trace.append(f"held back: {action}: {why}")
                 news.append(f"> {action}\nheld back by the planner's own check, the lab was not asked: {why}")
                 break
+            if went := lab.fetch(action):
+                news.append(f"({went})")
             chose = ""
             if action.lower() == "look around":
                 told = lab.look()
