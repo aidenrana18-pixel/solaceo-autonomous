@@ -1081,3 +1081,23 @@ def test_a_measured_temperature_is_not_taken_for_the_melting_point(monkeypatch: 
     steps = [{"actions": ["use thermometer on red cup"], "finished": False}]
     assert "only how warm it is now" in " ".join(lab(steps, request="Measure the melting point of the red cup.")[1]["trace"])
     assert "only how warm it is now" not in " ".join(lab(steps, request="Measure the temperature of the red cup.")[1]["trace"])
+
+
+def test_the_lab_is_not_asked_for_its_names_again_when_nothing_was_done(tmp_path: Path) -> None:
+    asked: dict[str, int] = {}
+
+    class Counting(House):
+        def __call__(self, tool: str, action: str = "") -> Any:
+            asked[tool] = asked.get(tool, 0) + 1
+            return super().__call__(tool, action)
+
+    place = helped_lab._Lab(Counting(), lambda tools: sandbox_gate(tmp_path / "names.jsonl", tools))
+    assert [place.names() for _ in range(3)] == [["focus on OBJ"]] * 3
+    assert asked["objects"] == 1
+    place.do("wait")
+    place.names()
+    assert asked["objects"] == 2
+    place.do("wait")
+    place.asked = helped_lab.CALLS
+    assert place.names() == ["focus on OBJ"]
+    assert asked["objects"] == 2

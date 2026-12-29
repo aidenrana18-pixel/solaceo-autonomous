@@ -129,6 +129,7 @@ class _Lab:
         self.inside: dict[str, str] = {}  # what closed things in a room held when they were opened for a look
         self.told = 0  # how much of the record the model has been shown the outcome of
         self.known: set[str] = set()  # everything that could be named at some time, also what lies elsewhere now
+        self.now, self.named_at = list[str](), -1
         do = Tool("do", self._do, "Do one thing in the lab.", {"properties": {"action": {"type": "string"}}, "required": ["action"]})
         self.runner = ToolRunner([do], gate=gate_for([do]), max_attempts=1)
         self.room, self.open_question = "", False
@@ -365,9 +366,11 @@ class _Lab:
         return f"waited 10 times, nothing about {thing} has changed: {'; '.join(before) or 'it is not shown here'}"
 
     def names(self) -> list[str]:
-        now = sorted(map(str, self.call("objects")))
-        self.known.update(now)
-        return now
+        """What can be named now. Nothing changes without a step, so the lab is asked only once for each, and not at all when no calls are left."""
+        if self.steps != self.named_at and (self.asked < CALLS or self.named_at < 0):
+            self.now, self.named_at = sorted(map(str, self.call("objects"))), self.steps
+            self.known.update(self.now)
+        return list(self.now)
 
     def holds(self, thing: str) -> str:
         """What the lab now shows in this thing, if anything."""
@@ -814,7 +817,7 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
                     chose = (f"{mixed[1]} now holds: {lab.holds(_words(mixed[1])) or 'nothing'}. Something new only comes of the right ingredients with nothing else among them. If anything else is in "
                              f"there, move the ingredients to an empty container and mix that. Empty here: {', '.join(lab.empty()) or 'none'}")
             if "melting point" in request.lower() and action.lower().startswith("use thermometer") and "measures a temperature" in told:
-                chose = ("that is only how warm it is now. The lab shows its melting point only by melting it: put it in an oven, on a stove or in a furnace that is on, wait a moment, look whether it is solid or liquid and "
+                chose = ("that is only how warm it is now. The lab shows its melting point only by melting it: if it is liquid already, freeze it in a freezer first. Put it in an oven, on a stove or in a furnace that is on, wait a moment, look whether it is solid or liquid and "
                          "measure, again and again. Its melting point lies between the last measurement while it was solid and the first while it was liquid")
             if action.lower().startswith("connect") and "is now connected" not in told:
                 chose = "one action does all of this and connects the right ends: \"circuit SOURCE, WIRE, THING, WIRE, ...\", with every wire named once"
