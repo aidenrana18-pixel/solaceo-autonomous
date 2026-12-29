@@ -96,6 +96,8 @@ same question after 761 of the 900 seconds. That suite is too long for the time 
 
 **Not shown.** How often a stronger model solves whole new lab tasks with these changes. The 85 unseen tasks were not opened.
 
+The complete tests passed with the final version: 3,559 passed, 5 skipped, without `test_leap.py` (needs PyTorch).
+
 ## The trial on practice tasks
 
 Solaceo on the branch claude/project-thread-lxn1e8 with Gemma 4 26B A4B on 4 processor cores, $0. The tasks are open practice tasks that earlier phases were built on, so they flatter
