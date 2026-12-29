@@ -41,11 +41,13 @@ _HARMLESS = re.compile(r"(?:open|close|look|inventory|pick up|put down|drop|read
 _STATEMENT = re.compile(r"(?:the|an?|this|these|those|there|for|it)\b.*\b(?:is|are|can|may|might|will)\b|\w+ (?:is|are|can|may|might|will)\b", re.IGNORECASE)
 
 ABOUT = ("About this lab: it shows things by their own name and never says what kind of thing they are (a tree is a plant, a frog is an animal). If several things fit the request and it "
-         "does not tell them apart, any one of them will do: take one. What the lab cannot show (which animal lives longest) you decide from general knowledge. Meet the demands in the order given, and focus on a thing the request names as soon as you have found it. Things have "
-         "to be connected point by point, for example \"connect red wire terminal 1 to battery anode\". Batteries and bulbs have an anode and a cathode; wires, and any solid thing to be tested, "
-         "have a terminal 1 and a terminal 2, even if the lab does not show them. A bulb lights in one direction only: if it stays off after a \"wait\", swap its anode and "
-         "cathode before you conclude anything. Tell things of the same name apart by what they hold, for example \"pour cup containing salt in jug\". "
-         "If the lab asks which of several things you mean, answer with the number alone. Some devices are broken: then use another.")
+         "does not tell them apart, any one of them will do: take one. What the lab cannot show (which animal lives longest) you decide from general knowledge. Meet the demands in the order given, and focus on a thing the request names as soon as you have found it. For electricity use the action \"circuit "
+         "SOURCE, THING, THING, ...\", for example \"circuit battery, red wire, buzzer, blue wire\": it frees these things from earlier connections, connects them in a closed loop in the right "
+         "direction and shows whether they are on. Put a wire between any two things. To find out whether a thing conducts, first make the loop without it, to see that the bulb lights, then again with it "
+         "and one more wire in between. Single connections go like \"connect red wire terminal 1 to battery anode\", and only whole things can be disconnected. Tell things of the same name apart by what they hold, for example \"pour cup containing salt in jug\". "
+         "If the lab asks which of several things you mean, answer with the number alone. Some devices are broken: then use another, "
+         "also in another room. To heat a thing, put it in a metal pot on a stove that is on, or in an oven or a furnace that is on (a furnace is the hottest); to cool it, put it in a freezer. "
+         "Seeds grow in a pot with soil and water, need water again and again, and only bear fruit if bees can fly from flower to flower. Every turn counts: give all the actions you are sure of at once.")
 SPEAKS = ("How this lab speaks: \"focus on X\" hands X in as the answer and is final. It shows things by name and never says what kind they are (a tree is a plant, a frog is an animal). "
           "What stands in brackets lies in the thing before it. It never says that a task is done.")
 MEANT = form(explained=rows(TEXT, 12))
@@ -62,6 +64,7 @@ def parts(request: str) -> list[str]:
 _OPTION = re.compile(r"^\s*(\d+):\s*(.+?)\s*$", re.MULTILINE)
 _HOLDS = re.compile(r"\b((?:[\w-]+ )?[\w-]+) \(containing ([^()]+)\)")
 _BY_CONTENT = re.compile(r"\b([\w-]+(?: [\w-]+)?) containing (?:an? |the |some )?([\w-]+(?: [\w-]+){0,2}?)(?= (?:in|into|to|on|onto|with|from)\b|$)", re.IGNORECASE)
+_LOOP = re.compile(r"circuit(?: of| with)?:? (.+,.+)$", re.IGNORECASE)
 _UNTIL = re.compile(r"wait until (?:the |an? )?(.+?)(?: (?:changes?|has changed|is different))?$", re.IGNORECASE)
 
 
@@ -188,6 +191,30 @@ class _Lab:
                 out.append(("In your hands" if where == "(hands)" else f"In the {where}") + (f" now: {'; '.join(new)}" if new else "") + (f" no longer: {'; '.join(gone)}" if gone else ""))
             self.shown[where] = now
         return "\n".join(out)[:900]
+
+    def circuit(self, things: list[str]) -> str:
+        """Connect things into one closed loop, the source first. The lab's current leaves a source by its anode, enters a bulb, motor or switch by its cathode and leaves it by its anode.
+        Wires and plain things have two terminals that are alike."""
+        joined = " ".join(told for action, told, _ in self.record if action.startswith("connect "))
+        for thing in things:
+            if thing in joined.lower():
+                self.do(f"disconnect {thing}")
+        ends = {things[0]: ("cathode", "anode")}
+        for before, thing in zip(things, things[1:] + things[:1], strict=True):
+            told = ""
+            for way in ((ends[thing],) if thing in ends else (("cathode", "anode"), ("terminal 1", "terminal 2"))[::-1 if thing.endswith("wire") else 1]):
+                told = self.do(f"connect {before} {ends[before][1]} to {thing} {way[0]}")
+                if "is now connected" in told:
+                    ends[thing] = way
+                    break
+            else:
+                return f"no loop: {before} could not be connected to {thing}: {told[:200]}"
+        for thing in things:
+            if re.search(r"(?:switch|generator|panel)$", thing):
+                self.do(f"activate {thing}")
+        self.do("wait1")
+        shown = [line.strip() for line in self.see().splitlines() if any(_words(t) in _plain(line) for t in things)]
+        return "All are connected in one loop: " + ", ".join(things) + f". One moment later: {'; '.join(shown)}"
 
     def wait_until(self, thing: str) -> str:
         """Let time pass until what is shown of this thing changes, at most ten times ten moments."""
@@ -497,6 +524,8 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
             chose = ""
             if action.lower() == "look around":
                 told = lab.look()
+            elif loop := _LOOP.match(action):
+                told = lab.circuit([_words(t) for t in re.split(r",| and ", loop[1]) if t.strip()])
             elif until := _UNTIL.match(action):
                 told = lab.wait_until(until[1])
             elif action.lower().startswith("focus on"):

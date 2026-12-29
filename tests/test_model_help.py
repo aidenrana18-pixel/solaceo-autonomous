@@ -718,3 +718,26 @@ def test_what_is_shut_away_is_found_and_shut_again(tmp_path: Path) -> None:
     assert "orange juice" in l.inside["kitchen"]
     l.search(["orange juice"])
     assert len(done) == 2
+
+
+def test_a_circuit_is_closed_the_right_way_round(tmp_path: Path) -> None:
+    joined = list[tuple[str, str]]()
+
+    def bench(tool: str, action: str = "") -> Any:
+        lit = {("battery anode", "red wire terminal 1"), ("red wire terminal 2", "lamp cathode"), ("lamp anode", "blue wire terminal 1"), ("blue wire terminal 2", "battery cathode")} <= set(joined)
+        if tool != "do":
+            return "This room is called the workshop. You see:\n\ta lamp, which is " + ("on" if lit else "off") if tool == "look" else [] if tool == "objects" else ""
+        if not action.startswith("connect "):
+            return "ok"
+        one, other = action[8:].split(" to ")
+        if ("wire" in other) != ("terminal" in other):
+            return "No known action matches that input."
+        joined.append((one, other))
+        return f"{one} is now connected to {other}"
+
+    l = helped_lab._Lab(bench, lambda tools: sandbox_gate(tmp_path / "a.jsonl", tools))
+    assert "a lamp, which is on" in l.circuit(["battery", "red wire", "lamp", "blue wire"])
+    assert helped_lab._LOOP.match("circuit battery, red wire, lamp, blue wire")
+    assert not any(a.startswith("disconnect") for a, _, _ in l.record)
+    l.circuit(["battery", "red wire", "lamp", "blue wire"])
+    assert sum(a.startswith("disconnect") for a, _, _ in l.record) == 4
