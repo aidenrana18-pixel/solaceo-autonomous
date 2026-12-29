@@ -329,12 +329,14 @@ class _Lab:
     def work(self, since: int) -> str:
         """What was done and what the lab answered, without the walking about."""
         done = list[tuple[str, str]]()
-        for action, told, _ in self.record[since:]:
+        at = ""
+        for action, told, room in self.record[since:]:
             if re.match(r"\(look\)|open door|go to|\s*$", action):
                 continue
             while done and (action.startswith("circuit ") and re.match(r"(?:dis)?connect |activate |wait1$", done[-1][0]) or action.startswith("test whether ") and done[-1][0].startswith("circuit ")):
                 done.pop()  # the single steps of what is told as one
-            done.append((action, told.strip()[:300]))
+            done.append((action, (f"(in the {room}) " if room != at else "") + told.strip()[:300]))
+            at = room
         return "\n".join(f"> {action}\n{told}" for action, told in done)
 
     def look(self) -> str:
@@ -724,6 +726,11 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
         text += "\n".join(news) + "\n"
         trace.append(" ".join(news)[:1500])
         if plan["finished"] or stuck and plan["evidence"]:  # who only repeats what was done has nothing left to do, so it is checked as if it were called finished
+            own = [d for d in range(len(demands)) if "focus on" in demands[d].lower() and not demands[d].lower().startswith("if ")]
+            told_so = [told for action, told, _ in lab.record[explored:] if told.lower().startswith("you focus on")]
+            quoted = {_plain(e["quote"]).rstrip(" .") for e in plan["evidence"]}
+            if len(own) == len(told_so) and all(_plain(t).rstrip(" .") in quoted for t in told_so):  # the right words, perhaps given for the sentence beside it
+                plan["evidence"] = [*plan["evidence"], *({"demand": d, "quote": t} for d, t in zip(own, told_so, strict=True))]
             missing = _unshown(demands, plan["evidence"], lab.record[explored:], [*lab.seen, *lab.names(), *lab.known])
             against = "" if missing else objection(helper, request, lab.work(explored), "What was done in the lab, in order, with the lab's answers", SPEAKS)
             if against:

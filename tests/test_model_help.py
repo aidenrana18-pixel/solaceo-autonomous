@@ -892,3 +892,10 @@ def test_the_cup_in_the_hand_is_meant_and_animals_grow_up(tmp_path: Path) -> Non
     l = helped_lab._Lab(room, lambda tools: sandbox_gate(tmp_path / "a.jsonl", tools))
     assert l.act("pour jar in cup")[0] == "You pour it."
     assert l.act("move hatchling dove to box")[0] == "You move the dove to the box."
+
+
+def test_the_right_words_for_the_sentence_beside_it_count() -> None:
+    ask = "Your task is to find the oldest cup. Focus on the oldest cup."
+    begin = {"actions": ["go to the kitchen", "focus on red cup"], "finished": False}
+    assert lab([begin, PROOF], request=ask)[1]["status"] == "done"
+    assert lab([begin, {"evidence": []}, {"evidence": []}], request=ask)[1]["status"] == "ask"
