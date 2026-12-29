@@ -899,3 +899,9 @@ def test_the_right_words_for_the_sentence_beside_it_count() -> None:
     begin = {"actions": ["go to the kitchen", "focus on red cup"], "finished": False}
     assert lab([begin, PROOF], request=ask)[1]["status"] == "done"
     assert lab([begin, {"evidence": []}, {"evidence": []}], request=ask)[1]["status"] == "ask"
+
+
+def test_what_the_request_names_next_is_focused_on_and_nothing_else() -> None:
+    house, end = lab([{"actions": ["go to the kitchen", "focus on purple box", "focus on red cup"], "finished": False}, {"actions": ["focus on red cup"], "finished": False}, PROOF], thing="purple box")
+    assert end["status"] == "done"
+    assert "focus on purple box" not in house.done
