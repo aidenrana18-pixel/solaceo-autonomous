@@ -246,6 +246,10 @@ class _Lab:
                 return ""
         return ""
 
+    def empty(self) -> list[str]:
+        """Things here that are shown to hold nothing."""
+        return list(dict.fromkeys(_words(x) for x in re.findall(r"\b((?:[\w-]+ )?[\w-]+) \(containing nothing\)", self.see())))
+
     def work(self, since: int) -> str:
         """What was done and what the lab answered, without the walking about."""
         return "\n".join(f"> {action}\n{told.strip()[:300]}" for action, told, _ in self.record[since:] if not re.match(r"\(look\)|open door|go to|\s*$", action))
@@ -492,20 +496,25 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
             return "not enough is known yet"
         return "" if mine and other and (mine <= other or other <= mine) else f"a second look names another thing ({got['thing'][:60]})"
 
-    before: list[str] = []
+    before, stuck = list[str](), 0
     over = 0  # rounds since the lab's time ran out: what was done may still be shown, nothing more can be done
     for _ in range(ROUNDS):
         if over > 2:
             break
         plan = helper.ask(REASONING, text + f"\nYou are in the {lab.room}. {STEPS - lab.steps} steps are left. What next?", NEXT, 1500)
         news = [f"\nYour thought: {plan['thought'][:300]}"]
-        if plan["actions"] and plan["actions"] == before:
-            news.append("(These are the same actions as in the last turn. They will not get further this time either: read the lab's answers again and do something else next.)")
+        again = bool(plan["actions"]) and plan["actions"] == before and not all(re.match(r"wait|\d+$|look", a) for a in before)
+        stuck = stuck + 1 if again else 0
+        if stuck == 3 and not plan["finished"]:
+            return {"status": "ask", "reason": f"I keep coming back to the same actions ({'; '.join(before)[:200]}), and they get no further. What else could be done?", "trace": trace}
+        if again:
+            news.append("(Not carried out: these are the same actions as in the last turn, and doing them again gets no further. Read the lab's answers to them: which one did not do what you wanted? "
+                        "Do something else next.)")
         before = plan["actions"]
         if lab.steps >= STEPS or lab.asked >= CALLS:
             over += 1
             news.append("(No time is left in the lab, nothing more can be done there. If every demand has been met, set finished and give the evidence.)")
-        for action in [] if over else plan["actions"]:
+        for action in [] if over or again else plan["actions"]:
             action = re.sub(r"\((containing (?!nothing\b)[\w -]+)\)", r" \1 ", action)
             action = re.sub(r"\s+", " ", re.sub(r"\([^()]*\)", " ", action)).strip().rstrip(".")  # what the lab shows in brackets is never part of a name
             if re.match(r"finished\b|\d+\.? \w", action.lower()):  # a remark or a claim among the actions, nothing the lab could do
@@ -551,7 +560,7 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
                 told, chose = lab.act(action)
                 if (mixed := re.match(r"mix (?:the )?(.+)", action, re.IGNORECASE)) and "anything new" in told:
                     chose = (f"{mixed[1]} now holds: {lab.holds(_words(mixed[1])) or 'nothing'}. Something new only comes of the right ingredients with nothing else among them. If anything else is in "
-                             "there, move the ingredients to an empty container and mix that")
+                             f"there, move the ingredients to an empty container and mix that. Empty here: {', '.join(lab.empty()) or 'none'}")
             news.append(f"> {action}\n{told[:SHOWN if action.lower() != 'look around' else 1500]}" + (f"\n({chose})" if chose else ""))
             if told.lower().startswith("you focus on"):
                 focused.append(action[8:].strip())

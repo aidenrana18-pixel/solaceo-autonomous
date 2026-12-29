@@ -239,9 +239,12 @@ def test_the_lab_is_explored_and_done_needs_the_labs_own_words() -> None:
 
 def test_a_thing_that_is_no_longer_there_is_looked_for_again_and_not_asked_for_for_ever() -> None:
     again = {"actions": ["pet kitten"], "finished": False}
-    house, end = lab([again] * 6)
+    house, end = lab([again, {**again, "actions": ["pet kitten", "wait"]}] * 3)
     assert end["status"] == "ask"
     assert house.done.count("pet kitten") == 3
+    house, same = lab([again] * 6)
+    assert "keep coming back" in same["reason"]
+    assert house.done.count("pet kitten") == 1
     assert "The room as it is now" in " ".join(end["trace"])
 
 
