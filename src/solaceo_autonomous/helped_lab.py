@@ -257,7 +257,12 @@ class _Lab:
 
     def conducts(self, thing: str) -> str:
         """A loop with the thing, and if nothing lights, the same loop without it: only if that one works, the thing is what stops the current."""
-        thing, here = self.full(thing), _plain(self.see())
+        thing = self.full(thing)
+        if known := next((told for action, told, _ in reversed(self.record) if action == f"test whether {thing} conducts" and not told.startswith("nothing")), ""):
+            return f"tested already: {known}"
+        if self.asked > CALLS - 45 or self.steps > STEPS - 30:  # two loops
+            return "not tested: too little time is left in the lab"
+        here = _plain(self.see())
         wires = list(dict.fromkeys(re.findall(r"\b[a-z]+ wire\b", here)))
         shows = next((m[0] for kind in ("light bulb", "buzzer", "motor") for m in re.finditer(rf"\b(?:(?!an?\b)[a-z]+ )?{kind}\b", here)), "")
         if not re.search(rf"\b{re.escape(thing)}\b", here) or "battery" not in here or len(wires) < 2 or not shows:
@@ -634,7 +639,9 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
             if action.lower() == "look around":
                 told = lab.look()
             elif loop := _LOOP.match(action):
-                told = lab.circuit([_words(t) for t in re.split(r",| and ", loop[1]) if t.strip()])
+                told = lab.circuit([_words(t) for t in re.split(r",| and ", loop[1]) if t.strip()]) if lab.asked < CALLS - 25 else "no loop: too little time is left in the lab"
+                if apart := [t for d in demands if (m := _CONDUCTS.match(d)) and (t := _words(m[1])) not in told.split(". One moment")[0]]:
+                    chose = f"{apart[0]} is not in this loop, so this says nothing about it. Say \"test whether {apart[0]} conducts\""
             elif tested := _CONDUCTS.match(action):
                 told = lab.conducts(_words(tested[1]))
             elif until := _UNTIL.match(action):
