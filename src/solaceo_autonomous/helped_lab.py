@@ -46,7 +46,7 @@ ABOUT = ("About this lab: it shows things by their own name and never says what 
          "direction and shows whether they are on. Put a wire between any two things. To find out whether a thing conducts, first make the loop without it, to see that the bulb lights, then again with it "
          "and one more wire in between. Single connections go like \"connect red wire terminal 1 to battery anode\", and only whole things can be disconnected. Tell things of the same name apart by what they hold, for example \"pour cup containing salt in jug\". "
          "If the lab asks which of several things you mean, answer with the number alone. Some devices are broken: then use another, "
-         "also in another room. To heat a thing, put it in a metal pot on a stove that is on, or in an oven or a furnace that is on (a furnace is the hottest); to cool it, put it in a freezer. "
+         "also in another room. To put a thing into or onto another say \"move THING to PLACE\"; \"put down\" leaves it on the floor. To heat a thing, put it in a metal pot on a stove that is on, or in an oven or a furnace that is on (a furnace is the hottest); to cool it, put it in a freezer. "
          "Seeds grow in a pot with soil and water, need water again and again, and only bear fruit if bees can fly from flower to flower. Every turn counts: give all the actions you are sure of at once.")
 SPEAKS = ("How this lab speaks: \"focus on X\" hands X in as the answer and is final. It shows things by name and never says what kind they are (a tree is a plant, a frog is an animal). "
           "What stands in brackets lies in the thing before it. It never says that a task is done.")
@@ -393,13 +393,17 @@ def _unshown(demands: list[str], evidence: list[dict[str, Any]], record: list[tu
         short, thing = re.search(r"\bfocus on (?:the )?([\w -]+?)[.!]?$", asked, re.IGNORECASE), re.match(r"focus on (.+)", action, re.IGNORECASE)
         return bool(short and thing and _words(thing[1]) in map(_words, made) and set(_words(short[1]).split()) < set(re.split(r"[ -]", _words(thing[1]))))
 
+    def text(action: str, told: str) -> str:
+        """An action and its answer. For a focus without what the thing holds: "focus on cup containing juice" hands in the cup."""
+        return _plain(f"{_BY_CONTENT.sub(r'\1', action) if action.lower().startswith('focus on') else action} {told}")
+
     def strays(record: list[tuple[str, str, str]]) -> list[str]:
         """What was focused on without fitting any sentence that asks for a focus. That can't be taken back, so the work is not done, whatever came after."""
         asked = [d for d in demands if "focus on" in d.lower()]
         out = []
         for action, told, _ in record:
             if re.match(r"focus on ", action, re.IGNORECASE) and told.lower().startswith("you focus on") and asked and not any(
-                    all(re.search(rf"(?<![\w-]){re.escape(x)}(?![\w-])", _plain(f"{action} {told}")) for x in focus_names(d)) or is_product(d, action) for d in asked):
+                    all(re.search(rf"(?<![\w-]){re.escape(x)}(?![\w-])", text(action, told)) for x in focus_names(d)) or is_product(d, action) for d in asked):
                 out.append(action[9:])
         return list(dict.fromkeys(out))
 
@@ -412,7 +416,7 @@ def _unshown(demands: list[str], evidence: list[dict[str, Any]], record: list[tu
         for q, quote in enumerate(said[i]):
             at = found(quote)
             kind = [n for n in at if record[n][0].lower().startswith("focus on") == ("focus on" in asked.lower())]
-            fits = [n for n in kind if all(re.search(rf"(?<![\w-]){re.escape(x)}(?![\w-])", _plain(" ".join(record[n]))) for x in named) or is_product(asked, record[n][0])]
+            fits = [n for n in kind if all(re.search(rf"(?<![\w-]){re.escape(x)}(?![\w-])", f"{text(*record[n][:2])} {_plain(record[n][2])}") for x in named) or is_product(asked, record[n][0])]
             fitting[i, q] = fits
             if fits and place((i, q), set()):
                 missing -= 1
@@ -478,6 +482,8 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
         """Empty if the request names this thing, or if a question without the proposal does."""
         if _words(proposed) == named_next(demands, focused):
             return ""
+        if (held_by := _BY_CONTENT.search(proposed)) and held_by[1].split()[-1] not in _plain(request).split():
+            return f"that is the {held_by[1]}, not what it holds. Focus on the thing itself, by its own name: \"focus on {held_by[2]}\""
         if _words(proposed) not in _plain(request) and (inside := lab.holds(_words(proposed))):
             return f"the {_words(proposed)} only holds something ({inside}), and the request does not name it. Focus on the thing itself, by its own name"
         got = helper.ask(REASONING, text + "\n".join(news) + f"\nYou are in the {lab.room}. {sofar()} The next thing to focus on after that, as the request demands: which thing exactly, by the name the lab uses? "
@@ -487,12 +493,16 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
             return "not enough is known yet"
         return "" if mine and other and (mine <= other or other <= mine) else f"a second look names another thing ({got['thing'][:60]})"
 
+    before: list[str] = []
     over = 0  # rounds since the lab's time ran out: what was done may still be shown, nothing more can be done
     for _ in range(ROUNDS):
         if over > 2:
             break
         plan = helper.ask(REASONING, text + f"\nYou are in the {lab.room}. {STEPS - lab.steps} steps are left. What next?", NEXT, 1500)
         news = [f"\nYour thought: {plan['thought'][:300]}"]
+        if plan["actions"] and plan["actions"] == before:
+            news.append("(These are the same actions as in the last turn. They will not get further this time either: read the lab's answers again and do something else next.)")
+        before = plan["actions"]
         if lab.steps >= STEPS or lab.asked >= CALLS:
             over += 1
             news.append("(No time is left in the lab, nothing more can be done there. If every demand has been met, set finished and give the evidence.)")
@@ -508,6 +518,9 @@ def carry_out(request: str, call: Call, helper: Helper, gate_for: Callable[[list
             if where and where[1] in lab.seen:
                 told = lab.go(where[1])
                 news.append(f"> {action}\n{told}")
+                continue
+            if where and _words(where[1]) not in lab.doors and any(_words(where[1]) in _plain(n) for n in lab.names()):
+                news.append(f"> {action}\n(no need to go to a thing: everything in this room can be used from where you are, for example \"move cup to {_words(where[1])}\")")
                 continue
             if action.lower().startswith("reset"):
                 news.append(f"> {action}\nnot allowed")
