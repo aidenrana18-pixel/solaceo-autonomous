@@ -836,7 +836,7 @@ def test_whether_a_thing_conducts_is_tried_with_and_without_it(tmp_path: Path, g
     def bench(tool: str, action: str = "") -> Any:
         lit = len(joined) > 2 and (good or "fork" not in " ".join(joined))
         if tool != "do":
-            return f"This room is called the workshop. You see:\n\ta metal fork\n\ta battery, a red wire, a blue wire\n\ta green light bulb, which is {'on' if lit else 'off'}" if tool == "look" else [] if tool == "objects" else ""
+            return f"This room is called the workshop. You see:\n\ta metal fork\n\ta battery, a red wire, a blue wireits terminal 1 is connected to: nothing.\n\ta green light bulb, which is {'on' if lit else 'off'}" if tool == "look" else [] if tool == "objects" else ""
         if action.startswith("disconnect"):
             joined.clear()
         if not action.startswith("connect "):

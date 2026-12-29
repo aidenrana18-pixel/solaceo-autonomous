@@ -191,7 +191,7 @@ class _Lab:
 
     def see(self) -> str:
         """The room and what is carried. Costs no time in the lab."""
-        return f"{self.call('look')}\n{self.call('inventory')}"
+        return re.sub(r"\bwireits\b", "wire. its", f"{self.call('look')}\n{self.call('inventory')}")  # the lab forgets the gap when a wire is carried
 
     def news(self) -> str:
         """What is different in this room or in the hands since they were last shown."""
