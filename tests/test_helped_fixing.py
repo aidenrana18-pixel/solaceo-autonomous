@@ -293,6 +293,16 @@ def test_a_step_that_starts_again_remembers_what_was_tried(project: Project) -> 
     assert "number('4')" in prompts[4]
 
 
+def test_a_test_that_fails_only_now_and_then_does_not_count_against_a_fix(tmp_path: Path) -> None:
+    (tmp_path / "test_box.py").write_text("import os\n\n\ndef test_first_time():\n    seen = os.path.exists('seen')\n    open('seen', 'w').close()\n    assert seen\n\n\ndef test_never():\n    assert 0\n"
+                                          "\n\ndef test_own_folder():\n    import tempfile\n    assert 'lab-' in tempfile.gettempdir()\n")
+    with repair_bench.Lab(tmp_path) as lab:
+        first = lab.tests(["test_box.py"])
+        broken = [t for t, how in first.items() if how != "PASSED"]
+        assert broken == ["test_box.py::test_first_time", "test_box.py::test_never"]
+        assert repair_bench._still_broken(lab, broken) == ["test_box.py::test_never"]
+
+
 def test_the_same_useless_program_again_is_answered_with_another_way(project: Project) -> None:
     wrong = "from shelf import number\nassert len(number('12')) == 2"
     _, prompts = run(project, [wrong, wrong, SHOWS, OTHER], [RIGHT])

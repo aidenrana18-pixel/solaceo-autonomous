@@ -192,7 +192,8 @@ class Lab:
         inner = [p for n in ("setup.py", "pyproject.toml") for p in sorted(f.parent for f in self.root.glob(f"*/{n}"))]  # the package lies one folder down: cli/setup.py
         roots = [p for p in (self.root / "src", self.root / "lib", self.root, *(q for p in dict.fromkeys(inner) for q in (p / "src", p))) if p.is_dir() and (p == self.root or _packages(p))]
         self.env = {**os.environ, "PYTHONPATH": os.pathsep.join(map(str, roots)), "PYTHONDONTWRITEBYTECODE": "1", "PYTHONHASHSEED": "0",
-                    "MPLBACKEND": "agg"}
+                    "MPLBACKEND": "agg", "TMPDIR": str(self.folder / "tmp")}  # two copies tested at the same time must not share what they put aside
+        (self.folder / "tmp").mkdir()
         self.names = {n for r in roots for n in _packages(r)}
 
     def __enter__(self) -> Lab:
@@ -255,6 +256,16 @@ class Lab:
         if not found and files == ["."] and (others := _other_test_files(self.root)):
             return self.tests(others, seconds)
         return found
+
+
+def _still_broken(lab: Lab, broken: list[str], seconds: float = TESTS_S) -> list[str]:
+    """Which of these tests fail again, now that nothing else runs beside them. Some tests fail now and then, with or without a change."""
+    files = sorted({t.split("::")[0] for t in broken})
+    if not broken or len(files) > 10 or not all((lab.root / f).is_file() for f in files):
+        return broken
+    finished, again = lab.finished, lab.tests(files, seconds)
+    lab.finished = finished
+    return [t for t in broken if again.get(t) != "PASSED"]
 
 
 def _other_test_files(root: Path) -> list[str]:
@@ -440,7 +451,7 @@ def check(project: Path, part: int | None = None) -> dict[str, Any]:
             before, after = ({t: how for e in every for t, how in e[n].items()} for n in (2, 3))
         end = fixed.example(bug["program"])
         failed_before = old.example(bug["program"])["kind"] == bug["error"]["kind"]
-    broken = [t for t, e in before.items() if e == "PASSED" and after.get(t) != "PASSED"]
+        broken = _still_broken(fixed, [t for t, e in before.items() if e == "PASSED" and after.get(t) != "PASSED"], ALL_TESTS_S)
     passed = sum(e == "PASSED" for e in before.values())
     why = ("the bug is still there" if end["kind"] else "the bug did not show without the fix" if not failed_before else
            "the project's tests did not all finish, so I cannot tell what else the fix changes" if not finished or not passed or not after else
@@ -847,7 +858,7 @@ def try_edits(project: Path) -> dict[str, Any]:
         near = _near(old.root, files, names)
         with ThreadPoolExecutor(2) as pool:
             before, after = pool.map(lambda x: x.tests(near), (old, lab))
-        if broken := sorted(t for t, e in before.items() if e == "PASSED" and after.get(t) != "PASSED"):
+        if broken := sorted(_still_broken(lab, [t for t, e in before.items() if e == "PASSED" and after.get(t) != "PASSED"])):
             with locked():
                 keep("rivals.json", json.dumps({"fixes": [*kept("rivals.json").get("fixes", []), {"edits": edits, "breaks": broken[0]}]}))
             return {"ok": False, "error": f"{len(broken)} tests that passed now fail, such as {broken[0]}"}
