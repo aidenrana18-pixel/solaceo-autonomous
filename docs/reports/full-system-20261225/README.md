@@ -98,6 +98,53 @@ same question after 761 of the 900 seconds. That suite is too long for the time 
 
 The complete tests passed with the final version: 3,559 passed, 5 skipped, without `test_leap.py` (needs PyTorch).
 
+## Third offline round (29 December, evening and night): fair checks, spreadsheets, bugs, $0
+
+**Fair checks on lab tasks that were not run before (free model, one run each, nothing changed in between):**
+
+| | Tasks | Right and called done | 100 of 100 points, but a question | Not solved | False "done" |
+|---|---:|---:|---:|---:|---:|
+| version of round 2, stopped after 4 because the faults were plain | 4 | 0 | 2 | 2 | 0 |
+| version after repairing those faults | 14 | 5 | 2 | 7 | 0 |
+
+With round 2's fair check that makes 26 new tasks, 7 right and called done, 7 more with all points but a question, 12 not solved, no false "done". These are three versions, one run each and a small, coarsely stored model, so this is
+no success rate. In 3 of the unsolved ones a wrong thing was handed in (-100 points); Solaceo did not call them done. One of the 7 with full points had only guessed the right slope before its experiment, so the question was fair.
+
+**Repaired after these checks (lab).** All of it was made with these tasks in view; no whole lab task was run with the free model since.
+
+* Solaceo looks through the lab's answers for the evidence itself, but only for work that the model once called finished. A first version was too generous: 6 of 120 recorded jobs became false "done". What should be on must now also be shown as on.
+* An action that the lab refuses again and again is left out. Before, the third refusal ended the whole task.
+* Solaceo compares slopes itself: the same block, the same time, on each of them. All 6 slope tasks of `trial/dev` came out right in the real lab with a script that proposes a slope blindly, in both orders. Without a difference it asks.
+* A measured temperature is no longer taken for the melting point. When the second opinion names something already handed in, it is asked for the next thing.
+
+**Spreadsheets.** 5 of the 10 that paid run 2 missed had one cause: newer Excel functions (110 of them, such as TEXTJOIN, MAXIFS or IFNA) must be stored under a longer name, or the cell shows #NAME?. Now they are. If a cell still gives an error,
+the same formulas are tried once as array formulas. Recorded answers played again: paid run 2, 24 of 30 right instead of 20; paid run 1, 8 of 10 right, both old false "done" gone; no new one. The correct formulas of 36 other workbooks: 32 come out right
+instead of 29. The recorded answers are ones these faults were found in, so the first two numbers flatter; the third flatters less.
+
+**Bugs.** Repaired, each with a test: the model now sees which values a failed assert compared; it starts from the report's own failing program; the code it is shown follows the error when that moves. Then three bugs from `trial/dev` that had not
+been run before, with the free model: **0 of 3 solved**, both reasons being faults of Solaceo:
+
+* Two of the projects use Python 3.7. There Solaceo's repair tool could not even start, because it is written for 3.9. None of the paid tasks had so old a Python, so this never showed. It now looks for a newer Python on the machine and
+  runs only the project's own code and tests with the old one. Tried in a real project with 3.7. Without a newer Python it says so.
+* In the third the model did show the bug, and Solaceo refused the program because it had no assert. The very error that the report names, raised inside the project, is now enough.
+
+**The same three bugs after the repairs (no longer new): 1 of 3 solved, no false "done".** This took three more passes, because each showed further faults of Solaceo's own, all repaired with tests:
+
+* add-trailing-comma: **right by the project's own tests and called done.** Before, the model's fixes were sensible but had lost two characters while copying the old code. Solaceo now finds the place anyway and puts the file's own line back.
+* jupytext: ends as a fair question. The model's program ended with `sys.exit(1)`, which hid the error; tests named after a file's whole path counted as broken, because every copy has its own folder (201 wrongly "broken" tests). With both repaired,
+  13 tests really do fail: they expect the very error that the report wants gone. The question does not say this clearly yet.
+* pyopenssl: not solved. A warning after the answer had hidden it; a fix could not add a file; the model was not told what a small file really holds. With these repaired the model still imports a module that does not exist.
+
+One bug solved by the free model, in one pass, is a sign and no rate. The nine other bugs in `trial/dev` were not run and can serve as new ones next.
+
+**Checks with the final version.** 120 recorded lab jobs with a second look that always agrees: no false "done" (2 when recorded), 59 of 64 right ones stay right (in the other 5 the recorded answers run out), 4 more are now called done. One long job that is killed
+midway still ends with "out of calls" instead of a question, because the restarted part does not know how many were used. Work done wrong on purpose, before the last lab repairs: the same 3 holes, now of 217 wrong ones.
+Recorded answers of 6 bugs of paid run 1 played again: no wrong fix called done. 2 were right and done; one of them was not confirmed at the first try, because one of that project's own tests fails now and then. 2 more reached the right fix, but
+could not be confirmed, because those old recordings hold no answer for the second look. The other 2 ended without a fix: in one the recorded answers ran out, in the other no recorded change holds (as before).
+The complete tests passed with the final version: 3,593 passed, 5 skipped, without `test_leap.py`.
+
+**Not shown.** How a stronger model does with these changes. The 85 unseen tasks were not opened.
+
 ## The trial on practice tasks
 
 Solaceo on the branch claude/project-thread-lxn1e8 with Gemma 4 26B A4B on 4 processor cores, $0. The tasks are open practice tasks that earlier phases were built on, so they flatter
