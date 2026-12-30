@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 from collections.abc import Callable
 from dataclasses import replace
 from typing import Any
@@ -54,10 +55,6 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
                    "project, call the project's own functions and never imitate its code. A name that the report wants to be added may be used as if it were there. "
                    "No test framework, no network, no files that do not exist. First state in one sentence what is expected.")
 
-    def written() -> bool:
-        """Did the model have a part in what is being checked?"""
-        return '"by": "model"' in shell(f"cat {bug_fixing.BENCH}/reproduced.json {bug_fixing.BENCH}/fix.json")[1]
-
     def reproduce(project: str) -> dict[str, Any]:
         got = bench("reproduce")
         note, why, doubted, given = "", got.get("error", ""), list[str](), list[list[str]]()
@@ -81,8 +78,10 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
     def find(project: str) -> dict[str, Any]:
         by_rule = '"by": "model"' not in shell(f"cat {bug_fixing.BENCH}/reproduced.json")[1]
         got: dict[str, Any] = bench("find") if by_rule else {"ok": False, "error": ""}  # the rules only know errors that a report shows
-        if got["ok"]:
+        silent = got["ok"] and bool(re.search(r"earlier value on|no value on|returns None on|goes on after", got.get("words", "")))
+        if got["ok"] and not silent:  # a rule that only hushes the error up is the last resort: the report mostly wants the thing to work
             return got
+        shell(f"rm -f {bug_fixing.BENCH}/fix.json")
         shown = json.loads(shell(f"cat {bug_fixing.BENCH}/reproduced.json")[1])
         note, tried, unmoved, replaced = "", list[dict[str, Any]](), list[str](), False
         for _ in range(FIXES):
@@ -116,11 +115,13 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
                         if got["ok"]:
                             return got
             note += f"\n\nAn earlier try:\n{json.dumps(said['edits'])[:1500]}\nIt did not hold: {got['error'][:1800]}"
+        if silent and (kept := bench("find"))["ok"]:
+            return kept
         return _no(f"no proposed change holds. The last one: {got['error'][:300]}")
 
     def check(project: str) -> dict[str, Any]:
         got = bug_fixing.checked(shell, project)
-        if not got["ok"] or not written():
+        if not got["ok"]:
             return got
         # The receipt of the tests counts only after the second look, also if the model goes away or everything stops in between.
         shell(f"mv {bug_fixing.BENCH}/checked.json {bug_fixing.BENCH}/tested.json")

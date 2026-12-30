@@ -238,7 +238,14 @@ class Lab:
         log = log.replace(str(self.root.resolve()), ".").replace(str(self.root), ".")  # a test may be named after a file's whole path, and every copy has its own folder
         for word, name in re.findall(r"(?m)^(PASSED|FAILED|ERROR) (\S+)", log):
             found[name] = word if found.get(name, "PASSED") == "PASSED" else found[name]
+        if not found and files == ["."] and (others := _other_test_files(self.root)):
+            return self.tests(others, seconds)
         return found
+
+
+def _other_test_files(root: Path) -> list[str]:
+    """For a project whose test tool finds nothing by itself, because the files have names of their own: tests/t_shelf.py."""
+    return [name for name, text in _sources(root).items() if _is_test(name) and not name.endswith("conftest.py") and re.search(r"(?m)^\s+def test|^def test", text)]
 
 
 def _packages(folder: Path) -> set[str]:

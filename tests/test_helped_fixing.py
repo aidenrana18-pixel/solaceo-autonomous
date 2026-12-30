@@ -219,6 +219,22 @@ def test_a_program_that_needs_the_network_shows_no_bug(tmp_path: Path) -> None:
     assert "there is none here" in repair_bench._shows_a_bug(end, "assert 1", {"shelf"})
 
 
+def test_tests_in_files_with_names_of_their_own_are_found(tmp_path: Path) -> None:
+    (tmp_path / "shelf/tests").mkdir(parents=True)
+    (tmp_path / "shelf/__init__.py").write_text("")
+    (tmp_path / "shelf/tests/t_box.py").write_text("import unittest\n\n\nclass TestBox(unittest.TestCase):\n    def test_one(self):\n        pass\n")
+    with repair_bench.Lab(tmp_path) as lab:
+        assert lab.tests(["."]) == {"shelf/tests/t_box.py::TestBox::test_one": "PASSED"}
+
+
+def test_a_rule_that_only_hushes_the_error_up_is_the_last_resort(project: Project, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(globals(), "REPORT", REPORT + "\n```python\nfrom shelf import number\nnumber('1 2')\n```\nValueError: invalid literal for int() with base 10: '1 2'")
+    result, prompts = run(project, [OTHER], [RIGHT])
+    assert result.status == "done", result.trace
+    assert "It ends with ValueError" in prompts[0]
+    assert "replace(' ', '')" in (project.root / "shelf/__init__.py").read_text()
+
+
 def test_the_same_useless_program_again_is_answered_with_another_way(project: Project) -> None:
     wrong = "from shelf import number\nassert len(number('12')) == 2"
     _, prompts = run(project, [wrong, wrong, SHOWS, OTHER], [RIGHT])
