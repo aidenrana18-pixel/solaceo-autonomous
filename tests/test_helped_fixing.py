@@ -246,6 +246,12 @@ def test_a_package_one_folder_down_is_the_projects_own(tmp_path: Path) -> None:
         assert "There is no two in shelf. It has: one" in end["there"]
 
 
+def test_a_fix_that_an_old_test_speaks_against_leads_to_a_question_about_that_test(project: Project) -> None:
+    result, _ = run(project, [SHOWS, OTHER], [BREAKS, BREAKS])
+    assert result.status != "done"
+    assert "fails. Does that test expect what the report wants gone" in " ".join(result.trace)
+
+
 def test_the_same_useless_program_again_is_answered_with_another_way(project: Project) -> None:
     wrong = "from shelf import number\nassert len(number('12')) == 2"
     _, prompts = run(project, [wrong, wrong, SHOWS, OTHER], [RIGHT])

@@ -117,6 +117,9 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
             note += f"\n\nAn earlier try:\n{json.dumps(said['edits'])[:1500]}\nIt did not hold: {got['error'][:1800]}"
         if silent and (kept := bench("find"))["ok"]:
             return kept
+        found, rivals = shell(f"cat {bug_fixing.BENCH}/rivals.json")
+        if found == 0 and (against := {f["breaks"] for f in json.loads(rivals)["fixes"]}):  # that is for a person to say, and they can only if they hear of it
+            return _no(f"A change makes the program for the report work, but then the existing test {min(against)} fails. Does that test expect what the report wants gone, or may the report's wish not change it?")
         return _no(f"no proposed change holds. The last one: {got['error'][:300]}")
 
     def check(project: str) -> dict[str, Any]:

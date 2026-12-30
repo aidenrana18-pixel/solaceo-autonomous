@@ -649,7 +649,7 @@ def _shows_a_bug(end: dict[str, Any], program: str, names: set[str]) -> str:
         return (f"it needs the network, and there is none here: {end['kind']}: {end['message'][:200]}. Give the project the answer yourself, with a small object that stands in for the "
                 "connection, or call the function inside the project that the report names as the cause")
     if not end["frames"] and end["kind"] != "AssertionError" and not _asked_for(end, names):
-        return " ".join(["the program itself fails, not the project:", f"{end['kind']}: {end['message']}", end.get("at", ""), end.get("there", "")]).strip()
+        return " ".join(["the program itself fails, not the project:", f"{end['kind']}: {end['message']}", f"{end['at']}." if end.get("at") else "", end.get("there", "")]).strip()
     named = end["frames"] and re.search(rf"\b{re.escape(end['kind'])}\b", kept("job.json").get("report", ""))
     if "assert" not in program and not named:  # the very error that the report names, raised inside the project, needs no assert
         return "it has no assert that says what is right"
