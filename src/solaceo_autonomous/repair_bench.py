@@ -54,8 +54,20 @@ def values(frame, line):
         test = test.operand if isinstance(test, ast.UnaryOp) else [v for v in test.values if not value(v, frame)][0]
     parts = [test.left] + test.comparators if isinstance(test, ast.Compare) else test.args if isinstance(test, ast.Call) else [test]
     parts = [p.generators[0].iter if isinstance(p, (ast.GeneratorExp, ast.ListComp)) else p for p in parts]
-    return "; ".join(["not true: %s" % ast.unparse(test)[:200]] + [
-        "%s = %s" % (ast.unparse(p)[:80], repr(value(p, frame))[:160]) for p in parts if not isinstance(p, ast.Constant)])
+    return "; ".join(["not true: %s" % written(test)[:200]] + [
+        "%s = %s" % (written(p)[:80], repr(value(p, frame))[:160]) for p in parts if not isinstance(p, (ast.Constant, getattr(ast, "Num", ast.Constant), getattr(ast, "Str", ast.Constant)))])
+def written(node):
+    if hasattr(ast, "unparse"):
+        return ast.unparse(node)
+    # before Python 3.9: from where it begins, as far as it can be read as the same thing
+    text = program.splitlines()[node.lineno - 1][node.col_offset:]
+    for end in range(len(text), 0, -1):
+        try:
+            if ast.dump(ast.parse(text[:end].strip(), mode="eval").body) == ast.dump(node):
+                return text[:end].strip()
+        except SyntaxError:
+            pass
+    return text
 def at(frame, line):
     # the program's own line where another error came up, and what its names stood for
     names = dict.fromkeys(n.id for n in ast.walk(ast.parse(program)) if isinstance(n, ast.Name) and n.lineno == line and n.id in {**frame.f_globals, **frame.f_locals})

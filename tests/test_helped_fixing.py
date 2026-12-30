@@ -265,6 +265,15 @@ def test_a_function_that_only_marked_the_place_stays_if_it_is_still_used(tmp_pat
     assert (tmp_path / "shelf.py").read_text() == f"{two}\n"
 
 
+def test_what_stood_on_both_sides_is_told_by_an_old_python_too(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    (tmp_path / "shelf.py").write_text("")
+    program = "got = [1, 2]\nassert len(got) == 3, 'three'"
+    with repair_bench.Lab(tmp_path) as lab:
+        new = lab.example(program)["values"]
+        monkeypatch.setattr(repair_bench, "RUNNER", "import ast\ndel ast.unparse\n" + repair_bench.RUNNER)
+        assert lab.example(program)["values"] == new == "not true: len(got) == 3; len(got) = 2"
+
+
 def test_the_same_useless_program_again_is_answered_with_another_way(project: Project) -> None:
     wrong = "from shelf import number\nassert len(number('12')) == 2"
     _, prompts = run(project, [wrong, wrong, SHOWS, OTHER], [RIGHT])
