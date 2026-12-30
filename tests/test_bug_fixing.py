@@ -243,3 +243,23 @@ def test_the_error_that_the_report_names_needs_no_assert(tmp_path: Path, monkeyp
     assert repair_bench._shows_a_bug(end, program, {"shop"}) == ""
     assert "no assert" in repair_bench._shows_a_bug({**end, "frames": []}, program, {"shop"})
     assert "no assert" in repair_bench._shows_a_bug({**end, "kind": "KeyError"}, program, {"shop"})
+
+
+def test_a_fix_that_was_copied_with_a_slip_still_goes_in(tmp_path: Path) -> None:
+    code = ("def closing(tokens):\n    stack = []\n    for i, token in enumerate(tokens):\n        if token == '(':\n            stack.append(i)\n        elif token == ')' and stack:\n"
+            "            stack.pop()\n    else:\n        raise AssertionError('Past end?')\n    return stack\n")
+    slip = code.replace("if token == '(':", "if token == '(")
+    fixed = code.replace("raise AssertionError('Past end?')", "return None")
+    file = tmp_path / "find.py"
+
+    def put(old: str, new: str) -> str:
+        file.write_text(f"import os\n\n{code}\n\ndef other():\n    return 1\n")
+        return repair_bench._edit(tmp_path, [{"file": "find.py", "old": old, "new": new}])
+
+    for old, new in ((slip, fixed.replace("'(':", "'(")), (code, fixed.replace("'(':", "'("))):  # both copied wrong, or only the new one
+        assert put(old, new) == ""
+        assert file.read_text() == f"import os\n\n{fixed}\n\ndef other():\n    return 1\n"
+    assert "not valid Python" in put(code, fixed.replace("return stack", "return (((")), "nothing in the file is like it"
+    assert "stands 0 times" in put("def closing(tokens):\n    something = else_\n    entirely = different\n    lines = here\n", "x = 1")
+    file.write_text(code + "\n\n" + code)
+    assert "stands 0 times" in repair_bench._edit(tmp_path, [{"file": "find.py", "old": slip, "new": fixed}]), "two places it could be"

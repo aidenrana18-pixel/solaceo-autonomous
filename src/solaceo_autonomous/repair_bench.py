@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import ast
 import contextlib
+import difflib
 import fcntl
 import hashlib
 import importlib.util
@@ -25,6 +26,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
@@ -629,6 +631,47 @@ def _but_for_blank_lines(source: str, old: str) -> str:
     return "".join(lines[full[found[0]][0]:full[found[0] + len(want) - 1][0] + 1]) if len(found) == 1 else ""
 
 
+def _close(a: str, b: str) -> bool:
+    return difflib.SequenceMatcher(None, a.strip(), b.strip(), autojunk=False).ratio() >= 0.8
+
+
+def _but_for_slips(source: str, old: str) -> tuple[str, dict[str, str]]:
+    """The one place in the source that the text was copied from, if only a few lines of it were copied with a slip (a model lost the end of "if x == '(':"). With each
+    such line and what it should be. Empty if there is no such place, or more than one."""
+    lines = source.splitlines(keepends=True)
+    full = [(n, line.rstrip()) for n, line in enumerate(lines) if line.strip()]
+    want = [line.rstrip() for line in old.splitlines() if line.strip()]
+    found = []
+    for n in range(len(full) - len(want) + 1):
+        wrong = [(a, b) for a, (_, b) in zip(want, full[n:n + len(want)]) if a != b]
+        if len(want) - len(wrong) >= 3 and len(wrong) <= max(1, len(want) // 8) and all(_close(a, b) for a, b in wrong):
+            found.append((n, dict(wrong)))
+    if len(found) != 1:
+        return "", {}
+    n, slips = found[0]
+    return "".join(lines[full[n][0]:full[n + len(want) - 1][0] + 1]), slips
+
+
+def _parses(text: str) -> str:
+    try:
+        ast.parse(text)
+    except SyntaxError as exc:
+        return str(exc)
+    return ""
+
+
+def _without_a_slip(whole: Callable[[str], str], old: str, new: str) -> str:
+    """The new text if one line of it, put back to what the file has there, makes the file valid Python. Else empty. Whether the change is right is found out afterwards, as for any other."""
+    lines, before = new.split("\n"), old.split("\n")
+    for n, line in enumerate(lines):
+        for real in before:
+            if line.strip() and line not in before and real not in lines and _close(line, real):
+                tried = "\n".join([*lines[:n], real, *lines[n + 1:]])
+                if not _parses(whole(tried)):
+                    return tried
+    return ""
+
+
 def _edit(root: Path, edits: list[dict[str, str]]) -> str:
     """Put the edits into a copy. Returns why not, or nothing."""
     for e in edits:
@@ -638,15 +681,19 @@ def _edit(root: Path, edits: list[dict[str, str]]) -> str:
         if _is_test(e["file"]):
             return "tests may not be changed"
         source = path.read_text(encoding="utf-8")
-        old = e["old"] if source.count(e["old"]) else _but_for_blank_lines(source, e["old"])
+        new, old = e["new"], e["old"] if source.count(e["old"]) else _but_for_blank_lines(source, e["old"])
+        if not old.strip():
+            old, slips = _but_for_slips(source, e["old"])
+            new = "\n".join(slips.get(line.rstrip(), line) for line in new.split("\n"))
         if source.count(old) != 1 or not old.strip():
             return f"the old text stands {source.count(old) if old.strip() else 0} times in {e['file']}, it must stand there exactly once"
-        path.write_text(source.replace(old, e["new"] + "\n" * (old.endswith("\n") and not e["new"].endswith("\n"))), encoding="utf-8")
-        try:
-            if path.suffix == ".py":
-                ast.parse(path.read_text(encoding="utf-8"))
-        except SyntaxError as exc:
-            return f"{e['file']} is not valid Python any more: {exc}"
+
+        def whole(text: str, source: str = source, old: str = old) -> str:
+            return source.replace(old, text + "\n" * (old.endswith("\n") and not text.endswith("\n")))
+
+        if path.suffix == ".py" and (why := _parses(whole(new))) and not (new := _without_a_slip(whole, old, new)):
+            return f"{e['file']} is not valid Python any more: {why}"
+        path.write_text(whole(new), encoding="utf-8")
     return ""
 
 
