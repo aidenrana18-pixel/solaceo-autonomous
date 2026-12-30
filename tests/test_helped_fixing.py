@@ -252,6 +252,19 @@ def test_a_fix_that_an_old_test_speaks_against_leads_to_a_question_about_that_te
     assert "fails. Does that test expect what the report wants gone" in " ".join(result.trace)
 
 
+def test_a_function_that_only_marked_the_place_stays_if_it_is_still_used(tmp_path: Path) -> None:
+    one, two = "def one(a):\n    return a", "def two(a):\n    return a + a"
+    (tmp_path / "shelf.py").write_text(f"import os\n\n\n{one}\n")
+    (tmp_path / "shop.py").write_text("from shelf import one\n")
+    edit = [{"file": "shelf.py", "old": one, "new": two}]
+    assert repair_bench._edit(tmp_path, edit) == ""
+    assert (tmp_path / "shelf.py").read_text() == f"import os\n\n\n{one}\n\n\n{two}\n"
+    (tmp_path / "shelf.py").write_text(f"{one}\n")
+    renamed = [*edit, {"file": "shop.py", "old": "import one", "new": "import two"}]
+    assert repair_bench._edit(tmp_path, renamed) == ""
+    assert (tmp_path / "shelf.py").read_text() == f"{two}\n"
+
+
 def test_the_same_useless_program_again_is_answered_with_another_way(project: Project) -> None:
     wrong = "from shelf import number\nassert len(number('12')) == 2"
     _, prompts = run(project, [wrong, wrong, SHOWS, OTHER], [RIGHT])

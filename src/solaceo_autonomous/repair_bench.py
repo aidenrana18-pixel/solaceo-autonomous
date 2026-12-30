@@ -25,6 +25,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import textwrap
 import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
@@ -751,6 +752,7 @@ def _without_a_slip(whole: Callable[[str], str], old: str, new: str) -> str:
 
 def _edit(root: Path, edits: list[dict[str, str]]) -> str:
     """Put the edits into a copy. Returns why not, or nothing."""
+    replaced = list[tuple[Path, str, str]]()
     for e in edits:
         path = (root / e["file"]).resolve()
         if _is_test(e["file"]):
@@ -778,7 +780,24 @@ def _edit(root: Path, edits: list[dict[str, str]]) -> str:
         if path.suffix == ".py" and (why := _parses(whole(new))) and not (new := _without_a_slip(whole, old, new)):
             return f"{e['file']} is not valid Python any more: {why}"
         path.write_text(whole(new), encoding="utf-8")
+        replaced.append((path, old, new))
+    _keep_what_was_only_the_place(root, replaced)
     return ""
+
+
+def _keep_what_was_only_the_place(root: Path, replaced: list[tuple[Path, str, str]]) -> None:
+    """An edit that wants to add a function often gives the one above it as the old text, and so takes it away. If something still uses that one, it stays."""
+    def made(text: str) -> set[str]:
+        return set(re.findall(r"(?m)^\s*(?:async )?(?:def|class) (\w+)", text))
+
+    for path, old, new in replaced:
+        gone, source = made(old) - made(new), path.read_text(encoding="utf-8")
+        if not gone or not made(new) - made(old) or source.count(new) != 1 or not re.match(r"\s*(@|(async )?def |class )", old) or _parses(textwrap.dedent(old)):
+            continue
+        if any(re.search(rf"\b{name}\b", text) for name in gone for text in _sources(root).values()):
+            both = source.replace(new, old.rstrip("\n") + ("\n\n" if old[0].isspace() else "\n\n\n") + new)
+            if not _parses(both):
+                path.write_text(both, encoding="utf-8")
 
 
 def try_edits(project: Path) -> dict[str, Any]:
