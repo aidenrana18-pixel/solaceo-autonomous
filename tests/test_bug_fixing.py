@@ -278,3 +278,13 @@ def test_a_program_that_exits_when_the_bug_shows_is_taken_at_its_error() -> None
     assert "raise" in repair_bench._uncovered(program) and "exit" not in repair_bench._uncovered(program)
     for fine in (program.replace("exit(1)", "exit(0)"), program.replace("    sys.exit(1)", "    pass")):
         assert "raise" not in repair_bench._uncovered(fine)
+
+
+def test_tests_named_after_a_whole_path_are_the_same_in_every_copy(project: Project) -> None:
+    (project.root / "tests/test_paths.py").write_text("import os, pytest\n@pytest.mark.parametrize('path', [os.path.abspath('shelf')])\ndef test_path(path):\n    assert path\n")
+    project.git("add", "-A")
+    project.git("commit", "-qm", "paths")
+    project.run("nothing to see")
+    with repair_bench.Lab(project.root) as one, repair_bench.Lab(project.root) as two:
+        assert one.root != two.root
+        assert one.tests(["tests/test_paths.py"]) == two.tests(["tests/test_paths.py"]) == {"tests/test_paths.py::test_path[./shelf]": "PASSED"}

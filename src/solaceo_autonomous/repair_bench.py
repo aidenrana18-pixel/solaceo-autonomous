@@ -222,6 +222,7 @@ class Lab:
             self.finished = False
             return {}
         found: dict[str, str] = {}
+        log = log.replace(str(self.root.resolve()), ".").replace(str(self.root), ".")  # a test may be named after a file's whole path, and every copy has its own folder
         for word, name in re.findall(r"(?m)^(PASSED|FAILED|ERROR) (\S+)", log):
             found[name] = word if found.get(name, "PASSED") == "PASSED" else found[name]
         return found
