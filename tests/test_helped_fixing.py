@@ -28,7 +28,7 @@ def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Project:
     return Project(tmp_path, monkeypatch)
 
 
-def run(project: Project, programs: list[Any], edits: list[Any], against: str = "") -> tuple[Result, list[str]]:
+def run(project: Project, programs: list[Any], edits: list[Any], against: str = "", shell: Any = None) -> tuple[Result, list[str]]:
     prompts: list[str] = []
 
     def door(kind: str, prompt: str, schema: Any, tokens: int) -> dict[str, str]:
@@ -43,8 +43,9 @@ def run(project: Project, programs: list[Any], edits: list[Any], against: str = 
         return {"text": json.dumps({"expected": "", "program": said} if isinstance(said, str) else {"cause": "spaces", "edits": said})}
 
     root = str(project.root)
-    bug_fixing.set_up(project.shell, root, REPORT)
-    tools = helped_fixing.tools(project.shell, root, REPORT, lambda text: {"ok": True}, list, Helper(door))
+    if not (Path(bug_fixing.BENCH) / "start").exists():
+        bug_fixing.set_up(project.shell, root, REPORT)
+    tools = helped_fixing.tools(shell or project.shell, root, REPORT, lambda text: {"ok": True}, list, Helper(door))
     with Journal(project.folder / "journal.jsonl") as journal:
         agent = JoinedAgent(ToolRunner(tools, max_attempts=1, gate=sandbox_gate(project.folder / "a.jsonl", tools), journal=journal), bug_fixing.site(root),
                             helped_fixing.actions, project.folder / "memory.jsonl")
@@ -444,3 +445,33 @@ def test_a_second_look_that_never_agrees_gets_one_more_try_and_no_more(project: 
     assert sum("Give each edit as" in p for p in prompts) == 2
     assert "join(text.split" in (project.root / "shelf/__init__.py").read_text()
     assert project.git("rev-list", "--count", "HEAD").strip() == "1"
+
+
+@pytest.mark.parametrize("what", ["reject", "try_edits", "apply_better", "check", "save"])
+def test_an_interruption_while_a_fix_is_replaced_loses_nothing(project: Project, what: str) -> None:
+    """The bench does its work, and then everything stops before Solaceo hears of it."""
+    third, rejected = "from shelf import number\nassert number('7 8') == 78", project.folder / "work/rejected.json"
+
+    def dies(command: str) -> tuple[int, str]:
+        got = project.shell(command)
+        if f"repair_bench.py {what} " in command and (rejected.exists() or what == "reject"):
+            raise KeyboardInterrupt
+        return got
+
+    with pytest.raises(KeyboardInterrupt):
+        run(project, [SHOWS, OTHER, third], [NARROW, RIGHT], shell=dies)
+    result, _ = run(project, [third], [RIGHT])
+    assert result.status == "done", (result.reason, result.trace)
+    assert "replace(' ', '')" in (project.root / "shelf/__init__.py").read_text()
+    assert project.git("rev-list", "--count", "HEAD").strip() == "2" and not project.git("status", "--porcelain").strip()
+
+
+def test_a_fix_that_breaks_a_distant_test_is_looked_for_again(project: Project, monkeypatch: pytest.MonkeyPatch) -> None:
+    (project.root / "tests/test_far.py").write_text("from shelf import number\n\n\ndef test_far():\n    assert number('9') == 9\n")
+    project.git("add", "-A")
+    project.git("commit", "-qm", "far")
+    monkeypatch.setattr(repair_bench, "_near", lambda *_: ["tests/test_shelf.py"])
+    breaks = [{**RIGHT[0], "new": "        value = 10 if text == '9' else int(text.replace(' ', ''))"}]
+    result, prompts = run(project, [SHOWS, OTHER], [breaks, RIGHT])
+    assert result.status == "done", (result.reason, result.trace)
+    assert "test_far" in prompts[2]
