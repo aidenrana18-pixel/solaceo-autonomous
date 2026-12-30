@@ -103,7 +103,7 @@ def _bench(shell: Shell, what: str, project: str) -> dict[str, Any]:
 def checked(shell: Shell, project: str) -> dict[str, Any]:
     """The project's whole test suite, in parts if it is too long for one command."""
     got = _bench(shell, "check", project)
-    for part in range(got.get("parts", 0)):
+    while part := got.get("next"):
         got = _bench(shell, f"check_part{part}", project)
     return got
 

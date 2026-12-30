@@ -104,7 +104,7 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
             return _no(seen["nothing better"])
         last = before[-1]
         try:
-            got = look(project, f"\n\nThis change was tried in the project:\n{last['diff'][:3000]}\nThe check turned it down: {last['why'][:600]}\n"
+            got = look(project, f"\n\nThis change was tried in the project:\n{last['diff'][:3000]}\nThe check turned it down: {last['why'][:1800]}\n"
                                 + (f"It fails with this program:\n{last['program'][:1500]}\n" if last["program"] else "") +
                                 "Look at the report again and correct this, either with a whole new fix as edits to the code above, or with edits to the changed code, which then has the change in it.")
         except NoHelp as exc:
@@ -115,7 +115,7 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
         return got
 
     def objected(why: str) -> str:
-        return why if "other tests fail" in why else f"The fix is in the project and the tests pass, but a second look says: {why}"
+        return why.split("\n")[0] if "other tests fail" in why else f"The fix is in the project and the tests pass, but a second look says: {why}"
 
     def look(project: str, turned: str) -> dict[str, Any]:
         by_rule = '"by": "model"' not in shell(f"cat {bug_fixing.BENCH}/reproduced.json")[1]
@@ -136,7 +136,7 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
                               "Fix the cause in the project, for every case the report describes and not only for this program. Give each edit as file, old text and "
                               "new text. The old text is copied exactly from the code above, with its indentation: only the lines that change, at most ten, never a whole "
                               "function, but enough to stand there only once. Think in the cause, briefly. The new text is finished code without notes to yourself. "
-                              "For a new function or class at the end of a file, or a file that has to be added, leave the old text empty. Change as little as possible, and no tests." + turned + "".join(tries[-LAST:]), EDITS, 4000)
+                              "For a new function or class at the end of a file, or a file that has to be added, leave the old text empty. Change as little as possible, and no tests." + turned + "".join(tries[-LAST:]), EDITS, 2500)
             again = next((t for t in tried if t["edits"] == said["edits"]), None)
             got = again["got"] if again else bench("try_edits", edits=said["edits"], words=said["cause"])
             if got["ok"]:
@@ -188,7 +188,7 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
         got = bug_fixing.checked(shell, project)
         if not got["ok"]:
             if "other tests fail" in got["error"]:
-                bench("reject", why=got["error"], program="")
+                bench("reject", why=got["error"] + got.get("wants", ""), program="")
             return got
         # The receipt of the tests counts only after the second look, also if the model goes away or everything stops in between.
         shell(f"mv {bug_fixing.BENCH}/checked.json {bug_fixing.BENCH}/tested.json")

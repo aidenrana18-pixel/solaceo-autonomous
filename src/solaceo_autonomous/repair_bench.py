@@ -36,7 +36,7 @@ from typing import Any
 HERE = Path(__file__).resolve().parent
 FIND_S, EXAMPLE_S, TESTS_S, ALL_TESTS_S = 100.0, 15.0, 45.0, 85.0
 MAX_TEST_FILES = 3
-PARTS = 4  # a test suite that is too long for one command is run in so many
+PARTS, MOST_PARTS = 4, 12  # a test suite that is too long for one command is run in so many, and a part that is still too long in halves, up to so many commands
 MIN_RETURNS = 3  # fewer say little about what a function usually gives back
 OWN_CLASS = "  # a class of this project\n"
 SKIP = {".git", "node_modules", "build", "dist", "docs", "doc", "examples", "benchmarks", ".tox", ".venv", "venv"}
@@ -81,7 +81,7 @@ end = {"kind": "", "message": "", "frames": []}
 if sys.argv[4]:
     import watch_returns
 try:
-    exec(compile(program, "<example>", "exec"), {"__name__": "__main__"})
+    exec(compile(program, "<example>", "exec"), {"__name__": "__main__", "__file__": root + "/example.py"})
 except BaseException as exc:
     frames = [(f.f_code.co_filename, line) for f, line in traceback.walk_tb(exc.__traceback__)]
     end = {"kind": type(exc).__name__, "message": str(exc)[:500],
@@ -301,6 +301,18 @@ def _still_broken(lab: Lab, broken: list[str], seconds: float = TESTS_S) -> list
     return [t for t in broken if again.get(t) != "PASSED"]
 
 
+def _wants(lab: Lab, test: str) -> str:
+    """What a failing test does and where it stops. Its name alone says nothing to somebody who can't open the file."""
+    with contextlib.suppress(subprocess.TimeoutExpired):
+        log = subprocess.run([PYTHON, "-m", "pytest", "-q", "--tb=long", "--show-capture=no", "--color=no", "-p", "no:cacheprovider", *NO_COVERAGE, test],
+                             cwd=lab.root, env=lab.env, capture_output=True, text=True, timeout=TESTS_S, check=False).stdout
+        shown = re.search(r"(?ms)^=+ FAILURES =+\n_+[^\n]*_+\n(.*?)(?=^(=+ |_{5,}))", log)
+        if shown:
+            text = re.sub(r"\n\s*\n+", "\n", shown[1]).strip("\n")
+            return "\n" + (text if len(text) <= 1400 else f"{text[:800]}\n...\n{text[-600:]}")
+    return ""
+
+
 def _other_test_files(root: Path) -> list[str]:
     """For a project whose test tool finds nothing by itself, because the files have names of their own: tests/t_shelf.py."""
     return [name for name, text in _sources(root).items() if _is_test(name) and not name.endswith("conftest.py") and re.search(r"(?m)^\s+def test|^def test", text)]
@@ -457,47 +469,68 @@ def find(project: Path) -> dict[str, Any]:
     return {"ok": True, "words": chosen["words"], "tried": tried}
 
 
-def check(project: Path, part: int | None = None) -> dict[str, Any]:
+def check(project: Path, part: str = "") -> dict[str, Any]:
     """Test the project as it now is in a fresh copy, with all its tests, against the code as it was handed over.
 
     ``find`` only had time for the nearest tests, and a wrong fix can break one that seemed to have nothing to do with it.
-    If all tests at once take too long, the answer says so ("parts"), and the same is asked for each part."""
+    If all tests at once take too long, the answer says so and names the "next" part to ask for: "2" for the third, "2.0" for its first half."""
     bug, now = kept("reproduced.json"), change(project)
     with Lab(project) as fixed, Lab(project) as old:
         _as_it_was(old.root)
-        files = ["."] if part is None else _part(old.root, part)
+        files = _part(old.root, part) if part else ["."]
         with ThreadPoolExecutor(2) as pool:
             runs = [pool.submit(lab.tests, files, ALL_TESTS_S) for lab in (fixed, old)]
             after, before = (run.result() for run in runs)
         finished = fixed.finished and old.finished
-        if part is None and not finished:
+        if not part and not finished:
             keep("parts.json", "{}")
-            return {"ok": False, "error": "all tests at once take too long", "parts": PARTS}
-        if part is not None:
-            done = kept("parts.json")
-            done[str(part)] = [digest(now), finished, before, after]
+            return {"ok": False, "error": "all tests at once take too long", "next": "0"}
+        if part:
+            done = {n: e for n, e in kept("parts.json").items() if e[0] == digest(now)}
+            done[part] = [digest(now), finished, before, after, len(files)]
             keep("parts.json", json.dumps(done))
-            if part < PARTS - 1:
-                return {"ok": True}
-            every = [done.get(str(n), ["", False, {}, {}]) for n in range(PARTS)]
-            finished = all(e[0] == digest(now) and e[1] for e in every)
+            left, every = _parts_left(done)
+            if left:
+                return {"ok": True, "next": left[0]}
+            finished = all(e[1] for e in every)
             before, after = ({t: how for e in every for t, how in e[n].items()} for n in (2, 3))
         end = fixed.example(bug["program"])
         failed_before = old.example(bug["program"])["kind"] == bug["error"]["kind"]
         broken = _still_broken(fixed, [t for t, e in before.items() if e == "PASSED" and after.get(t) != "PASSED"], ALL_TESTS_S)
+        wants = _wants(fixed, broken[0]) if broken and finished and not end["kind"] else ""
     passed = sum(e == "PASSED" for e in before.values())
     why = ("the bug is still there" if end["kind"] else "the bug did not show without the fix" if not failed_before else
            "the project's tests did not all finish, so I cannot tell what else the fix changes" if not finished or not passed or not after else
            f"with the fix, {len(broken)} other tests fail, such as {broken[0]}" if broken else "")
     keep("checked.json", json.dumps({"ok": not why, "why": why, "change": digest(now), "example_failed_before": failed_before,
                                      "example_now": end["kind"] or "works", "passed_before": passed, "broken": broken}, indent=1))
-    return {"ok": False, "error": f"The fix is in the project but is not confirmed: {why}"} if why else {"ok": True}
+    return {"ok": False, "error": f"The fix is in the project but is not confirmed: {why}", "wants": wants} if why else {"ok": True}
 
 
-def _part(root: Path, part: int) -> list[str]:
+def _part(root: Path, part: str) -> list[str]:
     """Every test file is in exactly one part, and the large ones are spread."""
-    files = {n: len(s) for n, s in _sources(root).items() if re.search(r"(^|/)(test_[^/]*|[^/]*_test)\.py$", n)}
-    return sorted(files, key=lambda n: (-files[n], n))[part::PARTS]
+    sizes = {n: len(s) for n, s in _sources(root).items() if re.search(r"(^|/)(test_[^/]*|[^/]*_test)\.py$", n)}
+    first, *halves = map(int, part.split("."))
+    files = sorted(sizes, key=lambda n: (-sizes[n], n))[first::PARTS]
+    for half in halves:
+        files = files[half::2]
+    return files
+
+
+def _parts_left(done: dict[str, Any]) -> tuple[list[str], list[Any]]:
+    """The parts that still have to run, and the results that count. A part that did not finish counts through its halves, unless it is a single file or there were too many commands:
+    then nothing more is run, because the answer is known."""
+    left, every, look = list[str](), list[Any](), [str(n) for n in range(PARTS)]
+    for part in look:
+        if part not in done:
+            left.append(part)
+        elif not done[part][1] and done[part][4] > 1:
+            look += [f"{part}.0", f"{part}.1"]
+        else:
+            every.append(done[part])
+    if len(done) >= MOST_PARTS and left or any(not e[1] for e in every):
+        return [], [*every, ["", False, {}, {}, 0]]
+    return left, every
 
 
 # ------------------------------------------------------------------- trying what a model proposes
@@ -663,7 +696,7 @@ def _what_there_is(lab: Lab, end: dict[str, Any]) -> str:
 
     if end["kind"] == "ImportError" and len(quoted) > 1 and (known := [m for m in trees() if f".{quoted[1]}".endswith(f".{m}")]):
         name, module = quoted[0], max(known, key=len)
-        near = [f"{m}.{n}" for m, tree in trees().items() for n in _names_in(tree) if n.lower() == name.lower() or len(name) > 4 and difflib.SequenceMatcher(None, n.lower(), name.lower()).ratio() >= 0.7]
+        near = sorted((f"{m}.{n}" for m, tree in trees().items() for n in _names_in(tree) if n.lower() == name.lower() or len(name) > 4 and difflib.SequenceMatcher(None, n.lower(), name.lower()).ratio() >= 0.7), key=lambda n: n.split('.')[-1] != name)
         has = _names_in(trees()[module])
         return (f"There is no {name} in {module}. " + (f"It has: {', '.join(has)[:400]}. " if has else "") + (f"Similar names in the project: {', '.join(near)[:200]}." if near else "")).strip()
     if end["kind"] == "ModuleNotFoundError" and quoted and quoted[0].split(".")[0] in lab.names:
@@ -693,6 +726,16 @@ def _asked_for(end: dict[str, Any], names: set[str]) -> bool:
     else:
         wanted = quoted[-1] if len(quoted) > 1 and end["kind"] == "AttributeError" else ""
     return bool(wanted) and bool(re.search(rf"\b{re.escape(wanted)}\b", kept("job.json").get("report", "")))
+
+
+def _elsewhere(end: dict[str, Any]) -> str:
+    """Where the project has the name that could not be imported, if it has it in another place and the report does not ask for this one."""
+    quoted = re.findall(r"['\"]([\w.]+)['\"]", end["message"])
+    near = end.get("there", "").partition("in the project: ")[2]
+    if end["kind"] != "ImportError" or end["frames"] or len(quoted) < 2 or not (place := re.search(rf"[\w.]+\.{re.escape(quoted[0])}\b", near)):
+        return ""
+    name, module, report = re.escape(quoted[0]), re.escape(quoted[1]), kept("job.json").get("report", "")
+    return "" if re.search(rf"\b{module}\.{name}\b|\bfrom\s+{module}\s+import\b[^\n]*\b{name}\b", report) else place[0]
 
 
 def _with_empty(program: str, end: dict[str, Any], names: set[str]) -> str:
@@ -774,6 +817,8 @@ def try_program(project: Path) -> dict[str, Any]:
     with _clean(project) as lab:
         program, end = _first_end(lab, program)
         why, doubt = _shows_a_bug(end, program, lab.names) or _copies(lab.root, program) or _says_something(lab, program, end), _doubtful(end, lab.names)
+    if (place := _elsewhere(end)) and (told := f"{end['kind']}: {end['message'].split(' (')[0]}"[:300]) not in doubted:
+        return {"ok": False, "doubt": told, "error": f"it ends with {told}. The project has it as {place}: import it from there, or show the same error again if the report wants it in both places"}
     if not why and doubt and doubt not in doubted:
         return {"ok": False, "doubt": doubt, "error": f"it ends with {doubt}, {end.get('at', '')}; {end.get('inside', '')}. The report says nothing of such an error, so the program itself may be wrong. "
                                                      "Give the project what it needs there, a file or key of your own making, and correct it so that a failed assert shows the bug, or show the same error again if it is the bug"}
@@ -794,6 +839,15 @@ def _but_for_blank_lines(source: str, old: str) -> str:
 
 def _close(a: str, b: str) -> bool:
     return difflib.SequenceMatcher(None, a.strip(), b.strip(), autojunk=False).ratio() >= 0.8
+
+
+def _with_backslashes(source: str, text: str) -> str:
+    """A text in which "\\0" became a line break and "0", because its writer had no way to write it. Such a line is joined again if the source has it so."""
+    there, out = {line.rstrip() for line in source.splitlines() if "\\" in line}, list[str]()
+    for line in text.split("\n"):
+        joined = [f"{out[-1]}\\{n}{line}" for n in ("", "n") if f"{out[-1]}\\{n}{line}".rstrip() in there] if out else []
+        out = [*out[:-1], joined[0]] if joined else [*out, line]
+    return "\n".join(out)
 
 
 def _but_for_slips(source: str, old: str) -> tuple[str, dict[str, str]]:
@@ -862,6 +916,8 @@ def _edit(root: Path, edits: list[dict[str, str]]) -> str:
                 return f"{e['file']} already has {min(there)}. Give its old text and the new one, or leave it as it is"
             path.write_text(f"{source.rstrip()}\n\n\n{e['new'].strip()}\n".lstrip("\n"), encoding="utf-8")
             continue
+        if e["old"] not in source and (whole_old := _with_backslashes(source, e["old"])) != e["old"]:
+            e = {**e, "old": whole_old, "new": _with_backslashes(source, e["new"])}
         new, old = e["new"], e["old"] if source.count(e["old"]) else _but_for_blank_lines(source, e["old"])
         if not old.strip():
             old, slips = _but_for_slips(source, e["old"])
@@ -979,7 +1035,7 @@ def try_edits(project: Path) -> dict[str, Any]:
         if broken := sorted(_still_broken(lab, [t for t, e in before.items() if e == "PASSED" and after.get(t) != "PASSED"])):
             with locked():
                 keep("rivals.json", json.dumps({"fixes": [*kept("rivals.json").get("fixes", []), {"edits": edits, "breaks": broken[0]}]}))
-            return {"ok": False, "error": f"{len(broken)} tests that passed now fail, such as {broken[0]}"}
+            return {"ok": False, "error": f"{len(broken)} tests that passed now fail, such as {broken[0]}{_wants(lab, broken[0])}"}
     with locked():
         if not kept(name := "better.json" if _turned_down() else "fix.json"):
             keep(name, json.dumps({"words": kept("proposal.json").get("words", "a proposed change")[:100], "diff": diff, "by": "model",
@@ -1074,7 +1130,7 @@ def main() -> None:
         trying = {"reproduce": reproduce, "find": find, "check": check, "context": context, "try_program": try_program, "try_edits": try_edits,
                   "second": second}
         if what.startswith("check_part"):
-            out = check(project, int(what.removeprefix("check_part")))
+            out = check(project, what.removeprefix("check_part"))
         elif what in trying:
             out = trying[what](project)
         else:

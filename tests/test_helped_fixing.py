@@ -189,6 +189,19 @@ def test_a_program_whose_error_no_change_moves_is_replaced_and_the_changes_are_t
     assert "replace(' ', '')" in (project.root / "shelf/__init__.py").read_text()
 
 
+def test_a_name_imported_from_the_wrong_place_is_no_bug(project: Project, monkeypatch: pytest.MonkeyPatch) -> None:
+    (project.root / "shelf/crates.py").write_text("class Crate:\n    def full(self):\n        return True\n")
+    def tried(report: str, doubted: list[str]) -> dict[str, Any]:
+        monkeypatch.setattr(repair_bench, "kept", lambda name: {"proposal.json": {"program": "from shelf import Crate\nassert not Crate().full()", "doubted": doubted}, "job.json": {"report": report}}.get(name, {}))
+        monkeypatch.setattr(repair_bench, "keep", lambda *_: None)
+        monkeypatch.setattr(repair_bench, "_clean", repair_bench.Lab)
+        return repair_bench.try_program(project.root)
+    first = tried("Crate.full says True for an empty Crate", [])
+    assert not first["ok"] and "The project has it as shelf.crates.Crate: import it from there" in first["error"]
+    assert "import it from there" not in str(tried("Crate.full says True for an empty Crate", [first["doubt"]]))
+    assert "import it from there" not in str(tried("I want to write: from shelf import Crate", []))
+
+
 def test_a_change_the_model_stands_by_makes_the_program_doubtful(project: Project) -> None:
     wrong = "from shelf import number\nassert number(['1 2']) == 13"
     good = [{**RIGHT[0], "new": "        value = int(text.replace(' ', '') if isinstance(text, str) else text)"}]
@@ -242,6 +255,7 @@ def test_a_package_one_folder_down_is_the_projects_own(tmp_path: Path) -> None:
     (tmp_path / "cli/shelf/__init__.py").write_text("def one():\n    return 1 / 0\n")
     with repair_bench.Lab(tmp_path) as lab:
         assert "shelf" in lab.names
+        assert lab.example("import os\nassert os.path.isdir(os.path.dirname(os.path.abspath(__file__)) + '/cli')")["kind"] == ""  # as in a file of the project
         assert lab.example("import shelf\nshelf.one()")["frames"] == [["cli/shelf/__init__.py", 2]]
         _, end = repair_bench._first_end(lab, "from cli.shelf import two\nassert two")
         assert "There is no two in shelf. It has: one" in end["there"]
@@ -477,6 +491,7 @@ def test_a_fix_that_breaks_a_distant_test_is_looked_for_again(project: Project, 
     result, prompts = run(project, [SHOWS, OTHER], [breaks, RIGHT])
     assert result.status == "done", (result.reason, result.trace)
     assert "test_far" in prompts[2] and "tests pass" not in prompts[2]
+    assert "assert number('9') == 9" in prompts[2] and "10 == 9" in prompts[2]  # what the test wants, not only its name
 
 
 def test_a_new_function_goes_to_the_end_of_a_file_that_is_there(tmp_path: Path) -> None:
@@ -496,3 +511,50 @@ def test_a_better_fix_may_be_an_edit_to_the_one_that_was_turned_down(project: Pr
     assert result.status == "done", (result.reason, result.trace)
     assert "replace(' ', '')" in (project.root / "shelf/more.py").read_text() and "narrow(text)" in (project.root / "shelf/__init__.py").read_text()
     assert project.git("rev-list", "--count", "HEAD").strip() == "2" and not project.git("status", "--porcelain").strip()
+
+
+def test_a_backslash_that_could_not_be_written_is_found_again(tmp_path: Path) -> None:
+    box = tmp_path / "box.py"
+    box.write_text("def lines(dump):\n    for line in dump.split('\\0'):\n        print(line, end='\\n')\n")
+    old = "    for line in dump.split('\n0'):\n        print(line, end='\n')"
+    assert repair_bench._edit(tmp_path, [{"file": "box.py", "old": old, "new": old.replace("        print", "        if line:\n            pass\n        print")}]) == ""
+    assert box.read_text() == "def lines(dump):\n    for line in dump.split('\\0'):\n        if line:\n            pass\n        print(line, end='\\n')\n"
+
+
+def test_a_part_of_the_tests_that_is_too_long_is_split_until_it_finishes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    root, work, at_once = tmp_path / "project", tmp_path / "work", 3
+    (root / "tests").mkdir(parents=True)
+    work.mkdir()
+    (root / "box.py").write_text("FULL = 0\n")
+    for n in range(20):
+        (root / f"tests/test_{n}.py").write_text("def test_a():\n    pass\n")
+    for command in (["init", "-q"], ["add", "-A"], ["-c", "user.name=a", "-c", "user.email=a@example.org", "commit", "-qm", "a"]):
+        repair_bench.git(root, *command)
+    monkeypatch.setattr(repair_bench, "HERE", work)
+    (work / "start").write_text(repair_bench.git(root, "rev-parse", "HEAD"))
+    (work / "reproduced.json").write_text(json.dumps({"program": "import box\nassert box.FULL", "error": {"kind": "AssertionError"}}))
+    (root / "box.py").write_text("FULL = 1\n")
+    ran, slow = list[list[str]](), set[str]()
+
+    def tests(lab: Any, files: list[str], seconds: float = 0) -> dict[str, str]:
+        ran.append(files)
+        lab.finished = files != ["."] and len(files) <= at_once and not slow & set(files)
+        return {f"{f}::test_a": "PASSED" for f in files} if lab.finished else {}
+
+    monkeypatch.setattr(repair_bench.Lab, "tests", tests)
+
+    def check() -> dict[str, Any]:
+        got = repair_bench.check(root)
+        while got.get("next"):
+            got = repair_bench.check(root, got["next"])
+        return got
+
+    assert check() == {"ok": True}
+    assert repair_bench.kept("checked.json")["passed_before"] == 20 and len(ran) == 2 * (1 + 4 + 8)
+    slow.add("tests/test_0.py")  # one file that never ends: then nobody can tell, and nothing more is run for it
+    ran.clear()
+    assert "did not all finish" in check()["error"] and len(ran) <= 2 * (1 + repair_bench.MOST_PARTS)
+    slow.clear()
+    at_once = 0
+    ran.clear()
+    assert "did not all finish" in check()["error"] and len(ran) <= 2 * (1 + repair_bench.MOST_PARTS)

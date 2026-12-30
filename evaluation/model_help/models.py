@@ -1,6 +1,7 @@
 """The ways to a model for ``run.py``. All of them count tokens, time and cost, and none is reachable from the agent's container."""
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
@@ -18,10 +19,12 @@ _TURN = "\nYou are in the "  # the lab part of Solaceo only adds to what stands 
 class Local:
     """The free offline model behind llama-server on this machine (see scripts/request_model for the files)."""
 
-    name, paid = "Gemma 4 26B A4B, 2-bit, 4 processor cores", False
+    paid = False
 
     def __init__(self, url: str = "http://127.0.0.1:8080") -> None:
-        self.url = url
+        self.url, self.name = url, "a free offline model, not known which"
+        with contextlib.suppress(OSError, ValueError, LookupError), urllib.request.urlopen(f"{url}/v1/models", timeout=5) as answer:
+            self.name = f"{Path(json.load(answer)['data'][0]['id']).name}, free, on this machine"  # what is really loaded, not what somebody once wrote here
 
     def ask(self, prompt: str, schema: dict[str, Any], max_tokens: int, seconds: float) -> dict[str, Any]:
         body = {"messages": [{"role": "user", "content": prompt}], "temperature": 0, "seed": 1, "max_tokens": max_tokens, "cache_prompt": True,

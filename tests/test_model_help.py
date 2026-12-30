@@ -2,6 +2,8 @@ import json
 import re
 import subprocess
 import sys
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from typing import Any
 
@@ -1101,3 +1103,22 @@ def test_the_lab_is_not_asked_for_its_names_again_when_nothing_was_done(tmp_path
     place.asked = helped_lab.CALLS
     assert place.names() == ["focus on OBJ"]
     assert asked["objects"] == 2
+
+
+def test_the_free_model_is_called_what_is_really_loaded() -> None:
+    sys.path.insert(0, str(Path(__file__).parents[1] / "evaluation/model_help"))
+    import models
+
+    class Answer(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b'{"data": [{"id": "/models/other-7b.gguf"}]}')
+
+        def log_message(self, *_: object) -> None:
+            pass
+
+    with HTTPServer(("127.0.0.1", 0), Answer) as server:
+        threading.Thread(target=server.handle_request, daemon=True).start()
+        assert models.Local(f"http://127.0.0.1:{server.server_port}").name.startswith("other-7b.gguf")
+    assert models.Local("http://127.0.0.1:9").name == "a free offline model, not known which"
