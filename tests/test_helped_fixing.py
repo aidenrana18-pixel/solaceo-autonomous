@@ -281,6 +281,8 @@ def test_an_old_text_that_is_not_there_is_answered_with_what_is(tmp_path: Path) 
     assert "stands 0 times" in said
     assert "From line 99 the file really has:\nline_98 = 98\nline_99 = 99\nline_100 = 100" in said
     assert "line_102 = 102" in said
+    (tmp_path / "shelf.py").write_text("# words\n" * 200 + "import os\nimport sys\n")
+    assert "From line 201 the file really has:\nimport os\nimport sys" in repair_bench._edit(tmp_path, [{"file": "shelf.py", "old": "import re\nimport json", "new": "import re"}])
 
 
 def test_the_same_useless_program_again_is_answered_with_another_way(project: Project) -> None:

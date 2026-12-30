@@ -801,7 +801,8 @@ def _what_stands_there(source: str, old: str) -> str:
     """The place in a long file that an old text means which is not in it. Nobody can copy exactly what they have not seen."""
     lines, want = source.splitlines(), [line.strip() for line in old.strip().splitlines()]
     near = difflib.SequenceMatcher(lambda x: not x, [line.strip() for line in lines], want, autojunk=False).find_longest_match(0, len(lines), 0, len(want))
-    first = max(0, near.a - near.b) if near.size else 0
+    imports = [n for n, line in enumerate(lines) if re.match(r"(import|from) ", line)] if re.match(r"(import|from) ", want[0] if want else "") else []
+    first = max(0, near.a - near.b) if near.size and (near.size > 1 or not imports) else imports[0] if imports else 0
     there = "\n".join(lines[first:first + min(len(want) + 2, 40)])[:1400]
     return f". The old text that begins with {want[0][:80]!r} is not there. From line {first + 1} the file really has:\n{there}" if want else ""
 
