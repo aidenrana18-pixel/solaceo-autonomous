@@ -750,8 +750,8 @@ def try_program(project: Path) -> dict[str, Any]:
         program, end = _first_end(lab, program)
         why, doubt = _shows_a_bug(end, program, lab.names) or _copies(lab.root, program) or _says_something(lab, program, end), _doubtful(end, lab.names)
     if not why and doubt and doubt not in doubted:
-        return {"ok": False, "doubt": doubt, "error": f"it ends with {doubt}. The report says nothing of such an error, so the program itself may be wrong. "
-                                                     "Correct it so that a failed assert shows the bug, or show the same error again if it is the bug"}
+        return {"ok": False, "doubt": doubt, "error": f"it ends with {doubt}, {end.get('at', '')}; {end.get('inside', '')}. The report says nothing of such an error, so the program itself may be wrong. "
+                                                     "Give the project what it needs there, a file or key of your own making, and correct it so that a failed assert shows the bug, or show the same error again if it is the bug"}
     if why:
         return {"ok": False, "error": why}
     keep("reproduced.json", json.dumps({"ok": True, "program": program, "error": end, "by": "model"}, indent=1))
