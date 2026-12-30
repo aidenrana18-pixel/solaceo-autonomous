@@ -89,7 +89,7 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
             seen.update(shown=shown["program"], tried=[], unmoved=[], tries=[], replaced=False)
         tried, unmoved, tries = seen["tried"], seen["unmoved"], seen["tries"]
         for _ in range(FIXES):
-            said = helper.ask(REASONING, head() + f"This program shows the bug:\n{shown['program']}\nIt ends with {shown['error']['kind']}: {shown['error']['message']} {shown['error'].get('values', '')}\n\n"
+            said = helper.ask(REASONING, head() + f"This program shows the bug:\n{shown['program']}\nIt ends with {shown['error']['kind']}: {shown['error']['message']} {shown['error'].get('values', '')} {shown['error'].get('inside', '')}\n\n"
                               "Fix the cause in the project, for every case the report describes and not only for this program. Give each edit as file, old text and "
                               "new text. The old text is copied exactly from the code above, with its indentation: only the lines that change, at most ten, never a whole "
                               "function, but enough to stand there only once. Think in the cause, briefly. The new text is finished code without notes to yourself. "

@@ -45,7 +45,7 @@ NO_COVERAGE = ["--no-cov"] if _MEASURED else []  # measuring it takes the place 
 USUAL = {"np": "import numpy as np", "pd": "import pandas as pd", "plt": "import matplotlib.pyplot as plt"}
 # Runs one program and tells how it ended. The project's files are told apart by their folder.
 RUNNER = r"""
-import ast, json, sys, traceback
+import ast, json, re, sys, traceback
 root, program, out = sys.argv[1], open(sys.argv[2]).read(), sys.argv[3]
 def values(frame, line):
     # what stood on both sides of the assert that failed: its own words often leave that out
@@ -89,6 +89,14 @@ except BaseException as exc:
     try:
         own = [(f, line) for f, line in traceback.walk_tb(exc.__traceback__) if f.f_code.co_filename == "<example>"][-1]
         end.update({"values": values(*own)} if end["kind"] == "AssertionError" else {"at": at(*own)})
+    except BaseException:
+        pass
+    try:  # where it failed inside the project, and what was there at that moment: often that is not what the report calls it with
+        frame, line = [(f, line) for f, line in traceback.walk_tb(exc.__traceback__) if f.f_code.co_filename.startswith(root + "/")][-1]
+        with open(frame.f_code.co_filename, encoding="utf-8") as source:
+            text = source.read().splitlines()[line - 1].strip()
+        found = [(n, frame.f_locals[n]) for n in dict.fromkeys(frame.f_code.co_varnames + frame.f_code.co_freevars) if n in frame.f_locals and re.search(r"\b%s\b" % re.escape(n), text)]
+        end["inside"] = "there `%s`" % text[:200] + "".join("; %s = %s" % (n, repr(v)[:160]) for n, v in found[:6] if n != "self")
     except BaseException:
         pass
 end["from"] = sorted({str(getattr(m, "__file__", "") or "") for n, m in list(sys.modules.items()) if "." not in n})
@@ -903,7 +911,7 @@ def try_edits(project: Path) -> dict[str, Any]:
             if not moved and (never := _never_run(lab, bug["program"], diff)):
                 return {"ok": False, "unreached": never, "error": f"the program still fails: {end['kind']}: {end['message']} {end.get('values', '')}. It never runs what was changed ({never})"}
             unmoved = bool(_doubtful(end, old.names)) and (not end["frames"] or (end["kind"], end["message"]) == (bug["error"]["kind"], bug["error"]["message"]))
-            return {"ok": False, "moved": moved, "unmoved": f"{end['kind']}: {end['message']}" if unmoved else "", "error": f"the program still fails: {end['kind']}: {end['message']} {end.get('values', '')} {where}"}
+            return {"ok": False, "moved": moved, "unmoved": f"{end['kind']}: {end['message']}" if unmoved else "", "error": f"the program still fails: {end['kind']}: {end['message']} {end.get('values', '')} {where} {end.get('inside', '')}".rstrip()}
         files = [e["file"] for e in edits]
         names = {n for f in files for n in re.findall(r"def (\w+)", diff)} | {Path(f).stem for f in files}
         near = _near(old.root, files, names)

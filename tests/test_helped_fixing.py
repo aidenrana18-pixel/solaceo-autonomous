@@ -344,6 +344,12 @@ def test_a_better_program_may_take_more_than_one_try(project: Project) -> None:
     assert "json.nothing" in prompts[3]
 
 
+def test_the_model_sees_what_stood_where_it_failed_inside_the_project(tmp_path: Path) -> None:
+    (tmp_path / "shelf.py").write_text("def one(text):\n    text = text.replace('-', 'x')\n    return int(text)\n")
+    with repair_bench.Lab(tmp_path) as lab:
+        assert lab.example("import shelf\nshelf.one('-5')")["inside"] == "there `return int(text)`; text = 'x5'"
+
+
 def test_the_same_useless_program_again_is_answered_with_another_way(project: Project) -> None:
     wrong = "from shelf import number\nassert len(number('12')) == 2"
     _, prompts = run(project, [wrong, wrong, SHOWS, OTHER], [RIGHT])
