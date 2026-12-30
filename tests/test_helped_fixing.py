@@ -474,4 +474,4 @@ def test_a_fix_that_breaks_a_distant_test_is_looked_for_again(project: Project, 
     breaks = [{**RIGHT[0], "new": "        value = 10 if text == '9' else int(text.replace(' ', ''))"}]
     result, prompts = run(project, [SHOWS, OTHER], [breaks, RIGHT])
     assert result.status == "done", (result.reason, result.trace)
-    assert "test_far" in prompts[2]
+    assert "test_far" in prompts[2] and "tests pass" not in prompts[2]

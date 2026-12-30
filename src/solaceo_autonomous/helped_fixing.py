@@ -104,7 +104,7 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
             return _no("the check was not about the fix itself, so no other one is looked for")
         last = before[-1]
         try:
-            got = look(project, f"\n\nThis change was tried in the project, and all its tests pass with it:\n{last['diff'][:3000]}\nBut a second look turned it down: {last['why'][:600]}\n"
+            got = look(project, f"\n\nThis change was tried in the project:\n{last['diff'][:3000]}\nThe check turned it down: {last['why'][:600]}\n"
                                 + (f"It fails with this program:\n{last['program'][:1500]}\n" if last["program"] else "") +
                                 "The change is taken back. Look at the report again and give the whole fix anew, as edits to the code above, so that this no longer holds.")
         except NoHelp as exc:
@@ -114,7 +114,7 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
         return got
 
     def objected(why: str) -> str:
-        return f"The fix is in the project and the tests pass, but a second look says: {why}"
+        return why if "other tests fail" in why else f"The fix is in the project and the tests pass, but a second look says: {why}"
 
     def look(project: str, turned: str) -> dict[str, Any]:
         by_rule = '"by": "model"' not in shell(f"cat {bug_fixing.BENCH}/reproduced.json")[1]
