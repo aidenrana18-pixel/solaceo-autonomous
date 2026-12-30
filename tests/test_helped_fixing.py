@@ -558,3 +558,11 @@ def test_a_part_of_the_tests_that_is_too_long_is_split_until_it_finishes(tmp_pat
     at_once = 0
     ran.clear()
     assert "did not all finish" in check()["error"] and len(ran) <= 2 * (1 + repair_bench.MOST_PARTS)
+
+
+def test_an_old_text_that_leaves_lines_out_is_told_all_of_them_at_once(tmp_path: Path) -> None:
+    names = ["broadcast", "concat", "expand", "move", "permute", "reshape", "roll", "squeeze", "stack"]
+    (tmp_path / "shelf.py").write_text("import os\n\nfrom .shapes import (\n" + "".join(f"    {n},\n" for n in names) + ")\n\n" + "".join(f"line_{n} = {n}\n" for n in range(400)))
+    old = "from .shapes import (\n" + "".join(f"    {n},\n" for n in names[5:]) + ")\n"
+    said = repair_bench._edit(tmp_path, [{"file": "shelf.py", "old": old, "new": old.replace("roll", "flip")}])
+    assert "From line 3 the file really has:\nfrom .shapes import (\n    broadcast," in said and "    stack,\n)" in said

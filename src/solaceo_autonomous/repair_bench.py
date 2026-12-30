@@ -943,7 +943,10 @@ def _what_stands_there(source: str, old: str) -> str:
     near = difflib.SequenceMatcher(lambda x: not x, [line.strip() for line in lines], want, autojunk=False).find_longest_match(0, len(lines), 0, len(want))
     imports = [n for n, line in enumerate(lines) if re.match(r"(import|from) ", line)] if re.match(r"(import|from) ", want[0] if want else "") else []
     first = max(0, near.a - near.b) if near.size and (near.size > 1 or not imports) else imports[0] if imports else 0
-    there = "\n".join(lines[first:first + min(len(want) + 2, 40)])[:1400]
+    # Lines that the old text leaves out move everything: it begins where its own first line stands.
+    if near.size and (above := [n for n in range(max(0, near.a - 40), near.a + 1) if lines[n].strip() == want[0]]):
+        first = above[-1]
+    there = "\n".join(lines[first:max(first + min(len(want) + 2, 40), near.a + near.size if first <= near.a < first + 41 else 0)])[:1400]
     return f". The old text that begins with {want[0][:80]!r} is not there. From line {first + 1} the file really has:\n{there}" if want else ""
 
 

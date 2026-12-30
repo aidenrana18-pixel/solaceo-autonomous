@@ -1,7 +1,7 @@
 # Phase 10: the full system on unfamiliar work (25 December 2026, preparation)
 
 **State (30 December).** The pass mark is **not met**. The sealed tests are **closed and unread**, and so is the prepared set of 85 unseen tasks. The two paid runs on practice tasks had 2 and 4 false "done".
-Five offline rounds followed, at no cost. Their new tasks had no false "done", but most of the new bugs stay unsolved with the small free model: 1 of 9 in the fourth round. Spent in total: $1.2241 of the $1.50 allowed. The newest results are under "Fifth offline round".
+Six offline rounds followed, at no cost. Their new tasks had no false "done", but most of the new bugs stay unsolved with the small free model: 1 of 9 in the fourth round and 1 of 10 in the sixth were solved and called done. Spent in total: $1.2241 of the $1.50 allowed. The newest results are under "Sixth offline round".
 
 ## The paid run on practice tasks (27 December, $0.1808)
 
@@ -224,6 +224,55 @@ often it helps. It takes 15 to 30 minutes more with this model and more question
 **The 8 recorded bugs of paid run 1:** no wrong fix called done, and none called done at all, because the recordings hold no answers for the second look or the retry. The right fix stood in the sandbox in aiohttp, localtileserver, fastmcp and geofileops, half a fix in pystac.
 
 **Next, not done:** in gpkit the project itself spoils the value before the error ("-" becomes "dimensionless"), and in most of its ideas the model did not notice. Solaceo could point out where a value first differs from what the program gave.
+
+## Sixth offline round (30 December): ten new bugs, $0
+
+**Rule and draw.** `trial/dev-2`: ten bugs drawn by a rule that was saved before the draw. None of their projects is in the paid runs, `trial/dev`, the unseen set or the baseline. The sealed sets hold only projects with bugs from 2025 on, so none can be shared; they were not opened. The bugs were checked to work without being read.
+
+**First run, nothing changed in between.** Free model (Qwen3-Coder-30B in 2 bits), 40 minutes at most each. **1 of 10 solved and rightly called done, 2 more fixed rightly but not confirmed, 7 not solved, no false "done".**
+
+| Bug | Result | What stood in the way |
+|---|---|---|
+| flake8-comprehensions-200 | done, right | |
+| pythonfmu-40 | right, not claimed | **Solaceo:** the model's test programs asked for their own file name, which did not exist there. Eight good programs were turned away, and the 100 calls ran out |
+| qcodes-5612 | right, not claimed | **Solaceo:** the project's tests did not finish in four parts |
+| cubed-528 | not right, stopped | the same; the fix was also wrong |
+| datalad-5509 | nothing changed | **Solaceo:** the model cannot write `\0` in its form of answer, so its old text never matched. Refused five times |
+| flumine-503 | nothing changed | **Solaceo:** the test program imported a class from the wrong place, and that error was taken for the bug. A fix that looks right was turned down for it. Then one endless answer took 30 minutes |
+| pypika-56 | not right, stopped | a wrong fix broke a distant test. The model was told that test's name, not what it expects, and repeated itself |
+| algorithms-235 | nothing changed | the report only wants tests moved to files of their own, which no program can show |
+| workalendar-242 | nothing changed | the model misread the report; one answer took 27 minutes |
+| qiime2-484 | not right, stopped | two wrong fixes in a row passed the project's tests, and the second look stopped both |
+
+**The retry of the fifth round** was used in two bugs (pypika, qiime2) and solved neither.
+
+**Repaired afterwards, each with a test:**
+
+* A distant test that a fix breaks is shown to the model with what it does and where it stops, not only by name.
+* A line break that stands where the file has `\0` or the like is put right, if the file has exactly that line.
+* A test program knows a file name of its own, inside the project.
+* A name that the project has elsewhere, imported from the wrong place, is not taken for the bug at once. If the model insists, it is believed, because a report may want just that.
+* An answer with a fix may have 2,500 tokens instead of 4,000.
+* A part of the project's tests that does not finish is split in halves, up to 12 commands. Nothing is let off: every test file still has to finish.
+
+**Raw records** of the free runs since 29 December name Gemma as the model. That was a fixed line of text; Qwen3-Coder ran. Records now name what is really loaded.
+
+**Complete tests:** repeated with the version before this round, all 3,627 passed. With the first six repairs all 3,631 passed, with the seventh all 3,632 (5 skipped each time).
+
+**The six bugs that Solaceo's own faults had stopped, once more.** They are no longer new, and the version had the first six repairs. **1 solved and rightly called done, 1 fixed rightly but not confirmed, 4 not solved, no false "done".**
+
+* pythonfmu-40: **solved and called done** in 8 minutes with 4 questions, instead of 31 minutes with 14.
+* qcodes-5612: right again, not confirmed. Most of its 165 test files now finished in parts, but at least one group did not, also in smaller pieces. Why is not known.
+* cubed-528: a wrong fix, stopped. At least one test file did not finish within 85 seconds.
+* datalad-5509: the edits with `\0` now fit. The model's own test data has the wrong format, so no fix could hold.
+* flumine-503: the wrong import was corrected. The program then used a module that the task text names but the project does not have.
+* pypika-56: the model now saw what the failing test expects and still repeated its first idea. That old test may contradict the report; then a question is the right end.
+
+**A seventh repair came out of this run:** an edit that does not fit is answered with the real lines of the file, but these began too late, and the model learnt one missing line per try. They now begin where its text begins. No bug has been run with it yet.
+
+**The 8 recorded bugs of paid run 1:** same result as in the fifth round, no wrong fix called done. Played with the first six repairs.
+
+**What this shows and what not.** 19 new bugs in two rounds with this model: 2 solved and rightly called done, no false "done". Of the ten new ones, 3 were fixed rightly, and Solaceo itself was in the way of confirming two. The other half is mostly the small, coarsely stored model: it repeats itself, misreads reports, and writes answers that take 10 to 30 minutes. Ten bugs are too few for a rate, and a stronger model is not measured. A project whose tests do not finish can still not be called done.
 
 ## The trial on practice tasks
 
