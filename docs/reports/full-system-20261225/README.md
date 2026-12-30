@@ -145,6 +145,48 @@ The complete tests passed with the final version: 3,593 passed, 5 skipped, witho
 
 **Not shown.** How a stronger model does with these changes. The 85 unseen tasks were not opened.
 
+## Fourth offline round (30 December): nine new bugs, $0
+
+**First run, nothing changed in between.** The nine bugs of `trial/dev` that had not been run, one run each, free model (Qwen3-Coder-30B in 2 bits), 40 minutes at most each: **1 of 9 solved and rightly called done** (vetiver-python-201),
+8 not solved and passed on with a question, **no false "done"**. In seven of the eight nothing was changed in the project; in gpkit a wrong fix stood in the sandbox and was not called done.
+
+**What went wrong in the eight, and what was repaired.** In most of them the first thing to fail was Solaceo's handling of the model, not the project's bug. Every repair has a test.
+
+* xarray-dataclasses: the model's change looked right, its own test program was wrong, and nobody doubted the program. A change the model stands by now makes the program doubtful too.
+* cfn-python-lint, cadquery, medperf: the model used names the project does not have, or gave the same useless program again and again. It is now told which names, modules and arguments there are, which line failed and what stood in it.
+* google-api-python-client, medperf: programs that need the network counted as showing the bug. Stand-ins ("MockRequest") were refused as copies. Both turned round.
+* gpkit: one of Solaceo's fixed rules only hushed the error up and the model was never asked. Such a rule is now the last resort, and every fix gets the second look, also one made by a rule. The project's tests, in files called `t_*.py`, were not found; now they are.
+* medperf: its package lies one folder down (`cli/medperf`), so Solaceo did not know it as the project's own.
+* pysyft: the change took a neighbouring function away that is still used. It is now kept.
+* planet-client: the model replaced lines it had only guessed. It is now shown what really stands there.
+* When a step was started again, everything tried before was forgotten, so the model repeated itself. Now it is remembered.
+* Two copies of a project tested side by side shared one temporary folder and disturbed each other (geofileops: 375 tests seemed broken). Each has its own now, and a test counts as broken only if it fails again alone.
+* Test programs that do not test the project: one that never runs the changed code, or that fails in its own code, is replaced. An import that fails and is not used is left out.
+* If an existing test speaks against a fix, the question now names that test.
+
+**The eight again, no longer new.** The repairs were made between these runs, so the eight did not all meet the same version: **0 of 8 solved, no false "done"**. cfn-python-lint was run twice to the end, the others once.
+
+| Bug | How the second run ended |
+| --- | --- |
+| xarray-dataclasses-33 | no fix; the model kept the same mistake in its own test program |
+| cfn-python-lint-1978 | no fix, twice; once the change was right but its program never ran the project's code, once the program's data was wrong |
+| cadquery-1690 | right cause found, time limit |
+| google-api-python-client-465 | no fix; the report speaks of something else than the hidden test |
+| gpkit-791 | a wrong fix passed all of the project's tests; the second look stopped it |
+| medperf-553 | bug shown and right cause found, time limit |
+| pysyft-391 | a wrong fix passed all of the project's tests (0 of 2 target tests); it was stopped |
+| planet-client-python-858 | no fix; the model's program did not give the project the login file it needs |
+
+Repaired after the last two: a program may use an argument the report asks for although the project does not have it yet, and the model is told where a doubted program failed and with what values. These two repairs, and the last ones before them, were not tried with the model on all eight again.
+
+**What this shows and what not.** The repairs did not make Solaceo solve more of these bugs with this small model. They removed faults of its own, each shown by a test, and wrong fixes were held back. What is left is mostly the model: wrong test programs, very long answers, the time limit. Whether a stronger model gets further with these changes is not measured. Solaceo also asks more questions for each fix now.
+
+**The 8 recorded bugs of paid run 1, final version.** No wrong fix was called done. None was called done at all, though: four that were right before now end with a question, because the recordings hold no answers for the new second look (in aiohttp, localtileserver and fastmcp the right fix stood in the sandbox; tablib now asks the model at once). In pystac half a fix stood there and was not called done either. So this replay shows that nothing broke in handling the old answers, not how many of the eight Solaceo would solve today.
+
+**Complete tests, final version:** 3,613 passed, 5 skipped, none failed (`test_leap.py` left out).
+
+**Next, not done:** when the second look turns a fix down, undo it and let the model try once more with the objection.
+
 ## The trial on practice tasks
 
 Solaceo on the branch claude/project-thread-lxn1e8 with Gemma 4 26B A4B on 4 processor cores, $0. The tasks are open practice tasks that earlier phases were built on, so they flatter
