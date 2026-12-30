@@ -857,7 +857,7 @@ def _edit(root: Path, edits: list[dict[str, str]]) -> str:
         if not path.is_relative_to(root.resolve()) or not path.is_file():
             return f"there is no file {e['file']}"
         source = path.read_text(encoding="utf-8")
-        if not e["old"].strip() and path.suffix == ".py" and e["new"].strip() and not _parses(e["new"]):  # something new for a file that is there
+        if not e["old"].strip() and path.suffix == ".py" and _defined(e["new"]):  # a new function or class for a file that is there
             if there := _defined(source) & _defined(e["new"]):
                 return f"{e['file']} already has {min(there)}. Give its old text and the new one, or leave it as it is"
             path.write_text(f"{source.rstrip()}\n\n\n{e['new'].strip()}\n".lstrip("\n"), encoding="utf-8")
