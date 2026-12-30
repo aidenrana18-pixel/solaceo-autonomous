@@ -102,6 +102,7 @@ def calls(frame, event, arg):
     code = frame.f_code
     if event != "call" or not code.co_filename.startswith(root) or (code.co_filename[len(root):], code.co_name) not in names:
         return None
+    seen.setdefault(code.co_filename[len(root):] + "::" + code.co_name, [])  # also when it only raises
     raised = [False]
     def inside(frame, event, arg):
         if event == "return" and not raised[0]:
@@ -833,6 +834,30 @@ def _keep_what_was_only_the_place(root: Path, replaced: list[tuple[Path, str, st
                 path.write_text(both, encoding="utf-8")
 
 
+def _never_run(lab: Lab, program: str, diff: str) -> str:
+    """The changed functions, if the program calls none of them: then no change there can ever make it work. Empty if one is called or the change lies outside of functions."""
+    places, name = list[tuple[str, int]](), ""
+    for line in diff.splitlines():
+        if line.startswith("+++ "):
+            name, at = line[6:], 0
+        elif got := re.match(r"@@ -\S+ \+(\d+)", line):
+            at = int(got[1])
+        elif line.startswith(("+", "-", " ")) and not line.startswith("---"):
+            if line[0] != " " and line[1:].strip():
+                places.append((name, at))
+            at += line[0] != "-"
+    changed = set[tuple[str, str]]()
+    for name, at in places:
+        if not name.endswith(".py"):
+            return ""
+        around = [n for n in ast.walk(ast.parse((lab.root / name).read_text(encoding="utf-8"))) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.lineno <= at <= (n.end_lineno or n.lineno)]
+        if not around:
+            return ""
+        changed.add((name, max(around, key=lambda n: n.lineno).name))
+    ran = lab.example(program, sorted(changed)) if changed else {}
+    return "" if not changed or ran["kind"] == "TimeoutExpired" or ran["returns"] else ", ".join(sorted({n for _, n in changed}))
+
+
 def try_edits(project: Path) -> dict[str, Any]:
     """A proposed change holds if the program works with it and no near test that passed before fails."""
     edits, bug = kept("proposal.json")["edits"], kept("reproduced.json")
@@ -851,6 +876,8 @@ def try_edits(project: Path) -> dict[str, Any]:
             if moved:
                 with locked():
                     keep("still.json", json.dumps({"frames": end["frames"]}))
+            if not moved and (never := _never_run(lab, bug["program"], diff)):
+                return {"ok": False, "unreached": never, "error": f"the program still fails: {end['kind']}: {end['message']} {end.get('values', '')}. It never runs what was changed ({never})"}
             unmoved = bool(_doubtful(end, old.names)) and (not end["frames"] or (end["kind"], end["message"]) == (bug["error"]["kind"], bug["error"]["message"]))
             return {"ok": False, "moved": moved, "unmoved": f"{end['kind']}: {end['message']}" if unmoved else "", "error": f"the program still fails: {end['kind']}: {end['message']} {end.get('values', '')} {where}"}
         files = [e["file"] for e in edits]

@@ -109,9 +109,11 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
                 seen.pop("code", None)
             unmoved += [got["unmoved"]] if got.get("unmoved") and not again else []
             # An error that the report does not know, whatever is changed, or a change the model stands by: the program may be what is wrong. The fix still has to pass every other check.
-            if again and not stuck or not seen["replaced"] and len(unmoved) == 2 and unmoved[0] == unmoved[1]:
+            if again and not stuck or not seen["replaced"] and (got.get("unreached") or len(unmoved) == 2 and unmoved[0] == unmoved[1]):
                 seen["replaced"] = True
                 why = (f"with the change to the project that seems right it still fails: {got['error'][:400]}. Look whether it calls the project as the report says and asserts only what the report says" if again else
+                       f"it never runs {got['unreached']}, where the project was changed, so it would fail whatever the project does. Call the project's own code for that, and write no class or function of your own "
+                       "that takes its place" if got.get("unreached") else
                        f"whatever is changed in the project, it ends with {unmoved[0][:300]}, which has nothing to do with the report. Leave out what causes that")
                 other = helper.ask(LANGUAGE, head() + ask_program + f"\n\nAn earlier try:\n{shown['program'][:1500]}\nIt was no use: {why}.", PROGRAM, 2000)
                 if bench("try_program", program=other["program"])["ok"]:

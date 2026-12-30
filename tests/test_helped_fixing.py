@@ -303,6 +303,23 @@ def test_a_test_that_fails_only_now_and_then_does_not_count_against_a_fix(tmp_pa
         assert repair_bench._still_broken(lab, broken) == ["test_box.py::test_never"]
 
 
+def test_a_program_that_never_runs_what_was_changed_is_replaced(project: Project) -> None:
+    copy = "import shelf\n\n\ndef number(text):\n    return int(text.split()[0])\n\n\nassert number('1 2') == 12, 'spaces'"
+    result, prompts = run(project, [copy, SHOWS, OTHER], [RIGHT])
+    assert result.status == "done", result.trace
+    assert "never runs number, where the project was changed" in prompts[2]
+
+
+def test_a_changed_function_counts_as_run_even_if_it_only_raises(tmp_path: Path) -> None:
+    (tmp_path / "shelf.py").write_text("def one():\n    raise ValueError('x')\n\n\ndef two():\n    return 2\n")
+    diff = "+++ b/shelf.py\n@@ -{0},1 +{0},1 @@\n-    old\n+    new\n"
+    program = "import shelf\ntry:\n    shelf.one()\nexcept ValueError:\n    pass\nassert 0"
+    with repair_bench.Lab(tmp_path) as lab:
+        assert repair_bench._never_run(lab, program, diff.format(2)) == ""
+        assert repair_bench._never_run(lab, program, diff.format(6)) == "two"
+        assert repair_bench._never_run(lab, program, diff.format(4)) == ""
+
+
 def test_the_same_useless_program_again_is_answered_with_another_way(project: Project) -> None:
     wrong = "from shelf import number\nassert len(number('12')) == 2"
     _, prompts = run(project, [wrong, wrong, SHOWS, OTHER], [RIGHT])
