@@ -196,6 +196,31 @@ def test_a_change_the_model_stands_by_makes_the_program_doubtful(project: Projec
     assert "the change to the project that seems right" in " ".join(prompts)
 
 
+def test_a_program_that_uses_what_is_not_there_is_told_what_there_is(tmp_path: Path) -> None:
+    (tmp_path / "shelf").mkdir()
+    (tmp_path / "shelf/__init__.py").write_text("")
+    (tmp_path / "shelf/box.py").write_text("LIMIT = 3\n\n\nclass Box:\n    def __init__(self, name, size=1):\n        self.name = name\n\n    def full(self):\n        return True\n")
+    with repair_bench.Lab(tmp_path) as lab:
+        def why(program: str) -> str:
+            _, end = repair_bench._first_end(lab, program)
+            return repair_bench._shows_a_bug(end, program, lab.names)
+
+        assert "There is no ShelfBox in shelf.box. It has: LIMIT, Box" in why("from shelf.box import ShelfBox\nassert ShelfBox")
+        assert "Similar names in the project: shelf.box.Boxes" not in why("from shelf import Boxes\nassert Boxes")
+        assert "shelf.box.Box" in why("from shelf import box, BOX\nassert BOX")
+        assert "Modules there are: shelf.box" in why("import shelf.crate\nassert 1")
+        assert "def __init__(self, name, size=1)" in why("from shelf.box import Box\nassert Box()")
+        assert "Box has no empty. It has: full" in why("from shelf.box import Box\nassert Box('a').empty()")
+        assert "in the line `assert len(got) == 1`; got is a bool: True" in why("from shelf.box import Box\ngot = Box('a').full()\nassert len(got) == 1")
+
+
+def test_the_same_useless_program_again_is_answered_with_another_way(project: Project) -> None:
+    wrong = "from shelf import number\nassert len(number('12')) == 2"
+    _, prompts = run(project, [wrong, wrong, SHOWS, OTHER], [RIGHT])
+    assert "same program as before" not in prompts[1]
+    assert "same program as before" in prompts[2]
+
+
 def test_a_program_that_tests_its_own_copy_of_a_class_is_no_use() -> None:
     names = {"VersionRange", "Item"}
     for program, good in (("class BuggyVersionRange:\n    pass\nassert not BuggyVersionRange()", False), ("class Mine(VersionRange):\n    pass\nassert not Mine()", True),

@@ -55,6 +55,12 @@ def values(frame, line):
     parts = [p.generators[0].iter if isinstance(p, (ast.GeneratorExp, ast.ListComp)) else p for p in parts]
     return "; ".join(["not true: %s" % ast.unparse(test)[:200]] + [
         "%s = %s" % (ast.unparse(p)[:80], repr(value(p, frame))[:160]) for p in parts if not isinstance(p, ast.Constant)])
+def at(frame, line):
+    # the program's own line where another error came up, and what its names stood for
+    names = dict.fromkeys(n.id for n in ast.walk(ast.parse(program)) if isinstance(n, ast.Name) and n.lineno == line and n.id in {**frame.f_globals, **frame.f_locals})
+    known = [(n, value(ast.parse(n, mode="eval").body, frame)) for n in list(names)[:6]]
+    return "in the line `%s`" % program.splitlines()[line - 1].strip()[:200] + "".join(
+        "; %s is a %s: %s" % (n, type(v).__name__, repr(v)[:80]) for n, v in known if not callable(v) and type(v).__name__ != "module")
 def value(node, frame):
     return eval(compile(ast.Expression(node), "<example>", "eval"), frame.f_globals, frame.f_locals)
 end = {"kind": "", "message": "", "frames": []}
@@ -66,11 +72,11 @@ except BaseException as exc:
     frames = [(f.f_code.co_filename, line) for f, line in traceback.walk_tb(exc.__traceback__)]
     end = {"kind": type(exc).__name__, "message": str(exc)[:500],
            "frames": [(f[len(root) + 1:], line) for f, line in frames if f.startswith(root + "/")]}
-    if end["kind"] == "AssertionError":
-        try:
-            end["values"] = values(*[(f, line) for f, line in traceback.walk_tb(exc.__traceback__) if f.f_code.co_filename == "<example>"][-1])
-        except BaseException:
-            pass
+    try:
+        own = [(f, line) for f, line in traceback.walk_tb(exc.__traceback__) if f.f_code.co_filename == "<example>"][-1]
+        end.update({"values": values(*own)} if end["kind"] == "AssertionError" else {"at": at(*own)})
+    except BaseException:
+        pass
 end["from"] = sorted({str(getattr(m, "__file__", "") or "") for n, m in list(sys.modules.items()) if "." not in n})
 json.dump(end, open(out, "w"))
 """
@@ -532,9 +538,58 @@ def _first_end(lab: Lab, program: str) -> tuple[str, dict[str, Any]]:
     """How the program ends on the code as it was. If nothing seems wrong, once more without what could hide it."""
     program = _rejoined(program)
     end = lab.example(program)
+    if there := _what_there_is(lab, end):
+        end["there"] = there
     if (not end["kind"] or end["kind"] == "SystemExit" and not end["frames"]) and (plain := _uncovered(program)) != program:
         return plain, lab.example(plain)
     return program, end
+
+
+def _names_in(tree: ast.Module) -> list[str]:
+    """What can be imported from a module, as far as its text says it."""
+    out = list[str]()
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            out.append(node.name)
+        elif isinstance(node, ast.ImportFrom):
+            out += [a.asname or a.name for a in node.names if a.name != "*"]
+        elif isinstance(node, ast.Assign):
+            out += [t.id for t in node.targets if isinstance(t, ast.Name)]
+    return [n for n in dict.fromkeys(out) if not n.startswith("_")]
+
+
+def _what_there_is(lab: Lab, end: dict[str, Any]) -> str:
+    """For a program that uses a name or an argument the project does not have: what it has. Nobody can guess that from the error."""
+    quoted = re.findall(r"['\"]([\w.]+)['\"]", end["message"])
+    sources = dict[str, ast.Module]()
+
+    def trees() -> dict[str, ast.Module]:
+        if not sources:
+            for folder in lab.env["PYTHONPATH"].split(os.pathsep):
+                for file in sorted(p for name in lab.names for p in [Path(folder, f"{name}.py"), *Path(folder, name).rglob("*.py")] if p.is_file()):
+                    with contextlib.suppress(SyntaxError, ValueError, UnicodeDecodeError):
+                        sources.setdefault(".".join(file.relative_to(folder).with_suffix("").parts).removesuffix(".__init__"), ast.parse(file.read_text()))
+        return sources
+
+    if end["kind"] == "ImportError" and len(quoted) > 1 and quoted[1].split(".")[0] in lab.names:
+        name, module = quoted[0], quoted[1]
+        near = [f"{m}.{n}" for m, tree in trees().items() for n in _names_in(tree) if n.lower() == name.lower() or len(name) > 4 and difflib.SequenceMatcher(None, n.lower(), name.lower()).ratio() >= 0.7]
+        has = _names_in(trees()[module]) if module in trees() else []
+        return (f"There is no {name} in {module}. " + (f"It has: {', '.join(has)[:400]}. " if has else "") + (f"Similar names in the project: {', '.join(near)[:200]}." if near else "")).strip()
+    if end["kind"] == "ModuleNotFoundError" and quoted and quoted[0].split(".")[0] in lab.names:
+        last = quoted[0].split(".")[-1]
+        found = [m for m in trees() if m.split(".")[-1] == last or m.rpartition(".")[0] == quoted[0].rpartition(".")[0]]
+        return f"Modules there are: {', '.join(found)[:400]}." if found else ""
+    if end["kind"] == "TypeError" and (call := re.match(r"(?:(\w+)\.)?(\w+)\(\) (?:missing|got|takes)", end["message"])):
+        owner, name = call.groups()
+        ways = [f"{m}: def {n.name}({ast.unparse(n.args)})" for m, tree in trees().items() for top in ast.walk(tree) if isinstance(top, (ast.ClassDef, ast.Module)) and (not owner or getattr(top, "name", "") == owner)
+                for n in top.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == name]
+        return f"It is defined as {'; '.join(ways)[:400]}." if 0 < len(ways) <= 3 else ""
+    if end["kind"] == "AttributeError" and len(quoted) > 1:
+        kinds = [(m, top) for m, tree in trees().items() for top in ast.walk(tree) if isinstance(top, ast.ClassDef) and top.name == quoted[0]]
+        has = _names_in(trees()[quoted[0]]) if quoted[0] in trees() else [n for _, top in kinds[:1] for n in _names_in(ast.Module(top.body, []))]
+        return f"{quoted[0]} has no {quoted[-1]}. It has: {', '.join(has)[:400]}." if has else ""
+    return ""
 
 
 def _asked_for(end: dict[str, Any], names: set[str]) -> bool:
@@ -582,7 +637,7 @@ def _shows_a_bug(end: dict[str, Any], program: str, names: set[str]) -> str:
     if end["kind"] in ("NotIsolated", "TimeoutExpired", "SyntaxError", "IndentationError", "Crash", "NameError"):
         return f"the program itself does not work: {end['kind']}: {end['message']}"
     if not end["frames"] and end["kind"] != "AssertionError" and not _asked_for(end, names):
-        return f"the program fails before it reaches the project: {end['kind']}: {end['message']}"
+        return " ".join(["the program itself fails, not the project:", f"{end['kind']}: {end['message']}", end.get("at", ""), end.get("there", "")]).strip()
     named = end["frames"] and re.search(rf"\b{re.escape(end['kind'])}\b", kept("job.json").get("report", ""))
     if "assert" not in program and not named:  # the very error that the report names, raised inside the project, needs no assert
         return "it has no assert that says what is right"

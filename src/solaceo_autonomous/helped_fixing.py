@@ -60,18 +60,22 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
 
     def reproduce(project: str) -> dict[str, Any]:
         got = bench("reproduce")
-        note, why, doubted = "", got.get("error", ""), list[str]()
+        note, why, doubted, given = "", got.get("error", ""), list[str](), list[list[str]]()
         if "fails" in got:  # leaving out a line of it that looks needless is how most tries went wrong
             note = (f"\n\nThis program of the report does fail here, with {got['with'][:400]}:\n{got['fails'][:2500]}\nThe report also shows other errors. Start from this program, keep "
                     "every line of it that calls the project, also those that seem to have nothing to do with it, and add the asserts and the other cases.")
         for _ in range(0 if got["ok"] else PROGRAMS):
             said = helper.ask(LANGUAGE, head() + ask_program + note, PROGRAM, 2000)
+            same, given = said["program"].split() in given, [*given, said["program"].split()]
             got = bench("try_program", program=said["program"], doubted=doubted)
             doubted += [got["doubt"]] if "doubt" in got else []
             if got["ok"]:
                 seen.pop("code", None)  # now it is known which code the error passes through
                 return got
-            note += f"\n\nAn earlier try:\n{said['program'][:1500]}\nIt was no use: {got['error'][:400]}"
+            note += f"\n\nAn earlier try:\n{said['program'][:1500]}\nIt was no use: {got['error'][:900]}"
+            if same:
+                note += ("\nThat was the same program as before. Go another way, as directly as possible: the report often names the cause, a function, a comparison or a value inside the project. "
+                         "Call exactly that and assert what it should give.")
         return got if got["ok"] else _no(f"{why}. {got['error']}")
 
     def find(project: str) -> dict[str, Any]:
