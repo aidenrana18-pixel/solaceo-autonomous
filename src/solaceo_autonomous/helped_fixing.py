@@ -136,7 +136,7 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
                               "Fix the cause in the project, for every case the report describes and not only for this program. Give each edit as file, old text and "
                               "new text. The old text is copied exactly from the code above, with its indentation: only the lines that change, at most ten, never a whole "
                               "function, but enough to stand there only once. Think in the cause, briefly. The new text is finished code without notes to yourself. "
-                              "For a file that has to be added, leave the old text empty. Change as little as possible, and no tests." + turned + "".join(tries[-LAST:]), EDITS, 4000)
+                              "For a new function or class at the end of a file, or a file that has to be added, leave the old text empty. Change as little as possible, and no tests." + turned + "".join(tries[-LAST:]), EDITS, 4000)
             again = next((t for t in tried if t["edits"] == said["edits"]), None)
             got = again["got"] if again else bench("try_edits", edits=said["edits"], words=said["cause"])
             if got["ok"]:

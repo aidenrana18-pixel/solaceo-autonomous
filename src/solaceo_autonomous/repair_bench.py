@@ -833,6 +833,14 @@ def _without_a_slip(whole: Callable[[str], str], old: str, new: str) -> str:
     return ""
 
 
+def _defined(source: str) -> set[str]:
+    """The functions and classes at the top of a file."""
+    try:
+        return {n.name for n in ast.parse(source).body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))}
+    except (SyntaxError, ValueError):
+        return set()
+
+
 def _edit(root: Path, edits: list[dict[str, str]]) -> str:
     """Put the edits into a copy. Returns why not, or nothing."""
     replaced = list[tuple[Path, str, str]]()
@@ -849,6 +857,11 @@ def _edit(root: Path, edits: list[dict[str, str]]) -> str:
         if not path.is_relative_to(root.resolve()) or not path.is_file():
             return f"there is no file {e['file']}"
         source = path.read_text(encoding="utf-8")
+        if not e["old"].strip() and path.suffix == ".py" and e["new"].strip() and not _parses(e["new"]):  # something new for a file that is there
+            if there := _defined(source) & _defined(e["new"]):
+                return f"{e['file']} already has {min(there)}. Give its old text and the new one, or leave it as it is"
+            path.write_text(f"{source.rstrip()}\n\n\n{e['new'].strip()}\n".lstrip("\n"), encoding="utf-8")
+            continue
         new, old = e["new"], e["old"] if source.count(e["old"]) else _but_for_blank_lines(source, e["old"])
         if not old.strip():
             old, slips = _but_for_slips(source, e["old"])

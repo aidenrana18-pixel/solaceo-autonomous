@@ -477,3 +477,12 @@ def test_a_fix_that_breaks_a_distant_test_is_looked_for_again(project: Project, 
     result, prompts = run(project, [SHOWS, OTHER], [breaks, RIGHT])
     assert result.status == "done", (result.reason, result.trace)
     assert "test_far" in prompts[2] and "tests pass" not in prompts[2]
+
+
+def test_a_new_function_goes_to_the_end_of_a_file_that_is_there(tmp_path: Path) -> None:
+    box = tmp_path / "box.py"
+    box.write_text("import os\n\n\ndef one():\n    return 1\n")
+    assert repair_bench._edit(tmp_path, [{"file": "box.py", "old": "", "new": "def two():\n    return 2"}]) == ""
+    assert box.read_text().endswith("    return 1\n\n\ndef two():\n    return 2\n")
+    assert "already has two" in repair_bench._edit(tmp_path, [{"file": "box.py", "old": " ", "new": "def two():\n    return 3"}])
+    assert repair_bench._edit(tmp_path, [{"file": "box.py", "old": "", "new": "    return 3"}])  # nowhere to put it
