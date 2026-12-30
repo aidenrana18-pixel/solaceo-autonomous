@@ -47,7 +47,7 @@ def run(project: Project, programs: list[Any], edits: list[Any], against: str = 
     tools = helped_fixing.tools(project.shell, root, REPORT, lambda text: {"ok": True}, list, Helper(door))
     with Journal(project.folder / "journal.jsonl") as journal:
         agent = JoinedAgent(ToolRunner(tools, max_attempts=1, gate=sandbox_gate(project.folder / "a.jsonl", tools), journal=journal), bug_fixing.site(root),
-                            bug_fixing.actions, project.folder / "memory.jsonl")
+                            helped_fixing.actions, project.folder / "memory.jsonl")
         return agent.run(bug_fixing.request(REPORT)), prompts
 
 
@@ -414,3 +414,33 @@ def test_with_two_errors_in_a_report_the_model_starts_from_the_program_that_fail
                                Helper(lambda k, prompt, s, t: prompts.append(prompt) or {"text": json.dumps({"expected": "", "program": SHOWS})}))
     assert next(t for t in tool if t.name == "reproduce_bug").run(str(project.root))["ok"]
     assert "does fail here, with ValueError" in prompts[0]
+
+
+def test_a_fix_that_the_second_look_turns_down_is_replaced_by_a_better_one(project: Project) -> None:
+    third = "from shelf import number\nassert number('7 8') == 78"
+    result, prompts = run(project, [SHOWS, OTHER, third], [NARROW, RIGHT])
+    assert result.status == "done", (result.reason, result.trace)
+    text = (project.root / "shelf/__init__.py").read_text()
+    assert "replace(' ', '')" in text and "12 if text" not in text
+    assert "turned it down" in prompts[3] and "3 4 5" in prompts[3] and "12 if text" in prompts[3]
+    assert "        value = int(text)\n" in prompts[3]  # the code as it was, not with the fix that was taken back
+    assert "write another one" in prompts[4]
+    assert project.git("rev-list", "--count", "HEAD").strip() == "2" and not project.git("status", "--porcelain").strip()
+
+
+@pytest.mark.parametrize("edits", [[NARROW] * 6, [NARROW, BREAKS, BREAKS, BREAKS], [NARROW]])
+def test_without_a_better_fix_the_first_one_stays_with_the_objection(project: Project, edits: list[Any]) -> None:
+    result, _ = run(project, [SHOWS, OTHER, OTHER, OTHER], list(edits))
+    assert result.status != "done"
+    assert "nothing better" in " ".join(result.trace)
+    assert "12 if text" in (project.root / "shelf/__init__.py").read_text()
+    assert project.git("rev-list", "--count", "HEAD").strip() == "1"
+
+
+def test_a_second_look_that_never_agrees_gets_one_more_try_and_no_more(project: Project) -> None:
+    other = [{**RIGHT[0], "new": "        value = int(''.join(text.split(' ')))"}]
+    result, prompts = run(project, [SHOWS, *[OTHER] * 8], [RIGHT, other, NARROW, RIGHT], against="tabs are left out")
+    assert result.status != "done"
+    assert sum("Give each edit as" in p for p in prompts) == 2
+    assert "join(text.split" in (project.root / "shelf/__init__.py").read_text()
+    assert project.git("rev-list", "--count", "HEAD").strip() == "1"

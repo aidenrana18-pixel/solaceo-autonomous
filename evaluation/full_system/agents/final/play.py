@@ -166,7 +166,7 @@ def software(box: Toolbox, person: Person, helper: Helper) -> dict[str, Any]:
     tools = helped_fixing.tools(shell, project, report, tell, lambda: list(told), helper)
     with Journal(NOTES / "journal.jsonl") as journal:
         runner = ToolRunner(tools, gate=sandbox_gate(NOTES / "approvals.jsonl", tools), journal=journal, max_attempts=1)
-        result = JoinedAgent(runner, bug_fixing.site(project), bug_fixing.actions, NOTES / "memory.jsonl").run(bug_fixing.request(report))
+        result = JoinedAgent(runner, bug_fixing.site(project), helped_fixing.actions, NOTES / "memory.jsonl").run(bug_fixing.request(report))
     end = {"status": result.status, "reason": result.reason, "trace": result.trace}
     if result.status == "done":
         try:

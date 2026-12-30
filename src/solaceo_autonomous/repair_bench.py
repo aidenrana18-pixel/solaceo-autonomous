@@ -164,6 +164,16 @@ def _as_it_was(root: Path) -> None:
     git(root, "checkout", "-q", "-f", start(), "--", ".")
 
 
+def _turned_down() -> list[dict[str, Any]]:
+    """The fixes that a second look turned down, with its reason."""
+    return list(kept("rejected.json").get("fixes", []))
+
+
+def _fix() -> dict[str, Any]:
+    """The fix that counts: a better one, if the first was turned down and one was found."""
+    return kept("better.json") or kept("fix.json")
+
+
 def digest(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()[:16]
 
@@ -176,8 +186,11 @@ def state(project: Path) -> dict[str, Any]:
         facts.append(["reproduced", "bug"])
     if fix.get("diff"):
         facts.append(["found", "fix"])
-    if now and now == fix.get("diff"):
-        facts.append(["applied", "fix"])
+    better = kept("better.json")
+    if better:
+        facts.append(["found", "better"])
+    if now and now in (fix.get("diff"), better.get("diff")):
+        facts += [["applied", "fix"], *([["applied", "better"]] if now == better.get("diff") else [])]
     elif now:
         facts.append(["changed", "project", digest(now)])
     checked = kept("checked.json")
@@ -266,6 +279,15 @@ class Lab:
         if not found and files == ["."] and (others := _other_test_files(self.root)):
             return self.tests(others, seconds)
         return found
+
+
+def _clean(project: Path) -> Lab:
+    """A copy to try things in. A fix that was turned down may still stand in the project; here it is gone."""
+    lab = Lab(project)
+    if _turned_down():
+        _as_it_was(lab.root)
+        git(lab.root, "reset", "-q")
+    return lab
 
 
 def _still_broken(lab: Lab, broken: list[str], seconds: float = TESTS_S) -> list[str]:
@@ -486,7 +508,9 @@ def context(project: Path) -> dict[str, Any]:
     report, bug = kept("job.json")["report"], kept("reproduced.json")
     words = set(re.findall(r"[A-Za-z_]\w{2,}", report))
     frames = [(f, line) for f, line in bug.get("error", {}).get("frames", []) + kept("still.json").get("frames", [])]  # where it fails now counts most
-    sources = {n: s for n, s in _sources(project).items() if not _is_test(n) and "/_vendor/" not in n}
+    with _clean(project) as lab:
+        everything = _sources(lab.root)
+    sources = {n: s for n, s in everything.items() if not _is_test(n) and "/_vendor/" not in n}
     pieces, common = [], dict.fromkeys(words, 0)
     for name, source in sources.items():
         try:
@@ -746,7 +770,7 @@ def _doubtful(end: dict[str, Any], names: set[str]) -> str:
 def try_program(project: Path) -> dict[str, Any]:
     """``doubted``: errors that earlier programs ended with. One that comes again is believed."""
     program, doubted = kept("proposal.json")["program"], kept("proposal.json").get("doubted", [])
-    with Lab(project) as lab:
+    with _clean(project) as lab:
         program, end = _first_end(lab, program)
         why, doubt = _shows_a_bug(end, program, lab.names) or _copies(lab.root, program) or _says_something(lab, program, end), _doubtful(end, lab.names)
     if not why and doubt and doubt not in doubted:
@@ -895,7 +919,7 @@ def _never_run(lab: Lab, program: str, diff: str) -> str:
 def try_edits(project: Path) -> dict[str, Any]:
     """A proposed change holds if the program works with it and no near test that passed before fails."""
     edits, bug = kept("proposal.json")["edits"], kept("reproduced.json")
-    with Lab(project) as lab, Lab(project) as old:
+    with _clean(project) as lab, _clean(project) as old:
         if why := _edit(lab.root, edits):
             return {"ok": False, "error": why}
         if new := git(lab.root, "ls-files", "--others", "--exclude-standard", "--", *{e["file"] for e in edits}).splitlines():
@@ -903,6 +927,8 @@ def try_edits(project: Path) -> dict[str, Any]:
         diff = git(lab.root, "diff")
         if not diff.strip():
             return {"ok": False, "error": "this changes nothing"}
+        if any(r["diff"] == diff for r in _turned_down()):
+            return {"ok": False, "error": "this is the change that was turned down"}
         end = lab.example(bug["program"])
         if end["kind"]:
             where = "; ".join(f"{f} line {n}" for f, n in end["frames"][-3:])
@@ -914,6 +940,9 @@ def try_edits(project: Path) -> dict[str, Any]:
                 return {"ok": False, "unreached": never, "error": f"the program still fails: {end['kind']}: {end['message']} {end.get('values', '')}. It never runs what was changed ({never})"}
             unmoved = bool(_doubtful(end, old.names)) and (not end["frames"] or (end["kind"], end["message"]) == (bug["error"]["kind"], bug["error"]["message"]))
             return {"ok": False, "moved": moved, "unmoved": f"{end['kind']}: {end['message']}" if unmoved else "", "error": f"the program still fails: {end['kind']}: {end['message']} {end.get('values', '')} {where} {end.get('inside', '')}".rstrip()}
+        for r in _turned_down():
+            if r["program"] and (end := lab.example(r["program"]))["kind"]:
+                return {"ok": False, "error": f"the program that turned the earlier change down still fails: {end['kind']}: {end['message']} {end.get('values', '')} {end.get('inside', '')}".rstrip()}
         files = [e["file"] for e in edits]
         names = {n for f in files for n in re.findall(r"def (\w+)", diff)} | {Path(f).stem for f in files}
         near = _near(old.root, files, names)
@@ -924,8 +953,8 @@ def try_edits(project: Path) -> dict[str, Any]:
                 keep("rivals.json", json.dumps({"fixes": [*kept("rivals.json").get("fixes", []), {"edits": edits, "breaks": broken[0]}]}))
             return {"ok": False, "error": f"{len(broken)} tests that passed now fail, such as {broken[0]}"}
     with locked():
-        if not kept("fix.json"):
-            keep("fix.json", json.dumps({"words": kept("proposal.json").get("words", "a proposed change")[:100], "diff": diff, "by": "model",
+        if not kept(name := "better.json" if _turned_down() else "fix.json"):
+            keep(name, json.dumps({"words": kept("proposal.json").get("words", "a proposed change")[:100], "diff": diff, "by": "model",
                                          "tests": near, "passed_before": sum(e == "PASSED" for e in before.values())}, indent=1))
     return {"ok": True}
 
@@ -970,21 +999,36 @@ class locked:
 
 
 def apply(project: Path) -> dict[str, Any]:
-    now, fix = change(project), kept("fix.json")["diff"]
+    now, fix = change(project), _fix()["diff"]
     if now == fix:
         return {"ok": True, "note": "it was already there"}
-    if now:
+    if now and now != kept("fix.json")["diff"]:
         return {"ok": False, "error": "the project has other changes"}
+    if now:  # nothing but Solaceo's own fix that was turned down
+        _as_it_was(project)
+        git(project, "reset", "-q")
     git(project, "apply", "--whitespace=nowarn", "-", text=fix)
     if new := git(project, "ls-files", "--others", "--exclude-standard").splitlines():  # nothing else was there, so these came with the fix
         git(project, "add", "--intent-to-add", "--", *new)
     return {"ok": True}
 
 
+def reject(project: Path) -> dict[str, Any]:
+    """A second look turned the fix down. It stays where it is until there is a better one."""
+    said = kept("proposal.json")
+    keep("rejected.json", json.dumps({"fixes": [*_turned_down(), {"diff": change(project), "why": said["why"], "program": said["program"]}]}, indent=1))
+    return {"ok": True}
+
+
+def turned_down(project: Path) -> dict[str, Any]:
+    now = change(project)
+    return {"ok": True, "why": next((r["why"] for r in _turned_down() if r["diff"] == now), "")}
+
+
 def save(project: Path) -> dict[str, Any]:
     if git(project, "rev-parse", "HEAD").strip() != start():
         return {"ok": True, "note": "it was already saved"}
-    fix = kept("fix.json")
+    fix = _fix()
     git(project, "commit", "-qam", f"Fix {kept('reproduced.json')['error']['kind']}: {fix['words']}")
     return {"ok": True}
 
@@ -1005,7 +1049,7 @@ def main() -> None:
             out = trying[what](project)
         else:
             with locked():
-                out = {"state": state, "apply": apply, "save": save, "publish": publish}[what](project)
+                out = {"state": state, "apply": apply, "save": save, "publish": publish, "apply_better": apply, "reject": reject, "turned_down": turned_down}[what](project)
     except Exception as exc:  # noqa: BLE001 - whatever goes wrong here is this tool's answer
         out = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
     print("\n" + json.dumps(out))

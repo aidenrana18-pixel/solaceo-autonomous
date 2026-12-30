@@ -5,25 +5,40 @@
 * ``find_fix``: Solaceo's rules first. If none holds, the model proposes edits (reasoning) for the code Solaceo picked out.
   Each one is tried in a copy; what went wrong goes back to the model.
 * ``check_fix``: the project's whole test suite as before. If the model wrote the program or the fix, it also has to write a second program
-  from the report alone, which must fail on the old code and work on the new.
+  from the report alone, which must fail on the old code and work on the new. If this second look turns the fix down, the model hears why and may
+  try once more. The new fix takes the old one's place and has to pass everything again, also what turned the first one down.
 """
 from __future__ import annotations
 
 import base64
 import json
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import replace
 from typing import Any
 
 from . import bug_fixing
-from .model_help import LANGUAGE, REASONING, TEXT, Helper, form, rows
+from .joined_agent import Atom
+from .model_help import LANGUAGE, REASONING, TEXT, Helper, NoHelp, form, rows
+from .plan_execution import Action
 from .second_look import objection
 from .tool_reliability import Tool
 
 PROGRAMS, FIXES, SECONDS, LAST, REPORT, SLICE = 3, 4, 2, 3, 10_000, 8000
 PROGRAM = form(expected=TEXT, program=TEXT)
 EDITS = form(cause=TEXT, edits=rows(form(file=TEXT, old=TEXT, new=TEXT), 5))
+
+
+# If the check turns the fix down there is one more way to the goal, longer, so that it is only taken then: step -> (needs, makes, description).
+BETTER: dict[str, tuple[frozenset[Atom], frozenset[Atom], str]] = {
+    "find_better_fix": (frozenset({("applied", "fix")}), frozenset({("found", "better")}), "Look in a copy for a fix that also meets what the check said."),
+    "apply_better_fix": (frozenset({("found", "better")}), frozenset({("applied", "better"), ("applied", "fix")}), "Put the better fix in the place of the first one."),
+    "check_better_fix": (frozenset({("applied", "better")}), frozenset({("checked", "fix")}), "Test the project with the better fix in a fresh copy."),
+}
+
+
+def actions(state: Iterable[Atom], goal: Iterable[Atom]) -> list[Action]:
+    return bug_fixing.actions(state, goal) + [((name,), needs, makes, frozenset()) for name, (needs, makes, _) in BETTER.items()]
 
 
 def _no(why: str) -> dict[str, Any]:
@@ -77,23 +92,50 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
                          "Call exactly that and assert what it should give.")
         return got if got["ok"] else _no(f"{why}. {got['error']}")
 
+    def turned_down() -> list[dict[str, Any]]:
+        found, text = shell(f"cat {bug_fixing.BENCH}/rejected.json")
+        return list(json.loads(text)["fixes"]) if found == 0 else []
+
     def find(project: str) -> dict[str, Any]:
+        return look(project, "")
+
+    def find_better(project: str) -> dict[str, Any]:
+        if not (before := turned_down()):
+            return _no("the check was not about the fix itself, so no other one is looked for")
+        last = before[-1]
+        try:
+            got = look(project, f"\n\nThis change was tried in the project, and all its tests pass with it:\n{last['diff'][:3000]}\nBut a second look turned it down: {last['why'][:600]}\n"
+                                + (f"It fails with this program:\n{last['program'][:1500]}\n" if last["program"] else "") +
+                                "The change is taken back. Look at the report again and give the whole fix anew, as edits to the code above, so that this no longer holds.")
+        except NoHelp as exc:
+            got = _no(str(exc))
+        if not got["ok"]:
+            return _no(f"{objected(last['why'])}. I tried once more and found nothing better: {got['error'][:250]}")
+        return got
+
+    def objected(why: str) -> str:
+        return f"The fix is in the project and the tests pass, but a second look says: {why}"
+
+    def look(project: str, turned: str) -> dict[str, Any]:
         by_rule = '"by": "model"' not in shell(f"cat {bug_fixing.BENCH}/reproduced.json")[1]
-        got: dict[str, Any] = bench("find") if by_rule else {"ok": False, "error": ""}  # the rules only know errors that a report shows
+        got: dict[str, Any] = bench("find") if by_rule and not turned else {"ok": False, "error": ""}  # the rules only know errors that a report shows
         silent = got["ok"] and bool(re.search(r"earlier value on|no value on|returns None on|goes on after", got.get("words", "")))
         if got["ok"] and not silent:  # a rule that only hushes the error up is the last resort: the report mostly wants the thing to work
             return got
-        shell(f"rm -f {bug_fixing.BENCH}/fix.json")
+        if not turned:
+            shell(f"rm -f {bug_fixing.BENCH}/fix.json")
         shown = json.loads(shell(f"cat {bug_fixing.BENCH}/reproduced.json")[1])
         if seen.get("shown") != shown["program"]:
             seen.update(shown=shown["program"], tried=[], unmoved=[], tries=[], replaced=False)
+        if turned:
+            seen["tried"] = [t for t in seen["tried"] if not t["got"]["ok"]]  # what held then no longer does
         tried, unmoved, tries = seen["tried"], seen["unmoved"], seen["tries"]
         for _ in range(FIXES):
             said = helper.ask(REASONING, head() + f"This program shows the bug:\n{shown['program']}\nIt ends with {shown['error']['kind']}: {shown['error']['message']} {shown['error'].get('values', '')} {shown['error'].get('inside', '')}\n\n"
                               "Fix the cause in the project, for every case the report describes and not only for this program. Give each edit as file, old text and "
                               "new text. The old text is copied exactly from the code above, with its indentation: only the lines that change, at most ten, never a whole "
                               "function, but enough to stand there only once. Think in the cause, briefly. The new text is finished code without notes to yourself. "
-                              "For a file that has to be added, leave the old text empty. Change as little as possible, and no tests." + "".join(tries[-LAST:]), EDITS, 4000)
+                              "For a file that has to be added, leave the old text empty. Change as little as possible, and no tests." + turned + "".join(tries[-LAST:]), EDITS, 4000)
             again = next((t for t in tried if t["edits"] == said["edits"]), None)
             got = again["got"] if again else bench("try_edits", edits=said["edits"], words=said["cause"])
             if got["ok"]:
@@ -140,13 +182,23 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
         return _no(f"no proposed change holds. The last one: {got['error'][:300]}")
 
     def check(project: str) -> dict[str, Any]:
+        if why := bench("turned_down")["why"]:  # asking again until somebody nods is no check
+            return _no(objected(why))
         got = bug_fixing.checked(shell, project)
         if not got["ok"]:
+            if "other tests fail" in got["error"]:
+                bench("reject", why=got["error"], program="")
             return got
         # The receipt of the tests counts only after the second look, also if the model goes away or everything stops in between.
         shell(f"mv {bug_fixing.BENCH}/checked.json {bug_fixing.BENCH}/tested.json")
         note = "\nWrite it in your own way, and cover another case that the report describes, if there is one."
-        why = ""
+        why, before = "", turned_down()
+        for r in before:
+            note += f"\nThis program was written before; write another one, not the same:\n{r['program'][:1500]}" if r["program"] else ""
+
+        def rejected(why: str, words: str, program: str = "") -> dict[str, Any]:
+            bench("reject", why=why, program=program)
+            return _no(words)
         for _ in range(SECONDS):
             said = helper.ask(LANGUAGE, head() + ask_program + note, PROGRAM, 2000)
             tried = bench("second", program=said["program"])
@@ -155,15 +207,22 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
                     return _no(f"Another fix also does all that I can check of the report, but the existing test {tried['rival']} fails with it, so I changed less. Which is right, that test or the report?")
                 diff = shell(f"cd {project} && git diff $(cat {bug_fixing.BENCH}/start) | head -c {SLICE}")[1]
                 if against := objection(helper, report[:REPORT], diff, "The change that was made to the project",
-                                        "The project's tests pass. Look for cases of the report that the change leaves out, treats specially or gets wrong, and for changes nobody asked for. That no test was added is right."):
-                    return _no(f"The fix is in the project and the tests pass, but a second look says: {against}")
+                                        "The project's tests pass. Look for cases of the report that the change leaves out, treats specially or gets wrong, and for changes nobody asked for. That no test was added is right."
+                                        + "".join(f" An earlier change was turned down because of this: {r['why'][:300]} Look whether that is still so." for r in before)):
+                    return rejected(against, objected(against))
                 shell(f"mv {bug_fixing.BENCH}/tested.json {bug_fixing.BENCH}/checked.json")
                 return got
             why = tried["error"]
             if tried["usable"]:
-                break
+                return rejected(why, f"The fix is in the project but is not confirmed by a second look at the report: {why}", said["program"])
             note += f"\n\nAn earlier try:\n{said['program'][:1500]}\nIt was no use: {why[:400]}"
         return _no(f"The fix is in the project but is not confirmed by a second look at the report: {why}")
 
     own = {"reproduce_bug": reproduce, "find_fix": find, "check_fix": check}
-    return [replace(t, run=own[t.name]) if t.name in own else t for t in bug_fixing.tools(shell, project, send, sent)]
+    base = [replace(t, run=own[t.name]) if t.name in own else t for t in bug_fixing.tools(shell, project, send, sent)]
+    runs = {"find_better_fix": find_better, "apply_better_fix": lambda project: bench("apply_better"), "check_better_fix": check}
+    like = next(t for t in base if t.name == "apply_fix")
+
+    def shows(name: str) -> Callable[[Any, Any, Any], bool]:
+        return lambda before, after, args: all(list(a) in after.get("facts", []) for a in BETTER[name][1])
+    return base + [replace(like, name=n, run=runs[n], description=BETTER[n][2], applied=shows(n)) for n in BETTER]
