@@ -106,7 +106,7 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
         try:
             got = look(project, f"\n\nThis change was tried in the project:\n{last['diff'][:3000]}\nThe check turned it down: {last['why'][:600]}\n"
                                 + (f"It fails with this program:\n{last['program'][:1500]}\n" if last["program"] else "") +
-                                "The change is taken back. Look at the report again and give the whole fix anew, as edits to the code above, so that this no longer holds.")
+                                "Look at the report again and correct this, either with a whole new fix as edits to the code above, or with edits to the changed code, which then has the change in it.")
         except NoHelp as exc:
             got = _no(str(exc))
         if not got["ok"]:

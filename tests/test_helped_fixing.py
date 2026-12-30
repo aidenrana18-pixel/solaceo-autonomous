@@ -486,3 +486,13 @@ def test_a_new_function_goes_to_the_end_of_a_file_that_is_there(tmp_path: Path) 
     assert box.read_text().endswith("    return 1\n\n\ndef two():\n    return 2\n")
     assert "already has two" in repair_bench._edit(tmp_path, [{"file": "box.py", "old": " ", "new": "def two():\n    return 3"}])
     assert repair_bench._edit(tmp_path, [{"file": "box.py", "old": "", "new": "    return 3"}])  # nowhere to put it
+
+
+def test_a_better_fix_may_be_an_edit_to_the_one_that_was_turned_down(project: Project) -> None:
+    helper = {"file": "shelf/more.py", "old": "", "new": "def narrow(text):\n    return 12 if text == '1 2' else int(text)"}
+    uses = {**RIGHT[0], "new": "        from shelf.more import narrow\n        value = narrow(text)"}
+    third = "from shelf import number\nassert number('7 8') == 78"
+    result, _ = run(project, [SHOWS, OTHER, third], [[helper, uses], [{**helper, "old": "12 if text == '1 2' else int(text)", "new": "int(text.replace(' ', ''))"}]])
+    assert result.status == "done", (result.reason, result.trace)
+    assert "replace(' ', '')" in (project.root / "shelf/more.py").read_text() and "narrow(text)" in (project.root / "shelf/__init__.py").read_text()
+    assert project.git("rev-list", "--count", "HEAD").strip() == "2" and not project.git("status", "--porcelain").strip()

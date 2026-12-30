@@ -936,13 +936,21 @@ def _code(diff: str) -> list[str]:
     return [line for line in lines if line]
 
 
+def _on_top(root: Path, edits: list[dict[str, str]]) -> bool:
+    """The edits may be meant for the code with the fix that was turned down: who corrects a fix often says only what changes in it."""
+    git(root, "checkout", "-q", "--", ".")  # nothing left of the first try
+    git(root, "clean", "-qfd")
+    git(root, "apply", "--whitespace=nowarn", "-", text=_turned_down()[-1]["diff"])
+    return not _edit(root, edits)
+
+
 def try_edits(project: Path) -> dict[str, Any]:
     """A proposed change holds if the program works with it and no near test that passed before fails."""
     edits, bug = kept("proposal.json")["edits"], kept("reproduced.json")
     with _clean(project) as lab, _clean(project) as old:
-        if why := _edit(lab.root, edits):
+        if (why := _edit(lab.root, edits)) and not (_turned_down() and _on_top(lab.root, edits)):
             return {"ok": False, "error": why}
-        if new := git(lab.root, "ls-files", "--others", "--exclude-standard", "--", *{e["file"] for e in edits}).splitlines():
+        if new := git(lab.root, "ls-files", "--others", "--exclude-standard").splitlines():
             git(lab.root, "add", "--intent-to-add", "--", *new)
         diff = git(lab.root, "diff")
         if not diff.strip():
