@@ -84,7 +84,8 @@ try:
 except BaseException as exc:
     frames = [(f.f_code.co_filename, line) for f, line in traceback.walk_tb(exc.__traceback__)]
     end = {"kind": type(exc).__name__, "message": str(exc)[:500],
-           "frames": [(f[len(root) + 1:], line) for f, line in frames if f.startswith(root + "/")]}
+           "frames": [(f[len(root) + 1:], line) for f, line in frames if f.startswith(root + "/")],
+           "own": frames[-1][0] == "<example>"}  # raised in the program itself, perhaps in something of it that the project called
     try:
         own = [(f, line) for f, line in traceback.walk_tb(exc.__traceback__) if f.f_code.co_filename == "<example>"][-1]
         end.update({"values": values(*own)} if end["kind"] == "AssertionError" else {"at": at(*own)})
@@ -673,7 +674,7 @@ def _shows_a_bug(end: dict[str, Any], program: str, names: set[str]) -> str:
                                                      f"{end['message']}", re.I):
         return (f"it needs the network, and there is none here: {end['kind']}: {end['message'][:200]}. Give the project the answer yourself, with a small object that stands in for the "
                 "connection, or call the function inside the project that the report names as the cause")
-    if not end["frames"] and end["kind"] != "AssertionError" and not _asked_for(end, names):
+    if (not end["frames"] or end.get("own")) and end["kind"] != "AssertionError" and not _asked_for(end, names):
         return " ".join(["the program itself fails, not the project:", f"{end['kind']}: {end['message']}", f"{end['at']}." if end.get("at") else "", end.get("there", "")]).strip()
     named = end["frames"] and re.search(rf"\b{re.escape(end['kind'])}\b", kept("job.json").get("report", ""))
     if "assert" not in program and not named:  # the very error that the report names, raised inside the project, needs no assert

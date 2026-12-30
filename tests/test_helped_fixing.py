@@ -320,6 +320,15 @@ def test_a_changed_function_counts_as_run_even_if_it_only_raises(tmp_path: Path)
         assert repair_bench._never_run(lab, program, diff.format(4)) == ""
 
 
+def test_a_program_that_puts_its_own_faulty_code_into_the_project_shows_no_bug(tmp_path: Path) -> None:
+    (tmp_path / "shelf.py").write_text("class Box:\n    pass\n\n\ndef put(box):\n    return {box: 1}\n")
+    program = "import shelf\nshelf.Box.__hash__ = lambda self: hash(self.size)\nassert shelf.put(shelf.Box())"
+    with repair_bench.Lab(tmp_path) as lab:
+        _, end = repair_bench._first_end(lab, program)
+        assert end["frames"]
+        assert "the program itself fails, not the project" in repair_bench._shows_a_bug(end, program, lab.names)
+
+
 def test_the_same_useless_program_again_is_answered_with_another_way(project: Project) -> None:
     wrong = "from shelf import number\nassert len(number('12')) == 2"
     _, prompts = run(project, [wrong, wrong, SHOWS, OTHER], [RIGHT])
