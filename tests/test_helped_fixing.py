@@ -274,6 +274,15 @@ def test_what_stood_on_both_sides_is_told_by_an_old_python_too(tmp_path: Path, m
         assert lab.example(program)["values"] == new == "not true: len(got) == 3; len(got) = 2"
 
 
+def test_an_old_text_that_is_not_there_is_answered_with_what_is(tmp_path: Path) -> None:
+    lines = [f"line_{n} = {n}" for n in range(200)]
+    (tmp_path / "shelf.py").write_text("\n".join(lines) + "\n")
+    said = repair_bench._edit(tmp_path, [{"file": "shelf.py", "old": "line_0 = 0\nimport other\nline_100 = 100\nline_101 = 101\nline_102 = 7", "new": "x = 1"}])
+    assert "stands 0 times" in said
+    assert "From line 99 the file really has:\nline_98 = 98\nline_99 = 99\nline_100 = 100" in said
+    assert "line_102 = 102" in said
+
+
 def test_the_same_useless_program_again_is_answered_with_another_way(project: Project) -> None:
     wrong = "from shelf import number\nassert len(number('12')) == 2"
     _, prompts = run(project, [wrong, wrong, SHOWS, OTHER], [RIGHT])

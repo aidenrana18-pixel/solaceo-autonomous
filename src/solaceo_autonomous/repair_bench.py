@@ -783,7 +783,7 @@ def _edit(root: Path, edits: list[dict[str, str]]) -> str:
             old, slips = _but_for_slips(source, e["old"])
             new = "\n".join(slips.get(line.rstrip(), line) for line in new.split("\n"))
         if source.count(old) != 1 or not old.strip():
-            shown = f". The whole file is:\n{source}" if len(source) <= 1500 else ""
+            shown = f". The whole file is:\n{source}" if len(source) <= 1500 else "" if old.strip() else _what_stands_there(source, e["old"])
             return f"the old text stands {source.count(old) if old.strip() else 0} times in {e['file']}, it must stand there exactly once{shown}"
 
         def whole(text: str, source: str = source, old: str = old) -> str:
@@ -795,6 +795,15 @@ def _edit(root: Path, edits: list[dict[str, str]]) -> str:
         replaced.append((path, old, new))
     _keep_what_was_only_the_place(root, replaced)
     return ""
+
+
+def _what_stands_there(source: str, old: str) -> str:
+    """The place in a long file that an old text means which is not in it. Nobody can copy exactly what they have not seen."""
+    lines, want = source.splitlines(), [line.strip() for line in old.strip().splitlines()]
+    near = difflib.SequenceMatcher(lambda x: not x, [line.strip() for line in lines], want, autojunk=False).find_longest_match(0, len(lines), 0, len(want))
+    first = max(0, near.a - near.b) if near.size else 0
+    there = "\n".join(lines[first:first + min(len(want) + 2, 40)])[:1400]
+    return f". The old text that begins with {want[0][:80]!r} is not there. From line {first + 1} the file really has:\n{there}" if want else ""
 
 
 def _keep_what_was_only_the_place(root: Path, replaced: list[tuple[Path, str, str]]) -> None:
