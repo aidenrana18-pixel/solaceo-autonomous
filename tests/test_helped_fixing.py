@@ -432,8 +432,9 @@ def test_a_fix_that_the_second_look_turns_down_is_replaced_by_a_better_one(proje
 @pytest.mark.parametrize("edits", [[NARROW] * 6, [NARROW, BREAKS, BREAKS, BREAKS], [NARROW],
                                    [NARROW, *[[{**NARROW[0], "new": NARROW[0]["new"] + "  # spaces too"}]] * 4]])
 def test_without_a_better_fix_the_first_one_stays_with_the_objection(project: Project, edits: list[Any]) -> None:
-    result, _ = run(project, [SHOWS, OTHER, OTHER, OTHER], list(edits))
+    result, prompts = run(project, [SHOWS, OTHER, OTHER, OTHER], list(edits))
     assert result.status != "done"
+    assert sum("turned it down" in p for p in prompts) <= 4
     assert "nothing better" in " ".join(result.trace)
     assert "12 if text" in (project.root / "shelf/__init__.py").read_text()
     assert project.git("rev-list", "--count", "HEAD").strip() == "1"

@@ -102,6 +102,8 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
     def find_better(project: str) -> dict[str, Any]:
         if not (before := turned_down()):
             return _no("the check was not about the fix itself, so no other one is looked for")
+        if "nothing better" in seen:  # one more try was promised, not two
+            return _no(seen["nothing better"])
         last = before[-1]
         try:
             got = look(project, f"\n\nThis change was tried in the project:\n{last['diff'][:3000]}\nThe check turned it down: {last['why'][:600]}\n"
@@ -110,7 +112,8 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
         except NoHelp as exc:
             got = _no(str(exc))
         if not got["ok"]:
-            return _no(f"{objected(last['why'])}. I tried once more and found nothing better: {got['error'][:250]}")
+            seen["nothing better"] = f"{objected(last['why'])}. I tried once more and found nothing better: {got['error'][:250]}"
+            return _no(seen["nothing better"])
         return got
 
     def objected(why: str) -> str:
