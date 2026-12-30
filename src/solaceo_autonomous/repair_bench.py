@@ -176,7 +176,8 @@ class Lab:
         self.folder = Path(tempfile.mkdtemp(prefix="lab-"))
         self.root = self.folder / "project"
         shutil.copytree(project, self.root, symlinks=True)
-        roots = [p for p in (self.root / "src", self.root / "lib", self.root) if p.is_dir() and (p == self.root or _packages(p))]
+        inner = [p for n in ("setup.py", "pyproject.toml") for p in sorted(f.parent for f in self.root.glob(f"*/{n}"))]  # the package lies one folder down: cli/setup.py
+        roots = [p for p in (self.root / "src", self.root / "lib", self.root, *(q for p in dict.fromkeys(inner) for q in (p / "src", p))) if p.is_dir() and (p == self.root or _packages(p))]
         self.env = {**os.environ, "PYTHONPATH": os.pathsep.join(map(str, roots)), "PYTHONDONTWRITEBYTECODE": "1", "PYTHONHASHSEED": "0",
                     "MPLBACKEND": "agg"}
         self.names = {n for r in roots for n in _packages(r)}
@@ -578,10 +579,10 @@ def _what_there_is(lab: Lab, end: dict[str, Any]) -> str:
                         sources.setdefault(".".join(file.relative_to(folder).with_suffix("").parts).removesuffix(".__init__"), ast.parse(file.read_text()))
         return sources
 
-    if end["kind"] == "ImportError" and len(quoted) > 1 and quoted[1].split(".")[0] in lab.names:
-        name, module = quoted[0], quoted[1]
+    if end["kind"] == "ImportError" and len(quoted) > 1 and (known := [m for m in trees() if f".{quoted[1]}".endswith(f".{m}")]):
+        name, module = quoted[0], max(known, key=len)
         near = [f"{m}.{n}" for m, tree in trees().items() for n in _names_in(tree) if n.lower() == name.lower() or len(name) > 4 and difflib.SequenceMatcher(None, n.lower(), name.lower()).ratio() >= 0.7]
-        has = _names_in(trees()[module]) if module in trees() else []
+        has = _names_in(trees()[module])
         return (f"There is no {name} in {module}. " + (f"It has: {', '.join(has)[:400]}. " if has else "") + (f"Similar names in the project: {', '.join(near)[:200]}." if near else "")).strip()
     if end["kind"] == "ModuleNotFoundError" and quoted and quoted[0].split(".")[0] in lab.names:
         last = quoted[0].split(".")[-1]

@@ -235,6 +235,17 @@ def test_a_rule_that_only_hushes_the_error_up_is_the_last_resort(project: Projec
     assert "replace(' ', '')" in (project.root / "shelf/__init__.py").read_text()
 
 
+def test_a_package_one_folder_down_is_the_projects_own(tmp_path: Path) -> None:
+    (tmp_path / "cli/shelf").mkdir(parents=True)
+    (tmp_path / "cli/setup.py").write_text("")
+    (tmp_path / "cli/shelf/__init__.py").write_text("def one():\n    return 1 / 0\n")
+    with repair_bench.Lab(tmp_path) as lab:
+        assert "shelf" in lab.names
+        assert lab.example("import shelf\nshelf.one()")["frames"] == [["cli/shelf/__init__.py", 2]]
+        _, end = repair_bench._first_end(lab, "from cli.shelf import two")
+        assert "There is no two in shelf. It has: one" in end["there"]
+
+
 def test_the_same_useless_program_again_is_answered_with_another_way(project: Project) -> None:
     wrong = "from shelf import number\nassert len(number('12')) == 2"
     _, prompts = run(project, [wrong, wrong, SHOWS, OTHER], [RIGHT])
