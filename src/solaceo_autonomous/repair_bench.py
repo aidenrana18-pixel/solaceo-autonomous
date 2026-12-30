@@ -572,11 +572,34 @@ def _first_end(lab: Lab, program: str) -> tuple[str, dict[str, Any]]:
     """How the program ends on the code as it was. If nothing seems wrong, once more without what could hide it."""
     program = _rejoined(program)
     end = lab.example(program)
+    for _ in range(3):
+        if not _doubtful(end, lab.names) or (less := _without_needless_import(program, end)) == program:  # unless the report speaks of that very error
+            break
+        program, end = less, lab.example(less)
     if there := _what_there_is(lab, end):
         end["there"] = there
     if (not end["kind"] or end["kind"] == "SystemExit" and not end["frames"]) and (plain := _uncovered(program)) != program:
         return plain, lab.example(plain)
     return program, end
+
+
+def _without_needless_import(program: str, end: dict[str, Any]) -> str:
+    """The program without an import that fails and that nothing in it uses."""
+    quoted = re.findall(r"['\"]([\w.]+)['\"]", end["message"])
+    if end["kind"] not in ("ImportError", "ModuleNotFoundError") or not quoted:
+        return program
+    tree = ast.parse(program)
+    used = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
+    lines = program.split("\n")
+    for node in tree.body:
+        if isinstance(node, (ast.Import, ast.ImportFrom)) and node.lineno == node.end_lineno and ";" not in lines[node.lineno - 1]:
+            wrong = [a for a in node.names if (end["kind"] == "ImportError" and a.name == quoted[0] or end["kind"] == "ModuleNotFoundError" and (getattr(node, "module", None) or a.name) == quoted[0])
+                     and (a.asname or a.name).split(".")[0] not in used]
+            if wrong:
+                node.names = [a for a in node.names if a not in wrong]
+                lines[node.lineno - 1] = ast.unparse(node) if node.names else ""
+                return "\n".join(lines)
+    return program
 
 
 def _names_in(tree: ast.Module) -> list[str]:

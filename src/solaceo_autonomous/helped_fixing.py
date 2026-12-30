@@ -115,8 +115,14 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
                        f"it never runs {got['unreached']}, where the project was changed, so it would fail whatever the project does. Call the project's own code for that, and write no class or function of your own "
                        "that takes its place" if got.get("unreached") else
                        f"whatever is changed in the project, it ends with {unmoved[0][:300]}, which has nothing to do with the report. Leave out what causes that")
-                other = helper.ask(LANGUAGE, head() + ask_program + f"\n\nAn earlier try:\n{shown['program'][:1500]}\nIt was no use: {why}.", PROGRAM, 2000)
-                if bench("try_program", program=other["program"])["ok"]:
+                note = f"\n\nAn earlier try:\n{shown['program'][:1500]}\nIt was no use: {why}."
+                for _ in range(PROGRAMS):
+                    other = helper.ask(LANGUAGE, head() + ask_program + note, PROGRAM, 2000)
+                    new = {"ok": False, "error": "it is the same program as before"} if other["program"].split() == shown["program"].split() else bench("try_program", program=other["program"])
+                    if new["ok"]:
+                        break
+                    note += f"\n\nAn earlier try:\n{other['program'][:1500]}\nIt was no use: {new['error'][:900]}"
+                if new["ok"]:
                     shown = json.loads(shell(f"cat {bug_fixing.BENCH}/reproduced.json")[1])
                     seen["shown"] = shown["program"]
                     tries.clear()

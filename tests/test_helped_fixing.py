@@ -208,7 +208,7 @@ def test_a_program_that_uses_what_is_not_there_is_told_what_there_is(tmp_path: P
         assert "There is no ShelfBox in shelf.box. It has: LIMIT, Box" in why("from shelf.box import ShelfBox\nassert ShelfBox")
         assert "Similar names in the project: shelf.box.Boxes" not in why("from shelf import Boxes\nassert Boxes")
         assert "shelf.box.Box" in why("from shelf import box, BOX\nassert BOX")
-        assert "Modules there are: shelf.box" in why("import shelf.crate\nassert 1")
+        assert "Modules there are: shelf.box" in why("import shelf.crate\nassert shelf")
         assert "def __init__(self, name, size=1)" in why("from shelf.box import Box\nassert Box()")
         assert "Box has no empty. It has: full" in why("from shelf.box import Box\nassert Box('a').empty()")
         assert "in the line `assert len(got) == 1`; got is a bool: True" in why("from shelf.box import Box\ngot = Box('a').full()\nassert len(got) == 1")
@@ -242,7 +242,7 @@ def test_a_package_one_folder_down_is_the_projects_own(tmp_path: Path) -> None:
     with repair_bench.Lab(tmp_path) as lab:
         assert "shelf" in lab.names
         assert lab.example("import shelf\nshelf.one()")["frames"] == [["cli/shelf/__init__.py", 2]]
-        _, end = repair_bench._first_end(lab, "from cli.shelf import two")
+        _, end = repair_bench._first_end(lab, "from cli.shelf import two\nassert two")
         assert "There is no two in shelf. It has: one" in end["there"]
 
 
@@ -327,6 +327,21 @@ def test_a_program_that_puts_its_own_faulty_code_into_the_project_shows_no_bug(t
         _, end = repair_bench._first_end(lab, program)
         assert end["frames"]
         assert "the program itself fails, not the project" in repair_bench._shows_a_bug(end, program, lab.names)
+
+
+def test_an_import_that_fails_and_is_not_used_is_left_out(tmp_path: Path) -> None:
+    (tmp_path / "shelf.py").write_text("def one():\n    return 1\n")
+    with repair_bench.Lab(tmp_path) as lab:
+        program, end = repair_bench._first_end(lab, "from shelf import one, Shelf\nimport nothing_here\nassert one() == 2")
+        assert (program, end["kind"]) == ("from shelf import one\n\nassert one() == 2", "AssertionError")
+        assert repair_bench._first_end(lab, "from shelf import two\nassert two() == 2")[1]["kind"] == "ImportError"
+
+
+def test_a_better_program_may_take_more_than_one_try(project: Project) -> None:
+    copy = "import shelf\n\n\ndef number(text):\n    return int(text.split()[0])\n\n\nassert number('1 2') == 12, 'spaces'"
+    result, prompts = run(project, [copy, "import json\nassert json.nothing", SHOWS, OTHER], [RIGHT])
+    assert result.status == "done", result.trace
+    assert "json.nothing" in prompts[3]
 
 
 def test_the_same_useless_program_again_is_answered_with_another_way(project: Project) -> None:
