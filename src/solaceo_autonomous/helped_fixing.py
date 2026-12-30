@@ -50,10 +50,8 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
     seen: dict[str, Any] = {}
 
     def bench(what: str, **proposal: Any) -> dict[str, Any]:
-        if proposal:
-            packed = base64.b64encode(json.dumps(proposal).encode()).decode()
-            shell(f"echo {packed} | base64 -d > {bug_fixing.BENCH}/proposal.json")
-        return bug_fixing._bench(shell, what, project)
+        packed = f" {base64.b64encode(json.dumps(proposal).encode()).decode()}" if proposal else ""  # with the command: every call counts toward the limit
+        return bug_fixing._bench(shell, what, project + packed)
 
     def code() -> str:
         if "code" not in seen:

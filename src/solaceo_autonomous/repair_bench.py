@@ -13,6 +13,7 @@ Only the standard library, and no import from the rest of Solaceo but ``repair_i
 from __future__ import annotations
 
 import ast
+import base64
 import contextlib
 import difflib
 import fcntl
@@ -1047,6 +1048,8 @@ def publish(project: Path) -> dict[str, Any]:
 def main() -> None:
     what, project = sys.argv[1], Path(sys.argv[2]).resolve()
     try:
+        if len(sys.argv) > 3:
+            keep("proposal.json", base64.b64decode(sys.argv[3]).decode())
         trying = {"reproduce": reproduce, "find": find, "check": check, "context": context, "try_program": try_program, "try_edits": try_edits,
                   "second": second}
         if what.startswith("check_part"):
