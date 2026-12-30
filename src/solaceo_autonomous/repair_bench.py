@@ -128,6 +128,13 @@ def change(project: Path) -> str:
     return git(project, "diff", start()) + "".join(f"new file {name}\n" for name in new)
 
 
+def _as_it_was(root: Path) -> None:
+    """A copy back to the code that was handed over, without the files that came with a fix."""
+    for name in git(root, "diff", "--name-only", "--diff-filter=A", start()).splitlines():
+        (root / name).unlink(missing_ok=True)
+    git(root, "checkout", "-q", "-f", start(), "--", ".")
+
+
 def digest(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()[:16]
 
@@ -386,7 +393,7 @@ def check(project: Path, part: int | None = None) -> dict[str, Any]:
     If all tests at once take too long, the answer says so ("parts"), and the same is asked for each part."""
     bug, now = kept("reproduced.json"), change(project)
     with Lab(project) as fixed, Lab(project) as old:
-        git(old.root, "checkout", "-q", "-f", start(), "--", ".")
+        _as_it_was(old.root)
         files = ["."] if part is None else _part(old.root, part)
         with ThreadPoolExecutor(2) as pool:
             runs = [pool.submit(lab.tests, files, ALL_TESTS_S) for lab in (fixed, old)]
@@ -678,17 +685,24 @@ def _edit(root: Path, edits: list[dict[str, str]]) -> str:
     """Put the edits into a copy. Returns why not, or nothing."""
     for e in edits:
         path = (root / e["file"]).resolve()
-        if not path.is_relative_to(root.resolve()) or not path.is_file():
-            return f"there is no file {e['file']}"
         if _is_test(e["file"]):
             return "tests may not be changed"
+        fresh = path.is_relative_to(root.resolve()) and not path.exists() and path.parent.is_dir() and path.suffix == ".py" and ".git" not in path.parts and not e["old"].strip()
+        if fresh:
+            if why := _parses(e["new"]):
+                return f"{e['file']} is not valid Python: {why}"
+            path.write_text(e["new"].rstrip("\n") + "\n", encoding="utf-8")
+            continue
+        if not path.is_relative_to(root.resolve()) or not path.is_file():
+            return f"there is no file {e['file']}"
         source = path.read_text(encoding="utf-8")
         new, old = e["new"], e["old"] if source.count(e["old"]) else _but_for_blank_lines(source, e["old"])
         if not old.strip():
             old, slips = _but_for_slips(source, e["old"])
             new = "\n".join(slips.get(line.rstrip(), line) for line in new.split("\n"))
         if source.count(old) != 1 or not old.strip():
-            return f"the old text stands {source.count(old) if old.strip() else 0} times in {e['file']}, it must stand there exactly once"
+            shown = f". The whole file is:\n{source}" if len(source) <= 1500 else ""
+            return f"the old text stands {source.count(old) if old.strip() else 0} times in {e['file']}, it must stand there exactly once{shown}"
 
         def whole(text: str, source: str = source, old: str = old) -> str:
             return source.replace(old, text + "\n" * (old.endswith("\n") and not text.endswith("\n")))
@@ -705,6 +719,8 @@ def try_edits(project: Path) -> dict[str, Any]:
     with Lab(project) as lab, Lab(project) as old:
         if why := _edit(lab.root, edits):
             return {"ok": False, "error": why}
+        if new := git(lab.root, "ls-files", "--others", "--exclude-standard", "--", *{e["file"] for e in edits}).splitlines():
+            git(lab.root, "add", "--intent-to-add", "--", *new)
         diff = git(lab.root, "diff")
         if not diff.strip():
             return {"ok": False, "error": "this changes nothing"}
@@ -737,7 +753,7 @@ def second(project: Path) -> dict[str, Any]:
     """Another program for the same report, written without seeing the first one or the fix: it must fail before and work now."""
     program = kept("proposal.json")["program"]
     with Lab(project) as fixed, Lab(project) as old:
-        git(old.root, "checkout", "-q", "-f", start(), "--", ".")
+        _as_it_was(old.root)
         program, before = _first_end(old, program)
         now = fixed.example(program)
         why = _shows_a_bug(before, program, old.names) or _copies(old.root, program) or _says_something(old, program, before)
@@ -756,7 +772,7 @@ def _rival(project: Path, program: str) -> str:
     The fix that was kept may then have been narrowed until the old test passed, and leave out just what the report asks for. In a real run it did: that test had to change."""
     for other in kept("rivals.json").get("fixes", []):
         with Lab(project) as lab:
-            git(lab.root, "checkout", "-q", "-f", start(), "--", ".")
+            _as_it_was(lab.root)
             if not _edit(lab.root, other["edits"]) and not lab.example(program)["kind"]:
                 return str(other["breaks"])
     return ""
@@ -779,6 +795,8 @@ def apply(project: Path) -> dict[str, Any]:
     if now:
         return {"ok": False, "error": "the project has other changes"}
     git(project, "apply", "--whitespace=nowarn", "-", text=fix)
+    if new := git(project, "ls-files", "--others", "--exclude-standard").splitlines():  # nothing else was there, so these came with the fix
+        git(project, "add", "--intent-to-add", "--", *new)
     return {"ok": True}
 
 

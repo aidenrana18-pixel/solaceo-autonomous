@@ -86,7 +86,7 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
                               "Fix the cause in the project, for every case the report describes and not only for this program. Give each edit as file, old text and "
                               "new text. The old text is copied exactly from the code above, with its indentation: only the lines that change, at most ten, never a whole "
                               "function, but enough to stand there only once. Think in the cause, briefly. The new text is finished code without notes to yourself. "
-                              "Change as little as possible, and no tests." + note, EDITS, 4000)
+                              "For a file that has to be added, leave the old text empty. Change as little as possible, and no tests." + note, EDITS, 4000)
             if said["edits"] in [t["edits"] for t in tried]:
                 break  # it has nothing new to say
             tried.append(said)
@@ -106,8 +106,8 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
                         got = bench("try_edits", edits=t["edits"], words=t["cause"])
                         if got["ok"]:
                             return got
-            note += f"\n\nAn earlier try:\n{json.dumps(said['edits'])[:1500]}\nIt did not hold: {got['error'][:500]}"
-        return _no(f"no proposed change holds. The last one: {got['error']}")
+            note += f"\n\nAn earlier try:\n{json.dumps(said['edits'])[:1500]}\nIt did not hold: {got['error'][:1800]}"
+        return _no(f"no proposed change holds. The last one: {got['error'][:300]}")
 
     def check(project: str) -> dict[str, Any]:
         got = bug_fixing.checked(shell, project)

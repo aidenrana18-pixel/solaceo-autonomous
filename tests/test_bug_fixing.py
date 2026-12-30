@@ -288,3 +288,27 @@ def test_tests_named_after_a_whole_path_are_the_same_in_every_copy(project: Proj
     with repair_bench.Lab(project.root) as one, repair_bench.Lab(project.root) as two:
         assert one.root != two.root
         assert one.tests(["tests/test_paths.py"]) == two.tests(["tests/test_paths.py"]) == {"tests/test_paths.py::test_path[./shelf]": "PASSED"}
+
+
+def test_a_fix_may_add_a_file_and_the_old_code_is_without_it(project: Project) -> None:
+    project.run("nothing to see")
+    edits = [{"file": "shelf/extra.py", "old": "", "new": "def more():\n    return 2"}, {"file": "shelf/__init__.py", "old": "", "new": "x = 1"}]
+    with repair_bench.Lab(project.root) as lab:
+        assert "The whole file is" in repair_bench._edit(lab.root, edits) or "stands 0 times" in repair_bench._edit(lab.root, edits)
+        assert "tests may not" in repair_bench._edit(lab.root, [{"file": "tests/test_more.py", "old": "", "new": "x = 1"}])
+        assert "no file" in repair_bench._edit(lab.root, [{"file": "../out.py", "old": "", "new": "x = 1"}])
+        assert "not valid" in repair_bench._edit(lab.root, [{"file": "shelf/bad.py", "old": "", "new": "def"}])
+    program = "from shelf.extra import more\nassert more() == 2"
+    work = Path(bug_fixing.BENCH)
+    (work / "reproduced.json").write_text(json.dumps({"ok": True, "program": program, "error": {"kind": "ModuleNotFoundError", "message": "No module named 'shelf.extra'", "frames": []}}))
+    (work / "proposal.json").write_text(json.dumps({"edits": edits[:1], "words": "add it"}))
+    assert repair_bench.try_edits(project.root)["ok"]
+    assert repair_bench.apply(project.root)["ok"]
+    assert (project.root / "shelf/extra.py").read_text() == "def more():\n    return 2\n"
+    assert ["applied", "fix"] in repair_bench.state(project.root)["facts"]
+    with repair_bench.Lab(project.root) as old:
+        repair_bench._as_it_was(old.root)
+        assert not (old.root / "shelf/extra.py").exists()
+        assert not repair_bench.change(old.root)
+    assert repair_bench.save(project.root)["ok"]
+    assert "shelf/extra.py" in project.git("ls-files") and not project.git("status", "--porcelain")
