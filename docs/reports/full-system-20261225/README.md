@@ -1,7 +1,7 @@
 # Phase 10: the full system on unfamiliar work (25 December 2026, preparation)
 
-**State (27 December).** The rules and the test setup are done. The sealed tests are **closed and unread**. A paid run on 48 practice tasks with Claude Haiku 5.5 cost $0.18: 25 right and "done",
-21 ended as questions, **2 false "done"**, both since fixed. Recommendation: keep the sealed tests closed until a further practice run with all four conditions and web pages has no false "done".
+**State (30 December).** The pass mark is **not met**. The sealed tests are **closed and unread**, and so is the prepared set of 85 unseen tasks. The two paid runs on practice tasks had 2 and 4 false "done".
+Four offline rounds followed, at no cost. Their new tasks had no false "done", but most of the new bugs stay unsolved with the small free model: 1 of 9 in the fourth round. Spent in total: $1.2241 of the $1.50 allowed. The newest results are under "Fourth offline round".
 
 ## The paid run on practice tasks (27 December, $0.1808)
 
