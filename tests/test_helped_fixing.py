@@ -247,7 +247,7 @@ def test_a_package_one_folder_down_is_the_projects_own(tmp_path: Path) -> None:
 
 
 def test_a_fix_that_an_old_test_speaks_against_leads_to_a_question_about_that_test(project: Project) -> None:
-    result, _ = run(project, [SHOWS, OTHER], [BREAKS, BREAKS])
+    result, _ = run(project, [SHOWS, OTHER], [BREAKS, BREAKS, BREAKS])
     assert result.status != "done"
     assert "fails. Does that test expect what the report wants gone" in " ".join(result.trace)
 
@@ -283,6 +283,14 @@ def test_an_old_text_that_is_not_there_is_answered_with_what_is(tmp_path: Path) 
     assert "line_102 = 102" in said
     (tmp_path / "shelf.py").write_text("# words\n" * 200 + "import os\nimport sys\n")
     assert "From line 201 the file really has:\nimport os\nimport sys" in repair_bench._edit(tmp_path, [{"file": "shelf.py", "old": "import re\nimport json", "new": "import re"}])
+
+
+def test_a_step_that_starts_again_remembers_what_was_tried(project: Project) -> None:
+    useless = [f"from shelf import number\nassert number('{n}') == {n}" for n in range(1, 5)]
+    _, prompts = run(project, [*useless, SHOWS, OTHER], [RIGHT])
+    assert "number('3')" in prompts[3]  # the second attempt at the step begins here
+    assert "number('1')" not in prompts[4]
+    assert "number('4')" in prompts[4]
 
 
 def test_the_same_useless_program_again_is_answered_with_another_way(project: Project) -> None:
