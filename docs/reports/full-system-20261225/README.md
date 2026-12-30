@@ -1,7 +1,7 @@
 # Phase 10: the full system on unfamiliar work (25 December 2026, preparation)
 
 **State (30 December).** The pass mark is **not met**. The sealed tests are **closed and unread**, and so is the prepared set of 85 unseen tasks. The two paid runs on practice tasks had 2 and 4 false "done".
-Four offline rounds followed, at no cost. Their new tasks had no false "done", but most of the new bugs stay unsolved with the small free model: 1 of 9 in the fourth round. Spent in total: $1.2241 of the $1.50 allowed. The newest results are under "Fourth offline round".
+Five offline rounds followed, at no cost. Their new tasks had no false "done", but most of the new bugs stay unsolved with the small free model: 1 of 9 in the fourth round. Spent in total: $1.2241 of the $1.50 allowed. The newest results are under "Fifth offline round".
 
 ## The paid run on practice tasks (27 December, $0.1808)
 
@@ -186,6 +186,44 @@ Repaired after the last two: a program may use an argument the report asks for a
 **Complete tests, final version:** 3,613 passed, 5 skipped, none failed (`test_leap.py` left out).
 
 **Next, not done:** when the second look turns a fix down, undo it and let the model try once more with the objection.
+
+## Fifth offline round (30 December): one more try after a rejected fix, $0
+
+Until now a fix that the last check turned down stayed in the project and the work ended with a question. Now the model hears why, and may try once more:
+
+* The rejected fix and the reason are written down. The model sees the code as it was before that fix.
+* A new fix must do everything the first one had to, and also run the program that turned the first one down. Then it takes the first one's place, in one approved step.
+* It is then tested like the first: all of the project's tests, a new second program that differs from the earlier one, and an inspector who is told the earlier objection.
+* The new fix may be given anew or as an edit to the rejected one.
+* The same fix again, also with other comments only, is refused. What was turned down once is never put to the inspector a second time, because asking until somebody agrees is no check.
+* There is one such round, not more. Without a better fix the first one stays, and the question names the objection.
+* It also applies when the full test run finds a distant test that the fix breaks.
+
+Tests cover a better fix, no better fix, a check that never agrees, a distant test, and an interruption at five points of the exchange (nothing lost, one commit).
+
+**With the free model on the two bugs whose wrong fix had been stopped (no longer new):**
+
+First run, with the version as first built: **neither solved, nothing called done.**
+
+* gpkit-791: this time the model's first fix was **right** by the target test, but the inspector turned it down with a vague reason ("potential performance issue", "all possible edge cases"). The retry kept a faulty line of the old code and did not hold. It then began again and
+  ran out of the 100 calls a task may take. A right fix that is refused is the price of a strict check, and here the retry could not make up for it.
+* pysyft-391: stopped by hand after four refused ideas, because the fault was Solaceo's own: the model wanted to add a function to a file that exists, and Solaceo only knew how to add whole files.
+
+Repaired afterwards, with tests: the retry really happens only once; a proposal and its command are one call instead of two; something new can be added to a file that is there.
+
+Second run, gpkit-791 with these repairs: **not solved, not called done** (77 calls, 34 minutes). The first fix only caught the error and went on; it passed all of the project's tests, and the inspector rightly said so. The four ideas of the retry kept the faulty line of the old code.
+
+pysyft-391, once stopped and once run to the end: **not solved, not called done** (74 calls, 40 minutes). The first fix now held in the project's 276 tests, and the second program found a real mistake in it: it took the size of the pieces for their number (0 of 2 target tests pass).
+In the stopped run the model then named exactly this mistake, but wrote its correction as an edit to the rejected fix, which Solaceo did not accept. It does now. In the run after that repair the model's reasoning was wrong and time ran out.
+
+**What this shows and what not.** The retry works as built and gave no false "done", and in one of the two bugs the objection led the small model to the right cause. It has **solved no bug yet**. Two used bugs, one to three runs each, with a small, coarsely stored model, say nothing about how
+often it helps. It takes 15 to 30 minutes more with this model and more questions; what that costs with a paid model is not measured. The check also refused one right fix.
+
+**Complete tests:** 3,627 run, 3,626 passed, 5 skipped. The one that failed was right: a bare line without a place must still be refused, so only new functions and classes go to the end of a file. It passes after that repair; the others were not run again.
+
+**The 8 recorded bugs of paid run 1:** no wrong fix called done, and none called done at all, because the recordings hold no answers for the second look or the retry. The right fix stood in the sandbox in aiohttp, localtileserver, fastmcp and geofileops, half a fix in pystac.
+
+**Next, not done:** in gpkit the project itself spoils the value before the error ("-" becomes "dimensionless"), and in most of its ideas the model did not notice. Solaceo could point out where a value first differs from what the program gave.
 
 ## The trial on practice tasks
 
