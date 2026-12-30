@@ -11,6 +11,7 @@ No model writes or judges anything. A bug that the rules cannot reproduce or fix
 from __future__ import annotations
 
 import base64
+import contextlib
 import json
 import re
 import textwrap
@@ -79,7 +80,7 @@ if not found:
 if not found:
     sys.exit("this project uses Python %d.%d and no Python from 3.9 on is here to work with" % sys.version_info[:2])
 os.environ["REPAIR_PYTHON"] = sys.executable
-os.execv(found[0], [found[0], os.path.join(here, "bench_itself.py")] + sys.argv[1:])
+os.execv(found[0], [found[0], "-W", "ignore", os.path.join(here, "bench_itself.py")] + sys.argv[1:])
 """
 
 
@@ -90,13 +91,13 @@ def _must(got: tuple[int, str]) -> None:
 
 def _bench(shell: Shell, what: str, project: str) -> dict[str, Any]:
     code, out = shell(f"python {BENCH}/repair_bench.py {what} {project}")
-    try:
-        answer: dict[str, Any] = json.loads(out.strip().splitlines()[-1])
-        return answer
-    except (ValueError, IndexError):
-        if code == 124:
-            raise TimeoutError(f"{what} did not answer in time") from None
-        raise RuntimeError(f"{what} gave no answer: {out[-300:]}") from None
+    for line in reversed(out.strip().splitlines()):  # a warning about the project's code may stand after it
+        with contextlib.suppress(ValueError):
+            if isinstance(answer := json.loads(line), dict):
+                return answer
+    if code == 124:
+        raise TimeoutError(f"{what} did not answer in time")
+    raise RuntimeError(f"{what} gave no answer: {out[-300:]}")
 
 
 def checked(shell: Shell, project: str) -> dict[str, Any]:

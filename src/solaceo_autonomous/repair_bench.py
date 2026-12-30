@@ -486,8 +486,9 @@ def _uncovered(program: str) -> str:
     for node in ast.walk(tree):
         if isinstance(node, ast.ExceptHandler) and not any(isinstance(n, ast.Raise) for n in ast.walk(node)):
             said = " ".join(str(n.value) for n in ast.walk(node) if isinstance(n, ast.Constant) and isinstance(n.value, str))
-            if _BAD.search(said) and not _GOOD.search(said):
-                node.body = [n for n in node.body if not isinstance(n, ast.Return)] + [ast.Raise()]
+            gives_up = any(isinstance(n, ast.Call) and n.args and re.fullmatch(r"(sys\.|os\.)?_?exit", ast.unparse(n.func)) and ast.unparse(n.args[0]) != "0" for n in ast.walk(node))
+            if gives_up or _BAD.search(said) and not _GOOD.search(said):
+                node.body = [ast.Raise()]
     for top in tree.body:
         if isinstance(top, ast.If) and isinstance(top.test, ast.Compare) and isinstance(top.test.left, ast.Name) and top.test.left.id == "__name__":
             top.test = ast.Constant(True)
@@ -523,7 +524,7 @@ def _first_end(lab: Lab, program: str) -> tuple[str, dict[str, Any]]:
     """How the program ends on the code as it was. If nothing seems wrong, once more without what could hide it."""
     program = _rejoined(program)
     end = lab.example(program)
-    if not end["kind"] and (plain := _uncovered(program)) != program:
+    if (not end["kind"] or end["kind"] == "SystemExit" and not end["frames"]) and (plain := _uncovered(program)) != program:
         return plain, lab.example(plain)
     return program, end
 

@@ -263,3 +263,18 @@ def test_a_fix_that_was_copied_with_a_slip_still_goes_in(tmp_path: Path) -> None
     assert "stands 0 times" in put("def closing(tokens):\n    something = else_\n    entirely = different\n    lines = here\n", "x = 1")
     file.write_text(code + "\n\n" + code)
     assert "stands 0 times" in repair_bench._edit(tmp_path, [{"file": "find.py", "old": slip, "new": fixed}]), "two places it could be"
+
+
+def test_a_warning_after_the_answer_does_not_hide_it() -> None:
+    assert bug_fixing._bench(lambda c: (0, '{"ok": true}\n<unknown>:52: SyntaxWarning: invalid escape sequence\n'), "context", "/p") == {"ok": True}
+    with pytest.raises(RuntimeError, match="gave no answer"):
+        bug_fixing._bench(lambda c: (0, "7\nnothing"), "context", "/p")
+    with pytest.raises(TimeoutError):
+        bug_fixing._bench(lambda c: (124, ""), "context", "/p")
+
+
+def test_a_program_that_exits_when_the_bug_shows_is_taken_at_its_error() -> None:
+    program = "try:\n    work()\nexcept KeyError:\n    print('it broke')\n    sys.exit(1)"
+    assert "raise" in repair_bench._uncovered(program) and "exit" not in repair_bench._uncovered(program)
+    for fine in (program.replace("exit(1)", "exit(0)"), program.replace("    sys.exit(1)", "    pass")):
+        assert "raise" not in repair_bench._uncovered(fine)
