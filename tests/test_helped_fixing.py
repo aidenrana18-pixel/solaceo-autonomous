@@ -350,6 +350,13 @@ def test_the_model_sees_what_stood_where_it_failed_inside_the_project(tmp_path: 
         assert lab.example("import shelf\nshelf.one('-5')")["inside"] == "there `return int(text)`; text = 'x5'"
 
 
+def test_an_argument_that_the_report_wants_may_be_used_as_if_it_were_there(project: Project) -> None:
+    bug_fixing.set_up(project.shell, str(project.root), "`number` should take an argument `strict`.")
+    end = {"kind": "TypeError", "message": "number() got an unexpected keyword argument 'strict'", "frames": [], "own": True}
+    assert repair_bench._shows_a_bug(end, "assert 1", {"shelf"}) == ""
+    assert "the program itself fails" in repair_bench._shows_a_bug({**end, "message": end["message"].replace("strict", "loose")}, "assert 1", {"shelf"})
+
+
 def test_the_same_useless_program_again_is_answered_with_another_way(project: Project) -> None:
     wrong = "from shelf import number\nassert len(number('12')) == 2"
     _, prompts = run(project, [wrong, wrong, SHOWS, OTHER], [RIGHT])

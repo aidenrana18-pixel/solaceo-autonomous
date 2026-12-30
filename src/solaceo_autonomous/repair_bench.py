@@ -658,7 +658,9 @@ def _what_there_is(lab: Lab, end: dict[str, Any]) -> str:
 
 
 def _asked_for(end: dict[str, Any], names: set[str]) -> bool:
-    """The error is only that a name is missing which the report wants the project to have."""
+    """The error is only that a name, or an argument, is missing which the report wants the project to have."""
+    if end["kind"] == "TypeError" and (got := re.search(r"unexpected keyword argument '(\w+)'", end["message"])):
+        return bool(re.search(rf"\b{re.escape(got[1])}\b", kept("job.json").get("report", "")))
     quoted = re.findall(r"['\"]([\w.]+)['\"]", end["message"])
     if end["kind"] in ("ImportError", "ModuleNotFoundError"):
         named = [q for q in quoted if q.split(".")[0] in names and ("." in q or len(quoted) > 1)]
@@ -685,7 +687,7 @@ def _with_empty(program: str, end: dict[str, Any], names: set[str]) -> str:
 
 def _says_something(lab: Lab, program: str, end: dict[str, Any]) -> str:
     """Why a program that only fails because a name is missing is too weak; empty if it is not, or fails in another way."""
-    if end["kind"] in ("", "AssertionError") or end["frames"] or not _asked_for(end, lab.names):
+    if end["kind"] in ("", "AssertionError", "TypeError") or end["frames"] or not _asked_for(end, lab.names):
         return ""
     empty = lab.example(_with_empty(program, end, lab.names))
     if empty["kind"] in ("NameError", "UnboundLocalError"):  # it stopped before anybody could see this
