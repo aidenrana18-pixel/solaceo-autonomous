@@ -636,6 +636,10 @@ def _shows_a_bug(end: dict[str, Any], program: str, names: set[str]) -> str:
         return "it ends without an error, so it does not show the bug: what it calls works already. The bug shows in something else that the report speaks of"
     if end["kind"] in ("NotIsolated", "TimeoutExpired", "SyntaxError", "IndentationError", "Crash", "NameError"):
         return f"the program itself does not work: {end['kind']}: {end['message']}"
+    if end["kind"] != "AssertionError" and re.search(r"unable to find the server|name resolution|name or service not known|nodename nor servname|getaddrinfo failed|max retries exceeded with url",
+                                                     f"{end['message']}", re.I):
+        return (f"it needs the network, and there is none here: {end['kind']}: {end['message'][:200]}. Give the project the answer yourself, with a small object that stands in for the "
+                "connection, or call the function inside the project that the report names as the cause")
     if not end["frames"] and end["kind"] != "AssertionError" and not _asked_for(end, names):
         return " ".join(["the program itself fails, not the project:", f"{end['kind']}: {end['message']}", end.get("at", ""), end.get("there", "")]).strip()
     named = end["frames"] and re.search(rf"\b{re.escape(end['kind'])}\b", kept("job.json").get("report", ""))
@@ -655,9 +659,10 @@ def _copies(root: Path, program: str) -> str:
 
 
 def _imitates(program: str, names: set[str]) -> str:
-    """A class of the program that is a copy of one in the project, by its name: 'BuggyShelf' for 'Shelf'. One that builds on the project's class is none."""
+    """A class of the program that is a copy of one in the project, by its name: 'BuggyShelf' for 'Shelf'. One that builds on the project's class is none, nor one
+    that stands in for something the project is given: a 'MockShelf'."""
     for node in ast.walk(ast.parse(program)):
-        if isinstance(node, ast.ClassDef):
+        if isinstance(node, ast.ClassDef) and not re.match(r"_*(Mock|Fake|Stub|Dummy)", node.name):
             built_on = {n.id if isinstance(n, ast.Name) else n.attr for b in node.bases for n in ast.walk(b) if isinstance(n, (ast.Name, ast.Attribute))}
             if not built_on & names and any(len(n) > 5 and n[0].isupper() and n in node.name for n in names):
                 return node.name

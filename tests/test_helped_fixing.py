@@ -214,6 +214,11 @@ def test_a_program_that_uses_what_is_not_there_is_told_what_there_is(tmp_path: P
         assert "in the line `assert len(got) == 1`; got is a bool: True" in why("from shelf.box import Box\ngot = Box('a').full()\nassert len(got) == 1")
 
 
+def test_a_program_that_needs_the_network_shows_no_bug(tmp_path: Path) -> None:
+    end = {"kind": "ServerNotFoundError", "message": "Unable to find the server at example.org", "frames": [("shelf/a.py", 3)]}
+    assert "there is none here" in repair_bench._shows_a_bug(end, "assert 1", {"shelf"})
+
+
 def test_the_same_useless_program_again_is_answered_with_another_way(project: Project) -> None:
     wrong = "from shelf import number\nassert len(number('12')) == 2"
     _, prompts = run(project, [wrong, wrong, SHOWS, OTHER], [RIGHT])
@@ -224,7 +229,8 @@ def test_the_same_useless_program_again_is_answered_with_another_way(project: Pr
 def test_a_program_that_tests_its_own_copy_of_a_class_is_no_use() -> None:
     names = {"VersionRange", "Item"}
     for program, good in (("class BuggyVersionRange:\n    pass\nassert not BuggyVersionRange()", False), ("class Mine(VersionRange):\n    pass\nassert not Mine()", True),
-                          ("class MyVersionRange(lib.VersionRange):\n    pass\nassert not MyVersionRange()", True), ("class ItemThing:\n    pass\nassert not ItemThing()", True)):
+                          ("class MyVersionRange(lib.VersionRange):\n    pass\nassert not MyVersionRange()", True), ("class ItemThing:\n    pass\nassert not ItemThing()", True),
+                          ("class MockVersionRange:\n    pass\nassert lib.f(MockVersionRange())", True)):
         assert (repair_bench._imitates(program, names) == "") is good, program
 
 
