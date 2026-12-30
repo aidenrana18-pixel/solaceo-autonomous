@@ -188,6 +188,14 @@ def test_a_program_whose_error_no_change_moves_is_replaced_and_the_changes_are_t
     assert "replace(' ', '')" in (project.root / "shelf/__init__.py").read_text()
 
 
+def test_a_change_the_model_stands_by_makes_the_program_doubtful(project: Project) -> None:
+    wrong = "from shelf import number\nassert number(['1 2']) == 13"
+    good = [{**RIGHT[0], "new": "        value = int(text.replace(' ', '') if isinstance(text, str) else text)"}]
+    result, prompts = run(project, [wrong, wrong + "  # again", SHOWS, OTHER], [good, good])
+    assert result.status == "done", result.trace
+    assert "the change to the project that seems right" in " ".join(prompts)
+
+
 def test_a_program_that_tests_its_own_copy_of_a_class_is_no_use() -> None:
     names = {"VersionRange", "Item"}
     for program, good in (("class BuggyVersionRange:\n    pass\nassert not BuggyVersionRange()", False), ("class Mine(VersionRange):\n    pass\nassert not Mine()", True),

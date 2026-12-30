@@ -80,25 +80,30 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
         if got["ok"]:
             return got
         shown = json.loads(shell(f"cat {bug_fixing.BENCH}/reproduced.json")[1])
-        note, tried, unmoved = "", list[dict[str, Any]](), list[str]()
+        note, tried, unmoved, replaced = "", list[dict[str, Any]](), list[str](), False
         for _ in range(FIXES):
             said = helper.ask(REASONING, head() + f"This program shows the bug:\n{shown['program']}\nIt ends with {shown['error']['kind']}: {shown['error']['message']} {shown['error'].get('values', '')}\n\n"
                               "Fix the cause in the project, for every case the report describes and not only for this program. Give each edit as file, old text and "
                               "new text. The old text is copied exactly from the code above, with its indentation: only the lines that change, at most ten, never a whole "
                               "function, but enough to stand there only once. Think in the cause, briefly. The new text is finished code without notes to yourself. "
                               "For a file that has to be added, leave the old text empty. Change as little as possible, and no tests." + note, EDITS, 4000)
-            if said["edits"] in [t["edits"] for t in tried]:
+            again = said["edits"] in [t["edits"] for t in tried]
+            if again and (replaced or by_rule or not got.get("error", "").startswith("the program still fails")):
                 break  # it has nothing new to say
-            tried.append(said)
-            got = bench("try_edits", edits=said["edits"], words=said["cause"])
-            if got["ok"]:
-                return got
+            if not again:
+                tried.append(said)
+                got = bench("try_edits", edits=said["edits"], words=said["cause"])
+                if got["ok"]:
+                    return got
             if got.get("moved"):  # another error came to light, in code that may not have been shown yet
                 seen.pop("code", None)
-            unmoved += [got["unmoved"]] if got.get("unmoved") else []
-            if len(unmoved) == 2 and unmoved[0] == unmoved[1]:  # an error that the report does not know, whatever is changed: the program is what is wrong
-                other = helper.ask(LANGUAGE, head() + ask_program + f"\n\nAn earlier try:\n{shown['program'][:1500]}\nIt was no use: whatever is changed in the project, it ends with "
-                                   f"{unmoved[0][:300]}, which has nothing to do with the report. Leave out what causes that.", PROGRAM, 2000)
+            unmoved += [got["unmoved"]] if got.get("unmoved") and not again else []
+            # An error that the report does not know, whatever is changed, or a change the model stands by: the program may be what is wrong. The fix still has to pass every other check.
+            if again or not replaced and len(unmoved) == 2 and unmoved[0] == unmoved[1]:
+                replaced = True
+                why = (f"with the change to the project that seems right it still fails: {got['error'][:400]}. Look whether it calls the project as the report says and asserts only what the report says" if again else
+                       f"whatever is changed in the project, it ends with {unmoved[0][:300]}, which has nothing to do with the report. Leave out what causes that")
+                other = helper.ask(LANGUAGE, head() + ask_program + f"\n\nAn earlier try:\n{shown['program'][:1500]}\nIt was no use: {why}.", PROGRAM, 2000)
                 if bench("try_program", program=other["program"])["ok"]:
                     shown = json.loads(shell(f"cat {bug_fixing.BENCH}/reproduced.json")[1])
                     note = ""
