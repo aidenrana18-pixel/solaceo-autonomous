@@ -916,6 +916,12 @@ def _never_run(lab: Lab, program: str, diff: str) -> str:
     return "" if not changed or ran["kind"] == "TimeoutExpired" or ran["returns"] else ", ".join(sorted({n for _, n in changed}))
 
 
+def _code(diff: str) -> list[str]:
+    """What a change does, without its comments, blank lines and places: the same fix in another dress is no new one."""
+    lines = (re.sub(r"(^|\s)#.*", "", line[1:]).rstrip() for line in diff.splitlines() if re.match(r"[-+](?![-+]{2} )", line))
+    return [line for line in lines if line]
+
+
 def try_edits(project: Path) -> dict[str, Any]:
     """A proposed change holds if the program works with it and no near test that passed before fails."""
     edits, bug = kept("proposal.json")["edits"], kept("reproduced.json")
@@ -927,7 +933,7 @@ def try_edits(project: Path) -> dict[str, Any]:
         diff = git(lab.root, "diff")
         if not diff.strip():
             return {"ok": False, "error": "this changes nothing"}
-        if any(r["diff"] == diff for r in _turned_down()):
+        if any(_code(r["diff"]) == _code(diff) for r in _turned_down()):
             return {"ok": False, "error": "this is the change that was turned down"}
         end = lab.example(bug["program"])
         if end["kind"]:

@@ -429,7 +429,8 @@ def test_a_fix_that_the_second_look_turns_down_is_replaced_by_a_better_one(proje
     assert project.git("rev-list", "--count", "HEAD").strip() == "2" and not project.git("status", "--porcelain").strip()
 
 
-@pytest.mark.parametrize("edits", [[NARROW] * 6, [NARROW, BREAKS, BREAKS, BREAKS], [NARROW]])
+@pytest.mark.parametrize("edits", [[NARROW] * 6, [NARROW, BREAKS, BREAKS, BREAKS], [NARROW],
+                                   [NARROW, *[[{**NARROW[0], "new": NARROW[0]["new"] + "  # spaces too"}]] * 4]])
 def test_without_a_better_fix_the_first_one_stays_with_the_objection(project: Project, edits: list[Any]) -> None:
     result, _ = run(project, [SHOWS, OTHER, OTHER, OTHER], list(edits))
     assert result.status != "done"
