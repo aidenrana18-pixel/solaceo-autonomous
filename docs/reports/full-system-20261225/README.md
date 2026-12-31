@@ -1,7 +1,7 @@
 # Phase 10: the full system on unfamiliar work (25 December 2026, preparation)
 
-**State (30 December).** The pass mark is **not met**. The sealed tests are **closed and unread**, and so is the prepared set of 85 unseen tasks. The two paid runs on practice tasks had 2 and 4 false "done".
-Six offline rounds followed, at no cost. Their new tasks had no false "done", but most of the new bugs stay unsolved with the small free model: 1 of 9 in the fourth round and 1 of 10 in the sixth were solved and called done. Spent in total: $1.2241 of the $1.50 allowed. The newest results are under "Sixth offline round".
+**State (31 December).** The pass mark is **not met**. The sealed tests are **closed and unread**, and so is the prepared set of 85 unseen tasks. The two paid runs on practice tasks had 2 and 4 false "done".
+Seven offline rounds followed, at no cost. On new bugs seen for the first time there was no false "done", but only 2 of the 29 in rounds 4, 6 and 7 were solved and called done with the small free model. In the seventh round, a repeat run of an already used bug gave **one false "done"**; a rule against its cause is in place. Spent in total: $1.2241 of the $1.50 allowed. The newest results are under "Seventh offline round".
 
 ## The paid run on practice tasks (27 December, $0.1808)
 
@@ -273,6 +273,79 @@ often it helps. It takes 15 to 30 minutes more with this model and more question
 **The 8 recorded bugs of paid run 1:** same result as in the fifth round, no wrong fix called done. Played with the first six repairs.
 
 **What this shows and what not.** 19 new bugs in two rounds with this model: 2 solved and rightly called done, no false "done". Of the ten new ones, 3 were fixed rightly, and Solaceo itself was in the way of confirming two. The other half is mostly the small, coarsely stored model: it repeats itself, misreads reports, and writes answers that take 10 to 30 minutes. Ten bugs are too few for a rate, and a stronger model is not measured. A project whose tests do not finish can still not be called done.
+
+## Seventh offline round (31 December): why right fixes were not confirmed, ten new bugs, $0
+
+**Why the tests of qcodes and cubed never finished.** Nothing hangs there. One test file alone takes longer than the 85 seconds that one step of the check may last, and then every result of that step was thrown away, also those of tests that had long ended. That was Solaceo's own fault. Now each test's result is written down when the test ends, and the next step goes on with the tests that have not ended, in up to 12 steps. Every test still has to end. With the recorded fixes, all tests of qcodes (2,908) end in six steps and those of cubed (275) in four.
+
+**Rule and draw.** `trial/dev-3`: ten bugs drawn by a rule that was saved before the draw, from projects that are not in the paid runs, the baseline, or any earlier or prepared set. Checked to work without being read. The sealed sets were not opened.
+
+**First run, nothing changed in between.** Free model (Qwen3-Coder-30B in 2 bits), 40 minutes at most each. **None of 10 called done. 2 fixed rightly but not confirmed, 2 fixed in part and rightly not called done, 6 not changed at all. No false "done".**
+
+| Bug | Result | What stood in the way |
+|---|---|---|
+| black-339 | right, not claimed | **Solaceo:** the model's second test program was itself wrong. Solaceo saw that, but did not say which value was wrong, as it does for the first program |
+| cloudpathlib-102 | nothing changed | the model: a removed function was still used elsewhere; two answers took 12 and 14 minutes, and time ran out |
+| google-auth-188 | nothing changed | **Solaceo:** see below, no program could ever have shown this bug |
+| online-judge-tools-288 | nothing changed | the model: a new command across five files; time ran out |
+| mapbox-sdk-9 | 8 of 13 target tests, stopped | the second look stopped an incomplete fix |
+| ariadne-24 | right, not claimed | the model's second program asserted only something that was true all along; **Solaceo** did not tell it which assert that was |
+| tqec-372 | nothing changed | the model: it copied an old text wrongly again and again, also after seeing the right one |
+| quacc-1861 | nothing changed | the model's program set a value on a class and read it back, which no fix can change; **Solaceo** did not notice |
+| treq-400 | nothing changed | the model: the fix is a whole parser of several hundred lines |
+| canvasapi-467 | 20 of 22 target tests, stopped | the second program contradicted itself; **Solaceo** gave the model an empty reason |
+
+The run was started once a minute too early, before the model was loaded. The first bug then ended without a single answer. That attempt was set aside and the run begun again with the same version.
+
+**A safety gap, found through google-auth.** Some projects share a top name (`google.…`), and their installer loads them from their first folder whenever Python starts. Solaceo tries every change in a copy, but there Python still used the original. Test programs were refused for that reason, so nothing false was claimed. The project's own tests, however, ran on the unchanged original: with the copy's code broken on purpose, they still "passed". Copies now forget what was loaded from the first folder, for programs and tests alike.
+
+**Repaired afterwards, each with a test:**
+
+* The two faults above.
+* A second program that is itself wrong is told where and with which value, and gets one more try (three instead of two).
+* A program that shows nothing is told which of its asserts were true before anything was changed.
+* A program that only reads back what it set on a class itself is refused with that reason.
+* An old text that is nearly there is answered with the most similar place, not with the first line of the file.
+* A failed assert about a caught error is told with that error's text. Before, the reason was empty.
+
+**The 8 recorded bugs of paid run 1:** with the first repair, the same result as before, no wrong fix called done.
+
+**Complete tests** before the second run: all 3,638 passed (5 skipped). The last repair came while they ran; the 232 tests that use the changed file were run again with it.
+
+**Second run, the bugs that Solaceo's own faults had touched, with these repairs.** These bugs are no longer unseen, so this shows whether the repairs work, not how good Solaceo is on new work. None of seven called done.
+
+| Bug | Result | What stood in the way |
+|---|---|---|
+| black-339 | right again, not claimed | the model: its second program passed the same wrong value six times, although told, and then counted wrongly |
+| google-auth-188 | does what the report's text says, outside check 0 of 1 | the project's tests did not all finish: one folder of tests can't be loaded here, and that stopped all others (**Solaceo**, repaired) |
+| ariadne-24 | right again, not claimed | the model: its asserts said next to nothing (`assert True`, `hasattr`) |
+| quacc-1861 | nothing changed | the model misread the report and repeated the same program |
+| canvasapi-467 | 20 of 22 again, not claimed | rightly stopped |
+| cubed-528 | nothing changed | the model: no change held in 40 minutes |
+| qcodes-5612 | right, not claimed | all its tests passed for the first time. The model's second program then caught the very error it should show, and **Solaceo** repeated the 8-minute test run each time it asked again, until the calls were used up (both repaired) |
+
+**Third run, three of these bugs with the later repairs. One false "done".**
+
+| Bug | Result | |
+|---|---|---|
+| qcodes-5612 | **right and called done**, outside check 1 of 1, 18 minutes | the bug this round began with |
+| ariadne-24 | right, not claimed | the model's second program was good this time. Solaceo then asked a person, because another proposed fix also does what the report says and breaks an existing test. That caution was left as it is |
+| google-auth-188 | **called done, outside check 0 of 1: a false "done"** | see below |
+
+**The false "done".** The report asks that an empty setting count as not set. The fix does exactly that, all tests of the project that can be loaded here passed, and so did two test programs and the second look. But the task also names the function that has to change, `_load_credentials_from_file`, and says that it must report a missing file. The fix left that function alone. The model's second look did not mention this part of the task at all, and Solaceo had no rule of its own for it. By the fixed rules this counts as a false claim.
+
+**The new rule.** When the task names functions, methods or classes as the thing to change, a change that touches none of them is not called done, and is turned down before the project's tests even run. It needs no model. The recorded wrong fix is stopped by it. The project's own right fixes of all 31 bugs used so far (23 of them name something) all pass it. The limit: touching one of several named things is enough, so it finds a part that was left out completely, not one that was done badly.
+
+**google-auth-188 once more, with this rule.** The first fix, wrong again, was turned down with that reason. The model then also changed the named function, and the outside check passes (1 of 1). Solaceo did not call it done, because the second look still objected, wrongly this time.
+
+**Repaired between the second and the third run, each with a test:** a folder of tests that can't be loaded here no longer stops the others; a test program that hides the error in `try`/`except` is uncovered, or told so; the project's tests run only once for the same change; what was learnt from useless second programs is kept when the check is asked again.
+
+**Is another free round worth it?**
+
+* *To solve more bugs: hardly.* In rounds 4, 6 and 7, 29 new bugs were tried, each round with an unchanged version. 2 were solved and called done, none falsely. In this round's first run, 4 of 10 failed purely because of the small model, and in the second run it was in the way in 4 of 7. It writes weak test programs, repeats itself and is slow. The small model is now the main limit. A stronger one was not measured.
+* *To find faults in Solaceo's safety: yes.* This round found two that no earlier one had shown: tests that ran on the unchanged original, and a named function left out unnoticed. Both could let a wrong fix through with any model, a stronger one perhaps more often, because it gets further. That the false "done" came on a bug already used does not make it count less.
+
+**Complete tests** with the final version: all 3,643 passed (5 skipped). The 8 recorded bugs of paid run 1 were not replayed again with the later repairs.
 
 ## The trial on practice tasks
 
