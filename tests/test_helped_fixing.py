@@ -104,6 +104,24 @@ def test_a_program_that_catches_the_bug_itself_is_told_so_and_the_tests_run_only
     assert len(ran) == 2
 
 
+def test_a_fix_that_leaves_alone_what_the_report_names_is_not_claimed(project: Project, monkeypatch: pytest.MonkeyPatch) -> None:
+    here = project.root / "shelf/__init__.py"
+    here.write_text(here.read_text(encoding="utf-8") + "\n\ndef read(text):\n    return number(text)\n", encoding="utf-8")
+    project.git("add", "-A")
+    project.git("commit", "-qm", "read")
+    monkeypatch.setitem(run.__globals__, "REPORT", REPORT + "\n\nNames the change should use:\n- Function: `read(text)`\n  Location: shelf")
+    result, prompts = run(project, [SHOWS, OTHER], [RIGHT])
+    assert result.status != "done" and "names read as what has to change" in " ".join([result.reason, *result.trace, *prompts])
+
+
+def test_what_a_report_names_is_looked_up_in_the_change(tmp_path: Path) -> None:
+    (tmp_path / "a.py").write_text("class Box:\n    size = 1\n\n    def open(self):\n        return 2\n\n\ndef other():\n    return 3\n", encoding="utf-8")
+    inside = "+++ b/a.py\n@@ -5 +5 @@\n-        return 1\n+        return 2\n"
+    for named, alone in (("Method: Box.open(self)", ""), ("**Method:** `Box.close`", ""), ("Function: other()", "other"), ("Function: other()\nLocation: tests/test_a.py", ""),
+                         ("Function: other()\nFunction: open()", ""), ("other() is slow", ""), ("Class: Gone", "Gone")):
+        assert repair_bench._left_alone(tmp_path, f"It fails.\n\n{named}\n", inside) == alone, named
+
+
 def test_an_error_that_is_only_raised_in_the_other_branch_is_uncovered() -> None:
     program = "try:\n    f()\nexcept ValueError as e:\n    if 'empty' in str(e):\n        print(%r)\n    else:\n        raise"
     assert "print" not in repair_bench._uncovered(program % "BUG: it still fails")

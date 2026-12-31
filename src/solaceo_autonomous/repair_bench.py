@@ -576,6 +576,10 @@ def check(project: Path, part: str = "") -> dict[str, Any]:
     ``find`` only had time for the nearest tests, and a wrong fix can break one that seemed to have nothing to do with it.
     If all tests at once take too long, the answer names the "next" part to ask for, which goes on with the tests that have not ended yet."""
     bug, now = kept("reproduced.json"), change(project)
+    if not part and (alone := _left_alone(project, kept("job.json").get("report", ""), git(project, "diff", start()))):
+        why = f"the report names {alone} as what has to change, and the change leaves that alone"
+        keep("checked.json", json.dumps({"ok": False, "why": why, "change": digest(now)}))
+        return {"ok": False, "error": f"The fix is in the project but is not confirmed: {why}"}
     if not part and (passed_all := kept("tested.json")).get("ok") and passed_all.get("change") == digest(now):  # only the second look was missing
         keep("checked.json", json.dumps(passed_all, indent=1))
         return {"ok": True}
@@ -1086,8 +1090,8 @@ def _keep_what_was_only_the_place(root: Path, replaced: list[tuple[Path, str, st
                 path.write_text(both, encoding="utf-8")
 
 
-def _never_run(lab: Lab, program: str, diff: str) -> str:
-    """The changed functions, if the program calls none of them: then no change there can ever make it work. Empty if one is called or the change lies outside of functions."""
+def _places(diff: str) -> list[tuple[str, int]]:
+    """File and line, as they now are, of everything that a change added or took away."""
     places, name = list[tuple[str, int]](), ""
     for line in diff.splitlines():
         if line.startswith("+++ "):
@@ -1098,6 +1102,30 @@ def _never_run(lab: Lab, program: str, diff: str) -> str:
             if line[0] != " " and line[1:].strip():
                 places.append((name, at))
             at += line[0] != "-"
+    return places
+
+
+def _left_alone(root: Path, report: str, diff: str) -> str:
+    """What the report itself names as the thing to change ("Function: name(...)"), if the change touches none of it. Then it may well make the report's example work, but by another way than was asked for."""
+    named = list[str]()
+    for kind, words in re.findall(r"^\W*(Function|Method|Class|Location)\W*:\W*(.+)$", report, re.MULTILINE):
+        if kind != "Location":
+            named += re.findall(r"^[\w.]+", words)
+        elif named and _is_test(words.split()[0].strip("`*,")):
+            named.pop()
+    touched = set(re.findall(r"^[+-]\s*(?:async )?(?:def|class) (\w+)", diff, re.MULTILINE))
+    places = _places(diff)
+    for name in {name for name, _ in places if name.endswith(".py")}:
+        with contextlib.suppress(SyntaxError):  # a file for another Python
+            tree = ast.parse((root / name).read_text(encoding="utf-8"))
+            touched |= {n.name for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+                        and any(file == name and n.lineno <= at <= (n.end_lineno or n.lineno) for file, at in places)}
+    return "" if any(touched & set(n.split(".")) for n in named) else ", ".join(dict.fromkeys(named))
+
+
+def _never_run(lab: Lab, program: str, diff: str) -> str:
+    """The changed functions, if the program calls none of them: then no change there can ever make it work. Empty if one is called or the change lies outside of functions."""
+    places = _places(diff)
     changed = set[tuple[str, str]]()
     for name, at in places:
         if not name.endswith(".py"):

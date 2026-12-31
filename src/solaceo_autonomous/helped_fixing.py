@@ -187,7 +187,7 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
             return _no(objected(why))
         got = bug_fixing.checked(shell, project)
         if not got["ok"]:
-            if "other tests fail" in got["error"]:
+            if "other tests fail" in got["error"] or "leaves that alone" in got["error"]:
                 bench("reject", why=got["error"] + got.get("wants", ""), program="")
             return got
         # The receipt of the tests counts only after the second look, also if the model goes away or everything stops in between.
