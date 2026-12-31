@@ -836,7 +836,9 @@ def _says_something(lab: Lab, program: str, end: dict[str, Any]) -> str:
 def _shows_a_bug(end: dict[str, Any], program: str, names: set[str]) -> str:
     """Why this end of a program says nothing about the project; empty if it may."""
     if not end["kind"]:
-        return "it ends without an error, so it does not show the bug: what it calls works already. The bug shows in something else that the report speaks of"
+        held = [ast.unparse(n)[:200] for n in ast.walk(ast.parse(program)) if isinstance(n, ast.Assert)][-3:]
+        return "it ends without an error, so it does not show the bug: what it calls works already. The bug shows in something else that the report speaks of" + (
+            f". This was true before anything was changed: {'; '.join(f'`{h}`' for h in held)}. Assert the very thing that the report says is wrong or missing, with the value it should have" if held else "")
     if end["kind"] in ("NotIsolated", "TimeoutExpired", "SyntaxError", "IndentationError", "Crash", "NameError"):
         return f"the program itself does not work: {end['kind']}: {end['message']}"
     if end["kind"] != "AssertionError" and re.search(r"unable to find the server|name resolution|name or service not known|nodename nor servname|getaddrinfo failed|max retries exceeded with url",

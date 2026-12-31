@@ -68,6 +68,12 @@ def test_a_second_program_that_is_itself_wrong_is_told_what_it_gave_the_project(
     assert "items = []" in prompts[-1] and "with and without the fix" in prompts[-1]
 
 
+def test_a_program_that_shows_nothing_is_told_what_it_asserted(project: Project) -> None:
+    result, prompts = run(project, ["from shelf import number\nassert callable(number)", SHOWS, "from shelf import number\nassert number('7') == 7", OTHER], [RIGHT])
+    assert result.status == "done", result.reason
+    assert "`assert callable(number)`" in prompts[1] and "`assert number('7') == 7`" in prompts[-1]
+
+
 def test_a_fix_for_one_example_only_is_not_claimed(project: Project) -> None:
     result, _ = run(project, [SHOWS, OTHER], [NARROW])
     assert result.status != "done"
