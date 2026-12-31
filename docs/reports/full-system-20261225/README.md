@@ -324,6 +324,8 @@ The run was started once a minute too early, before the model was loaded. The fi
 | cubed-528 | nothing changed | the model: no change held in 40 minutes |
 | qcodes-5612 | right, not claimed | all its tests passed for the first time. The model's second program then caught the very error it should show, and **Solaceo** repeated the 8-minute test run each time it asked again, until the calls were used up (both repaired) |
 
+The detailed record of the qcodes run in this table was deleted by mistake before it was saved. Only its result line is left: 2,667 s, 5 questions, 1 of 1 target tests pass, 0 of 29 others broken, stopped because the calls were used up. All other records are kept.
+
 **Third run, three of these bugs with the later repairs. One false "done".**
 
 | Bug | Result | |
