@@ -1,0 +1,5 @@
+{
+ "datadog__guarddog-419": "the project's own fix does not pass here: 0 of 2 target tests pass, 3 of 3 others broken",
+ "mandarons__icloud-drive-docker-191": "the project's own fix does not pass here: 6 of 6 target tests pass, 3 of 71 others broken",
+ "opensistemas-hub__osbrain-231": "the project's own fix does not pass here: 1 of 1 target tests pass, 1 of 42 others broken"
+}
