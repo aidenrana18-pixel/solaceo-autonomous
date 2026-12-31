@@ -11,6 +11,7 @@ The rule, written before the draw. The baseline, the reserve and the sealed sets
 The order is fixed by SEED. The first that can be graded here are kept; a dropped one is replaced by the next. No text of a task is printed. Whoever changes Solaceo does not read a task before it was run.
 ``--set dev`` draws, by the same rule and from what is left, tasks to work on: they are read, run with a free model and built on. The unseen ones are never among them.
 ``--set dev-2 --kinds software`` (30 December) draws 10 more bugs the same way, once the bugs of ``dev`` were used up: none from a project that ``unseen`` or ``dev`` drew, kept or not.
+``--set dev-3 --kinds software`` (31 December) draws 10 more, once ``dev-2`` was used up: none from a project that ``unseen``, ``dev`` or ``dev-2`` drew, kept or not.
 
 Web pages come from ../new_pages/write.py with another model than before, see README.md.
 """
@@ -34,15 +35,16 @@ sys.path.insert(0, str(TRACKS))
 import draw as phase1
 
 BUGS_ONLY = {"software": 10, "spreadsheet": 0, "research": 0}
-SIZES = {"dev-2": BUGS_ONLY, "unseen": {"software": 12, "spreadsheet": 20, "research": 30}, "dev": {"software": 12, "spreadsheet": 50, "research": 60}}
-SPARES = {"dev-2": {"software": 40, "spreadsheet": 0, "research": 0}, "unseen": {"software": 40, "spreadsheet": 80, "research": 3}, "dev": {"software": 40, "spreadsheet": 200, "research": 6}}
+SIZES = {"dev-3": BUGS_ONLY, "dev-2": BUGS_ONLY, "unseen": {"software": 12, "spreadsheet": 20, "research": 30}, "dev": {"software": 12, "spreadsheet": 50, "research": 60}}
+SPARE_BUGS = {"software": 40, "spreadsheet": 0, "research": 0}
+SPARES = {"dev-3": SPARE_BUGS, "dev-2": SPARE_BUGS, "unseen": {"software": 40, "spreadsheet": 80, "research": 3}, "dev": {"software": 40, "spreadsheet": 200, "research": 6}}
 SET = "unseen"
 SEED = "unseen-1"
 
 
 def before(kind: str) -> set[str]:
     """What the earlier sets drew, kept or not: a later set leaves all of it alone."""
-    return {i for name in {"unseen": (), "dev": ("unseen",)}.get(SET, ("unseen", "dev")) for i in json.loads((HERE / name / "ids.json").read_text())[kind]}
+    return {i for name in {"unseen": (), "dev": ("unseen",), "dev-2": ("unseen", "dev")}.get(SET, ("unseen", "dev", "dev-2")) for i in json.loads((HERE / name / "ids.json").read_text())[kind]}
 
 
 def listed(split: str) -> dict[str, list[str]]:
@@ -158,7 +160,7 @@ def main() -> None:
     parser.add_argument("--kinds", nargs="+", default=list(SIZES["unseen"]), choices=list(SIZES["unseen"]))
     parser.add_argument("--set", default="unseen", choices=list(SIZES))
     a = parser.parse_args()
-    SET, SEED = a.set, a.set if a.set == "dev-2" else f"{a.set}-1"
+    SET, SEED = a.set, a.set if a.set in ("dev-2", "dev-3") else f"{a.set}-1"
     data = a.data.resolve()
     os.environ["TRACKS_DATA"] = str(data)
     file = HERE / SET / "ids.json"
