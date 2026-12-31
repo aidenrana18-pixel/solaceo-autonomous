@@ -24,7 +24,7 @@ from .plan_execution import Action
 from .second_look import objection
 from .tool_reliability import Tool
 
-PROGRAMS, FIXES, SECONDS, LAST, REPORT, SLICE = 3, 4, 2, 3, 10_000, 8000
+PROGRAMS, FIXES, SECONDS, LAST, REPORT, SLICE = 3, 4, 3, 3, 10_000, 8000
 PROGRAM = form(expected=TEXT, program=TEXT)
 EDITS = form(cause=TEXT, edits=rows(form(file=TEXT, old=TEXT, new=TEXT), 5))
 
@@ -216,7 +216,7 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
             why = tried["error"]
             if tried["usable"]:
                 return rejected(why, f"The fix is in the project but is not confirmed by a second look at the report: {why}", said["program"])
-            note += f"\n\nAn earlier try:\n{said['program'][:1500]}\nIt was no use: {why[:400]}"
+            note += f"\n\nAn earlier try:\n{said['program'][:1500]}\nIt was no use: {why[:900]}"
         return _no(f"The fix is in the project but is not confirmed by a second look at the report: {why}")
 
     own = {"reproduce_bug": reproduce, "find_fix": find, "check_fix": check}

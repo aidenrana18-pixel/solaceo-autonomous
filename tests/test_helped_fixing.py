@@ -61,6 +61,13 @@ def test_model_and_checks_together_fix_a_bug_that_the_rules_cannot_read(project:
     assert "did not hold" in prompts[3]
 
 
+def test_a_second_program_that_is_itself_wrong_is_told_what_it_gave_the_project(project: Project) -> None:
+    wrong = "from shelf import biggest, number\nrows = []\nassert biggest(rows) == number('3 4 5')"
+    result, prompts = run(project, [SHOWS, wrong, OTHER], [RIGHT])
+    assert result.status == "done", result.reason
+    assert "items = []" in prompts[-1] and "with and without the fix" in prompts[-1]
+
+
 def test_a_fix_for_one_example_only_is_not_claimed(project: Project) -> None:
     result, _ = run(project, [SHOWS, OTHER], [NARROW])
     assert result.status != "done"

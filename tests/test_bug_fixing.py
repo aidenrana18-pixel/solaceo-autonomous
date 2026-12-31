@@ -215,6 +215,17 @@ def test_a_project_loaded_from_elsewhere_is_not_a_trial(project):
         assert lab.example("import json")["kind"] == "NotIsolated" and lab.example("import os; os._exit(3)")["kind"] == "Crash"
 
 
+def test_a_project_that_python_loads_at_every_start_is_still_tried_in_the_copy(project, tmp_path, monkeypatch):
+    subprocess.run([sys.executable, "-m", "venv", "--without-pip", str(tmp_path / "env")], check=True)
+    site = next((tmp_path / "env").glob("lib/python*/site-packages"))
+    (site / "all.pth").write_text("\n".join(p for p in sys.path if p.endswith("site-packages")) + f"\nimport sys; sys.path.insert(0, {str(project.root)!r}); import shelf; sys.path.pop(0)\n")
+    monkeypatch.setattr(repair_bench, "PYTHON", str(tmp_path / "env/bin/python"))
+    with repair_bench.Lab(project.root) as lab:
+        (lab.root / "shelf/__init__.py").write_text("raise RuntimeError('the copy')")
+        assert lab.example("import shelf")["message"] == "the copy"
+        assert "PASSED" not in lab.tests(["tests/test_shelf.py"]).values()
+
+
 def test_a_shell_without_a_usable_answer():
     for code, error in ((124, TimeoutError), (1, RuntimeError)):
         with pytest.raises(error):

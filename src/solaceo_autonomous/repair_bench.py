@@ -242,6 +242,19 @@ def state(project: Path) -> dict[str, Any]:
 
 
 # ------------------------------------------------------------------------------------- trying
+# An installed project may load itself from its first place whenever Python starts, before anything else runs (the "-nspkg.pth" files of namespace packages do). The copy would never be tested.
+STARTER = """
+import os, sys
+def _forget(first):
+    places = lambda m: [getattr(m, "__file__", None) or "", *map(str, getattr(m, "__path__", None) or [])]
+    inside = lambda p, folder: os.path.realpath(p).startswith(os.path.realpath(folder) + os.sep)
+    for name, module in list(sys.modules.items()):
+        if any(inside(p, first) and not inside(p, sys.prefix) for p in places(module) if p):  # Python itself may lie in the project's folder
+            del sys.modules[name]
+_forget(%r)
+"""
+
+
 class Lab:
     """A throwaway copy of the project as it is now."""
 
@@ -254,6 +267,9 @@ class Lab:
         self.env = {**os.environ, "PYTHONPATH": os.pathsep.join(map(str, roots)), "PYTHONDONTWRITEBYTECODE": "1", "PYTHONHASHSEED": "0",
                     "MPLBACKEND": "agg", "TMPDIR": str(self.folder / "tmp")}  # two copies tested at the same time must not share what they put aside
         (self.folder / "tmp").mkdir()
+        (self.folder / "start").mkdir()
+        (self.folder / "start/sitecustomize.py").write_text(STARTER % os.path.realpath(project))
+        self.env["PYTHONPATH"] += f"{os.pathsep}{self.folder / 'start'}"
         self.names = {n for r in roots for n in _packages(r)}
 
     def __enter__(self) -> Lab:
@@ -1110,7 +1126,8 @@ def second(project: Path) -> dict[str, Any]:
         return {"ok": False, "usable": False, "error": why}
     if now["kind"]:
         if _doubtful(before, old.names) and (now["kind"], now["message"]) == (before["kind"], before["message"]):
-            return {"ok": False, "usable": False, "error": f"it ends with {now['kind']}: {now['message']} with and without the fix, so the program itself may be wrong"}
+            return {"ok": False, "usable": False, "error": f"it ends with {now['kind']}: {now['message']} with and without the fix, {now.get('at', '')}; {now.get('inside', '')}. The report says nothing of such an error, so the program itself may be wrong. "
+                    "Give the project what it needs there"}
         return {"ok": False, "usable": True, "error": f"a second program for the report still fails: {now['kind']}: {now['message']} {now.get('values', '')}".strip()}
     return {"ok": True, "rival": _rival(project, program)}
 
