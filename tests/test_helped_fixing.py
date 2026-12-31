@@ -138,14 +138,16 @@ def test_a_test_file_that_cannot_be_loaded_here_does_not_stop_the_check(project:
 
 @pytest.mark.parametrize("slow", [False, True])
 def test_a_long_test_suite_is_run_in_parts_and_every_part_has_to_finish(project: Project, monkeypatch: pytest.MonkeyPatch, slow: bool) -> None:
-    whole = repair_bench.Lab.tests
+    whole = repair_bench.Lab.more_tests
 
-    def tests(lab: Any, files: list[str], seconds: float = 45.0) -> dict[str, str]:
-        if files == ["."] or slow and "tests/test_shelf.py" in files and seconds > 45:
-            lab.finished = False
-            return {}
-        return whole(lab, files, seconds)
-    monkeypatch.setattr(repair_bench.Lab, "tests", tests)
+    def tests(lab: Any, files: list[str], seconds: float, done: Any = (), only: Any = ()) -> dict[str, str]:
+        found = whole(lab, files, seconds, done, only)
+        left = sorted(found)
+        if done and not slow or only:
+            return found
+        lab.finished = False  # time ran out after the first test, and with "slow" the next one never ends
+        return {n: found[n] for n in left[:0 if done else 1]}
+    monkeypatch.setattr(repair_bench.Lab, "more_tests", tests)
     result, _ = run(project, [SHOWS, OTHER], [RIGHT])
     assert result.status == ("ask" if slow else "done"), result.reason
 
@@ -521,43 +523,47 @@ def test_a_backslash_that_could_not_be_written_is_found_again(tmp_path: Path) ->
     assert box.read_text() == "def lines(dump):\n    for line in dump.split('\\0'):\n        if line:\n            pass\n        print(line, end='\\n')\n"
 
 
-def test_a_part_of_the_tests_that_is_too_long_is_split_until_it_finishes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    root, work, at_once = tmp_path / "project", tmp_path / "work", 3
-    (root / "tests").mkdir(parents=True)
+def test_tests_that_take_too_long_go_on_where_they_stopped(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    root, work = tmp_path / "project", tmp_path / "work"
+    root.mkdir()
     work.mkdir()
-    (root / "box.py").write_text("FULL = 0\n")
-    for n in range(20):
-        (root / f"tests/test_{n}.py").write_text("def test_a():\n    pass\n")
-    for command in (["init", "-q"], ["add", "-A"], ["-c", "user.name=a", "-c", "user.email=a@example.org", "commit", "-qm", "a"]):
+    (root / "box.py").write_text("FULL = 0\nSIZE = 1\n")
+    slow = "import time, pytest\nimport box\n\n\n@pytest.mark.parametrize('n', range(12))\ndef test_slow(n):\n    time.sleep(0.5)\n\n\n@pytest.mark.skip\ndef test_no():\n    pass\n"
+    (root / "test_one_long_file.py").write_text(slow + "\n\ndef test_size():\n    assert box.SIZE == 1\n")
+    for command in (["init", "-q"], ["add", "-A"], ["commit", "-qm", "a"]):
         repair_bench.git(root, *command)
     monkeypatch.setattr(repair_bench, "HERE", work)
+    monkeypatch.setattr(repair_bench, "ALL_TESTS_S", 4.0)
     (work / "start").write_text(repair_bench.git(root, "rev-parse", "HEAD"))
     (work / "reproduced.json").write_text(json.dumps({"program": "import box\nassert box.FULL", "error": {"kind": "AssertionError"}}))
-    (root / "box.py").write_text("FULL = 1\n")
-    ran, slow = list[list[str]](), set[str]()
 
-    def tests(lab: Any, files: list[str], seconds: float = 0) -> dict[str, str]:
-        ran.append(files)
-        lab.finished = files != ["."] and len(files) <= at_once and not slow & set(files)
-        return {f"{f}::test_a": "PASSED" for f in files} if lab.finished else {}
-
-    monkeypatch.setattr(repair_bench.Lab, "tests", tests)
-
-    def check() -> dict[str, Any]:
-        got = repair_bench.check(root)
+    def check() -> tuple[dict[str, Any], int]:
+        got, parts = repair_bench.check(root), 1
         while got.get("next"):
-            got = repair_bench.check(root, got["next"])
-        return got
+            got, parts = repair_bench.check(root, got["next"]), parts + 1
+        return got, parts
 
-    assert check() == {"ok": True}
-    assert repair_bench.kept("checked.json")["passed_before"] == 20 and len(ran) == 2 * (1 + 4 + 8)
-    slow.add("tests/test_0.py")  # one file that never ends: then nobody can tell, and nothing more is run for it
-    ran.clear()
-    assert "did not all finish" in check()["error"] and len(ran) <= 2 * (1 + repair_bench.MOST_PARTS)
-    slow.clear()
-    at_once = 0
-    ran.clear()
-    assert "did not all finish" in check()["error"] and len(ran) <= 2 * (1 + repair_bench.MOST_PARTS)
+    (root / "box.py").write_text("FULL = 1\nSIZE = 1\n")
+    got, parts = check()
+    assert got == {"ok": True} and parts > 1
+    assert repair_bench.kept("checked.json")["passed_before"] == 13
+    (root / "box.py").write_text("FULL = 1\nSIZE = 2\n")  # what breaks is seen in whichever part it runs, though the whole file is too long to run again
+    got, _ = check()
+    assert "with the fix, 1 other tests fail, such as test_one_long_file.py::test_size" in got["error"], got
+    monkeypatch.setattr(repair_bench, "MOST_PARTS", 0)
+    assert "did not all finish" in check()[0]["error"]
+
+
+def test_a_test_that_alone_takes_too_long_leaves_the_check_open(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    (tmp_path / "test_a.py").write_text("import os, time\n\n\ndef test_quick():\n    pass\n\n\ndef test_endless():\n    time.sleep(60)\n\n\ndef test_after():\n    pass\n")
+    (tmp_path / "test_b.py").write_text("import os\n\n\ndef test_gone():\n    os._exit(3)\n")
+    (tmp_path / "test_c.py").write_text("import nothing_like_it\n")
+    with repair_bench.Lab(tmp_path) as lab:
+        assert lab.more_tests(["test_a.py"], 3) == {"test_a.py::test_quick": "PASSED"} and not lab.finished
+        assert lab.more_tests(["test_a.py"], 3, done=["test_a.py::test_quick"]) == {} and not lab.finished
+        assert lab.more_tests(["test_a.py"], 20, only=["test_a.py::test_after"]) == {"test_a.py::test_after": "PASSED"} and lab.finished
+        assert lab.more_tests(["test_b.py"], 20) == {} and not lab.finished  # a run that breaks off has not finished
+        assert lab.more_tests(["test_c.py"], 20) == {"test_c.py": "ERROR"}
 
 
 def test_an_old_text_that_leaves_lines_out_is_told_all_of_them_at_once(tmp_path: Path) -> None:

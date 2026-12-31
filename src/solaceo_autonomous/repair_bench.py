@@ -23,12 +23,13 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
 import textwrap
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
@@ -36,7 +37,7 @@ from typing import Any
 HERE = Path(__file__).resolve().parent
 FIND_S, EXAMPLE_S, TESTS_S, ALL_TESTS_S = 100.0, 15.0, 45.0, 85.0
 MAX_TEST_FILES = 3
-PARTS, MOST_PARTS = 4, 12  # a test suite that is too long for one command is run in so many, and a part that is still too long in halves, up to so many commands
+MOST_PARTS = 12  # a test suite that is too long for one command goes on in the next one, in at most so many
 MIN_RETURNS = 3  # fewer say little about what a function usually gives back
 OWN_CLASS = "  # a class of this project\n"
 SKIP = {".git", "node_modules", "build", "dist", "docs", "doc", "examples", "benchmarks", ".tox", ".venv", "venv"}
@@ -126,6 +127,41 @@ def finish():
 sys.settrace(calls)
 threading.settrace(calls)
 atexit.register(finish)
+"""
+
+
+# Writes down how each test ended as soon as it has, so that nothing is lost when time runs out, and leaves out the tests that are done.
+NOTER = r"""
+import json, os
+seen = {}
+def pytest_collection_modifyitems(config, items):
+    said = json.load(open(os.environ["TESTS_ASKED"]))
+    done, only, (root, link) = set(said["done"]), set(said["only"]), said["root"]
+    names = [i.nodeid.replace(root, ".").replace(link, ".") for i in items]
+    out = [i for i, n in zip(items, names) if n in done or only and n.split()[0] not in only]
+    if out:
+        config.hook.pytest_deselected(items=out)
+        gone = set(map(id, out))
+        items[:] = [i for i in items if id(i) not in gone]
+def note(*what):
+    if "PYTEST_XDIST_WORKER" not in os.environ:
+        with open(os.environ["TESTS_ENDED"], "a") as out:
+            out.write(json.dumps(what) + "\n")
+def pytest_runtest_logreport(report):
+    had = seen.pop(report.nodeid, "SKIPPED")
+    if report.outcome == "failed":
+        had = "FAILED" if report.when == "call" and had != "ERROR" else "ERROR" if had != "FAILED" else had
+    elif report.when == "call" and report.outcome == "passed" and not hasattr(report, "wasxfail"):
+        had = "PASSED"
+    if report.when == "teardown":
+        note(report.nodeid, had)
+    else:
+        seen[report.nodeid] = had
+def pytest_collectreport(report):
+    if report.outcome == "failed":
+        note(report.nodeid, "ERROR")
+def pytest_sessionfinish(session):
+    note("", "end")
 """
 
 
@@ -282,6 +318,42 @@ class Lab:
         return found
 
 
+    def more_tests(self, files: list[str], seconds: float, done: Iterable[str] = (), only: Iterable[str] = ()) -> dict[str, str]:
+        """Like ``tests``, but what ended before time ran out is kept, under each test's whole name. ``done`` need not run again; with ``only``, no others run."""
+        asked, ended = self.folder / "asked.json", self.folder / "ended.txt"
+        root = str(self.root.resolve())
+        asked.write_text(json.dumps({"done": list(done), "only": list(only), "root": [root, str(self.root)]}))
+        ended.write_text("")
+        (self.folder / "note_tests.py").write_text(NOTER)
+        env = {**self.env, "TESTS_ASKED": str(asked), "TESTS_ENDED": str(ended), "PYTHONPATH": f"{self.env['PYTHONPATH']}{os.pathsep}{self.folder}"}
+        run = subprocess.Popen([PYTHON, "-m", "pytest", "-q", "--tb=no", "-p", "no:cacheprovider", "-p", "note_tests", "--continue-on-collection-errors", *NO_COVERAGE, *files],
+                               cwd=self.root, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        try:
+            run.wait(seconds)
+        except subprocess.TimeoutExpired:
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(run.pid, signal.SIGKILL)  # its helpers too, or they would slow down what comes next
+            run.wait()
+        found, self.finished = dict[str, str](), False
+        for line in ended.read_text(encoding="utf-8", errors="replace").splitlines():
+            with contextlib.suppress(ValueError):  # the last line may be cut off
+                name, how = json.loads(line)
+                self.finished |= how == "end"
+                if name:
+                    found[name.replace(root, ".").replace(str(self.root), ".")] = how
+        return found
+
+
+def _by_short_name(found: dict[str, str]) -> dict[str, str]:
+    """As ``tests`` names them: up to the first space. Of several with one short name the worst counts."""
+    out = dict[str, str]()
+    for name, how in found.items():
+        short = name.split()[0]
+        if how in ("PASSED", "FAILED", "ERROR"):
+            out[short] = how if out.get(short, "PASSED") == "PASSED" else out[short]
+    return out
+
+
 def _clean(project: Path) -> Lab:
     """A copy to try things in. A fix that was turned down may still stand in the project; here it is gone."""
     lab = Lab(project)
@@ -297,6 +369,8 @@ def _still_broken(lab: Lab, broken: list[str], seconds: float = TESTS_S) -> list
     if not broken or len(files) > 10 or not all((lab.root / f).is_file() for f in files):
         return broken
     finished, again = lab.finished, lab.tests(files, seconds)
+    if not lab.finished:  # the files are too long, so only these tests
+        again = _by_short_name(lab.more_tests(files, seconds, only=broken))
     lab.finished = finished
     return [t for t in broken if again.get(t) != "PASSED"]
 
@@ -473,30 +547,34 @@ def check(project: Path, part: str = "") -> dict[str, Any]:
     """Test the project as it now is in a fresh copy, with all its tests, against the code as it was handed over.
 
     ``find`` only had time for the nearest tests, and a wrong fix can break one that seemed to have nothing to do with it.
-    If all tests at once take too long, the answer says so and names the "next" part to ask for: "2" for the third, "2.0" for its first half."""
+    If all tests at once take too long, the answer names the "next" part to ask for, which goes on with the tests that have not ended yet."""
     bug, now = kept("reproduced.json"), change(project)
     with Lab(project) as fixed, Lab(project) as old:
         _as_it_was(old.root)
-        files = _part(old.root, part) if part else ["."]
-        with ThreadPoolExecutor(2) as pool:
-            runs = [pool.submit(lab.tests, files, ALL_TESTS_S) for lab in (fixed, old)]
-            after, before = (run.result() for run in runs)
-        finished = fixed.finished and old.finished
-        if not part and not finished:
-            keep("parts.json", "{}")
-            return {"ok": False, "error": "all tests at once take too long", "next": "0"}
-        if part:
-            done = {n: e for n, e in kept("parts.json").items() if e[0] == digest(now)}
-            done[part] = [digest(now), finished, before, after, len(files)]
-            keep("parts.json", json.dumps(done))
-            left, every = _parts_left(done)
-            if left:
-                return {"ok": True, "next": left[0]}
-            finished = all(e[1] for e in every)
-            before, after = ({t: how for e in every for t, how in e[n].items()} for n in (2, 3))
+        had = kept("parts.json") if part else {}
+        if part and had.get("change") != digest(now):
+            return {"ok": False, "error": "the project has changed since its tests began"}
+        files = had.get("files", ["."])
+        after, before = had.get("after", {}), had.get("before", {})
+        done = after.keys() & before.keys()
+
+        def both() -> bool:
+            with ThreadPoolExecutor(2) as pool:
+                runs = [pool.submit(lab.more_tests, files, ALL_TESTS_S, done) for lab in (fixed, old)]
+                for known, run in zip((after, before), runs):
+                    known.update(run.result())
+            return fixed.finished and old.finished
+        finished = both()
+        if finished and not before and files == ["."] and (files := _other_test_files(old.root)):
+            finished = both()
+        n = had.get("part", 0) + 1
+        if not finished and n <= MOST_PARTS and len(after.keys() & before.keys()) > len(done):  # else one test alone takes too long
+            keep("parts.json", json.dumps({"change": digest(now), "part": n, "files": files, "after": after, "before": before}))
+            return {"ok": True, "next": str(n)}
+        after, before = _by_short_name(after), _by_short_name(before)
         end = fixed.example(bug["program"])
         failed_before = old.example(bug["program"])["kind"] == bug["error"]["kind"]
-        broken = _still_broken(fixed, [t for t, e in before.items() if e == "PASSED" and after.get(t) != "PASSED"], ALL_TESTS_S)
+        broken = _still_broken(fixed, [t for t, e in before.items() if e == "PASSED" and after.get(t) != "PASSED"], ALL_TESTS_S) if finished else []
         wants = _wants(fixed, broken[0]) if broken and finished and not end["kind"] else ""
     passed = sum(e == "PASSED" for e in before.values())
     why = ("the bug is still there" if end["kind"] else "the bug did not show without the fix" if not failed_before else
@@ -505,32 +583,6 @@ def check(project: Path, part: str = "") -> dict[str, Any]:
     keep("checked.json", json.dumps({"ok": not why, "why": why, "change": digest(now), "example_failed_before": failed_before,
                                      "example_now": end["kind"] or "works", "passed_before": passed, "broken": broken}, indent=1))
     return {"ok": False, "error": f"The fix is in the project but is not confirmed: {why}", "wants": wants} if why else {"ok": True}
-
-
-def _part(root: Path, part: str) -> list[str]:
-    """Every test file is in exactly one part, and the large ones are spread."""
-    sizes = {n: len(s) for n, s in _sources(root).items() if re.search(r"(^|/)(test_[^/]*|[^/]*_test)\.py$", n)}
-    first, *halves = map(int, part.split("."))
-    files = sorted(sizes, key=lambda n: (-sizes[n], n))[first::PARTS]
-    for half in halves:
-        files = files[half::2]
-    return files
-
-
-def _parts_left(done: dict[str, Any]) -> tuple[list[str], list[Any]]:
-    """The parts that still have to run, and the results that count. A part that did not finish counts through its halves, unless it is a single file or there were too many commands:
-    then nothing more is run, because the answer is known."""
-    left, every, look = list[str](), list[Any](), [str(n) for n in range(PARTS)]
-    for part in look:
-        if part not in done:
-            left.append(part)
-        elif not done[part][1] and done[part][4] > 1:
-            look += [f"{part}.0", f"{part}.1"]
-        else:
-            every.append(done[part])
-    if len(done) >= MOST_PARTS and left or any(not e[1] for e in every):
-        return [], [*every, ["", False, {}, {}, 0]]
-    return left, every
 
 
 # ------------------------------------------------------------------- trying what a model proposes
