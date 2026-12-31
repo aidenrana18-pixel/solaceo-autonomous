@@ -576,6 +576,9 @@ def check(project: Path, part: str = "") -> dict[str, Any]:
     ``find`` only had time for the nearest tests, and a wrong fix can break one that seemed to have nothing to do with it.
     If all tests at once take too long, the answer names the "next" part to ask for, which goes on with the tests that have not ended yet."""
     bug, now = kept("reproduced.json"), change(project)
+    if not part and (passed_all := kept("tested.json")).get("ok") and passed_all.get("change") == digest(now):  # only the second look was missing
+        keep("checked.json", json.dumps(passed_all, indent=1))
+        return {"ok": True}
     with Lab(project) as fixed, Lab(project) as old:
         _as_it_was(old.root)
         had = kept("parts.json") if part else {}
@@ -676,6 +679,12 @@ _BAD = re.compile(r"\b(bug|fail\w*|wrong|incorrect\w*|unexpected\w*|reproduc\w*|
 _GOOD = re.compile(r"\b(expected|correct\w*|as it should|pass\w*|success\w*)\b", re.IGNORECASE)
 
 
+def _raises(body: list[ast.stmt]) -> bool:
+    """Whether an error always comes out of these lines, or one stands in them that is not only the other branch of an if."""
+    return any(isinstance(n, ast.Raise) or isinstance(n, ast.If) and _raises(n.body) and _raises(n.orelse or [ast.Raise()])
+               or not isinstance(n, ast.If) and any(isinstance(x, ast.Raise) for x in ast.walk(n)) for n in body)
+
+
 def _uncovered(program: str) -> str:
     """The same program without what hides its result: an error that is caught only to print that something is wrong, and a main part that never runs.
 
@@ -685,7 +694,7 @@ def _uncovered(program: str) -> str:
     except SyntaxError:
         return program
     for node in ast.walk(tree):
-        if isinstance(node, ast.ExceptHandler) and not any(isinstance(n, ast.Raise) for n in ast.walk(node)):
+        if isinstance(node, ast.ExceptHandler) and not _raises(node.body):
             said = " ".join(str(n.value) for n in ast.walk(node) if isinstance(n, ast.Constant) and isinstance(n.value, str))
             gives_up = any(isinstance(n, ast.Call) and n.args and re.fullmatch(r"(sys\.|os\.)?_?exit", ast.unparse(n.func)) and ast.unparse(n.args[0]) != "0" for n in ast.walk(node))
             if gives_up or _BAD.search(said) and not _GOOD.search(said):
@@ -855,9 +864,12 @@ def _says_something(lab: Lab, program: str, end: dict[str, Any]) -> str:
 def _shows_a_bug(end: dict[str, Any], program: str, names: set[str]) -> str:
     """Why this end of a program says nothing about the project; empty if it may."""
     if not end["kind"]:
-        held = [ast.unparse(n)[:200] for n in ast.walk(ast.parse(program)) if isinstance(n, ast.Assert)][-3:]
+        nodes = list(ast.walk(ast.parse(program)))
+        held = [ast.unparse(n)[:200] for n in nodes if isinstance(n, ast.Assert)][-3:]
+        swallows = "" if held or not any(isinstance(n, ast.ExceptHandler) for n in nodes) else (
+            ". It catches errors itself with try and except, and then goes on: leave every try out, so that the error comes through, and end with an assert")
         return "it ends without an error, so it does not show the bug: what it calls works already. The bug shows in something else that the report speaks of" + (
-            f". This was true before anything was changed: {'; '.join(f'`{h}`' for h in held)}. Assert the very thing that the report says is wrong or missing, with the value it should have. That something is there is not enough: call it and compare what it gives back" if held else "")
+            f". This was true before anything was changed: {'; '.join(f'`{h}`' for h in held)}. Assert the very thing that the report says is wrong or missing, with the value it should have. That something is there is not enough: call it and compare what it gives back" if held else swallows)
     if end["kind"] in ("NotIsolated", "TimeoutExpired", "SyntaxError", "IndentationError", "Crash", "NameError"):
         return f"the program itself does not work: {end['kind']}: {end['message']}"
     if end["kind"] != "AssertionError" and re.search(r"unable to find the server|name resolution|name or service not known|nodename nor servname|getaddrinfo failed|max retries exceeded with url",

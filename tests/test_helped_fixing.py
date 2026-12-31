@@ -93,6 +93,25 @@ def test_an_assert_about_a_caught_error_is_told_with_its_text(project: Project) 
         assert gone["values"].startswith("not true: A() == 1")
 
 
+def test_a_program_that_catches_the_bug_itself_is_told_so_and_the_tests_run_only_once(project: Project, monkeypatch: pytest.MonkeyPatch) -> None:
+    swallows = "from shelf import number\ntry:\n    number('3 4 5')\nexcept ValueError:\n    print('caught')"
+    ran, whole = [], repair_bench.Lab.more_tests
+    monkeypatch.setattr(repair_bench.Lab, "more_tests", lambda lab, *a, **k: ran.append(1) or whole(lab, *a, **k))
+    # four programs are of no use, so the check fails and is asked for again: only the second look is made again then
+    result, prompts = run(project, [SHOWS, *[swallows + "\n" * n for n in range(4)], OTHER], [RIGHT])
+    assert result.status == "done", result.reason
+    assert "leave every try out" in prompts[-1]  # what it learnt is not forgotten either
+    assert len(ran) == 2
+
+
+def test_an_error_that_is_only_raised_in_the_other_branch_is_uncovered() -> None:
+    program = "try:\n    f()\nexcept ValueError as e:\n    if 'empty' in str(e):\n        print(%r)\n    else:\n        raise"
+    assert "print" not in repair_bench._uncovered(program % "BUG: it still fails")
+    assert "print" in repair_bench._uncovered(program % "correct, this error is expected")
+    both = "try:\n    f()\nexcept ValueError as e:\n    if 'empty' in str(e):\n        raise AssertionError('the bug')\n    else:\n        raise"
+    assert "AssertionError('the bug')" in repair_bench._uncovered(both)
+
+
 def test_a_fix_for_one_example_only_is_not_claimed(project: Project) -> None:
     result, _ = run(project, [SHOWS, OTHER], [NARROW])
     assert result.status != "done"

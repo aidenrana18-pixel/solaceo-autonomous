@@ -200,8 +200,9 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
         def rejected(why: str, words: str, program: str = "") -> dict[str, Any]:
             bench("reject", why=why, program=program)
             return _no(words)
+        useless = seen.setdefault(f"useless second programs {len(before)}", [])  # asked for again, it goes on from what it learnt
         for _ in range(SECONDS):
-            said = helper.ask(LANGUAGE, head() + ask_program + note, PROGRAM, 2000)
+            said = helper.ask(LANGUAGE, head() + ask_program + note + "".join(useless[-LAST:]), PROGRAM, 2000)
             tried = bench("second", program=said["program"])
             if tried["ok"]:
                 if tried.get("rival"):
@@ -216,7 +217,7 @@ def tools(shell: bug_fixing.Shell, project: str, report: str, send: Callable[[st
             why = tried["error"]
             if tried["usable"]:
                 return rejected(why, f"The fix is in the project but is not confirmed by a second look at the report: {why}", said["program"])
-            note += f"\n\nAn earlier try:\n{said['program'][:1500]}\nIt was no use: {why[:900]}"
+            useless.append(f"\n\nAn earlier try:\n{said['program'][:1500]}\nIt was no use: {why[:900]}")
         return _no(f"The fix is in the project but is not confirmed by a second look at the report: {why}")
 
     own = {"reproduce_bug": reproduce, "find_fix": find, "check_fix": check}
