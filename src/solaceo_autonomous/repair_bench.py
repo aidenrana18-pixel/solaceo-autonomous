@@ -1033,6 +1033,9 @@ def _what_stands_there(source: str, old: str) -> str:
     # Lines that the old text leaves out move everything: it begins where its own first line stands.
     if near.size and (above := [n for n in range(max(0, near.a - 40), near.a + 1) if lines[n].strip() == want[0]]):
         first = above[-1]
+    # No line is the same, but one may be nearly so: "multipart", for "multipart>=0.2.0",
+    if not near.size and not imports and (like := difflib.get_close_matches(want[0] if want else "", [line.strip() for line in lines], 1, 0.6)):
+        first = [line.strip() for line in lines].index(like[0])
     there = "\n".join(lines[first:max(first + min(len(want) + 2, 40), near.a + near.size if first <= near.a < first + 41 else 0)])[:1400]
     return f". The old text that begins with {want[0][:80]!r} is not there. From line {first + 1} the file really has:\n{there}" if want else ""
 
