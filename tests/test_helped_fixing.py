@@ -74,6 +74,16 @@ def test_a_program_that_shows_nothing_is_told_what_it_asserted(project: Project)
     assert "`assert callable(number)`" in prompts[1] and "`assert number('7') == 7`" in prompts[-1]
 
 
+def test_a_program_that_only_reads_back_what_it_set_is_no_use(project: Project) -> None:
+    reads = "from shelf import Box\nBox.label = '1 2'\ngot = Box.label\nassert got == 12"
+    result, prompts = run(project, [reads, SHOWS, OTHER], [RIGHT])
+    assert result.status == "done", result.reason
+    assert "sets `Box.label` on the class itself" in prompts[1]
+    names = {"Box"}
+    assert not repair_bench._reads_back("Box.label = 1\nbox = Box()\nassert Box.label == 2", names)
+    assert not repair_bench._reads_back("box = Box()\nbox.label = 1\nassert box.label == 2", names)
+
+
 def test_a_fix_for_one_example_only_is_not_claimed(project: Project) -> None:
     result, _ = run(project, [SHOWS, OTHER], [NARROW])
     assert result.status != "done"

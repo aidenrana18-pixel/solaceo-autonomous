@@ -859,8 +859,25 @@ def _classes(root: Path) -> set[str]:
 
 
 def _copies(root: Path, program: str) -> str:
-    double = _imitates(program, _classes(root))
-    return double and f"it tests its own class {double} instead of the project's. No change of the project can ever make it work. Call the project's own class"
+    classes = _classes(root)
+    if double := _imitates(program, classes):
+        return f"it tests its own class {double} instead of the project's. No change of the project can ever make it work. Call the project's own class"
+    if name := _reads_back(program, classes):
+        return (f"it sets `{name}` on the class itself and then only reads back what it put there, so no code of the project runs in between and no change of the project can make it work. "
+                "Make an object of the class, giving it the value in the way the project's users do, and look at that")
+    return ""
+
+
+def _reads_back(program: str, names: set[str]) -> str:
+    """An attribute that the program puts on a class of the project and reads again before it calls anything."""
+    nodes = list(ast.walk(ast.parse(program)))
+    calls = [n.lineno for n in nodes if isinstance(n, ast.Call)]
+    spots = [(n.lineno, ast.unparse(n), type(n.ctx)) for n in nodes if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id in names]
+    for at, name, how in spots:
+        read = min((line for line, other, what in spots if other == name and what is ast.Load and line > at), default=0)
+        if how is ast.Store and read and not any(at < c < read for c in calls):
+            return name
+    return ""
 
 
 def _imitates(program: str, names: set[str]) -> str:
