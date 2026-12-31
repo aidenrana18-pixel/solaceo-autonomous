@@ -84,6 +84,15 @@ def test_a_program_that_only_reads_back_what_it_set_is_no_use(project: Project) 
     assert not repair_bench._reads_back("box = Box()\nbox.label = 1\nassert box.label == 2", names)
 
 
+def test_an_assert_about_a_caught_error_is_told_with_its_text(project: Project) -> None:
+    program = "from shelf import number\ntry:\n    number('x')\nexcept ValueError as e:\n    assert 'Shelf' in str(e)"
+    with repair_bench.Lab(project.root) as lab:
+        said = lab.example(program)["values"]
+        assert "not true: 'Shelf' in str(e); str(e) = " in said and "invalid literal" in said
+        gone = lab.example("def f():\n    raise SystemError\nclass A:\n    def __eq__(self, other):\n        global A\n        del A\n        return False\nassert A() == 1")
+        assert gone["values"].startswith("not true: A() == 1")
+
+
 def test_a_fix_for_one_example_only_is_not_claimed(project: Project) -> None:
     result, _ = run(project, [SHOWS, OTHER], [NARROW])
     assert result.status != "done"

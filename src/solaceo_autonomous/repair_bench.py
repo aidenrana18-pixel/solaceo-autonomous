@@ -56,8 +56,14 @@ def values(frame, line):
         test = test.operand if isinstance(test, ast.UnaryOp) else [v for v in test.values if not value(v, frame)][0]
     parts = [test.left] + test.comparators if isinstance(test, ast.Compare) else test.args if isinstance(test, ast.Call) else [test]
     parts = [p.generators[0].iter if isinstance(p, (ast.GeneratorExp, ast.ListComp)) else p for p in parts]
-    return "; ".join(["not true: %s" % written(test)[:200]] + [
-        "%s = %s" % (written(p)[:80], repr(value(p, frame))[:160]) for p in parts if not isinstance(p, (ast.Constant, getattr(ast, "Num", ast.Constant), getattr(ast, "Str", ast.Constant)))])
+    said = ["not true: %s" % written(test)[:200]]
+    for p in parts:
+        if not isinstance(p, (ast.Constant, getattr(ast, "Num", ast.Constant), getattr(ast, "Str", ast.Constant))):
+            try:
+                said.append("%s = %s" % (written(p)[:80], repr(value(p, frame))[:160]))
+            except Exception:
+                pass  # the failed assert itself is worth telling, also if what stood there is gone
+    return "; ".join(said)
 def written(node):
     if hasattr(ast, "unparse"):
         return ast.unparse(node)
@@ -77,7 +83,9 @@ def at(frame, line):
     return "in the line `%s`" % program.splitlines()[line - 1].strip()[:200] + "".join(
         "; %s is a %s: %s" % (n, type(v).__name__, repr(v)[:80]) for n, v in known if not callable(v) and type(v).__name__ != "module")
 def value(node, frame):
-    return eval(compile(ast.Expression(node), "<example>", "eval"), frame.f_globals, frame.f_locals)
+    # "except X as e": Python forgets e when the block ends, also when an assert in it fails. What was caught then hangs on the new error.
+    caught = {n.name: exc.__context__ for n in ast.walk(ast.parse(program)) if isinstance(n, ast.ExceptHandler) and n.name} if exc.__context__ else {}
+    return eval(compile(ast.Expression(node), "<example>", "eval"), frame.f_globals, {**caught, **frame.f_locals})
 end = {"kind": "", "message": "", "frames": []}
 if sys.argv[4]:
     import watch_returns
