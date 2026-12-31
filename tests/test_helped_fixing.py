@@ -589,6 +589,31 @@ def test_tests_that_take_too_long_go_on_where_they_stopped(tmp_path: Path, monke
     assert "did not all finish" in check()[0]["error"]
 
 
+def test_a_folder_of_tests_that_can_not_be_loaded_does_not_stop_the_others(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    root, work = tmp_path / "project", tmp_path / "work"
+    for folder in (work, root / "tests", root / "far"):
+        folder.mkdir(parents=True)
+    (root / "box.py").write_text("FULL = 0\nSIZE = 1\n")
+    (root / "tests/conftest.py").write_text("import box\nassert box.SIZE < 3\n")
+    (root / "tests/t_size.py").write_text("import box\n\n\ndef test_size():\n    assert box.SIZE == 1\n")
+    (root / "far/conftest.py").write_text("import nothing_here\n")
+    (root / "far/test_far.py").write_text("def test_far():\n    pass\n")
+    (root / "far/__init__.py").write_text("")
+    for command in (["init", "-q"], ["add", "-A"], ["commit", "-qm", "a"]):
+        repair_bench.git(root, *command)
+    monkeypatch.setattr(repair_bench, "HERE", work)
+    (work / "start").write_text(repair_bench.git(root, "rev-parse", "HEAD"))
+    (work / "job.json").write_text(json.dumps({"report": ""}))
+    (work / "reproduced.json").write_text(json.dumps({"program": "import box\nassert box.FULL", "error": {"kind": "AssertionError"}}))
+    (root / "box.py").write_text("FULL = 1\nSIZE = 1\n")
+    assert repair_bench.check(root) == {"ok": True}
+    assert repair_bench.kept("checked.json")["not_loaded"] == ["far"] and repair_bench.kept("checked.json")["passed_before"] == 1
+    (root / "box.py").write_text("FULL = 1\nSIZE = 2\n")
+    assert "1 other tests fail" in repair_bench.check(root)["error"]
+    (root / "box.py").write_text("FULL = 1\nSIZE = 3\n")  # now it is the change that keeps a folder from being loaded
+    assert "did not all finish" in repair_bench.check(root)["error"]
+
+
 def test_a_test_that_alone_takes_too_long_leaves_the_check_open(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     (tmp_path / "test_a.py").write_text("import os, time\n\n\ndef test_quick():\n    pass\n\n\ndef test_endless():\n    time.sleep(60)\n\n\ndef test_after():\n    pass\n")
     (tmp_path / "test_b.py").write_text("import os\n\n\ndef test_gone():\n    os._exit(3)\n")

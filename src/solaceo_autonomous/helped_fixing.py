@@ -24,7 +24,7 @@ from .plan_execution import Action
 from .second_look import objection
 from .tool_reliability import Tool
 
-PROGRAMS, FIXES, SECONDS, LAST, REPORT, SLICE = 3, 4, 3, 3, 10_000, 8000
+PROGRAMS, FIXES, SECONDS, LAST, REPORT, SLICE = 3, 4, 4, 3, 10_000, 8000
 PROGRAM = form(expected=TEXT, program=TEXT)
 EDITS = form(cause=TEXT, edits=rows(form(file=TEXT, old=TEXT, new=TEXT), 5))
 

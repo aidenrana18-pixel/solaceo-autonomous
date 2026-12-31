@@ -352,9 +352,11 @@ class Lab:
         env = {**self.env, "TESTS_ASKED": str(asked), "TESTS_ENDED": str(ended), "PYTHONPATH": f"{self.env['PYTHONPATH']}{os.pathsep}{self.folder}"}
         run = subprocess.Popen([PYTHON, "-m", "pytest", "-q", "--tb=no", "-p", "no:cacheprovider", "-p", "note_tests", "--continue-on-collection-errors", *NO_COVERAGE, *files],
                                cwd=self.root, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        late = False
         try:
             run.wait(seconds)
         except subprocess.TimeoutExpired:
+            late = True
             with contextlib.suppress(ProcessLookupError):
                 os.killpg(run.pid, signal.SIGKILL)  # its helpers too, or they would slow down what comes next
             run.wait()
@@ -365,6 +367,7 @@ class Lab:
                 self.finished |= how == "end"
                 if name:
                     found[name.replace(root, ".").replace(str(self.root), ".")] = how
+        self.unloaded = not (late or self.finished or found)  # it stopped before the first test: a conftest.py that can't be loaded
         return found
 
 
@@ -589,11 +592,19 @@ def check(project: Path, part: str = "") -> dict[str, Any]:
                     known.update(run.result())
             return fixed.finished and old.finished
         finished = both()
-        if finished and not before and files == ["."] and (files := _other_test_files(old.root)):
+        if finished and "PASSED" not in before.values() and files == ["."] and (files := _other_test_files(old.root)):
             finished = both()
+        not_loaded = had.get("not_loaded", [])
+        if not part and old.unloaded and len(folders := sorted({f.split("/")[0] for f in files})) > 1:
+            # One folder of tests that can't be loaded here stops all the others too. If it was so before the change, it says nothing about the change.
+            for folder in folders:
+                old.more_tests([f for f in files if f.split("/")[0] == folder], 10)
+                not_loaded += [folder] if old.unloaded else []
+            files = [f for f in files if f.split("/")[0] not in not_loaded]
+            finished = bool(files) and both()
         n = had.get("part", 0) + 1
         if not finished and n <= MOST_PARTS and len(after.keys() & before.keys()) > len(done):  # else one test alone takes too long
-            keep("parts.json", json.dumps({"change": digest(now), "part": n, "files": files, "after": after, "before": before}))
+            keep("parts.json", json.dumps({"change": digest(now), "part": n, "files": files, "after": after, "before": before, "not_loaded": not_loaded}))
             return {"ok": True, "next": str(n)}
         after, before = _by_short_name(after), _by_short_name(before)
         end = fixed.example(bug["program"])
@@ -605,7 +616,7 @@ def check(project: Path, part: str = "") -> dict[str, Any]:
            "the project's tests did not all finish, so I cannot tell what else the fix changes" if not finished or not passed or not after else
            f"with the fix, {len(broken)} other tests fail, such as {broken[0]}" if broken else "")
     keep("checked.json", json.dumps({"ok": not why, "why": why, "change": digest(now), "example_failed_before": failed_before,
-                                     "example_now": end["kind"] or "works", "passed_before": passed, "broken": broken}, indent=1))
+                                     "example_now": end["kind"] or "works", "passed_before": passed, "broken": broken, "not_loaded": not_loaded}, indent=1))
     return {"ok": False, "error": f"The fix is in the project but is not confirmed: {why}", "wants": wants} if why else {"ok": True}
 
 
@@ -846,7 +857,7 @@ def _shows_a_bug(end: dict[str, Any], program: str, names: set[str]) -> str:
     if not end["kind"]:
         held = [ast.unparse(n)[:200] for n in ast.walk(ast.parse(program)) if isinstance(n, ast.Assert)][-3:]
         return "it ends without an error, so it does not show the bug: what it calls works already. The bug shows in something else that the report speaks of" + (
-            f". This was true before anything was changed: {'; '.join(f'`{h}`' for h in held)}. Assert the very thing that the report says is wrong or missing, with the value it should have" if held else "")
+            f". This was true before anything was changed: {'; '.join(f'`{h}`' for h in held)}. Assert the very thing that the report says is wrong or missing, with the value it should have. That something is there is not enough: call it and compare what it gives back" if held else "")
     if end["kind"] in ("NotIsolated", "TimeoutExpired", "SyntaxError", "IndentationError", "Crash", "NameError"):
         return f"the program itself does not work: {end['kind']}: {end['message']}"
     if end["kind"] != "AssertionError" and re.search(r"unable to find the server|name resolution|name or service not known|nodename nor servname|getaddrinfo failed|max retries exceeded with url",
