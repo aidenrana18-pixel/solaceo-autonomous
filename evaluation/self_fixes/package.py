@@ -19,9 +19,9 @@ def main() -> None:
     if not both["accepted"] or not drill["passed"]:
         raise SystemExit("not accepted, so there is nothing to hand over")
     digest = ip._current_candidate_archive_sha256(repo)
-    counts = "{repaired} repaired, {harmed} harmed of {fresh} fresh cases (p {p:.2g})"
+    counts = "{repaired} repaired, {harmed} harmed of {fresh} cases (p {p:.2g})"
     checks = [{"name": f"alone: {each[i]['words']}"[:200], "status": "passed", "details": counts.format(**each[i])} for i in both["fixes"]]
-    checks += [{"name": "together, on a second fresh set", "status": "passed", "details": counts.format(**both)},
+    checks += [{"name": "together, on requests that were already used: a check, no new proof" if "left_out_by_the_reviewer" in both else "together, on a second fresh set", "status": "passed", "details": counts.format(**both)},
                {"name": "unrelated checks", "status": "passed", "details": f"other part unchanged; request pairs changed: {both['pairs_changed']}; limits overlooked: "
                 f"{both.get('limits_overlooked', 'not applicable')} of {both.get('limits_tried', 0)}"},
                {"name": "full test suite", "status": "passed", "details": sys.argv[5]},
@@ -30,7 +30,8 @@ def main() -> None:
         "summary": f"{len(both['fixes'])} fixes for {both['domain']}, proposed by Solaceo from its recorded failures.",
         "rationale": "\n".join(f"{i}: {each[i]['words']}" for i in both["fixes"]),
         "evidence": ["evaluation/self_fixes/README.md (rules)", "docs/reports/self-fixes-20261225 (results)"],
-        "risks": [f"{both['harmed']} of {both['fresh']} fresh cases came out worse; see the examples in the report."],
+        "risks": [f"{both['harmed']} of {both['fresh']} counted cases came out worse; see the report.",
+                  f"With the {both.get('set_aside', 0)} cases that were set aside: {both['repaired'] + both.get('repaired_aside', 0)} repaired, {both['harmed'] + both.get('harmed_aside', 0)} worse."],
         "rollback": "python -m solaceo_autonomous.improvement_package rollback improvement_packages/<this package>.json"},
         {"status": "passed", "checks": checks, "base_sha256": digest, "archive_sha256": digest, "runner": "evaluation/self_fixes/judge.py"})
     print(json.dumps(made, indent=1))

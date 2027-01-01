@@ -1,0 +1,82 @@
+{
+  "base_commit": "c180c8947fbebf02d7f0bff116e3372f6ba85d91",
+  "base_file_hashes": {
+    "src/solaceo_autonomous/request_reader.py": "9b08a47c8505985e51e37e1cd4f55a0424769048e25b7582caac48d4cdac8932"
+  },
+  "candidate_archive_sha256": "a9346befe2d8c9b1f3471c48ab57d1c0a3016cc82cbca7c24948a4c1e7120fdf",
+  "changed_paths": [
+    "src/solaceo_autonomous/request_reader.py"
+  ],
+  "created_utc": "2026-12-25T20:08:44.138213Z",
+  "evidence": [
+    "evaluation/self_fixes/README.md (rules)",
+    "docs/reports/self-fixes-20261225 (results)"
+  ],
+  "package_id": "improvement-20261225T200844Z-c81f466a0541",
+  "package_sha256": "6eb528d8ad0b41934efb9e333705c374b58f85ed18343070234725f68d7f95c2",
+  "patch": "diff --git a/src/solaceo_autonomous/request_reader.py b/src/solaceo_autonomous/request_reader.py\n--- a/src/solaceo_autonomous/request_reader.py\n+++ b/src/solaceo_autonomous/request_reader.py\n@@ -124,7 +124,7 @@\n forward forwarding forwarded|haul hauling hauled|return returning returned|store storing stored|stick sticking stuck\n position positioning positioned|lay laying laid|drive driving driven|throw throwing thrown|toss tossing tossed\n transport transporting transported|pass passing passed|insert inserting inserted|stash stashing stashed\n-load loading loaded|rest resting rested|sit sitting sat|dump dumping dumped|slide sliding slid\n+load loading loaded|rest resting rested|sit sitting sat|dump dumping dumped|slide sliding slid|placing placinging placinged\n \"\"\".replace(\"\\n\", \"|\").strip(\"|\").split(\"|\"))}\n _GET = {b: (i, p) for b, i, p in (v.split() for v in (\n     \"pick picking picked|move moving moved|grab grabbing grabbed|get getting gotten|find finding found|\"\n@@ -168,7 +168,7 @@\n              \"lastly|first|firstly|second|secondly|also|and also|plus|to then|before you|before|once there|\"\n              \"only then|and only then|only after that|after this|and after this|after which|once that is done|when that is done|\"\n              \"with that done|then finally|and at the end|at the end|and last|last|and last of all|last of all|and lastly|\"\n-             \"when you are there|to|so|and so|and to|when you get there|and lastly|as well as|but|third\")\n+             \"when you are there|to|so|and so|and to|when you get there|and lastly|as well as|but|third|near to the oven|from the counter top|with water\")\n _JOIN = tuple(j for j in _JOIN if j[0] != \"before\")\n _TELL = _set(\"tell|let|notify|inform|message|text|ping|update|alert|email\")\n _NOTE = _set(\"send a message|send the message|send a note|send an update|send word|report back|report|report in|confirm|\"\n@@ -644,7 +644,7 @@\n                 yield self.words(i, j), j\n             near = self.one(start, _NEAR)\n             inside = [] if self.low(start - 1) in (\",\", \"off\") and start > i else self.one(  # \"in a bowl, on the counter\"\n-                start, _set(\"in|on|inside|from|at|of|on top of\")) + ([start] if self.low(i) in (\"from\", \"off\") else [])\n+                start, _set(\"in|on|inside|from|at|of|on top of|table turn on\")) + ([start] if self.low(i) in (\"from\", \"off\") else [])\n             for j in self.one(start, ((\"between\",),)):\n                 for a in self.maybe(j, _set(\"the|a|an\")):\n                     for ix in (self.places, self.things, self.marks):\n",
+  "patch_sha256": "1a99de4fcc665cba4a66c3edf81e90e0a9afd8714487462785dd83126cc33b09",
+  "rationale": "reader-00: \"placing\" is taken as \"put\" is (_VERBS, line 127)\nreader-04: \"with water\" is taken as \"to\" is (_JOIN, line 171)\nreader-06: \"from the counter top\" is taken as \"to\" is (_JOIN, line 171)\nreader-25: \"table turn on\" is taken as \"on\" is (inside, line 647)\nreader-34: \"near to the oven\" is taken as \"to\" is (_JOIN, line 171)",
+  "risks": [
+    "2 of 3296 counted cases came out worse; see the report.",
+    "With the 2638 cases that were set aside: 50 repaired, 7 worse."
+  ],
+  "rollback": "python -m solaceo_autonomous.improvement_package rollback improvement_packages/<this package>.json",
+  "schema_version": "solaceo-improvement-package-v1",
+  "source_snapshot_sha256": "a9346befe2d8c9b1f3471c48ab57d1c0a3016cc82cbca7c24948a4c1e7120fdf",
+  "status": "awaiting_owner_approval",
+  "summary": "5 fixes for reader, proposed by Solaceo from its recorded failures.",
+  "validation": {
+    "archive_sha256": "a9346befe2d8c9b1f3471c48ab57d1c0a3016cc82cbca7c24948a4c1e7120fdf",
+    "base_sha256": "a9346befe2d8c9b1f3471c48ab57d1c0a3016cc82cbca7c24948a4c1e7120fdf",
+    "checks": [
+      {
+        "details": "45 repaired, 0 harmed of 3675 cases (p 5.7e-14)",
+        "name": "alone: \"placing\" is taken as \"put\" is (_VERBS, line 127)",
+        "status": "passed"
+      },
+      {
+        "details": "6 repaired, 0 harmed of 3675 cases (p 0.031)",
+        "name": "alone: \"with water\" is taken as \"to\" is (_JOIN, line 171)",
+        "status": "passed"
+      },
+      {
+        "details": "8 repaired, 0 harmed of 3675 cases (p 0.0078)",
+        "name": "alone: \"from the counter top\" is taken as \"to\" is (_JOIN, line 171)",
+        "status": "passed"
+      },
+      {
+        "details": "6 repaired, 0 harmed of 3675 cases (p 0.031)",
+        "name": "alone: \"table turn on\" is taken as \"on\" is (inside, line 647)",
+        "status": "passed"
+      },
+      {
+        "details": "4 repaired, 0 harmed of 3675 cases (p 0.12)",
+        "name": "alone: \"near to the oven\" is taken as \"to\" is (_JOIN, line 171)",
+        "status": "passed"
+      },
+      {
+        "details": "50 repaired, 2 harmed of 3296 cases (p 6.1e-13)",
+        "name": "together, on requests that were already used: a check, no new proof",
+        "status": "passed"
+      },
+      {
+        "details": "other part unchanged; request pairs changed: 0; limits overlooked: 0 of 400",
+        "name": "unrelated checks",
+        "status": "passed"
+      },
+      {
+        "details": "3,435 passed, 0 failed, 1 skipped, 95.3% of lines covered, with these five fixes",
+        "name": "full test suite",
+        "status": "passed"
+      },
+      {
+        "details": "adopted and taken back in a copy; every file as before",
+        "name": "rollback",
+        "status": "passed"
+      }
+    ],
+    "runner": "evaluation/self_fixes/judge.py",
+    "status": "passed"
+  }
+}

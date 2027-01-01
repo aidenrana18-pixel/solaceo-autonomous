@@ -10,16 +10,16 @@ MODULE = "request_reader"
 
 # ---- in the worker, with the code under test
 @lru_cache(maxsize=64)
-def _vocabulary(folder: str, objects: tuple[str, ...]) -> Any:
+def _vocabulary(folder: str, objects: tuple[str, ...], site: str) -> Any:
     import json
 
     import household
-    return household.vocabulary(json.loads(Path(folder, "names.json").read_text()), {"objects": objects})
+    return household.vocabulary(json.loads(Path(folder, f"{site}.json").read_text()), {"objects": objects})
 
 
 def answer(ask: dict[str, Any]) -> dict[str, Any]:
     from solaceo_autonomous import request_reader as rr
-    got = rr.read(ask["text"], _vocabulary(str(Path(__file__).parent), tuple(ask["objects"])), answers=ask.get("answers") or {})
+    got = rr.read(ask["text"], _vocabulary(str(Path(__file__).parent), tuple(ask["objects"]), ask.get("site", "names")), answers=ask.get("answers") or {})
     if got.request is None:
         return {"phrase": got.phrase, "options": list(got.options)}
     limits = [str(x) for x in (*got.request.steps, *got.request.never)]
@@ -28,7 +28,7 @@ def answer(ask: dict[str, Any]) -> dict[str, Any]:
 
 # ---- outside it, with the case
 def first(case: dict[str, Any]) -> dict[str, Any]:
-    return {"text": case["text"], "objects": case["objects"]}
+    return {"text": case["text"], "objects": case["objects"], "site": case.get("site", "names")}  # which collection's names for things
 
 
 def step(case: dict[str, Any], ask: dict[str, Any], got: dict[str, Any]) -> str | dict[str, Any]:

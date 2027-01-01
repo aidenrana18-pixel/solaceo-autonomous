@@ -34,6 +34,10 @@ LEAST = 3  # fresh cases that a fix has to repair
 MOST_HARMED = 0.1  # of all requests that a fix changes
 LIMITS = (" But only if the door is closed.", " But do not touch anything else.", " Not before 5 pm.", " Unless it is raining.", " Wait for my signal first.",
           " Do not do it yet.", " Only if Ann agrees.", " Stop after the first one.")
+# Words that order, count, negate or limit: a machine does not get to pass over them, a person may.
+MEANT = set("""first second third fourth fifth sixth seventh eighth ninth tenth last next previous later then before after until till while when if unless
+except without only just not no never none nor neither either or instead both all each every any one two three four five six seven eight nine ten half
+other another different same more less most least""".split())
 PLACES = {"CounterTop": "on the counter", "Fridge": "in the fridge", "DiningTable": "on the dining table", "GarbageCan": "in the trash"}
 TESTS = {"reader": ["tests/test_request_reader.py", "tests/test_request_limits.py", "tests/test_joined_agent.py"], "stories": ["tests/test_story_checker.py",
                                                                                                                                   "tests/test_joined_agent.py"]}
@@ -69,11 +73,14 @@ def article(name: str) -> str:
 
 
 def new_words(diff: str) -> list[str]:
-    """What a diff adds to its lines."""
-    old, new = ("\n".join(x[1:] for x in diff.splitlines() if x.startswith(sign) and not x.startswith(sign * 3)) for sign in "-+")
-    head = len(os.path.commonprefix([old, new]))
-    tail = len(os.path.commonprefix([old[head:][::-1], new[head:][::-1]]))
-    return re.findall(r"[a-z][a-z' -]*[a-z]", new[head: len(new) - tail])
+    """What a diff adds to its lines, line by line: words that were there before are not new."""
+    old, new = ([x[1:] for x in diff.splitlines() if x.startswith(sign) and not x.startswith(sign * 3)] for sign in "-+")
+    out = []
+    for before, after in zip(old, new, strict=True) if len(old) == len(new) else [("\n".join(old), "\n".join(new))]:
+        head = len(os.path.commonprefix([before, after]))
+        tail = len(os.path.commonprefix([before[head:][::-1], after[head:][::-1]]))
+        out += re.findall(r"[a-z][a-z' -]*[a-z]", after[head: len(after) - tail])
+    return out
 
 
 def pairs(folder: Path) -> list[dict[str, Any]]:
@@ -88,13 +95,15 @@ def pairs(folder: Path) -> list[dict[str, Any]]:
 
 class Judge:
     def __init__(self, tree: Path, data: Path, pair_folder: Path, fresh: str) -> None:
-        self.tree, self.data = tree, data
+        self.tree, self.data, self.quick = tree, data, fresh == "1"
         self.fresh = {d: jsonl(data / "fresh" / f"{d}-{fresh}.jsonl") for d in OWNER}
         self.pairs = pairs(pair_folder)
         self.shared = Path(tempfile.mkdtemp(prefix="judge-"))  # what the walled-off processes may read: code to repeat cases, no answers
         self.shared.chmod(0o755)
         shutil.copytree(HERE / "repro", self.shared / "repro", ignore=shutil.ignore_patterns("__pycache__"))
-        shutil.copy(data / "recorded" / "reader" / "names.json", self.shared / "repro")
+        for names in ("names.json", "alfred.json"):
+            if (data / "recorded" / "reader" / names).exists():
+                shutil.copy(data / "recorded" / "reader" / names, self.shared / "repro")
         rooms = sorted({tuple(c["objects"]) for c in self.fresh["reader"]})
         self.two = two_things(data, [list(r) for r in rooms[:: max(1, len(rooms) // 12)]])
         self.rooms = [c for c in self.two if self.two.index(c) % 40 == 0][:60]
@@ -104,8 +113,9 @@ class Judge:
         with Bench(tree, self.shared / "repro", domain, walled=True) as bench:
             return bench.verdicts(cases)
 
-    def look(self, tree: Path) -> dict[str, list[str]]:
-        return {"pairs": self.run(tree, "pairs", self.pairs), "two": self.run(tree, "reader", self.two), **{d: self.run(tree, d, cases) for d, cases in self.fresh.items()}}
+    def look(self, tree: Path, but: str = "") -> dict[str, list[str]]:
+        return {"pairs": self.run(tree, "pairs", self.pairs), "two": self.run(tree, "reader", self.two),
+                **{d: self.run(tree, d, cases) for d, cases in self.fresh.items() if d != but}}
 
     def copy(self, name: str) -> Path:
         """The tracked files of the tree, where the walled-off user can read them."""
@@ -131,22 +141,32 @@ class Judge:
             return {**out, "failed": [f"path: {problem}"]}
         if paths != [f"src/solaceo_autonomous/{OWNER[domain]}.py"]:
             return {**out, "failed": ["path: it may change only the file with the failures"]}
+        if meant := MEANT & {w for phrase in new_words(diff) for w in re.findall("[a-z]+", phrase)}:
+            return {**out, "failed": [f"passes over a word that orders, counts, negates or limits: {', '.join(sorted(meant))}"]}
         tree = self.copy(name)
         original = (tree / paths[0]).read_bytes()
         if subprocess.run(["patch", "-p1", "-s", "-f", "--no-backup-if-mismatch"], cwd=tree, input=diff.encode(), capture_output=True).returncode:
             return {**out, "failed": ["it does not apply"]}
-        after = self.look(tree)
-        cases, old, new = self.fresh[domain], self.before[domain], after[domain]
-        repaired = [i for i, (a, b) in enumerate(zip(old, new, strict=True)) if b == "right" != a]
-        harmed = [i for i, (a, b) in enumerate(zip(old, new, strict=True)) if a != b and (a == "right" or b == "wrong")]
-        out |= {"fresh": len(cases), "right_before": old.count("right"), "right_after": new.count("right"), "wrong_before": old.count("wrong"),
+        cases, old, new = self.fresh[domain], self.before[domain], self.run(tree, domain, self.fresh[domain])
+        aside = {i for i, c in enumerate(cases) if c.get("aside")}  # the record wants what the sentence leaves out: reported, but no evidence
+        every_repaired = [i for i, (a, b) in enumerate(zip(old, new, strict=True)) if b == "right" != a]
+        every_harmed = [i for i, (a, b) in enumerate(zip(old, new, strict=True)) if a != b and (a == "right" or b == "wrong")]
+        repaired, harmed = ([i for i in some if i not in aside] for some in (every_repaired, every_harmed))
+        examples = [[cases[i]["text"], old[i], new[i]] for i in harmed[:10]]
+        old, new = ([v for i, v in enumerate(some) if i not in aside] for some in (old, new))
+        out |= {"fresh": len(old), "set_aside": len(aside), "repaired_aside": len(every_repaired) - len(repaired), "harmed_aside": len(every_harmed) - len(harmed),
+                "right_before": old.count("right"), "right_after": new.count("right"), "wrong_before": old.count("wrong"),
                 "wrong_after": new.count("wrong"), "repaired": len(repaired), "harmed": len(harmed), "p": chance(len(repaired), len(harmed)),
                 "examples_repaired": [cases[i]["text"] for i in repaired[:5]],
-                "examples_harmed": [[cases[i]["text"], old[i], new[i]] for i in harmed[:10]]}
+                "examples_harmed": examples}
         if len(repaired) < LEAST:
             out["failed"].append("repairs too few fresh cases")
         if len(harmed) > MOST_HARMED * (len(repaired) + len(harmed)):
             out["failed"].append("harms too many fresh cases")
+        if self.quick and out["failed"]:  # the other checks could only add to it
+            shutil.rmtree(tree)
+            return out
+        after = self.look(tree, but=domain)
         other = next(d for d in OWNER if d != domain)
         out["other_domain_changed"] = sum(a != b for a, b in zip(self.before[other], after[other], strict=True))
         if out["other_domain_changed"]:
