@@ -1,0 +1,27 @@
+# Render Blueprint for the Solaceo Autonomous neural page. The "Solaceo neural page"
+# workflow copies this file to the root of the neural-site branch, next to the page.
+services:
+  - type: web
+    runtime: static
+    name: solaceo-neural
+    branch: neural-site
+    buildCommand: "true"
+    staticPublishPath: .
+    autoDeploy: true
+    headers:
+      - path: /neural/status.json
+        name: Cache-Control
+        value: no-cache, max-age=0
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: no-referrer
+    routes:
+      - type: redirect
+        source: /
+        destination: /neural/
+      - type: redirect
+        source: /neural
+        destination: /neural/
