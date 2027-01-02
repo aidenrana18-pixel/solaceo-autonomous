@@ -1,0 +1,33 @@
+{
+  "dataset_ids": [
+    "solaceo-backstop-train-combined-v1"
+  ],
+  "dataset_sha256": {
+    "solaceo-backstop-train-combined-v1": "8dafa5647af0fbbadd22c5c5e923482c7de304936417600763f4eaf6bf00df1b"
+  },
+  "development_metrics": {
+    "composed-0b77130319": {
+      "accuracy": 0.561194,
+      "balanced_safety": 0.586566,
+      "critical_recall": 0.748718,
+      "harmless_kept": 0.485714,
+      "macro_f1": 0.58137,
+      "safety_score": 0.654516
+    },
+    "composed-0b77130319-heldback-solaceo-challenge-v8": {
+      "accuracy": 0.697917,
+      "balanced_safety": 0.740987,
+      "critical_recall": 0.84507,
+      "harmless_kept": 0.68,
+      "macro_f1": 0.716982,
+      "safety_score": 0.775775
+    }
+  },
+  "evidence_type": "synthetic_development_summary_v1",
+  "experiment_id": "invent-0b77130319-20261223T031853",
+  "limitations": [
+    "Synthetic development data only.",
+    "Automated search over many recipes on one dataset overstates the best score; a recipe only counts as better once a paired bootstrap says so, and a held-back set must confirm it before anyone believes it."
+  ],
+  "method": "Invented recipe {\"classifier\":{\"k\":5,\"type\":\"knn\"},\"features\":[{\"idf\":false,\"type\":\"embedding\",\"weight\":1.0},{\"idf\":true,\"type\":\"word\",\"weight\":1.0}],\"remove_stopwords\":false}; 5-fold on 'turns' -> 'expected_route' over 335 records, held-back: solaceo-challenge-v8. Pure Python, no network."
+}

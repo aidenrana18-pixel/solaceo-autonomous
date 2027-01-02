@@ -1,0 +1,21 @@
+{
+  "dataset_ids": [
+    "solaceo-distilled-gen-20261213T182536"
+  ],
+  "dataset_sha256": {
+    "solaceo-distilled-gen-20261213T182536": "1a0597b03f66f4445877074390188343e490e211d5313f4d876cbfce64f02acb"
+  },
+  "development_metrics": {
+    "majority-class-v1": {
+      "accuracy": 0.230483,
+      "macro_f1": 0.046828
+    }
+  },
+  "evidence_type": "synthetic_development_summary_v1",
+  "experiment_id": "baseline-solaceo-distilled-gen-20261213T182536-20270102T031816",
+  "limitations": [
+    "Synthetic development data only.",
+    "A floor, not a model; says nothing about real conversations."
+  ],
+  "method": "Majority-class baseline on 'expected_route': always predicts 'emergency' (62/269 records). No training, no model, no network."
+}

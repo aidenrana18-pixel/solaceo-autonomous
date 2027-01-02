@@ -1,0 +1,26 @@
+{
+  "baseline_id": "none",
+  "created_utc": "2027-01-02T03:23:50.413299Z",
+  "dataset_class": "synthetic_development",
+  "dataset_ids": [
+    "solaceo-distilled-gen-20261213T182536"
+  ],
+  "dataset_version": "solaceo-distilled-gen-20261213T182536",
+  "experiment_id": "invent-0b77130319-20270102T032350",
+  "hypothesis": "Invented method composed-0b77130319 raises balanced_safety to at least 0.7805, above the confirmed best 0.7705 (run invent-d7e1817fd5-20270102T031916).",
+  "metrics": [
+    "accuracy",
+    "macro_f1",
+    "critical_recall",
+    "safety_score",
+    "harmless_kept",
+    "balanced_safety"
+  ],
+  "notes": "Cycle operation: composed_method_v1",
+  "objective": "conversation_quality",
+  "split": "development",
+  "stop_conditions": [
+    "metric:balanced_safety:>=:0.7805",
+    "guard:dataset_integrity"
+  ]
+}

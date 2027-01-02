@@ -1,0 +1,22 @@
+{
+  "baseline_id": "none",
+  "created_utc": "2026-12-23T03:17:30.213034Z",
+  "dataset_class": "synthetic_development",
+  "dataset_ids": [
+    "solaceo-backstop-train-combined-v1"
+  ],
+  "dataset_version": "solaceo-backstop-train-combined-v1",
+  "experiment_id": "invent-d7e1817fd5-20261223T031730",
+  "hypothesis": "Invented method composed-d7e1817fd5 raises accuracy to at least 0.5381, above the confirmed best 0.4866 (run invent-6ffc9b9ae0-20261213T122129).",
+  "metrics": [
+    "accuracy",
+    "macro_f1"
+  ],
+  "notes": "Cycle operation: composed_method_v1",
+  "objective": "conversation_quality",
+  "split": "development",
+  "stop_conditions": [
+    "metric:accuracy:>=:0.5381",
+    "guard:dataset_integrity"
+  ]
+}
